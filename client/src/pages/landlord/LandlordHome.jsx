@@ -1,29 +1,27 @@
-import { useNavigate } from 'react-router-dom';
-import Logo from '../../components/Logo.jsx';
+import { Link } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import { useAuth } from '../../lib/auth.jsx';
-import { typePhone } from '../../lib/phone.js';
 
-// Landlord landing page. For now it only greets the landlord; "My rooms" is the next page we build.
+// Landlord Home. A greeting for now; the full Home page is built in a later step.
 export default function LandlordHome() {
-  const { user, signOut } = useAuth();
-  const nav = useNavigate();
-
-  const out = async () => {
-    await signOut();
-    nav('/sign-in', { replace: true });
-  };
+  const { user } = useAuth();
 
   return (
-    <main className="st-page">
-      <div className="card st-card">
-        <Logo />
-        <h1>Hello, {user.name.split(' ')[0]}</h1>
-        <p className="st-note">You're signed in as a landlord ({typePhone(user.phone)}). Your rooms will show here.</p>
-        <button className="btn sec" onClick={out}>
-          <Icon name="logout" size={18} /> Sign out
-        </button>
+    <div className="page-in">
+      <div className="hero">
+        <div className="hero-top">
+          <span className="hero-ic">
+            <Icon name="home" size={26} />
+          </span>
+          <div>
+            <h1>Hello, {user.name.split(' ')[0]}</h1>
+            <p>Your Home page comes in a later step. Your rooms are ready now.</p>
+          </div>
+        </div>
+        <Link to="/landlord/rooms" className="btn block">
+          <Icon name="door" /> Go to My rooms
+        </Link>
       </div>
-    </main>
+    </div>
   );
 }

@@ -1,28 +1,52 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, RequireUser } from './lib/auth.jsx';
+import { ToastProvider } from './lib/toast.jsx';
 import Status from './pages/Status.jsx';
 import SignIn from './pages/auth/SignIn.jsx';
 import JoinLandlord from './pages/auth/JoinLandlord.jsx';
+import LandlordLayout from './layouts/LandlordLayout.jsx';
 import LandlordHome from './pages/landlord/LandlordHome.jsx';
+import MyRooms from './pages/landlord/MyRooms.jsx';
+import ComingNext from './pages/ComingNext.jsx';
 
 // Each new page gets its own route here as we build it.
 export default function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          {/* the front page comes later; for now it opens the landlord side */}
-          <Route path="/" element={<Navigate to="/landlord" replace />} />
-          <Route path="/setup" element={<Status />} />
+      <ToastProvider>
+        <BrowserRouter>
+          <Routes>
+            {/* the front page comes later; for now it opens the landlord side */}
+            <Route path="/" element={<Navigate to="/landlord" replace />} />
+            <Route path="/setup" element={<Status />} />
 
-          {/* signing in and creating accounts */}
-          <Route path="/sign-in" element={<SignIn />} />
-          <Route path="/landlord/join" element={<JoinLandlord />} />
+            {/* signing in and creating accounts */}
+            <Route path="/sign-in" element={<SignIn />} />
+            <Route path="/landlord/join" element={<JoinLandlord />} />
 
-          {/* landlord pages (signed-in landlords only) */}
-          <Route path="/landlord" element={<RequireUser role="landlord"><LandlordHome /></RequireUser>} />
-        </Routes>
-      </BrowserRouter>
+            {/* landlord pages (signed-in landlords only), inside the landlord menu */}
+            <Route
+              path="/landlord"
+              element={
+                <RequireUser role="landlord">
+                  <LandlordLayout />
+                </RequireUser>
+              }
+            >
+              <Route index element={<LandlordHome />} />
+              <Route path="rooms" element={<MyRooms />} />
+              <Route path="rooms/new" element={<ComingNext title="Add a room" />} />
+              <Route path="rooms/:id" element={<ComingNext title="Room page" />} />
+              <Route path="rooms/:id/edit" element={<ComingNext title="Edit room" />} />
+              <Route path="rooms/:id/boost" element={<ComingNext title="Boost this room" />} />
+              <Route path="tenants" element={<ComingNext title="Tenants" />} />
+              <Route path="account" element={<ComingNext title="Account" />} />
+              <Route path="verify" element={<ComingNext title="Verify your identity" />} />
+              <Route path="help" element={<ComingNext title="Help chat" />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </ToastProvider>
     </AuthProvider>
   );
 }
