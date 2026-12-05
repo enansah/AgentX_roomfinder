@@ -98,10 +98,12 @@ export default function LandlordLayout() {
         <Outlet />
       </main>
 
-      {/* help chat button */}
-      <Link to="/landlord/help" className="ll-fab" aria-label="Chat with AGENTX">
-        <Icon name="chat" size={22} />
-      </Link>
+      {/* help chat button (hidden on the Add room form, where it would cover the Next button) */}
+      {path !== '/landlord/rooms/new' && (
+        <Link to="/landlord/help" className="ll-fab" aria-label="Chat with AGENTX">
+          <Icon name="chat" size={22} />
+        </Link>
+      )}
 
       {/* ask before signing out */}
       {askOut && (

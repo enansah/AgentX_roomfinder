@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
-    // calls to /api go to the Express server while developing
-    proxy: { '/api': 'http://localhost:5000' },
+    // calls to /api and uploaded files go to the Express server while developing
+    proxy: { '/api': 'http://localhost:5000', '/uploads': 'http://localhost:5000' },
   },
 });

@@ -4,3 +4,5 @@ dist
 .env
 # Excel's temporary lock files
 ~$*
+# photos and files people upload while developing
+server/uploads/
