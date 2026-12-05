@@ -1,0 +1,633 @@
+/* moving teal gradient used by the hero, side menu and chat button */
+@keyframes bgflow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+:root {
+  --flow: linear-gradient(160deg, #083f52 0%, #0e6e8c 30%, #1592b8 50%, #0e6e8c 70%, #0b5870 85%, #083f52 100%);
+  --rail: 0px;
+  --col: 1080px;
+}
+
+/* page frame: room at the bottom for the phone bar */
+.ll {
+  min-height: 100%;
+  background: #f2f6f8;
+  padding-bottom: 68px;
+}
+.ll-page {
+  min-width: 0;
+}
+
+/* phone bottom bar: five items, Add raised in an orange circle */
+.ll-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  height: 68px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background: #fff;
+  border-top: 1px solid #e1e8ec;
+}
+.ll-top,
+.ll-grp,
+.ll-me {
+  display: none;
+}
+.nb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 0;
+  background: none;
+  color: #687780;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.nb .pill {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 28px;
+  border-radius: 999px;
+  transition: background-color 0.18s ease;
+}
+.nb.on {
+  color: #0e6e8c;
+}
+.nb.on .pill {
+  background: #e4f3f7;
+}
+.nb.mid .pill {
+  width: 50px;
+  height: 50px;
+  margin-top: -22px;
+  background: var(--orange);
+  color: var(--orange-ink);
+  border: 4px solid #fff;
+  box-shadow: 0 6px 16px rgba(240, 138, 36, 0.4);
+}
+
+/* tablet and PC: the bar becomes a teal side menu */
+@media (min-width: 768px) {
+  :root {
+    --rail: 76px;
+  }
+  .ll {
+    padding: 0 0 0 var(--rail);
+  }
+  .ll-nav {
+    top: 0;
+    right: auto;
+    width: var(--rail);
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 14px 10px;
+    overflow: hidden;
+    border: 0;
+    color: #fff;
+    background-color: #0e6e8c;
+    background-image: var(--flow);
+    background-size: 300% 300%;
+    animation: bgflow 12s ease-in-out infinite;
+    transition: width 0.2s ease;
+  }
+  .ll-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .ll-top .logo {
+    color: #fff;
+    font-size: 22px;
+    white-space: nowrap;
+  }
+  .ll-railbtn {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    margin-left: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+  }
+  .ll-railbtn:hover {
+    background: rgba(255, 255, 255, 0.24);
+    border-color: rgba(255, 255, 255, 0.5);
+  }
+  .ll-grp {
+    display: block;
+    padding: 4px 14px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.6);
+    white-space: nowrap;
+  }
+  .nb,
+  .nb.on,
+  .nb.mid {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    height: 46px;
+    padding: 0 9px;
+    border-radius: 14px;
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.2s ease;
+  }
+  .nb .pill,
+  .nb.on .pill,
+  .nb.mid .pill {
+    flex: 0 0 auto;
+    width: 38px;
+    height: 28px;
+    margin: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    box-shadow: none;
+  }
+  .nb:not(.on):hover {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+  }
+  .nb.on {
+    background: #fff;
+    color: #0e6e8c;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+  }
+  /* on tablets only the icons show */
+  .nt {
+    display: none;
+  }
+  .ll-grp {
+    visibility: hidden;
+  }
+  .ll-top .logo {
+    display: none;
+  }
+
+  /* name card and sign out pinned to the bottom of the menu */
+  .ll-me {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: auto;
+    padding-top: 12px;
+  }
+  .ll-me-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    text-decoration: none;
+  }
+  .ll-av {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--orange);
+    color: var(--orange-ink);
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .ll-me-t {
+    flex-direction: column;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .ll-me-t b {
+    font-size: 14px;
+  }
+  .ll-me-t small {
+    font-size: 12px;
+    opacity: 0.8;
+  }
+  .nb.ll-out {
+    color: #ffd9d2;
+  }
+}
+
+/* PC: wide menu with labels, unless the landlord folds it */
+@media (min-width: 1100px) {
+  :root {
+    --rail: 232px;
+  }
+  .ll.rail-shut {
+    --rail: 76px;
+  }
+  .ll:not(.rail-shut) .nt,
+  .ll:not(.rail-shut) .ll-me-t {
+    display: flex;
+  }
+  .ll:not(.rail-shut) .ll-grp {
+    visibility: visible;
+  }
+  .ll:not(.rail-shut) .ll-top .logo {
+    display: inline-flex;
+  }
+  .ll:not(.rail-shut) .ll-railbtn {
+    margin-left: 0;
+  }
+}
+
+/* floating help chat button */
+.ll-fab {
+  position: fixed;
+  right: 16px;
+  bottom: 84px;
+  z-index: 29;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(135deg, #083f52 0%, #0e6e8c 40%, #1592b8 60%, #0b5870 100%);
+  background-size: 300% 300%;
+  animation: bgflow 10s ease-in-out infinite;
+  box-shadow: 0 8px 20px rgba(8, 63, 82, 0.35);
+}
+@media (min-width: 768px) {
+  .ll-fab {
+    right: 28px;
+    bottom: 28px;
+    width: 68px;
+    height: 68px;
+    box-shadow: 0 8px 22px rgba(8, 63, 82, 0.35);
+  }
+}
+
+/* page body: phone padding, centred column on wide screens */
+.page-in {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 16px 28px;
+}
+@media (min-width: 768px) {
+  .page-in {
+    padding: 28px max(24px, calc((100% - var(--col)) / 2)) 40px;
+  }
+}
+.h3 {
+  margin: 6px 0 0;
+  font-size: 15px;
+  font-weight: 800;
+}
+.muted {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* teal hero banner at the top of a page */
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 18px;
+  color: #fff;
+  background: linear-gradient(135deg, #083f52 0%, #0e6e8c 30%, #1592b8 50%, #0e6e8c 70%, #0b5870 85%, #083f52 100%);
+  background-size: 300% 300%;
+  animation: bgflow 10s ease-in-out infinite;
+}
+.hero-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.hero-ic {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.hero h1 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 800;
+}
+.hero p {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.92;
+}
+.btn.block {
+  width: 100%;
+}
+@media (min-width: 768px) {
+  .hero .btn.block {
+    align-self: flex-start;
+    width: auto;
+  }
+}
+
+/* empty list message */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 32px 18px;
+  border: 1px dashed #cdd6db;
+  border-radius: 18px;
+  background: #fff;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+.empty b {
+  color: var(--ink);
+  font-size: 15px;
+}
+.empty-ic {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: #e4f3f7;
+  color: #0e6e8c;
+}
+
+/* room cards: 1 column on phones, 2 on tablets, 3 on PCs */
+.cardgrid {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+@media (min-width: 768px) {
+  .cardgrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+@media (min-width: 1100px) {
+  .cardgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* one room card: picture row on top, buttons under it */
+.minecard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid #e1e8ec;
+  border-radius: 18px;
+  background: #fff;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.minecard:hover {
+  border-color: #b9dde8;
+  box-shadow: 0 10px 24px rgba(14, 30, 40, 0.1);
+}
+.mc-row {
+  display: flex;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+.mc-row img,
+.mc-row .room-art {
+  flex: 0 0 auto;
+  width: 96px;
+  height: 96px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: #f2f6f8;
+}
+.mc-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mc-price {
+  font-size: 16px;
+  font-weight: 800;
+}
+.mc-per {
+  color: var(--muted);
+  font-size: 12px;
+}
+.mc-type {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.dot {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.facts {
+  font-size: 12px;
+  color: #52626c;
+}
+.avail {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  background: #fff1e3;
+  color: #a3520b;
+}
+.avail.off {
+  background: #e6ebee;
+  color: #52626c;
+}
+.badge {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid #b9dde8;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #e4f3f7;
+  color: #083f52;
+  white-space: nowrap;
+}
+.badge.full {
+  background: #e6ebee;
+  color: #52626c;
+  border-color: #cdd6db;
+}
+.top-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 8px;
+  padding: 2px 8px 2px 6px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ffb020, #f07c00);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  vertical-align: 2px;
+}
+
+/* card buttons: Edit and Remove side by side, the rest full width */
+.mc-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.mc-btns .wide {
+  grid-column: 1 / -1;
+}
+.btn {
+  text-decoration: none;
+}
+.btn.sm {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  border-radius: 12px;
+}
+.btn.sec.sm {
+  border-width: 1px;
+}
+.btn.ghost {
+  background: #fff;
+  color: #0e6e8c;
+  border: 1px solid #d3dde2;
+}
+.btn.ghost.red {
+  color: #c0392b;
+}
+.btn.ghost:not(:disabled):hover {
+  background: #fdf0ee;
+}
+.bst-btn {
+  background: #fff6e8;
+  color: #a3520b;
+  border: 1px solid #f6d7ae;
+}
+.bst-btn.on {
+  background: #e9f7ef;
+  color: #17633a;
+  border-color: #bfe6cd;
+}
+.btn.danger {
+  background: #c0392b;
+  color: #fff;
+}
+
+/* confirm pop-up */
+.dlg-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(10, 25, 33, 0.45);
+}
+.dlg {
+  width: 100%;
+  max-width: 400px;
+  padding: 22px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+}
+.dlg h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.dlg-msg {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.dlg-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+/* short message at the bottom of the screen */
+@keyframes toastup {
+  from { opacity: 0; transform: translate(-50%, 12px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 88px;
+  z-index: 90;
+  width: max-content;
+  max-width: min(330px, calc(100% - 32px));
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #14212a;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  transform: translateX(-50%);
+  animation: toastup 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (min-width: 768px) {
+  .toast {
+    left: calc(50% + var(--rail) / 2);
+    bottom: 32px;
+    max-width: 520px;
+    padding: 14px 22px;
+    font-size: 15px;
+    border-radius: 14px;
+  }
+}
+
+/* respect "reduce motion" */
+@media (prefers-reduced-motion: reduce) {
+  .hero,
+  .ll-nav,
+  .ll-fab,
+  .toast {
+    animation: none;
+  }
+}
