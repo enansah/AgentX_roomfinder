@@ -1,0 +1,111 @@
+/* AGENTX design tokens, taken from the prototype. Change a colour here to change it everywhere. */
+:root {
+  --teal: #0e6e8c;
+  --teal-dark: #083f52;
+  --teal-soft: #e4f3f7;
+  --green: #13917a;
+  --orange: #f08a24;
+  --orange-ink: #2b1600;
+  --ink: #14212a;
+  --muted: #52626c;
+  --line: #e1eaee;
+  --bg: #eef4f7;
+  --card: #ffffff;
+  --danger: #b42318;
+
+  --radius: 14px;
+  --radius-lg: 20px;
+  --shadow: 0 6px 18px rgba(14, 60, 80, 0.08);
+  --font: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-logo: 'Josefin Slab', serif;
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: var(--teal);
+}
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--teal) 45%, transparent);
+  outline-offset: 2px;
+}
+
+/* logo: AGENT + orange X */
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-family: var(--font-logo);
+  font-weight: 300;
+  letter-spacing: 0.12em;
+  font-size: 26px;
+  color: inherit;
+}
+.logo svg {
+  width: 0.95em;
+  height: 0.95em;
+  stroke: var(--orange);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  fill: none;
+}
+
+/* buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--orange);
+  color: var(--orange-ink);
+  font-weight: 700;
+}
+.btn.sec {
+  background: var(--card);
+  color: var(--teal);
+  border: 1.5px solid var(--teal);
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}

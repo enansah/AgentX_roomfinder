@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MOUNT-MARY hostels · 3 km</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>html,body,#m{height:100%;margin:0;font:14px system-ui,sans-serif}
+.k{position:absolute;z-index:999;top:10px;right:10px;background:#fff;padding:8px 10px;border-radius:10px;box-shadow:0 2px 10px #0003;line-height:1.7}
+.k i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}</style></head>
+<body><div id="m"></div><div class="k"><b>MOUNT-MARY hostels · 3 km</b><br>
+<i style="background:#0e6e8c"></i>OpenStreetMap only<br><i style="background:#f08a24"></i>Overture only<br>
+<i style="background:#8e44ad"></i>Foursquare only<br><i style="background:#1e7a48"></i>In 2 or more<br>
+Small dot = other place to stay</div>
+<script>
+const P = [{"n": "Kunim Guest House", "k": "other stay", "s": ["overture"], "g": "https://www.google.com/maps/search/?api=1&query=Kunim%20Guest%20House%2C%20Somanya%2C%20Ghana", "b": [{"n": "Kunim Guest House", "a": 6.1, "o": -0.016667}]}, {"n": "Palm Hotel Somanya", "k": "other stay", "s": ["overture"], "g": "https://www.google.com/maps/search/?api=1&query=Palm%20Hotel%20Somanya%2C%20Somanya%2C%20Ghana", "b": [{"n": "Palm Hotel Somanya", "a": 6.091823, "o": -0.016544}]}, {"n": "Gunit Plus Hotel", "k": "other stay", "s": ["overture"], "g": "https://www.google.com/maps/search/?api=1&query=Gunit%20Plus%20Hotel%2C%20Somanya%2C%20Ghana", "b": [{"n": "Gunit Plus Hotel", "a": 6.079241, "o": -0.019753}]}, {"n": "Kake Peemi Guest House", "k": "other stay", "s": ["overture"], "g": "https://www.google.com/maps/search/?api=1&query=Kake%20Peemi%20Guest%20House%2C%20Somanya%2C%20Ghana", "b": [{"n": "Kake Peemi Guest House", "a": 6.077456, "o": -0.016215}]}];
+const m = L.map('m').setView([6.1, -0.02], 15);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'}).addTo(m);
+L.circle([6.1, -0.02], {radius: 3000.0, color: '#888', weight: 1, fill: false}).addTo(m);
+const col = (s) => s.length > 1 ? '#1e7a48' : s[0] === 'osm' ? '#0e6e8c' : s[0] === 'overture' ? '#f08a24' : '#8e44ad';
+for (const p of P) {
+  const e = (t) => t.replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+  if (p.b.length > 1) L.polyline(p.b.map((b) => [b.a, b.o]), {color: col(p.s), weight: 2, dashArray: '4 4'}).addTo(m);
+  for (const b of p.b) {
+    const mk = L.circleMarker([b.a, b.o], {radius: p.k === 'hostel' ? 7 : 4, color: '#fff', weight: 1.5, fillColor: col(p.s), fillOpacity: .95}).addTo(m);
+    const blds = p.b.length > 1 ? '<br>' + p.b.length + ' buildings: ' + p.b.map((x) => x.n === b.n ? '<b>' + e(x.n) + '</b>' : e(x.n)).join(', ') : '';
+    mk.bindPopup('<b>' + e(p.n) + '</b>' + blds + '<br>' + p.k + ' · ' + p.s.join(', ') + '<br><a target="_blank" href="' + p.g + '">See on Google Maps</a>');
+  }
+}
+</script></body></html>

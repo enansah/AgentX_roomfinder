@@ -1,0 +1,204 @@
+{
+  "names": {
+    "Evandi Hostel": "Evandy Hostel",
+    "Commonwealth Dinning Hall": "Commonwealth Hall",
+    "Valco Trust Hostel Phase 2": "Valco Trust Hostel"
+  },
+  "_drop": "Duplicate pins removed on 2026-11-30. The owner confirmed by name that each is one place; nobody has checked the pins on the ground. Where two pins disagreed, the one in more sources (or drawn on a building in OpenStreetMap) was kept. Royal Atlantic: the owner says both pins look wrong, so both are removed until the manager claims it.",
+  "drop": [
+    "overture:ffb6e54b-ef4d-4493-966f-788b34ebed00",
+    "overture:a47e397b-dd5a-4a05-98bf-ac11f495a7a6",
+    "overture:ce82ba93-54a1-4ef0-b630-188969c839c8",
+    "overture:a1d2fcb4-0835-407c-b093-bd4c2909e1a5",
+    "overture:8990a755-a6f3-4e84-83de-430173af5f1c",
+    "overture:050b2d18-5bc3-4d35-b639-5e9447d82243"
+  ],
+  "_drop_names": "In order: Mensah Sarbah Hall (Legon, extra pin 1 km away), Bani Hostel (Legon, extra pin 3.6 km away), Dakens International Hostel (KNUST, extra pin), Src Hostel (UCC, extra pin 2 km from SRC Hall), Royal Atlantic Hostel Ghana (Methodist, both pins)",
+  "_add": "Places the owner sent in, with pins, signboard names and phones. Royal Atlantic added 2026-11-30; 16 Legon hostels added 2026-11-30 (owner chose to use them as sent; where the pins came from was not stated). Not added yet: Addis Ababa Courts (pin garbled) and Omotche Lodge (no pin). Mensah Sarbah phone left out: the number sent was too long.",
+  "add": [
+    {
+      "name": "Royal Atlantic Hostel Ghana",
+      "lat": 5.577492,
+      "lon": -0.227569
+    },
+    {
+      "name": "Volta Hall",
+      "lat": 5.652068,
+      "lon": -0.189804,
+      "campus": "legon",
+      "signboard": [
+        "Volta Hall",
+        "Volta Hall Annex"
+      ],
+      "phone": "0302213850"
+    },
+    {
+      "name": "Akuafo Hall",
+      "lat": 5.650558,
+      "lon": -0.185706,
+      "campus": "legon",
+      "signboard": [
+        "Akuafo Hall",
+        "Akuafo Hall Annex A",
+        "Akuafo Hall Annex B",
+        "Akuafo Hall Annex C",
+        "Akuafo Hall Annex D",
+        "Akuafo Hall Annex",
+        "Akuafo Hall Main"
+      ],
+      "phone": "233268051092, 233244450831"
+    },
+    {
+      "name": "Legon Hall",
+      "lat": 5.649963,
+      "lon": -0.188399,
+      "campus": "legon",
+      "signboard": [
+        "Legon Hall",
+        "Legon Hall Annex A",
+        "Legon Hall Annex B",
+        "Legon Hall Annex C",
+        "Graduate Block C Legon Annex"
+      ],
+      "phone": "233242852635, 233540496020"
+    },
+    {
+      "name": "Odo Rise (Evandy Hostel)",
+      "lat": 5.663117,
+      "lon": -0.181731,
+      "campus": "legon",
+      "signboard": [
+        "Odo Rise (Evandy Hostel)"
+      ]
+    },
+    {
+      "name": "Commonwealth Hall",
+      "lat": 5.650842,
+      "lon": -0.191398,
+      "campus": "legon",
+      "signboard": [
+        "Commonwealth Hall",
+        "Commonwealth Dining Hall"
+      ],
+      "phone": "233242378444, 233244641707"
+    },
+    {
+      "name": "Mensah Sarbah Hall",
+      "lat": 5.645551,
+      "lon": -0.186119,
+      "campus": "legon",
+      "signboard": [
+        "Mensah Sarbah Hall",
+        "Sarbah Hall",
+        "Mensah Sarbah Annex A",
+        "Mensah Sarbah Annex B",
+        "Mensah Sarbah Annex C",
+        "Mensah Sarbah Annex D"
+      ]
+    },
+    {
+      "name": "Valco Trust Hostel",
+      "lat": 5.644267,
+      "lon": -0.186755,
+      "campus": "legon",
+      "signboard": [
+        "Valco Trust Hostel Phase 1",
+        "Valco Trust Hostel Phase 2"
+      ]
+    },
+    {
+      "name": "Vikings Hostel",
+      "lat": 5.644167,
+      "lon": -0.185942,
+      "campus": "legon",
+      "signboard": [
+        "Vikings Hostel"
+      ],
+      "phone": "233303970388"
+    },
+    {
+      "name": "Dar Es Salaam Courts",
+      "lat": 5.6566,
+      "lon": -0.181037,
+      "campus": "legon",
+      "signboard": [
+        "Dar Es Salaam Courts"
+      ]
+    },
+    {
+      "name": "Kampala Courts",
+      "lat": 5.65677,
+      "lon": -0.181072,
+      "campus": "legon",
+      "signboard": [
+        "Kampala Courts"
+      ]
+    },
+    {
+      "name": "Ghana Hostels Ltd Flats Pentagon",
+      "lat": 5.656858,
+      "lon": -0.180973,
+      "campus": "legon",
+      "signboard": [
+        "Ghana Hostels Ltd Flats Pentagon",
+        "Pentagon Block A",
+        "Pentagon Block B",
+        "Pentagon Block C"
+      ]
+    },
+    {
+      "name": "Nairobi Courts",
+      "lat": 5.656808,
+      "lon": -0.18058,
+      "campus": "legon",
+      "signboard": [
+        "Nairobi Courts"
+      ]
+    },
+    {
+      "name": "Evandy Hostel",
+      "lat": 5.662858,
+      "lon": -0.181712,
+      "campus": "legon",
+      "signboard": [
+        "Evandy Hostel"
+      ]
+    },
+    {
+      "name": "Bani Hostel",
+      "lat": 5.663166,
+      "lon": -0.179767,
+      "campus": "legon",
+      "signboard": [
+        "Bani Hostel"
+      ],
+      "phone": "233242268007"
+    },
+    {
+      "name": "James Topp Nelson Yankah Hall",
+      "lat": 5.666394,
+      "lon": -0.182148,
+      "campus": "legon",
+      "signboard": [
+        "James Topp Nelson Yankah Hall"
+      ],
+      "phone": "233548034336"
+    },
+    {
+      "name": "TF Hostels, Legon",
+      "lat": 5.666522,
+      "lon": -0.182126,
+      "campus": "legon",
+      "signboard": [
+        "TF Hostels, Legon"
+      ],
+      "phone": "233548034336, 233302225271"
+    }
+  ],
+  "separate": [
+    [
+      "St. Theresa's Hostel",
+      "St. Peter's Hostel"
+    ]
+  ]
+}

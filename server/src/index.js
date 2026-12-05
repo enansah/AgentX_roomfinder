@@ -1,0 +1,28 @@
+import express from 'express';
+import cors from 'cors';
+import health from './routes/health.js';
+import auth from './routes/auth.js';
+
+const app = express();
+// API_PORT while developing (PORT is often set by other tools). Hosting services set PORT in production.
+const PORT = Number(process.env.API_PORT || (process.env.NODE_ENV === 'production' && process.env.PORT)) || 5000;
+const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+
+// let the React app call the API, and read JSON request bodies
+app.use(cors({ origin: CLIENT_URL, credentials: true }));
+app.use(express.json({ limit: '1mb' }));
+
+// API routes (each page's routes get added here)
+app.use('/api/health', health);
+app.use('/api/auth', auth);
+
+// anything else under /api is unknown
+app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
+
+// errors thrown in routes end up here
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
+});
+
+app.listen(PORT, () => console.log(`AGENTX server on http://localhost:${PORT}`));

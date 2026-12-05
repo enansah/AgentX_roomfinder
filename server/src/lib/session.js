@@ -1,0 +1,55 @@
+import crypto from 'node:crypto';
+import { query } from '../db.js';
+
+const COOKIE = 'agx_sid';
+const DAYS = 30;
+const isProd = process.env.NODE_ENV === 'production';
+
+// sha256 so the database never holds a usable token or code
+export const hash = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
+
+// read one cookie from the request header (saves adding a cookie library)
+function readCookie(req, name) {
+  const found = (req.headers.cookie || '').split(';').map((c) => c.trim().split('=')).find(([k]) => k === name);
+  return found ? decodeURIComponent(found[1] || '') : null;
+}
+
+// sign the user in on this device: new random token in a cookie, its hash in the database
+export async function startSession(res, userId) {
+  const token = crypto.randomBytes(32).toString('base64url');
+  await query("insert into sessions (token_hash, user_id, expires_at) values ($1, $2, now() + make_interval(days => $3))", [hash(token), userId, DAYS]);
+  res.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: isProd, maxAge: DAYS * 864e5, path: '/' });
+}
+
+// sign out on this device
+export async function endSession(req, res) {
+  const token = readCookie(req, COOKIE);
+  if (token) await query('delete from sessions where token_hash = $1', [hash(token)]);
+  res.clearCookie(COOKIE, { path: '/' });
+}
+
+// the signed-in user for this request, or null
+export async function currentUser(req) {
+  const token = readCookie(req, COOKIE);
+  if (!token) return null;
+  const { rows } = await query(
+    `select u.id, u.phone, u.name, u.role, u.photo_url, u.verified
+       from sessions s join users u on u.id = s.user_id
+      where s.token_hash = $1 and s.expires_at > now()`,
+    [hash(token)],
+  );
+  return rows[0] || null;
+}
+
+// route guard: only signed-in users (optionally with a given role) get through
+export const requireUser = (role) => async (req, res, next) => {
+  try {
+    const user = await currentUser(req);
+    if (!user) return res.status(401).json({ error: 'Please sign in first.' });
+    if (role && user.role !== role) return res.status(403).json({ error: 'This page is not for your account.' });
+    req.user = user;
+    next();
+  } catch (e) {
+    next(e);
+  }
+};
