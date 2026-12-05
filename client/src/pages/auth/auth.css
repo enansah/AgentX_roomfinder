@@ -1,0 +1,297 @@
+/* Sign-in and create-account pages */
+.auth-page {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background: linear-gradient(180deg, #083f52 0, #0e6e8c 280px, var(--bg) 280px);
+}
+.auth-card {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  background: var(--card);
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(8, 63, 82, 0.25);
+}
+.auth-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* teal header band with title and progress bar */
+.auth-band {
+  padding: 18px 20px 16px;
+  color: #fff;
+  background: linear-gradient(135deg, #083f52 0%, #0e6e8c 60%, #13917a 100%);
+}
+.auth-band-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.auth-band .logo {
+  font-size: 20px;
+}
+.auth-x {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+}
+.auth-band h1 {
+  margin: 0;
+  font-size: 24px;
+}
+.auth-band small {
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+.auth-bar {
+  display: block;
+  height: 6px;
+  margin-top: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+.auth-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--orange);
+  transition: width 0.3s;
+}
+
+/* the step's fields */
+.auth-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+}
+.auth-ic {
+  align-self: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--teal-soft);
+  color: var(--teal);
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--teal-soft) 50%, transparent);
+}
+.auth-lead {
+  margin: 0;
+  color: var(--muted);
+}
+.auth-hello {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--teal-soft);
+  color: var(--teal-dark);
+}
+.auth-hello span {
+  font-size: 14px;
+}
+.auth-err {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fdecea;
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* tick box for the terms */
+.agree {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.agree input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--teal);
+  flex: 0 0 auto;
+}
+
+/* phone input with the Ghana flag */
+.phone-in {
+  display: flex;
+  gap: 8px;
+}
+.phone-flag {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 14px;
+}
+.gh-flag {
+  width: 20px;
+  height: 14px;
+  border-radius: 2px;
+  background: linear-gradient(#ce1126 0 33.3%, #fcd116 33.3% 66.6%, #006b3f 66.6%);
+  position: relative;
+}
+.gh-flag::after {
+  content: '★';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 7px;
+  line-height: 1;
+  color: #000;
+}
+
+/* 6-digit code box */
+.code-sent {
+  margin: 0;
+  color: var(--muted);
+}
+.code-in {
+  height: 56px !important;
+  text-align: center;
+  font-size: 26px !important;
+  font-weight: 800;
+  letter-spacing: 0.5em;
+  padding-left: 0.5em !important;
+}
+.dev-note {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff7e6;
+  color: #7a4b00;
+  font-size: 13px;
+}
+
+/* welcome message after creating the account */
+.auth-done {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.auth-done h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.auth-done p {
+  margin: 0 0 4px;
+  color: var(--muted);
+}
+
+/* buttons at the bottom */
+.auth-foot {
+  margin-top: auto;
+  padding: 0 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.auth-btns {
+  display: flex;
+  gap: 10px;
+}
+.auth-btns .btn {
+  flex: 1;
+}
+.auth-switch {
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+.auth-switch a {
+  font-weight: 700;
+}
+
+/* step list on the left, only on tablets and PCs */
+.auth-side {
+  display: none;
+}
+@media (min-width: 820px) {
+  .auth-card:has(.auth-side) {
+    max-width: 780px;
+  }
+  .auth-side {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: 260px;
+    padding: 28px 24px;
+    background: #f4f8fa;
+    border-right: 1px solid var(--line);
+    color: var(--teal-dark);
+  }
+  .auth-side ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .auth-side li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .auth-side li span {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    border: 1.5px solid var(--line);
+    background: #fff;
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .auth-side li.on {
+    color: var(--ink);
+  }
+  .auth-side li.on span {
+    border-color: var(--orange);
+    background: var(--orange);
+    color: var(--orange-ink);
+  }
+  .auth-side li.done span {
+    border-color: var(--green);
+    background: var(--green);
+    color: #fff;
+  }
+  /* the side already shows the logo, so the band hides its own */
+  .auth-card:has(.auth-side) .auth-band .logo {
+    visibility: hidden;
+  }
+}
