@@ -3,6 +3,7 @@ import cors from 'cors';
 import health from './routes/health.js';
 import auth from './routes/auth.js';
 import landlordRooms from './routes/landlordRooms.js';
+import uploads, { UPLOAD_DIR } from './routes/uploads.js';
 
 const app = express();
 // API_PORT while developing (PORT is often set by other tools). Hosting services set PORT in production.
@@ -17,6 +18,10 @@ app.use(express.json({ limit: '1mb' }));
 app.use('/api/health', health);
 app.use('/api/auth', auth);
 app.use('/api/landlord/rooms', landlordRooms);
+app.use('/api/uploads', uploads);
+
+// uploaded photos and agreements (moves to cloud storage before going live)
+app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '30d', immutable: true }));
 
 // anything else under /api is unknown
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
