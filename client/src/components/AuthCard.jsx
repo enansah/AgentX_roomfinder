@@ -1,0 +1,81 @@
+import { Link } from 'react-router-dom';
+import Logo from './Logo.jsx';
+import Icon from './Icon.jsx';
+
+// Shared frame for the sign-in and create-account steps:
+// teal header with title and progress, a step list on big screens, the form, and the buttons
+export default function AuthCard({ title, stepLabel, progress, steps, current, icon, error, children, onBack, nextLabel, onNext, busy, nextDisabled, footer }) {
+  return (
+    <main className="auth-page">
+      <form
+        className="auth-card"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!busy && !nextDisabled) onNext();
+        }}
+      >
+        {/* step list, shown on tablets and PCs */}
+        {steps && (
+          <aside className="auth-side">
+            <Logo />
+            <ol>
+              {steps.map((s, i) => (
+                <li key={s} className={i < current ? 'done' : i === current ? 'on' : ''}>
+                  <span>{i < current ? <Icon name="check" size={14} /> : i + 1}</span>
+                  {s}
+                </li>
+              ))}
+            </ol>
+          </aside>
+        )}
+
+        <div className="auth-main">
+          {/* header band */}
+          <header className="auth-band">
+            <div className="auth-band-top">
+              <Logo />
+              <Link to="/" className="auth-x" aria-label="Close">
+                <Icon name="close" />
+              </Link>
+            </div>
+            <h1>{title}</h1>
+            <small>{stepLabel}</small>
+            <span className="auth-bar">
+              <i style={{ width: progress + '%' }} />
+            </span>
+          </header>
+
+          {/* the step's own fields */}
+          <div className="auth-body">
+            {icon && (
+              <span className="auth-ic">
+                <Icon name={icon} size={26} />
+              </span>
+            )}
+            {children}
+            {error && (
+              <p className="auth-err" role="alert">
+                {error}
+              </p>
+            )}
+          </div>
+
+          {/* buttons */}
+          <footer className="auth-foot">
+            {footer}
+            <div className="auth-btns">
+              {onBack && (
+                <button type="button" className="btn sec" onClick={onBack}>
+                  <Icon name="back" size={18} /> Back
+                </button>
+              )}
+              <button type="submit" className="btn" disabled={busy || nextDisabled}>
+                {busy ? 'Please wait…' : nextLabel}
+              </button>
+            </div>
+          </footer>
+        </div>
+      </form>
+    </main>
+  );
+}

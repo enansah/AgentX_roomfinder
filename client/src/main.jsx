@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import './styles.css';
 import './pages/status.css';
+import './pages/auth/auth.css';
 
 // Start the React app inside <div id="root"> in index.html
 createRoot(document.getElementById('root')).render(
