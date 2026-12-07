@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
+import Sheet from '../../components/Sheet.jsx';
 import Dialog from '../../components/Dialog.jsx';
 import PhoneField from '../../components/PhoneField.jsx';
 import CodeField from '../../components/CodeField.jsx';
@@ -257,30 +258,6 @@ function SetRow({ icon, title, sub, onClick, red }) {
       </span>
       <Icon name="next" />
     </button>
-  );
-}
-
-// pop-up frame: title, close button, body and (optional) Cancel + Save buttons
-function Sheet({ title, onClose, children, foot }) {
-  useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
-  return (
-    <div className="sheet-bg" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-head">
-          <h2>{title}</h2>
-          <button className="ib gh" onClick={onClose} aria-label="Close">
-            <Icon name="close" />
-          </button>
-        </div>
-        <div className="sheet-body">{children}</div>
-        {foot && <div className="sheet-foot">{foot}</div>}
-      </div>
-    </div>
   );
 }
 

@@ -38,16 +38,16 @@ async function savePhotos(db, roomId, photos) {
 router.get('/', async (req, res) => {
   const { rows } = await query(
     `select r.id, r.region, r.area, r.type, r.price, r.rooms_count, r.water, r.meter, r.washroom, r.created_at,
-            (select p.url from room_photos p where p.room_id = r.id and p.kind = 'room' order by p.position limit 1) as cover_url
+            (select p.url from room_photos p where p.room_id = r.id and p.kind = 'room' order by p.position limit 1) as cover_url,
+            (select count(*)::int from tenants t where t.room_id = r.id and t.left_at is null) as rented
        from rooms r
       where r.landlord_id = $1 and r.removed_at is null
       order by r.created_at desc`,
     [req.user.id],
   );
 
-  // rented: counted from tenants once the Tenants pages exist
   // top: true while a boost is running, once Boost exists
-  res.json({ rooms: rows.map((r) => ({ ...r, rented: 0, top: false })) });
+  res.json({ rooms: rows.map((r) => ({ ...r, top: false })) });
 });
 
 // GET /api/landlord/rooms/:id: one room with all its details, photos and agreement (Room page, Edit room, "Add a different room here")
@@ -59,7 +59,8 @@ router.get('/:id', async (req, res) => {
   const agr = room.agreement_url
     ? (await query("select id, url, mime from uploads where user_id = $1 and url = $2 and kind = 'agreement' limit 1", [req.user.id, room.agreement_url])).rows[0]
     : null;
-  res.json({ room: { ...room, photos: photos.rows, agreement: agr || null, landlord: req.user.name, rented: 0 } });
+  const rented = await query('select count(*)::int as n from tenants where room_id = $1 and left_at is null', [room.id]);
+  res.json({ room: { ...room, photos: photos.rows, agreement: agr || null, landlord: req.user.name, rented: rented.rows[0].n } });
 });
 
 // POST /api/landlord/rooms: publish a new room from the Add room form

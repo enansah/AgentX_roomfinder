@@ -1,0 +1,744 @@
+/* My tenants: heading, empty card, this month's rent, the list */
+.tn-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tn-h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 20px;
+}
+.tn-h1-ic {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: #e4f3f7;
+  color: #0e6e8c;
+}
+.tn-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 16px;
+  text-align: center;
+}
+.tn-empty > span:not(.tn-empty-ic) {
+  font-size: 13px;
+  color: #52626c;
+}
+.tn-empty-ic {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #e4f3f7;
+  color: #0e6e8c;
+}
+.tn-two,
+.tn-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+/* summary on the left, list on the right on tablets and PCs */
+@media (min-width: 768px) {
+  .tn-two {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    align-items: start;
+  }
+}
+.tn-sum {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+.tn-sum-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.tn-sum-top small {
+  font-size: 12px;
+  color: #52626c;
+}
+.tn-sum-big {
+  font-size: 24px;
+}
+.tn-sum-of {
+  font-size: 13px;
+  color: #52626c;
+}
+.tn-sum-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.tn-sum-side .badge {
+  align-self: flex-end;
+}
+.tn-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: #e1e8ec;
+  overflow: hidden;
+}
+.tn-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: #0e6e8c;
+}
+.tn-late {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fdecea;
+  color: #c0392b;
+  font-size: 13px;
+  font-weight: 700;
+}
+.tn-late span {
+  flex: 1;
+}
+.tn-late .btn {
+  min-height: 30px;
+  background: #c0392b;
+  color: #fff;
+}
+.tn-list {
+  overflow: hidden;
+}
+.tn-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 14px;
+  border-bottom: 1px solid #ebf1f4;
+  background: #fff;
+  color: inherit;
+  text-decoration: none;
+}
+.tn-row:last-child {
+  border-bottom: 0;
+}
+.tn-row:hover {
+  background: #f6f9fa;
+}
+.tn-row > svg {
+  color: #8796a0;
+}
+.tn-av {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #e4f3f7;
+  color: #083f52;
+  font-size: 13px;
+  font-weight: 800;
+}
+/* tick: the tenant is on AGENTX */
+.tn-tick {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #0e6e8c;
+  color: #fff;
+}
+.tn-tick svg {
+  stroke-width: 3;
+}
+.tn-row-t {
+  flex: 1;
+  min-width: 0;
+}
+.tn-row-t b {
+  font-size: 14px;
+}
+.tn-row-t small {
+  display: block;
+  font-size: 12px;
+  color: #52626c;
+}
+/* Paid up, Due in N days, Late by N days */
+.tn-st {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  background: #e4f3f7;
+  color: #083f52;
+}
+.tn-st.soon {
+  background: #fff1e3;
+  color: #a3520b;
+}
+.tn-st.late {
+  background: #fdecea;
+  color: #c0392b;
+}
+.tn-st.big {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.tn-key {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tn-key i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #0e6e8c;
+}
+
+/* buttons at the bottom of the tenant pop-ups */
+.tn-foot {
+  display: flex;
+  gap: 10px;
+}
+.tn-foot .grow {
+  flex: 1;
+}
+
+/* pill choices (move-in month, listed room, months, payment way) */
+.at-segs,
+.tn-segs {
+  flex-wrap: wrap;
+}
+.at-segs .seg,
+.tn-segs .seg {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+}
+.tn-segs .seg.on {
+  background: #0e6e8c;
+  border-color: #0e6e8c;
+  color: #fff;
+}
+
+/* Add a tenant */
+.at-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.at-f {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.at-pair .lbl {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.at-rent {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 46px;
+  padding: 0 10px;
+  border: 1px solid #c4d0d6;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+.at-rent:focus-within {
+  border-color: #0e6e8c;
+}
+.at-rent input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+}
+.at-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #e1ecf0;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #f3f9fb, #fff7ee);
+  text-align: center;
+}
+.at-pick .segs {
+  justify-content: center;
+}
+.at-pick .seg {
+  min-height: 38px;
+  padding: 7px 16px;
+  border-color: #d6e3e9;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(14, 60, 80, 0.06);
+  transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.at-pick .seg:hover {
+  border-color: #0e6e8c;
+  transform: translateY(-1px);
+}
+.at-pick .seg.on {
+  border-color: transparent;
+  background: linear-gradient(135deg, #0e6e8c, #13917a);
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(14, 110, 140, 0.3);
+}
+.tf-hint {
+  font-size: 12px;
+  color: #687780;
+}
+.at-paid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.at-step {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.at-step b {
+  min-width: 2ch;
+  font-size: 22px;
+  text-align: center;
+}
+.at-step .hint {
+  flex: 1;
+}
+/* round tick choice (SMS invite) */
+.pm {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 15px 12px;
+  border: 1px solid #e1e8ec;
+  border-radius: 12px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.pm i {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  border: 2px solid #8796a0;
+  border-radius: 50%;
+}
+.pm.on {
+  border-color: #0e6e8c;
+  background: #e4f3f7;
+}
+.pm.on i {
+  border: 6px solid #0e6e8c;
+}
+.pm > span {
+  flex: 1;
+}
+.pm small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: #52626c;
+}
+
+/* a tenant */
+.tv-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.tv-head h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.tv-head small {
+  color: #52626c;
+}
+.tv-av {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #e4f3f7;
+  color: #083f52;
+  font-weight: 800;
+}
+.tv-rent {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #f6f9fa;
+}
+.tv-rent small {
+  font-size: 12px;
+  color: #52626c;
+}
+.tv-rent b {
+  font-size: 22px;
+}
+.tv-rent span:not(.tn-st) {
+  font-size: 13px;
+  color: #52626c;
+}
+.tv-btns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.tv-inv {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #e1e8ec;
+  border-radius: 12px;
+  font-size: 13px;
+}
+.tv-inv > svg {
+  color: #0e6e8c;
+}
+.tv-inv span {
+  flex: 1;
+}
+.btn.mo-btn {
+  color: #a3520b;
+}
+.mo-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #f6d3ad;
+  border-radius: 12px;
+  background: #fff6ec;
+  font-size: 14px;
+}
+.mo-btns {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.mo-yes {
+  background: #f08a24;
+  color: #2b1600;
+}
+.tv-h {
+  font-size: 15px;
+}
+.tv-sub {
+  font-size: 13px;
+  color: #52626c;
+}
+.tv-pays {
+  display: flex;
+  flex-direction: column;
+}
+.tv-pay {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid #ebf1f4;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tv-pay > svg {
+  color: #8796a0;
+}
+.tv-pay-t {
+  flex: 1;
+  min-width: 0;
+}
+.tv-pay-t b {
+  font-size: 14px;
+}
+.tv-pay-t small {
+  display: block;
+  font-size: 12px;
+  color: #52626c;
+}
+.tv-src {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  background: #f2f6f8;
+  color: #52626c;
+}
+.tv-src.app {
+  background: #e4f3f7;
+  color: #083f52;
+}
+.tv-src.bank {
+  background: #e8f0fa;
+  color: #2f6db3;
+}
+.btn.tv-rm {
+  color: #c0392b;
+}
+.tv-grp {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tv-amt {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f6f9fa;
+  font-size: 16px;
+}
+
+/* receipt */
+.rc {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 18px 16px;
+  border: 1px dashed #c4d0d6;
+  border-radius: 14px;
+  background: #fff;
+}
+.rc-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e1e8ec;
+}
+.rc-top small {
+  font-size: 11px;
+  font-weight: 800;
+  color: #52626c;
+}
+.rc-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  font-size: 13px;
+}
+.rc-row span {
+  color: #52626c;
+}
+.rc-row b {
+  text-align: right;
+}
+.rc-total {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid #e1e8ec;
+  font-size: 17px;
+}
+.rc-total b:last-child {
+  color: #0e6e8c;
+}
+.rc-stamp {
+  align-self: flex-start;
+  margin-top: 10px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: #fff1e3;
+  color: #a3520b;
+}
+.rc-stamp.ok {
+  background: #e4f3f7;
+  color: #083f52;
+}
+
+/* Remind */
+.rm-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.rm-who {
+  font-size: 13px;
+  color: #52626c;
+}
+.rm-opts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.rm-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px;
+  border: 1.5px solid #e1e8ec;
+  border-radius: 14px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rm-opt small {
+  font-size: 12px;
+  color: #52626c;
+}
+.rm-opt.on {
+  border-color: #0e6e8c;
+  background: #e4f3f7;
+}
+.rm-ic {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #e4f3f7;
+  color: #0e6e8c;
+}
+.rm-opt.on .rm-ic {
+  background: #0e6e8c;
+  color: #fff;
+}
+.rm-note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f6f9fa;
+  font-size: 13px;
+  color: #33434c;
+}
+.rm-note.bad {
+  background: #fdecea;
+  color: #c0392b;
+}
+.rm-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #e1e8ec;
+  border-radius: 12px;
+}
+.rm-grow {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rm-grow small {
+  font-size: 12px;
+  color: #52626c;
+}
+.rm-send {
+  min-height: 50px;
+}
+
+/* What do you want to add? */
+.add-menu .sheet-body {
+  gap: 10px;
+  padding-bottom: 24px;
+}
+.add-opt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.add-ic {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: #e4f3f7;
+  color: #0e6e8c;
+}
+.add-ic.room {
+  background: #fff1e3;
+  color: #a3520b;
+}
+.add-t {
+  flex: 1;
+}
+.add-t small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: #52626c;
+}
+.nb {
+  font-family: inherit;
+  cursor: pointer;
+}

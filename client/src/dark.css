@@ -1071,6 +1071,278 @@
   background: none;
   color: #5cadc6;
 }
+/* ---------- pages/landlord/tenants.css ---------- */
+:root[data-theme='dark'] .tn-h1-ic {
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .tn-empty > span:not(.tn-empty-ic) {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .tn-empty-ic {
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .tn-sum-top small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .tn-sum-of {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .tn-bar {
+  background: #242a2d;
+}
+:root[data-theme='dark'] .tn-bar i {
+  background: #0e6e8c;
+}
+:root[data-theme='dark'] .tn-late {
+  background: #2d1f1d;
+  color: #eb8c80;
+}
+:root[data-theme='dark'] .tn-late .btn {
+  background: #c0392b;
+  color: #fff;
+}
+:root[data-theme='dark'] .tn-row {
+  border-bottom: 1px solid #1d2224;
+  background: #141414;
+  color: inherit;
+}
+:root[data-theme='dark'] .tn-row:last-child {
+  border-bottom: 0;
+}
+:root[data-theme='dark'] .tn-row:hover {
+  background: #181a1b;
+}
+:root[data-theme='dark'] .tn-row > svg {
+  color: #647179;
+}
+:root[data-theme='dark'] .tn-av {
+  background: #172327;
+  color: #99c7d7;
+}
+:root[data-theme='dark'] .tn-tick {
+  border: 2px solid #fff;
+  background: #0e6e8c;
+  color: #fff;
+}
+:root[data-theme='dark'] .tn-row-t small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .tn-st {
+  background: #172327;
+  color: #99c7d7;
+}
+:root[data-theme='dark'] .tn-st.soon {
+  background: #291d14;
+  color: #d59156;
+}
+:root[data-theme='dark'] .tn-st.late {
+  background: #2d1f1d;
+  color: #eb8c80;
+}
+:root[data-theme='dark'] .tn-key i {
+  background: #0e6e8c;
+}
+:root[data-theme='dark'] .tn-segs .seg.on {
+  background: #0e6e8c;
+  border-color: #0e6e8c;
+  color: #fff;
+}
+:root[data-theme='dark'] .at-rent {
+  border: 1px solid #353f44;
+  background: #141414;
+}
+:root[data-theme='dark'] .at-rent:focus-within {
+  border-color: #5cadc6;
+}
+:root[data-theme='dark'] .at-rent input {
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+}
+:root[data-theme='dark'] .at-pick {
+  border: 1px solid #1f282b;
+  background: linear-gradient(135deg, #161b1d, #201914);
+}
+:root[data-theme='dark'] .at-pick .seg {
+  border-color: #253035;
+  background: #141414;
+}
+:root[data-theme='dark'] .at-pick .seg:hover {
+  border-color: #5cadc6;
+}
+:root[data-theme='dark'] .at-pick .seg.on {
+  border-color: transparent;
+  background: linear-gradient(135deg, #0e6e8c, #13917a);
+  color: #fff;
+}
+:root[data-theme='dark'] .tf-hint {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .pm {
+  border: 1px solid #242a2d;
+  background: #141414;
+  color: inherit;
+}
+:root[data-theme='dark'] .pm i {
+  border: 2px solid #647179;
+}
+:root[data-theme='dark'] .pm.on {
+  border-color: #5cadc6;
+  background: #172327;
+}
+:root[data-theme='dark'] .pm.on i {
+  border: 6px solid #5cadc6;
+}
+:root[data-theme='dark'] .pm small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .tv-head small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .tv-av {
+  background: #172327;
+  color: #99c7d7;
+}
+:root[data-theme='dark'] .tv-rent {
+  background: #181a1b;
+}
+:root[data-theme='dark'] .tv-rent small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .tv-rent span:not(.tn-st) {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .tv-inv {
+  border: 1px solid #242a2d;
+}
+:root[data-theme='dark'] .tv-inv > svg {
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .btn.mo-btn {
+  color: #d59156;
+}
+:root[data-theme='dark'] .mo-ask {
+  border: 1px solid #4f3114;
+  background: #221a14;
+}
+:root[data-theme='dark'] .mo-yes {
+  background: #f08a24;
+  color: #2b1600;
+}
+:root[data-theme='dark'] .tv-sub {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .tv-pay {
+  border: 0;
+  border-bottom: 1px solid #1d2224;
+  background: none;
+  color: inherit;
+}
+:root[data-theme='dark'] .tv-pay > svg {
+  color: #647179;
+}
+:root[data-theme='dark'] .tv-pay-t small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .tv-src {
+  background: #1a1d1f;
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .tv-src.app {
+  background: #172327;
+  color: #99c7d7;
+}
+:root[data-theme='dark'] .tv-src.bank {
+  background: #1c232b;
+  color: #699dd8;
+}
+:root[data-theme='dark'] .btn.tv-rm {
+  color: #eb8c80;
+}
+:root[data-theme='dark'] .tv-amt {
+  background: #181a1b;
+}
+:root[data-theme='dark'] .rc {
+  border: 1px dashed #353f44;
+  background: #141414;
+}
+:root[data-theme='dark'] .rc-top {
+  border-bottom: 1px solid #242a2d;
+}
+:root[data-theme='dark'] .rc-top small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .rc-row span {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .rc-total {
+  border-top: 1px solid #242a2d;
+}
+:root[data-theme='dark'] .rc-total b:last-child {
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .rc-stamp {
+  background: #291d14;
+  color: #d59156;
+}
+:root[data-theme='dark'] .rc-stamp.ok {
+  background: #172327;
+  color: #99c7d7;
+}
+:root[data-theme='dark'] .rm-who {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .rm-opt {
+  border: 1.5px solid #242a2d;
+  background: #141414;
+  color: inherit;
+}
+:root[data-theme='dark'] .rm-opt small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .rm-opt.on {
+  border-color: #5cadc6;
+  background: #172327;
+}
+:root[data-theme='dark'] .rm-ic {
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .rm-opt.on .rm-ic {
+  background: #0e6e8c;
+  color: #fff;
+}
+:root[data-theme='dark'] .rm-note {
+  background: #181a1b;
+  color: #aab7bf;
+}
+:root[data-theme='dark'] .rm-note.bad {
+  background: #2d1f1d;
+  color: #eb8c80;
+}
+:root[data-theme='dark'] .rm-left {
+  border: 1px solid #242a2d;
+}
+:root[data-theme='dark'] .rm-grow small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .add-opt {
+  color: inherit;
+}
+:root[data-theme='dark'] .add-ic {
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .add-ic.room {
+  background: #291d14;
+  color: #d59156;
+}
+:root[data-theme='dark'] .add-t small {
+  color: #8f9da5;
+}
 /* ---------- components/appearance.css ---------- */
 :root[data-theme='dark'] .ap-lbl {
   color: #8f9da5;
