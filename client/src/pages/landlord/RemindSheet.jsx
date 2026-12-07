@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Sheet from '../../components/Sheet.jsx';
+import PaySheet from '../../components/PaySheet.jsx';
 import Icon from '../../components/Icon.jsx';
 import { api } from '../../lib/api.js';
 import { useToast } from '../../lib/toast.jsx';
@@ -15,6 +16,7 @@ export default function RemindSheet({ tenants, sms, onClose, onSent }) {
   const [via, setVia] = useState(joinedN === n ? 'app' : sms.left >= n ? 'sms' : 'app');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [buying, setBuying] = useState(false);
 
   const appBad = via === 'app' && !joinedN;
   const smsBad = via === 'sms' && sms.left < n;
@@ -49,6 +51,9 @@ export default function RemindSheet({ tenants, sms, onClose, onSent }) {
       setBusy(false);
     }
   };
+
+  // Buy SMS takes the place of this sheet, then comes back to it
+  if (buying) return <PaySheet kind="sms" sms={sms} onClose={() => setBuying(false)} onPaid={() => onSent?.()} />;
 
   return (
     <Sheet
@@ -89,7 +94,7 @@ export default function RemindSheet({ tenants, sms, onClose, onSent }) {
               {sms.extra ? ' + ' + sms.extra + ' bought' : ''}
             </small>
           </span>
-          <button className="btn ghost sm" onClick={() => say('Buying SMS comes with payments.')}>
+          <button className="btn ghost sm" onClick={() => setBuying(true)}>
             Buy SMS
           </button>
         </div>

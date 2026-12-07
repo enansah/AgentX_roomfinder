@@ -1,0 +1,459 @@
+/* Your plan page: full screen on phones, in the page area on tablets and PCs */
+.lpl-page {
+  position: fixed;
+  inset: 0;
+  z-index: 34;
+  display: flex;
+  flex-direction: column;
+  background: #f4f7f9;
+}
+@media (min-width: 768px) {
+  .lpl-page {
+    position: static;
+    min-height: 100%;
+  }
+}
+.lpl-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  background: #fff;
+  border-bottom: 1px solid #e1e8ec;
+}
+.lpl-bar b {
+  flex: 1;
+  text-align: center;
+  margin-right: 44px;
+}
+.lpl-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+}
+.lpl-body > .lp-plan {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+/* plan card */
+.lp-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+.lp-plan-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.lp-plan-h small {
+  display: block;
+  font-size: 12px;
+  color: #52626c;
+}
+.lp-plan-h b {
+  display: block;
+  font-size: 16px;
+}
+.lp-plan-l {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lp-plan-l li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13.5px;
+  color: #14212a;
+}
+.lp-plan-l svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: #0e6e8c;
+}
+.lp-plan-po {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f6f9fa;
+}
+.lp-plan-po small {
+  display: block;
+  font-size: 12px;
+  color: #52626c;
+}
+.lp-plan-po b {
+  font-size: 14px;
+}
+
+/* state box: text, pay button and countdown ring */
+.lp-plan-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #eef7fa;
+}
+.lp-plan-box b {
+  display: block;
+  font-size: 14px;
+}
+.lp-plan-box small {
+  display: block;
+  font-size: 12px;
+  color: #52626c;
+  margin-top: 2px;
+}
+.lp-plan-box.due {
+  background: #fff4e5;
+}
+.lp-plan-box.paused {
+  background: #fdecea;
+}
+.lp-plan-box .lp-cd {
+  grid-column: 2;
+  grid-row: 1;
+}
+.lp-plan-box .lp-plan-pay {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-height: 42px;
+}
+@media (min-width: 768px) {
+  .lp-plan-box {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .lp-plan-box .lp-plan-pay {
+    grid-column: 2;
+    grid-row: 1;
+    padding: 0 20px;
+  }
+  .lp-plan-box .lp-cd {
+    grid-column: 3;
+  }
+}
+.lp-cd {
+  --c: #0e6e8c;
+  flex: 0 0 auto;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  position: relative;
+  background: conic-gradient(var(--c) calc(var(--p) * 1%), color-mix(in srgb, var(--c) 13%, #fff) 0);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--c) 24%, transparent);
+}
+.lp-cd::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 26%, #fff 0%, #f3f9fb 100%);
+  box-shadow: inset 0 1px 3px rgba(8, 20, 28, 0.1), 0 1px 2px rgba(8, 20, 28, 0.06);
+}
+.lp-cd::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c);
+  transform: translateX(-50%);
+}
+.lp-cd b,
+.lp-cd small {
+  position: relative;
+  line-height: 1;
+}
+.lp-cd b {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  color: var(--c);
+}
+.lp-cd small {
+  max-width: 46px;
+  margin: 3px auto 0;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  line-height: 1.15;
+  color: color-mix(in srgb, var(--c) 60%, #52626c);
+}
+.lp-cd.due {
+  --c: #d9700f;
+  animation: lpcd 1.6s ease-in-out infinite;
+}
+.lp-cd.paid {
+  --c: #17633a;
+}
+@keyframes lpcd {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(217, 112, 15, 0.35); }
+  50% { box-shadow: 0 0 0 6px rgba(217, 112, 15, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-cd.due {
+    animation: none;
+  }
+}
+
+/* SMS card */
+.lp-sms {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  margin: 14px auto 0;
+  max-width: 640px;
+  box-sizing: border-box;
+}
+.lp-sms-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lp-sms-h small {
+  display: block;
+  font-size: 12px;
+  color: #52626c;
+}
+.lp-sms-ic {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: #e4f3f7;
+  color: #0e6e8c;
+  flex: 0 0 auto;
+}
+.lp-sms-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lp-sms-row > span {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.lp-sms-n {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+  color: #0e6e8c;
+}
+.lp-sms-row small {
+  color: #52626c;
+}
+.lp-sms-bar {
+  display: block;
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(14, 110, 140, 0.15);
+  overflow: hidden;
+}
+.lp-sms-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: #0e6e8c;
+  transition: width 0.3s;
+}
+.lp-sms-sub {
+  font-size: 12px;
+  color: #52626c;
+}
+
+/* pay sheet: balance box, packs, sum, waiting and what went wrong */
+.lpp-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.lpp-grp {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hm-crbal {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #e4f3f7;
+  color: #083f52;
+}
+.hm-crbal span {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.hm-crbal small {
+  font-size: 12px;
+  font-weight: 700;
+}
+.hm-crbal b {
+  font-size: 22px;
+}
+.hm-crbal p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #24414e;
+}
+.hm-pks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.hm-pk {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 6px;
+  border: 1.5px solid #d3dde2;
+  border-radius: 12px;
+  background: #fff;
+  color: #14212a;
+  font: inherit;
+  cursor: pointer;
+}
+.hm-pk b {
+  font-size: 14px;
+}
+.hm-pk span {
+  font-size: 13px;
+  color: #52626c;
+  font-weight: 700;
+}
+.hm-pk.on {
+  border-color: #0e6e8c;
+  background: #e4f3f7;
+}
+.hm-pk.on span {
+  color: #0e6e8c;
+}
+.lpp-sum {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f6f9fa;
+  font-size: 14px;
+}
+.lpp-sum div {
+  display: flex;
+  justify-content: space-between;
+}
+.lpp-sum span {
+  color: #52626c;
+}
+.lpp-sum .t {
+  border-top: 1px solid #e1e8ec;
+  padding-top: 6px;
+  margin-top: 2px;
+}
+.lpp-sum .t span {
+  color: #14212a;
+  font-weight: 700;
+}
+.sheet-foot .grow,
+.pf-box .grow {
+  flex: 1 1 0;
+}
+.lpp-go {
+  min-height: 50px;
+}
+.lpp-wait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0;
+  text-align: center;
+}
+.lpp-wait b {
+  font-size: 18px;
+}
+.lpp-wait > span:last-child {
+  font-size: 14px;
+  color: #52626c;
+}
+.spin {
+  width: 64px;
+  height: 64px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 6px solid #e4f3f7;
+  border-top-color: #0e6e8c;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+.pf-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 12px;
+  text-align: center;
+}
+.pf-box > b {
+  font-size: 18px;
+  color: #14212a;
+}
+.pf-box > span:not(.pf-ic) {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #52626c;
+  max-width: 380px;
+}
+.pf-box .pf-ic {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.pf-box .pf-ic .icon {
+  width: 26px;
+  height: 26px;
+}
+.pf-box .pf-ic.no {
+  background: #fdecea;
+  color: #c0392b;
+}
+.pf-box .pf-ic.wait {
+  background: #fff4e5;
+  color: #b86a0c;
+}
+.pf-box .pf-acts {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  max-width: 380px;
+  margin-top: 6px;
+}

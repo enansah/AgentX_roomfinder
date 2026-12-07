@@ -1442,6 +1442,140 @@
 :root[data-theme='dark'] .lh-rooms small {
   color: #8f9da5;
 }
+/* ---------- pages/landlord/plan.css ---------- */
+:root[data-theme='dark'] .lpl-page {
+  background: #191c1e;
+}
+:root[data-theme='dark'] .lpl-bar {
+  background: #141414;
+  border-bottom: 1px solid #242a2d;
+}
+:root[data-theme='dark'] .lp-plan-h small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .lp-plan-l li {
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .lp-plan-l svg {
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .lp-plan-po {
+  background: #181a1b;
+}
+:root[data-theme='dark'] .lp-plan-po small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .lp-plan-box {
+  background: #161e20;
+}
+:root[data-theme='dark'] .lp-plan-box small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .lp-plan-box.due {
+  background: #251c14;
+}
+:root[data-theme='dark'] .lp-plan-box.paused {
+  background: #2d1f1d;
+}
+:root[data-theme='dark'] .lp-cd {
+  --c: #5cadc6;
+  background: conic-gradient(var(--c) calc(var(--p) * 1%), color-mix(in srgb, var(--c) 13%, #141414) 0);
+}
+:root[data-theme='dark'] .lp-cd::before {
+  background: radial-gradient(circle at 32% 26%, #141414 0%, #161b1d 100%);
+}
+:root[data-theme='dark'] .lp-cd::after {
+  background: var(--c);
+}
+:root[data-theme='dark'] .lp-cd b {
+  color: var(--c);
+}
+:root[data-theme='dark'] .lp-cd small {
+  color: color-mix(in srgb, var(--c) 60%, #8f9da5);
+}
+:root[data-theme='dark'] .lp-cd.due {
+  --c: #cb7321;
+}
+:root[data-theme='dark'] .lp-cd.paid {
+  --c: #78b895;
+}
+:root[data-theme='dark'] .lp-sms-h small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .lp-sms-ic {
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .lp-sms-n {
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .lp-sms-row small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .lp-sms-bar {
+  background: rgba(92, 173, 198, 0.15);
+}
+:root[data-theme='dark'] .lp-sms-bar > span {
+  background: #0e6e8c;
+}
+:root[data-theme='dark'] .lp-sms-sub {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .hm-crbal {
+  background: #172327;
+  color: #99c7d7;
+}
+:root[data-theme='dark'] .hm-crbal p {
+  color: #a4bdc8;
+}
+:root[data-theme='dark'] .hm-pk {
+  border: 1.5px solid #2c3438;
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .hm-pk span {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .hm-pk.on {
+  border-color: #5cadc6;
+  background: #172327;
+}
+:root[data-theme='dark'] .hm-pk.on span {
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .lpp-sum {
+  background: #181a1b;
+}
+:root[data-theme='dark'] .lpp-sum span {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .lpp-sum .t {
+  border-top: 1px solid #242a2d;
+}
+:root[data-theme='dark'] .lpp-sum .t span {
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .lpp-wait > span:last-child {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .spin {
+  border: 6px solid #172327;
+  border-top-color: #5cadc6;
+}
+:root[data-theme='dark'] .pf-box > b {
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .pf-box > span:not(.pf-ic) {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .pf-box .pf-ic.no {
+  background: #2d1f1d;
+  color: #eb8c80;
+}
+:root[data-theme='dark'] .pf-box .pf-ic.wait {
+  background: #251c14;
+  color: #c38132;
+}
 /* ---------- components/appearance.css ---------- */
 :root[data-theme='dark'] .ap-lbl {
   color: #8f9da5;

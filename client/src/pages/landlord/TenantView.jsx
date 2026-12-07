@@ -84,6 +84,7 @@ export default function TenantView() {
       reload();
     } catch (e) {
       say(e.message);
+      if (e.code === 'plan_paused') nav('/landlord/plan', { state: { pay: 'plan' } });
     }
   };
 
@@ -98,6 +99,7 @@ export default function TenantView() {
       setRec({ months: 1, method: 'Cash' });
       say('Payment recorded.');
     } catch (e) {
+      if (e.code === 'plan_paused') return say(e.message), nav('/landlord/plan', { state: { pay: 'plan' } });
       setError(e.message);
     } finally {
       setBusy(false);
