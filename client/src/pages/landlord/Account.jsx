@@ -5,7 +5,9 @@ import Dialog from '../../components/Dialog.jsx';
 import PhoneField from '../../components/PhoneField.jsx';
 import CodeField from '../../components/CodeField.jsx';
 import LegalBox from '../../components/LegalBox.jsx';
+import AppearanceBox from '../../components/AppearanceBox.jsx';
 import { api } from '../../lib/api.js';
+import { useTheme, THEME_NAMES } from '../../lib/theme.jsx';
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../lib/toast.jsx';
 import { uploadFile } from '../../lib/upload.js';
@@ -42,6 +44,7 @@ export default function Account() {
   const [askOut, setAskOut] = useState(false);
   const [push, setPush] = useState(null);
   const pushTimer = useRef(null);
+  const { pref, dark } = useTheme();
 
   // load the account once
   useEffect(() => {
@@ -165,6 +168,7 @@ export default function Account() {
           <div className="card acc-set">
             <SetRow icon="user" title="Edit profile" sub="Name, photo and phone number" onClick={() => setSheet('profile')} />
             <SetRow icon="cash" title="Where rent is paid to" sub={payoutLine(data.payout)} onClick={() => setSheet('payout')} />
+            <SetRow icon={dark ? 'moon' : 'sun'} title="Appearance" sub={THEME_NAMES[pref]} onClick={() => setSheet('look')} />
             <SetRow icon="bell" title="Notifications" sub={notifText} onClick={() => setSheet('notifs')} />
             <SetRow icon="flag" title="My reports" sub="No reports yet" onClick={() => setSheet('reports')} />
             <SetRow icon="file" title="Terms & privacy" sub="What you agree to and how we use your data" onClick={() => setSheet('terms')} />
@@ -216,6 +220,7 @@ export default function Account() {
           </div>
         </Sheet>
       )}
+      {sheet === 'look' && <AppearanceBox onClose={() => setSheet('')} />}
       {sheet === 'delete' && <DeleteSheet onClose={() => setSheet('')} />}
       {legal && <LegalBox start={legal} onClose={() => setLegal('')} />}
 

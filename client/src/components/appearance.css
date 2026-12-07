@@ -1,0 +1,112 @@
+/* Appearance pop-up: three theme cards with a small picture each */
+.ap-box {
+  max-width: 460px;
+}
+.ap-lbl {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #52626c;
+  margin-top: 2px;
+}
+.ap-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.ap-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 10px;
+  border: 2px solid #e1e8ec;
+  border-radius: 16px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  min-width: 0;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.ap-card:hover {
+  border-color: #9fd0de;
+}
+.ap-card.on {
+  border-color: #0e6e8c;
+  box-shadow: 0 0 0 4px rgba(14, 110, 140, 0.12);
+}
+.ap-card b {
+  font-size: 14px;
+}
+.ap-card small {
+  font-size: 11.5px;
+  color: #687780;
+  line-height: 1.3;
+}
+.ap-tick {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: none;
+  place-items: center;
+  background: #0e6e8c;
+  color: #fff;
+}
+.ap-card.on .ap-tick {
+  display: grid;
+}
+
+/* the picture: light and dark halves with two bars each (kept the same in dark mode) */
+.ap-prev {
+  display: flex;
+  width: 100%;
+  height: 56px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #d6e3e9;
+  margin-bottom: 4px;
+}
+.ap-prev i {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px;
+}
+.ap-prev u {
+  display: block;
+  height: 7px;
+  border-radius: 4px;
+}
+.ap-prev u + u {
+  width: 60%;
+}
+.ap-prev .ap-l {
+  background: #f2f6f8;
+}
+.ap-prev .ap-l u {
+  background: #c9d6dc;
+}
+.ap-prev .ap-l u:first-child {
+  background: #0e6e8c;
+}
+.ap-prev .ap-d {
+  background: #1b2329;
+}
+.ap-prev .ap-d u {
+  background: #3a4750;
+}
+.ap-prev .ap-d u:first-child {
+  background: #3fb3d6;
+}
+.ap-prev.light .ap-d,
+.ap-prev.dark .ap-l {
+  display: none;
+}

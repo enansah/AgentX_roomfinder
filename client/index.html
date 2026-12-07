@@ -11,6 +11,14 @@
     <link href="https://fonts.googleapis.com/css2?family=Josefin+Slab:wght@300;400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   </head>
   <body>
+    <!-- set light or dark before the page draws, so it doesn't flash white -->
+    <script>
+      try {
+        var t = localStorage.getItem('agx-theme');
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

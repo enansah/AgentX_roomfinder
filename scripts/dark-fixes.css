@@ -1,0 +1,16 @@
+/* map: tiles and buttons turn dark, like the prototype */
+:root[data-theme='dark'] .minimap .leaflet-tile-pane,
+:root[data-theme='dark'] .minimap .leaflet-control-container {
+  filter: invert(1) hue-rotate(180deg) contrast(0.84);
+}
+/* tablet and PC: the chosen menu item stays a white pill on the teal menu */
+@media (min-width: 768px) {
+  :root[data-theme='dark'] .nb.on {
+    background: #fff;
+    color: #0e6e8c;
+  }
+}
+/* the map's own links keep their light colour, so the flip above makes them light */
+:root[data-theme='dark'] .minimap .leaflet-control-container a {
+  color: #0e6e8c;
+}

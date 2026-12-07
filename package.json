@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "concurrently -n server,client -c cyan,yellow \"npm run dev -w server\" \"npm run dev -w client\"",
     "migrate": "npm run migrate -w server",
-    "build": "npm run build -w client"
+    "build": "npm run build -w client",
+    "dark-css": "node scripts/make-dark-css.cjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"
