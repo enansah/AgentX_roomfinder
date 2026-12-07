@@ -77,8 +77,24 @@
   border-radius: 50%;
 }
 
+/* items only the side menu has (a "both" account has more than five) */
+.nb.rail-only {
+  display: none;
+}
+/* the map inside the menu frame stops at the bar */
+.ll .fx {
+  bottom: 68px;
+}
+
 /* tablet and PC: the bar becomes a teal side menu */
 @media (min-width: 768px) {
+  .nb.rail-only {
+    display: flex;
+  }
+  .ll .fx {
+    bottom: 0;
+    left: var(--rail);
+  }
   :root {
     --rail: 76px;
   }

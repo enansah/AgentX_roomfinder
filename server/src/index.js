@@ -11,6 +11,9 @@ import plan from './routes/plan.js';
 import payments from './routes/payments.js';
 import rooms from './routes/rooms.js';
 import route from './routes/route.js';
+import requests from './routes/requests.js';
+import join from './routes/join.js';
+import rent from './routes/rent.js';
 
 const app = express();
 // API_PORT while developing (PORT is often set by other tools). Hosting services set PORT in production.
@@ -34,6 +37,9 @@ app.use('/api/landlord/tenants', tenants);
 app.use('/api/landlord/plan', plan);
 app.use('/api/rooms', rooms);
 app.use('/api/route', route);
+app.use('/api/landlord/requests', requests);
+app.use('/api/join', join);
+app.use('/api/rent', rent);
 
 // uploaded photos and agreements (moves to cloud storage before going live)
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '30d', immutable: true }));

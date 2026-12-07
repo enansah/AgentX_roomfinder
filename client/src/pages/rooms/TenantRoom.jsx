@@ -7,10 +7,12 @@ import { api } from '../../lib/api.js';
 import { useToast } from '../../lib/toast.jsx';
 import { money, roomAvail } from '../../lib/rooms.js';
 import { googleDir, savedIds, toggleSaved } from '../../lib/find.js';
+import RequestSheet from '../tenant/RequestSheet.jsx';
+import ReportSheet from '../tenant/ReportSheet.jsx';
 
 // A room as tenants see it: photos, price, landlord, facts, nearby places and the agreement.
 // Opens over the map: full screen on phones, a panel on the right on tablets and PCs.
-// Chat, calls and booking come in the next parts; their buttons say so for now.
+// Booking, "I've moved in" and Report open their pop-ups; chat and calls come in part 3 and say so for now.
 export default function TenantRoom() {
   const { id } = useParams();
   const nav = useNavigate();
@@ -19,7 +21,7 @@ export default function TenantRoom() {
   const [r, setR] = useState(null);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
-  const [sheet, setSheet] = useState(''); // 'agreement' | 'share'
+  const [sheet, setSheet] = useState(''); // 'agreement' | 'share' | 'book' | 'movein' | 'report'
   const [saved, setSaved] = useState(() => savedIds().includes(String(id)));
 
   const close = useCallback(() => nav('/rooms'), [nav]);
@@ -104,7 +106,7 @@ export default function TenantRoom() {
             copied={copied}
             copyGps={copyGps}
             openAgreement={() => setSheet('agreement')}
-            tenant={{ onChat: () => soon('Chat with landlords'), onReport: () => soon('Reporting a listing'), onMovedIn: () => soon('Telling us you moved in') }}
+            tenant={{ onChat: () => soon('Chat with landlords'), onReport: () => setSheet('report'), onMovedIn: () => setSheet('movein') }}
           />
         )}
 
@@ -126,7 +128,7 @@ export default function TenantRoom() {
                 <button className="btn sec callic" onClick={() => soon('Calling landlords')} aria-label="Call landlord" title="Call landlord">
                   <Icon name="phone" />
                 </button>
-                <button className="btn pri grow" onClick={() => soon('Booking')}>
+                <button className="btn pri grow" onClick={() => setSheet('book')}>
                   <Icon name="calendar" /> Book this room
                 </button>
               </>
@@ -136,6 +138,8 @@ export default function TenantRoom() {
       </div>
 
       {sheet === 'agreement' && <AgreementSheet r={r} onClose={() => setSheet('')} />}
+      {(sheet === 'book' || sheet === 'movein') && <RequestSheet room={r} kind={sheet} onClose={() => setSheet('')} />}
+      {sheet === 'report' && <ReportSheet roomId={r.id} onClose={() => setSheet('')} />}
       {sheet === 'share' && (
         <ShareBox title="Share this room" text={`${r.type} in ${r.area} · ${money(r.price)} a month, on AGENTX.`} url={`${window.location.origin}/rooms/${r.id}`} onClose={() => setSheet('')} />
       )}

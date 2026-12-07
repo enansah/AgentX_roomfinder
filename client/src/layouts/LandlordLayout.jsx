@@ -6,15 +6,23 @@ import Dialog from '../components/Dialog.jsx';
 import Sheet from '../components/Sheet.jsx';
 import { useAuth } from '../lib/auth.jsx';
 
-// the five landlord menu items, in prototype order (Add sits in the middle)
-// "on" says which paths light up each item (a room's own page counts as My rooms, but the Add form doesn't)
-const ITEMS = [
-  { to: '/landlord', label: 'Home', icon: 'home', on: (p) => p === '/landlord' },
-  { to: '/landlord/tenants', label: 'Tenants', icon: 'users', on: (p) => p.startsWith('/landlord/tenants') },
-  { to: '', label: 'Add', icon: 'plus', mid: true, on: (p) => p === '/landlord/rooms/new' || p === '/landlord/tenants/new' },
-  { to: '/landlord/rooms', label: 'My rooms', icon: 'door', on: (p) => p.startsWith('/landlord/rooms') && p !== '/landlord/rooms/new' },
-  { to: '/landlord/account', label: 'Account', icon: 'user', on: (p) => p.startsWith('/landlord/account') },
-];
+// menu items, in prototype order. "on" says which paths light up each item.
+// rail: only on the tablet and PC side menu (the phone bar has five places)
+const HOME = { to: '/landlord', label: 'Home', icon: 'home', on: (p) => p === '/landlord' };
+const TENANTS = { to: '/landlord/tenants', label: 'Tenants', icon: 'users', on: (p) => p.startsWith('/landlord/tenants') };
+const ADD = { to: '', label: 'Add', icon: 'plus', mid: true, on: (p) => p === '/landlord/rooms/new' || p === '/landlord/tenants/new' };
+const ROOMS = { to: '/landlord/rooms', label: 'My rooms', icon: 'door', on: (p) => p.startsWith('/landlord/rooms') && p !== '/landlord/rooms/new' };
+const EXPLORE = { to: '/rooms', label: 'Explore', icon: 'search', on: (p) => p.startsWith('/rooms') };
+const SAVED = { to: '/saved', label: 'Saved', icon: 'heart', on: (p) => p === '/saved' };
+const RENT = { to: '/rent', label: 'My rent', icon: 'cash', on: (p) => p === '/rent' };
+const HELP = { to: '/help', label: 'Help', icon: 'info', on: (p) => p === '/help' };
+const ACCOUNT = (to) => ({ to, label: 'Account', icon: 'user', on: (p) => p === to });
+const ITEMS = {
+  landlord: [HOME, TENANTS, ADD, ROOMS, ACCOUNT('/landlord/account')],
+  tenant: [EXPLORE, SAVED, RENT, HELP, ACCOUNT('/account')],
+  both: [HOME, EXPLORE, { ...SAVED, rail: true }, ADD, RENT, { ...TENANTS, rail: true }, { ...ROOMS, rail: true }, ACCOUNT('/landlord/account')],
+};
+const ROLE_TEXT = { landlord: 'Landlord', tenant: 'Tenant', both: 'Tenant & landlord' };
 
 // remember if the side menu was folded on this device
 const readShut = () => {
@@ -25,7 +33,7 @@ const readShut = () => {
   }
 };
 
-// Frame for every landlord page: bottom bar on phones, side menu on tablets and PCs
+// Frame for every signed-in page (landlord, tenant or both): bottom bar on phones, side menu on tablets and PCs
 export default function LandlordLayout() {
   const { user, signOut } = useAuth();
   const nav = useNavigate();
@@ -59,6 +67,8 @@ export default function LandlordLayout() {
     .slice(0, 2)
     .join('')
     .toUpperCase();
+  const role = ITEMS[user.role] ? user.role : 'landlord';
+  const acct = role === 'tenant' ? '/account' : '/landlord/account';
   const shortName = user.name.split(' ')[0] + (user.name.split(' ')[1] ? ' ' + user.name.split(' ')[1][0] + '.' : '');
 
   return (
@@ -74,7 +84,7 @@ export default function LandlordLayout() {
         <span className="ll-grp">Menu</span>
 
         {/* menu items */}
-        {ITEMS.map((it) => {
+        {ITEMS[role].map((it) => {
           const inner = (
             <>
               <span className="pill">
@@ -83,7 +93,7 @@ export default function LandlordLayout() {
               <span className="nt">{it.label}</span>
             </>
           );
-          const cls = 'nb' + (it.mid ? ' mid' : '') + (it.on(path) ? ' on' : '');
+          const cls = 'nb' + (it.mid ? ' mid' : '') + (it.rail ? ' rail-only' : '') + (it.on(path) ? ' on' : '');
           // Add opens the chooser instead of a page
           return it.to ? (
             <Link key={it.label} to={it.to} className={cls} aria-current={it.on(path) ? 'page' : undefined} title={it.label}>
@@ -98,11 +108,11 @@ export default function LandlordLayout() {
 
         {/* name card and sign out at the bottom (side menu only) */}
         <div className="ll-me">
-          <Link to="/landlord/account" className="ll-me-card" title="Your account">
+          <Link to={acct} className="ll-me-card" title="Your account">
             <span className="ll-av">{user.photo_url ? <img src={user.photo_url} alt="" /> : initials}</span>
             <span className="ll-me-t nt">
               <b>{shortName}</b>
-              <small>Landlord</small>
+              <small>{ROLE_TEXT[role]}</small>
             </span>
           </Link>
           <button className="nb ll-out" onClick={() => setAskOut(true)} title="Sign out">
@@ -119,8 +129,8 @@ export default function LandlordLayout() {
         <Outlet context={{ askSignOut: () => setAskOut(true) }} />
       </main>
 
-      {/* help chat button (hidden on the Add and Edit room forms, where it would cover the Next button, and on a room's own page) */}
-      {path !== '/landlord/rooms/new' && !/^\/landlord\/rooms\/\d+(\/edit)?$/.test(path) && (
+      {/* help chat button (hidden on the Add and Edit room forms, where it would cover the Next button, on a room's own page and on the map) */}
+      {path !== '/landlord/rooms/new' && !/^\/landlord\/rooms\/\d+(\/edit)?$/.test(path) && !path.startsWith('/rooms') && role !== 'tenant' && (
         <Link to="/landlord/help" className="ll-fab" aria-label="Chat with AGENTX">
           <Icon name="chat" size={22} />
         </Link>

@@ -9,7 +9,8 @@ import LegalBox from '../../components/LegalBox.jsx';
 import AppearanceBox from '../../components/AppearanceBox.jsx';
 import { api } from '../../lib/api.js';
 import { useTheme, THEME_NAMES } from '../../lib/theme.jsx';
-import { useAuth } from '../../lib/auth.jsx';
+import { useAuth, hasRole } from '../../lib/auth.jsx';
+import { savedIds } from '../../lib/find.js';
 import { useToast } from '../../lib/toast.jsx';
 import { uploadFile } from '../../lib/upload.js';
 import { typePhone } from '../../lib/phone.js';
@@ -33,7 +34,7 @@ const TITLES = {
   delete: 'Delete account',
 };
 
-// Landlord Account: profile, identity, settings and sign out
+// Account (landlords and tenants): profile, identity, settings and sign out
 export default function Account() {
   const { user, setUser, signOut } = useAuth();
   const nav = useNavigate();
@@ -90,6 +91,11 @@ export default function Account() {
   if (!data) return <div className="page-in muted">Loading your account…</div>;
 
   const u = data.user;
+  // tenants only: no rooms or payout; their pages sit outside /landlord
+  const isLandlord = hasRole(u, 'landlord');
+  const acctPath = isLandlord ? '/landlord/account' : '/account';
+  const helpPath = isLandlord ? '/landlord/help' : '/help';
+  const roleText = u.role === 'both' ? 'Tenant & landlord' : isLandlord ? 'Landlord' : 'Tenant';
   const notifText = [data.notifs.rent && 'Rent reminders', data.notifs.rooms && 'New rooms'].filter(Boolean).join(', ') || 'Off';
 
   return (
@@ -108,7 +114,9 @@ export default function Account() {
             <span className="acc-av">{u.photo_url ? <img src={u.photo_url} alt="" /> : initialsOf(u.name)}</span>
             <div className="acc-me-t">
               <b>{u.name}</b>
-              <small>{typePhone(u.phone)} · Landlord</small>
+              <small>
+                {typePhone(u.phone)} · {roleText}
+              </small>
             </div>
             {u.verified ? (
               <span className="badge">
@@ -120,14 +128,21 @@ export default function Account() {
           </div>
 
           <div className="acc-tiles">
-            <button className="card acc-tile" onClick={() => say('Saving rooms comes with the tenant pages.')}>
-              <b>{data.counts.saved}</b>
+            <Link to="/saved" className="card acc-tile">
+              <b>{savedIds().length}</b>
               <small>Saved</small>
-            </button>
-            <Link to="/landlord/rooms" className="card acc-tile">
-              <b>{data.counts.rooms}</b>
-              <small>My rooms</small>
             </Link>
+            {isLandlord ? (
+              <Link to="/landlord/rooms" className="card acc-tile">
+                <b>{data.counts.rooms}</b>
+                <small>My rooms</small>
+              </Link>
+            ) : (
+              <Link to="/rent" className="card acc-tile">
+                <b>{data.counts.rent}</b>
+                <small>My rent</small>
+              </Link>
+            )}
             <div className="card acc-tile">
               <b>{data.counts.reports}</b>
               <small>Reports sent</small>
@@ -152,7 +167,7 @@ export default function Account() {
               <b className="acc-ok">Checked</b>
             </div>
             {!u.verified && (
-              <Link to="/landlord/verify" state={{ from: '/landlord/account' }} className="idv">
+              <Link to="/landlord/verify" state={{ from: acctPath }} className="idv">
                 <span className="idv-ic">
                   <Icon name="shield" />
                 </span>
@@ -171,10 +186,15 @@ export default function Account() {
           <h3 className="h3 acc-sh">Settings</h3>
           <div className="card acc-set">
             <SetRow icon="user" title="Edit profile" sub="Name, photo and phone number" onClick={() => setSheet('profile')} />
-            <SetRow icon="cash" title="Where rent is paid to" sub={payoutLine(data.payout)} onClick={() => setSheet('payout')} />
+            {isLandlord && <SetRow icon="cash" title="Where rent is paid to" sub={payoutLine(data.payout)} onClick={() => setSheet('payout')} />}
             <SetRow icon={dark ? 'moon' : 'sun'} title="Appearance" sub={THEME_NAMES[pref]} onClick={() => setSheet('look')} />
             <SetRow icon="bell" title="Notifications" sub={notifText} onClick={() => setSheet('notifs')} />
-            <SetRow icon="flag" title="My reports" sub="No reports yet" onClick={() => setSheet('reports')} />
+            <SetRow
+              icon="flag"
+              title="My reports"
+              sub={data.counts.reports ? data.counts.reports + (data.counts.reports === 1 ? ' report' : ' reports') : 'Rooms you reported'}
+              onClick={() => setSheet('reports')}
+            />
             <SetRow icon="file" title="Terms & privacy" sub="What you agree to and how we use your data" onClick={() => setSheet('terms')} />
             <SetRow icon="trash" title="Delete account" red onClick={() => setSheet('delete')} />
           </div>
@@ -192,11 +212,8 @@ export default function Account() {
       {sheet === 'notifs' && <NotifsSheet notifs={data.notifs} onClose={() => setSheet('')} onSaved={(d) => setData(d)} onTest={testAlert} />}
       {sheet === 'reports' && (
         <Sheet title={TITLES.reports} onClose={() => setSheet('')}>
-          <div className="acc-norep">
-            <b>No reports yet</b>
-            If a room looks fake, open it and tap "Report this listing". You can follow what happens here.
-          </div>
-          <Link to="/landlord/help" className="btn sec block">
+          <ReportsList />
+          <Link to={helpPath} className="btn sec block">
             <Icon name="chat" /> Ask about a report in live chat
           </Link>
         </Sheet>
@@ -205,28 +222,36 @@ export default function Account() {
         // while the terms pop-up is open on top, Esc closes only that
         <Sheet title={TITLES.terms} onClose={() => !legal && setSheet('')}>
           <p className="muted">Your terms of use and privacy policy, in plain words.</p>
-          <div className="acc-legal">
-            <b>Landlords</b>
-            <button onClick={() => setLegal('terms')}>
-              <span className="lg-si">
-                <Icon name="file" size={16} />
-              </span>
-              <b>Terms of use</b>
-              <Icon name="next" />
-            </button>
-            <button onClick={() => setLegal('privacy')}>
-              <span className="lg-si">
-                <Icon name="shield" size={16} />
-              </span>
-              <b>Privacy policy</b>
-              <Icon name="next" />
-            </button>
-          </div>
+          {/* one block for each side this account has */}
+          {[
+            ['landlord', 'Landlords'],
+            ['renter', 'Renters'],
+          ]
+            .filter(([w]) => hasRole(u, w === 'renter' ? 'tenant' : 'landlord'))
+            .map(([w, name]) => (
+              <div key={w} className="acc-legal">
+                <b>{name}</b>
+                <button onClick={() => setLegal({ who: w, start: 'terms' })}>
+                  <span className="lg-si">
+                    <Icon name="file" size={16} />
+                  </span>
+                  <b>Terms of use</b>
+                  <Icon name="next" />
+                </button>
+                <button onClick={() => setLegal({ who: w, start: 'privacy' })}>
+                  <span className="lg-si">
+                    <Icon name="shield" size={16} />
+                  </span>
+                  <b>Privacy policy</b>
+                  <Icon name="next" />
+                </button>
+              </div>
+            ))}
         </Sheet>
       )}
       {sheet === 'look' && <AppearanceBox onClose={() => setSheet('')} />}
       {sheet === 'delete' && <DeleteSheet onClose={() => setSheet('')} />}
-      {legal && <LegalBox start={legal} onClose={() => setLegal('')} />}
+      {legal && <LegalBox start={legal.start} who={legal.who} onClose={() => setLegal('')} />}
 
       {/* ask before signing out */}
       {askOut && (
@@ -248,6 +273,36 @@ export default function Account() {
       )}
     </div>
   );
+}
+
+// My reports: rooms this person reported and where each report stands
+function ReportsList() {
+  const [list, setList] = useState(null);
+  useEffect(() => {
+    api('/account/reports')
+      .then((d) => setList(d.reports))
+      .catch(() => setList([]));
+  }, []);
+  if (!list) return <p className="muted">Loading your reports…</p>;
+  if (!list.length)
+    return (
+      <div className="acc-norep">
+        <b>No reports yet</b>
+        If a room looks fake, open it and tap "Report this listing". You can follow what happens here.
+      </div>
+    );
+  return list.map((r) => (
+    <div key={r.id} className="card acc-rep">
+      <div className="acc-rep-top">
+        <b>{r.type ? r.type + ' · ' + r.area : 'A room no longer on AGENTX'}</b>
+        <span className={'acc-rep-st' + (r.status === 'done' ? ' done' : '')}>{r.status === 'done' ? 'Checked' : 'Being checked'}</span>
+      </div>
+      <small>
+        {r.reason} · sent {new Date(r.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+      </small>
+      <span>{r.status === 'done' ? 'We checked this listing. Thank you for telling us.' : 'We are checking this listing. We will update you here.'}</span>
+    </div>
+  ));
 }
 
 // one settings row: icon, title, small line under it, arrow

@@ -1,10 +1,10 @@
 import { Router } from 'express';
-import crypto from 'node:crypto';
 import { pool, query } from '../db.js';
 import { requireUser } from '../lib/session.js';
 import { cleanPhone } from '../lib/phone.js';
 import { sendSms } from '../lib/sms.js';
 import { FREE_SMS, planFor, pausedStop, smsLeft } from '../lib/plan.js';
+import { APP_URL, monthStart, ymd, newRef } from '../lib/rent.js';
 
 const router = Router();
 router.use(requireUser('landlord'));
@@ -13,17 +13,9 @@ router.param('id', (req, res, next, id) => (/^\d+$/.test(id) ? next() : res.stat
 const AGO = [0, 1, 2, 3, 6, 12]; // "When did they move in?" choices, in months
 const MONTHS = [1, 2, 3, 6]; // "How many months?" choices
 const METHODS = ['Cash', 'MoMo outside the app', 'Bank transfer'];
-const APP_URL = process.env.CLIENT_URL || 'http://localhost:5173';
 
 const TENANT_COLS = `t.id, t.name, t.phone, t.room, t.room_id, t.rent, to_char(t.start_month, 'YYYY-MM-DD') as start, t.paid_months,
-  t.invited_at is not null as invited, t.user_id is not null as joined`;
-
-// first day of this month, n months from now
-const monthStart = (n = 0) => {
-  const d = new Date();
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1));
-};
-const ymd = (d) => d.toISOString().slice(0, 10);
+  (t.invited_at is not null or t.link_until is not null) as invited, t.user_id is not null as joined`;
 
 // the date rent is next due: the start month plus the months paid
 function dueOf(t) {
@@ -31,15 +23,6 @@ function dueOf(t) {
   return new Date(Date.UTC(y, m - 1 + t.paid_months, 1));
 }
 const dayText = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-
-// a new receipt number, AGX-123456
-async function newRef(db) {
-  for (;;) {
-    const ref = 'AGX-' + String(crypto.randomInt(0, 1e6)).padStart(6, '0');
-    const { rows } = await db.query('select 1 from rent_payments where ref = $1', [ref]);
-    if (!rows.length) return ref;
-  }
-}
 
 // one of this landlord's current tenants
 async function tenantOf(req) {
@@ -63,7 +46,56 @@ router.get('/:id', async (req, res) => {
   const t = await tenantOf(req);
   if (!t) return res.status(404).json({ error: 'Tenant not found.' });
   const { rows } = await query('select ref, months, from_month, amount, source, method, paid_at from rent_payments where tenant_id = $1 order by paid_at desc, id desc', [t.id]);
-  res.json({ tenant: t, payments: rows });
+  // bank transfers the tenant says they made, waiting for the landlord to check
+  const claims = await query(
+    `select c.id, c.months, c.amount, c.ref, c.created_at, u.url as slip from bank_claims c left join uploads u on u.id = c.slip_id
+      where c.tenant_id = $1 and c.status = 'waiting' order by c.created_at`,
+    [t.id],
+  );
+  res.json({ tenant: t, payments: rows, claims: claims.rows });
+});
+
+// POST /api/landlord/tenants/:id/claims/:cid: confirm a bank transfer (it becomes a payment) or say it was not found
+router.post('/:id/claims/:cid', async (req, res) => {
+  const t = await tenantOf(req);
+  if (!t) return res.status(404).json({ error: 'Tenant not found.' });
+  const ok = req.body?.ok === true;
+  const db = await pool.connect();
+  try {
+    await db.query('begin');
+    const { rows } = await db.query(
+      "update bank_claims set status = $1, answered_at = now() where id = $2 and tenant_id = $3 and status = 'waiting' returning months, amount, ref",
+      [ok ? 'ok' : 'no', String(req.params.cid).replace(/\D/g, '') || 0, t.id],
+    );
+    if (!rows.length) {
+      await db.query('rollback');
+      return res.status(404).json({ error: 'This bank payment was already answered.' });
+    }
+    const c = rows[0];
+    let ref = null;
+    if (ok) {
+      ref = await newRef(db);
+      await db.query(
+        "insert into rent_payments (ref, tenant_id, months, from_month, amount, source, method) values ($1, $2, $3, $4, $5, 'bank', $6)",
+        [ref, t.id, c.months, t.paid_months, c.amount, 'Bank transfer · Ref ' + c.ref],
+      );
+      await db.query('update tenants set paid_months = paid_months + $1 where id = $2', [c.months, t.id]);
+    }
+    await db.query('commit');
+    // tell the tenant (inline for now; goes on the pg-boss queue later)
+    await sendSms(
+      t.phone,
+      ok
+        ? `${req.user.name} confirmed your bank payment of GH₵${c.amount.toLocaleString('en-GB')} (Ref ${c.ref}). Your receipt is in AGENTX.`
+        : `${req.user.name} could not find your bank payment (Ref ${c.ref}). Check the reference with your bank, then send it again in AGENTX.`,
+    );
+    res.json({ ok: true, ref });
+  } catch (e) {
+    await db.query('rollback');
+    throw e;
+  } finally {
+    db.release();
+  }
 });
 
 // POST /api/landlord/tenants: add a tenant (verified landlords only)
@@ -114,7 +146,7 @@ router.post('/', async (req, res) => {
       );
     }
     await db.query('commit');
-    if (b.invite) await sendSms(phone, `${req.user.name} added you as a tenant on AGENTX for ${room}. Pay rent and keep your receipts in the app: ${APP_URL}`);
+    if (b.invite) await sendSms(phone, `${req.user.name} added you as a tenant on AGENTX for ${room}. Pay rent and keep your receipts in the app. Join here: ${APP_URL}/join`);
     res.status(201).json({ id: rows[0].id });
   } catch (e) {
     await db.query('rollback');
@@ -160,7 +192,7 @@ router.post('/:id/invite', async (req, res) => {
   const t = await tenantOf(req);
   if (!t) return res.status(404).json({ error: 'Tenant not found.' });
   if (t.joined) return res.status(400).json({ error: `${t.name.split(' ')[0]} is already on AGENTX.` });
-  await sendSms(t.phone, `${req.user.name} added you as a tenant on AGENTX for ${t.room}. Pay rent and keep your receipts in the app: ${APP_URL}`);
+  await sendSms(t.phone, `${req.user.name} added you as a tenant on AGENTX for ${t.room}. Pay rent and keep your receipts in the app. Join here: ${APP_URL}/join`);
   await query('update tenants set invited_at = now() where id = $1', [t.id]);
   res.json({ ok: true });
 });

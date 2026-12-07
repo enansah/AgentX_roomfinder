@@ -21,7 +21,9 @@ const BANKS = [
 async function accountFor(id) {
   const { rows } = await query(
     `select id, phone, name, role, photo_url, verified, payout_kind, payout_network, payout_bank, payout_number, payout_name, notif_rent, notif_rooms, notif_sms, card_number,
-            (select count(*)::int from rooms r where r.landlord_id = u.id and r.removed_at is null) as rooms
+            (select count(*)::int from rooms r where r.landlord_id = u.id and r.removed_at is null) as rooms,
+            (select count(*)::int from reports p where p.user_id = u.id) as reports,
+            (select count(*)::int from tenants t where t.user_id = u.id and t.left_at is null) as rent
        from users u where id = $1`,
     [id],
   );
@@ -30,8 +32,8 @@ async function accountFor(id) {
     user: { id: u.id, phone: u.phone, name: u.name, role: u.role, photo_url: u.photo_url, verified: u.verified },
     // the Ghana Card number with most digits hidden, like GHA-•••••6789-0
     card: u.card_number ? u.card_number.replace(/\d(?=\d{4})/g, '•') : null,
-    // saved rooms and reports come with the tenant pages
-    counts: { rooms: u.rooms, saved: 0, reports: 0 },
+    // saved rooms stay on the phone, so the page counts those itself
+    counts: { rooms: u.rooms, reports: u.reports, rent: u.rent },
     payout: u.payout_kind ? { kind: u.payout_kind, network: u.payout_network, bank: u.payout_bank, number: u.payout_number, name: u.payout_name } : null,
     notifs: { rent: u.notif_rent, rooms: u.notif_rooms, sms: u.notif_sms },
   };
@@ -39,6 +41,16 @@ async function accountFor(id) {
 
 // GET /api/account
 router.get('/', async (req, res) => res.json(await accountFor(req.user.id)));
+
+// GET /api/account/reports: listings this person reported, newest first
+router.get('/reports', async (req, res) => {
+  const { rows } = await query(
+    `select p.id, p.reason, p.status, p.created_at, r.id as room_id, r.type, r.area
+       from reports p left join rooms r on r.id = p.room_id where p.user_id = $1 order by p.created_at desc`,
+    [req.user.id],
+  );
+  res.json({ reports: rows });
+});
 
 // PUT /api/account/profile: name and photo (photo = an uploaded photo's id, null to remove it, left out to keep it)
 router.put('/profile', async (req, res) => {

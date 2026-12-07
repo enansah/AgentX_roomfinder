@@ -1,22 +1,44 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import Logo from '../components/Logo.jsx';
-import { useAuth } from '../lib/auth.jsx';
+import { useAuth, hasRole, lastTenant } from '../lib/auth.jsx';
+import { api } from '../lib/api.js';
+import JoinSheet from './tenant/JoinSheet.jsx';
 import { useToast } from '../lib/toast.jsx';
 import ghana from '../assets/ghana.svg';
 import roomPic from '../assets/welcome-room.svg';
 
 // Front page for people who are not signed in: what AGENTX is, then Find a room or the landlord side.
 // Signed-in landlords go straight to their home page.
-export default function Welcome() {
+// join: opened from the SMS link (/join), so Join here starts open
+export default function Welcome({ join = false }) {
   const { user, loading } = useAuth();
   const nav = useNavigate();
   const say = useToast();
   const [menu, setMenu] = useState(false); // Homes / Hostels menu
+  const [joining, setJoining] = useState(join);
+  const [house, setHouse] = useState('');
+
+  // a signed-in tenant's room name, for "Continue as"
+  const tenant = hasRole(user, 'tenant');
+  useEffect(() => {
+    if (tenant)
+      api('/rent')
+        .then((d) => setHouse(d.tenancy ? (d.tenancy.type ? d.tenancy.type + ' · ' + d.tenancy.area : d.tenancy.room) : ''))
+        .catch(() => {});
+  }, [tenant]);
 
   if (loading) return null;
-  if (user?.role === 'landlord') return <Navigate to="/landlord" replace />;
+  if (user?.role === 'landlord' && !join) return <Navigate to="/landlord" replace />;
+
+  // the invite button: signed in as a tenant -> "Continue as", this phone's last tenant signed out -> "Log in here", anyone else -> "Join here"
+  const last = !user && lastTenant();
+  const joinHere = (
+    <button className="hsw-notyou" onClick={() => setJoining(true)}>
+      New invite? Join here
+    </button>
+  );
 
   return (
     <div className="welcome">
@@ -134,14 +156,42 @@ export default function Welcome() {
               <Icon name="cash" /> Manage my rent
             </button>
           </div>
-          <button className="winv" onClick={() => say('Joining from an invite opens soon. Your landlord will text you a link.')}>
-            <Icon name="mail" size={16} />
-            <span>
-              Got an invite from your landlord? <b>Join here</b>
-            </span>
-          </button>
+          {tenant ? (
+            <div className="hsw-me">
+              <button className="winv wj-cont" onClick={() => nav('/rent')}>
+                <span className="wj-ava">{user.name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</span>
+                <span className="wj-grow">
+                  <span>
+                    Continue as <b>{user.name.split(' ')[0]}</b>
+                  </span>
+                  <small>{house || 'My rent'}</small>
+                </span>
+                <Icon name="next" size={16} />
+              </button>
+              {joinHere}
+            </div>
+          ) : last ? (
+            <div className="hsw-me">
+              <button className="winv" onClick={() => nav('/sign-in?next=/rent')}>
+                <Icon name="login" size={16} />
+                <span>
+                  Already joined from an invite? <b>Log in here</b>
+                </span>
+              </button>
+              {joinHere}
+            </div>
+          ) : (
+            <button className="winv" onClick={() => setJoining(true)}>
+              <Icon name="mail" size={16} />
+              <span>
+                Got an invite from your landlord? <b>Join here</b>
+              </span>
+            </button>
+          )}
         </div>
       </div>
+
+      {joining && <JoinSheet onClose={() => (setJoining(false), join && nav('/', { replace: true }))} />}
     </div>
   );
 }

@@ -32,9 +32,27 @@ export function RequireUser({ role, children }) {
   const here = useLocation();
   if (loading) return null;
   if (!user) return <Navigate to={'/sign-in?next=' + encodeURIComponent(here.pathname)} replace />;
-  if (role && user.role !== role) return <Navigate to="/" replace />;
+  if (!hasRole(user, role)) return <Navigate to="/" replace />;
   return children;
 }
 
+// does this account have the landlord or tenant side? ('both' has the two)
+export const hasRole = (user, role) => !role || user?.role === role || user?.role === 'both';
+
 // Where each kind of account lands after signing in
-export const homeFor = (user) => (user?.role === 'landlord' ? '/landlord' : '/');
+export const homeFor = (user) => (hasRole(user, 'landlord') ? '/landlord' : user?.role === 'tenant' ? '/rent' : '/');
+
+// this phone remembers the last tenant who joined or signed in, for "Log in here" on the front page
+const LAST = 'agx-last';
+export const rememberTenant = (user) => {
+  try {
+    if (hasRole(user, 'tenant')) localStorage.setItem(LAST, JSON.stringify({ first: user.name.split(' ')[0] }));
+  } catch {}
+};
+export const lastTenant = () => {
+  try {
+    return JSON.parse(localStorage.getItem(LAST) || 'null');
+  } catch {
+    return null;
+  }
+};
