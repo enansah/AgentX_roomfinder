@@ -86,7 +86,7 @@ export default function Account() {
   if (!data) return <div className="page-in muted">Loading your account…</div>;
 
   const u = data.user;
-  const notifText = data.notifs.rent ? 'Rent reminders' + (data.notifs.sms ? ', also by SMS' : '') : 'Off';
+  const notifText = [data.notifs.rent && 'Rent reminders', data.notifs.rooms && 'New rooms'].filter(Boolean).join(', ') || 'Off';
 
   return (
     <div className="page-in acc">
@@ -435,10 +435,13 @@ function PhoneSheet({ u, onClose, onSaved }) {
     >
       {step === 0 ? (
         <>
-          <p className="muted">
-            Your number now is <b>{typePhone(u.phone)}</b>. Type the new one and we send it a code.
-          </p>
-          <PhoneField value={phone} onChange={setPhone} autoFocus />
+          <div className="trust">
+            <Icon name="phone" />
+            <span>
+              Your number now is <b>{typePhone(u.phone)}</b>. We send a code to the new number to check it's yours.
+            </span>
+          </div>
+          <PhoneField value={phone} onChange={setPhone} autoFocus label="New phone number" hint={null} />
         </>
       ) : (
         <CodeField phone={phone} value={code} onChange={setCode} onResend={() => send().catch((e) => setError(e.message))} devCode={devCode} />
@@ -612,9 +615,17 @@ function NotifsSheet({ notifs, onClose, onSaved, onTest }) {
       <div className="card acc-set">
         <div className="srow">
           <span className="grow">
-            Rent reminders<small>When a tenant pays, and a few days before rent is due</small>
+            Rent reminders<small>A few days before rent is due, and when it is paid</small>
           </span>
           <button className={'tg' + (n.rent ? ' on' : '')} role="switch" aria-checked={n.rent} aria-label="Rent reminders" onClick={() => flip('rent')}>
+            <i />
+          </button>
+        </div>
+        <div className="srow">
+          <span className="grow">
+            New rooms<small>When a room is listed in an area you saved</small>
+          </span>
+          <button className={'tg' + (n.rooms ? ' on' : '')} role="switch" aria-checked={n.rooms} aria-label="New rooms" onClick={() => flip('rooms')}>
             <i />
           </button>
         </div>
@@ -690,7 +701,7 @@ function DeleteSheet({ onClose }) {
 
   return (
     <Sheet title={TITLES.delete} onClose={onClose} foot={<Foot error={error} busy={busy} label="Delete my account" danger onCancel={onClose} onSave={del} />}>
-      <div className="acc-warn">This removes your account and your listed rooms. It cannot be undone. Payment receipts are kept for 6 years, as the law asks.</div>
+      <div className="acc-warn">This removes your account, your listed rooms and your saved rooms. It cannot be undone. Payment receipts are kept for 6 years, as the law asks.</div>
       <label className="field">
         <span className="field-label">Type DELETE to confirm</span>
         <input className="in" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="DELETE" autoCapitalize="characters" />

@@ -18,6 +18,8 @@ export default function AuthCard({ title, stepLabel, progress, steps, current, i
         {steps && (
           <aside className="auth-side">
             <Logo />
+            <b className="auth-side-t">Rent with confidence</b>
+            <p>Every landlord and tenant on AGENTX is checked with a Ghana Card.</p>
             <ol>
               {steps.map((s, i) => (
                 <li key={s} className={i < current ? 'done' : i === current ? 'on' : ''}>

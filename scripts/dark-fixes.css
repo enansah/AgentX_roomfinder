@@ -14,3 +14,10 @@
 :root[data-theme='dark'] .minimap .leaflet-control-container a {
   color: #0e6e8c;
 }
+/* sign-in side panel: finished steps keep their white circle on the teal panel */
+@media (min-width: 820px) {
+  :root[data-theme='dark'] .auth-side li.done span {
+    background: #fff;
+    color: #0e6e8c;
+  }
+}

@@ -173,29 +173,26 @@
 }
 @media (min-width: 820px) {
   :root[data-theme='dark'] .auth-side {
-    background: #181b1d;
-    border-right: 1px solid #21292c;
-    color: #99c7d7;
+    color: #fff;
+    background-color: #0e6e8c;
+    background-image: linear-gradient(160deg, #083f52 0%, #0e6e8c 40%, #1592b8 60%, #0b5870 100%);
   }
-  :root[data-theme='dark'] .auth-side li {
-    color: #8f9da5;
+  :root[data-theme='dark'] .auth-side .logo {
+    color: #fff;
   }
   :root[data-theme='dark'] .auth-side li span {
-    border: 1.5px solid #21292c;
-    background: #141414;
-  }
-  :root[data-theme='dark'] .auth-side li.on {
-    color: #c8d2da;
-  }
-  :root[data-theme='dark'] .auth-side li.on span {
-    border-color: #f08a24;
-    background: #f08a24;
-    color: #2b1600;
+    background: rgba(255, 255, 255, 0.16);
   }
   :root[data-theme='dark'] .auth-side li.done span {
-    border-color: #13917a;
-    background: #13917a;
-    color: #fff;
+    background: #141414;
+    color: #5cadc6;
+  }
+  :root[data-theme='dark'] .auth-side li.on {
+    background: rgba(255, 255, 255, 0.14);
+  }
+  :root[data-theme='dark'] .auth-side li.on span {
+    background: #f08a24;
+    color: #2b1600;
   }
 }
 /* ---------- layouts/landlord.css ---------- */
@@ -1076,4 +1073,11 @@
 /* the map's own links keep their light colour, so the flip above makes them light */
 :root[data-theme='dark'] .minimap .leaflet-control-container a {
   color: #0e6e8c;
+}
+/* sign-in side panel: finished steps keep their white circle on the teal panel */
+@media (min-width: 820px) {
+  :root[data-theme='dark'] .auth-side li.done span {
+    background: #fff;
+    color: #0e6e8c;
+  }
 }

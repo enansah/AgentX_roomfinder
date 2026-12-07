@@ -21,7 +21,7 @@ const BANKS = [
 // everything the Account page shows
 async function accountFor(id) {
   const { rows } = await query(
-    `select id, phone, name, role, photo_url, verified, payout_kind, payout_network, payout_bank, payout_number, payout_name, notif_rent, notif_sms,
+    `select id, phone, name, role, photo_url, verified, payout_kind, payout_network, payout_bank, payout_number, payout_name, notif_rent, notif_rooms, notif_sms,
             (select count(*)::int from rooms r where r.landlord_id = u.id and r.removed_at is null) as rooms
        from users u where id = $1`,
     [id],
@@ -32,7 +32,7 @@ async function accountFor(id) {
     // saved rooms and reports come with the tenant pages
     counts: { rooms: u.rooms, saved: 0, reports: 0 },
     payout: u.payout_kind ? { kind: u.payout_kind, network: u.payout_network, bank: u.payout_bank, number: u.payout_number, name: u.payout_name } : null,
-    notifs: { rent: u.notif_rent, sms: u.notif_sms },
+    notifs: { rent: u.notif_rent, rooms: u.notif_rooms, sms: u.notif_sms },
   };
 }
 
@@ -101,7 +101,8 @@ router.put('/payout', async (req, res) => {
 
 // PUT /api/account/notifications
 router.put('/notifications', async (req, res) => {
-  await query('update users set notif_rent = $1, notif_sms = $2 where id = $3', [req.body.rent === true, req.body.sms === true, req.user.id]);
+  const b = req.body || {};
+  await query('update users set notif_rent = $1, notif_rooms = $2, notif_sms = $3 where id = $4', [b.rent === true, b.rooms === true, b.sms === true, req.user.id]);
   res.json(await accountFor(req.user.id));
 });
 
