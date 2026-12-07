@@ -57,6 +57,9 @@ const PATHS = {
   mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
   scale: 'M12 3v18 M7 21h10 M5 7h14 M5 7l-3 7a3 3 0 0 0 6 0z M19 7l-3 7a3 3 0 0 0 6 0z',
   arrow: 'M5 12h14M13 6l6 6-6 6',
+  star: 'M12 2.6l2.85 5.9 6.45.88-4.7 4.5 1.17 6.4L12 17.2l-5.77 3.08 1.17-6.4-4.7-4.5 6.45-.88z',
+  speaker: 'M4 9h4l5-4v14l-5-4H4z M16.5 8.5a5 5 0 0 1 0 7 M19 6a8.5 8.5 0 0 1 0 12',
+  mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M5 11a7 7 0 0 0 14 0 M12 18v3',
 };
 
 export default function Icon({ name, size = 20, className = '' }) {

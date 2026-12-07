@@ -5,6 +5,8 @@ import Icon from '../components/Icon.jsx';
 import Dialog from '../components/Dialog.jsx';
 import Sheet from '../components/Sheet.jsx';
 import { useAuth } from '../lib/auth.jsx';
+import { useLive } from '../lib/realtime.jsx';
+import MessagesSheet from '../components/MessagesSheet.jsx';
 
 // menu items, in prototype order. "on" says which paths light up each item.
 // rail: only on the tablet and PC side menu (the phone bar has five places)
@@ -41,6 +43,8 @@ export default function LandlordLayout() {
   const [shut, setShut] = useState(readShut);
   const [askOut, setAskOut] = useState(false);
   const [addMenu, setAddMenu] = useState(false);
+  const [msgs, setMsgs] = useState(false);
+  const { unread } = useLive();
 
   // Add: a tenant (verified landlords) or an empty room
   const addTenant = () => {
@@ -129,12 +133,15 @@ export default function LandlordLayout() {
         <Outlet context={{ askSignOut: () => setAskOut(true) }} />
       </main>
 
-      {/* help chat button (hidden on the Add and Edit room forms, where it would cover the Next button, on a room's own page and on the map) */}
-      {path !== '/landlord/rooms/new' && !/^\/landlord\/rooms\/\d+(\/edit)?$/.test(path) && !path.startsWith('/rooms') && role !== 'tenant' && (
-        <Link to="/landlord/help" className="ll-fab" aria-label="Chat with AGENTX">
+      {/* chat button: opens Messages & help, with a dot for unread chats (hidden on the Add and Edit room forms,
+          where it would cover the Next button, on a room's own page, on the map and in a chat) */}
+      {path !== '/landlord/rooms/new' && !/^\/landlord\/rooms\/\d+(\/edit)?$/.test(path) && !path.startsWith('/rooms') && !path.startsWith('/chats') && (
+        <button className="ll-fab" onClick={() => setMsgs(true)} aria-label="Messages and help" title="Messages and help">
           <Icon name="chat" size={22} />
-        </Link>
+          {unread > 0 && <i className="dot" />}
+        </button>
       )}
+      {msgs && <MessagesSheet onClose={() => setMsgs(false)} helpPath={role === 'tenant' ? '/help' : '/landlord/help'} />}
 
       {/* What do you want to add? */}
       {addMenu && (

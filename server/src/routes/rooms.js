@@ -5,6 +5,7 @@ import { sendCode, checkCode } from '../lib/codes.js';
 import { currentUser } from '../lib/session.js';
 import { sendSms } from '../lib/sms.js';
 import { firstName } from '../lib/rent.js';
+import { isOnline } from '../lib/realtime.js';
 
 // Find a room: the public map and room pages. No sign-in needed.
 const router = Router();
@@ -39,7 +40,7 @@ router.get('/:id', async (req, res) => {
     `select r.id, r.region, r.area, r.lat, r.lng, r.gps_address, r.type, r.size, r.price, r.advance_months, r.agreement_months, r.rooms_count,
             r.water, r.meter, r.washroom, r.kitchen, r.landlord_on_site, r.road, r.agreement_url, r.near,
             (r.boosted_until is not null and r.boosted_until > now()) as boosted,
-            u.name as landlord, u.verified as landlord_verified, r.landlord_id
+            u.name as landlord, u.verified as landlord_verified, u.last_seen as landlord_seen, r.landlord_id
        from rooms r join users u on u.id = r.landlord_id
       where r.id = $1 and ${LIVE}`,
     [req.params.id],
@@ -54,7 +55,8 @@ router.get('/:id', async (req, res) => {
     ? (await query("select url, mime from uploads where user_id = $1 and url = $2 and kind = 'agreement' limit 1", [landlord_id, room.agreement_url])).rows[0]
     : null;
   const rented = await query('select count(*)::int as n from tenants where room_id = $1 and left_at is null', [room.id]);
-  res.json({ room: { ...room, photos: photos.rows, agreement: agr || null, rented: rented.rows[0].n } });
+  const me = await currentUser(req);
+  res.json({ room: { ...room, mine: !!me && String(me.id) === String(landlord_id), landlord_online: isOnline(landlord_id), photos: photos.rows, agreement: agr || null, rented: rented.rows[0].n } });
 });
 
 // the reasons a tenant can pick when reporting a listing (same as the prototype)

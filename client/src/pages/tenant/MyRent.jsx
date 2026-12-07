@@ -13,6 +13,7 @@ import { uploadFile } from '../../lib/upload.js';
 import { tStat, fromYmd, addM, coverText, fmtD, initialsOf } from '../../lib/tenants.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../lib/toast.jsx';
+import { useLive } from '../../lib/realtime.jsx';
 
 const DAY = 864e5;
 const BANK_MONTHS = [1, 2, 3, 6];
@@ -25,6 +26,7 @@ export default function MyRent() {
   const say = useToast();
   const { user } = useAuth();
   const { askSignOut } = useOutletContext();
+  const { startCall } = useLive();
   const [d, setD] = useState(null);
   const [error, setError] = useState('');
   const [bank, setBank] = useState({ months: 1, ref: '', slip: null, error: '' });
@@ -101,6 +103,17 @@ export default function MyRent() {
   const ahead = Math.max(0, (s.due.getFullYear() - now.getFullYear()) * 12 + s.due.getMonth() - now.getMonth() - 1);
   const bar = s.late ? 100 : Math.max(6, Math.min(100, Math.round((s.days / 31) * 100)));
   const typeArea = t.type ? t.type + ' · ' + t.area : t.room;
+
+  // free internet call to the landlord, through my chat about this room
+  const callLandlord = async () => {
+    if (!t.room_id) return say('Your landlord is not on AGENTX chat yet.');
+    try {
+      const c = await api('/chats/start', { method: 'POST', body: { roomId: t.room_id } });
+      startCall?.({ chatId: c.id, who: t.landlord, sub: t.type + ' · ' + t.area });
+    } catch (e) {
+      say(e.message);
+    }
+  };
 
   // the agreement: the listed room's file, when the landlord added one
   const openAgreement = async () => {
@@ -222,7 +235,7 @@ export default function MyRent() {
 
       {/* call, agreement, rent help */}
       <div className="mr-acts">
-        <button className="card mr-act" onClick={() => soon('Calling landlords')}>
+        <button className="card mr-act" onClick={callLandlord}>
           <span className="mr-act-ic">
             <Icon name="phone" />
           </span>
