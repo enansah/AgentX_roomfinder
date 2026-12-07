@@ -1,0 +1,31 @@
+// Terms of use and privacy policy for landlords, in plain words. A lawyer checks the final version before launch.
+export const LEGAL_DATE = '1 December 2026';
+
+export const LANDLORD_TERMS = [
+  ['sparkle', 'Welcome', "AGENTX connects you straight to tenants, with no agents in between. Here's how it works."],
+  ['home', 'Your listings', "Only list rooms you own or have the right to rent out. Keep the price, photos and details true, and mark a room as taken once it's rented."],
+  [
+    'calendar',
+    'Your plan',
+    "Your first month is free. After that, AGENTX charges GH₵49 a month for your rooms on the map and your tenant and rent page. You can pay 1, 3, 6 or 12 months at a time with MoMo. If you don't pay within 7 days of the due date, your rooms are hidden from the map and your tenant tools become view only until you pay.",
+  ],
+  [
+    'cash',
+    'The fee',
+    "When rent is paid through the app, AGENTX keeps 2%. While your monthly plan is paid, AGENTX keeps nothing. The tenant pays the payment provider's 1.95%, so it never comes out of your rent. Rent paid in cash or outside the app has no AGENTX fee. The fee shows on every receipt, and AGENTX tells you at least 30 days before it changes.",
+  ],
+  ['users', 'Your tenants', "Only add tenants who agree to it. Treat them fairly and follow Ghana's rent laws."],
+  ['flag', 'No viewing fees', "Don't charge viewing fees or let anyone charge them for you. Listings that do may be taken down."],
+];
+
+export const LANDLORD_PRIVACY = [
+  ['file', 'What we keep', 'Your name, phone number, Ghana Card number, payout details and your listings.'],
+  ['users', 'Who sees it', "Renters see your first name, that you're verified, and your listings. Your number is shared only when someone calls you."],
+  ['users', "Your tenants' details", "You'll see the details of tenants you add. Keep them private and use them only for the tenancy."],
+  ['shield', 'Keeping it safe', 'We store your details securely, and only people who need them for their work at AGENTX can see them.'],
+  [
+    'check',
+    'Your choices',
+    "You can see, fix or delete your information in the app at any time, or ask us through Help & contact. We follow Ghana's Data Protection Act, 2012 (Act 843), and we never sell your information.",
+  ],
+];

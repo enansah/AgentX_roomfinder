@@ -1,0 +1,119 @@
+import { Router } from 'express';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { query } from '../db.js';
+import { cleanPhone } from '../lib/phone.js';
+import { sendCode, checkCode } from '../lib/codes.js';
+import { requireUser, endSession } from '../lib/session.js';
+import { UPLOAD_DIR } from './uploads.js';
+
+const router = Router();
+router.use(requireUser());
+
+const NETWORKS = ['mtn', 'telecel', 'at'];
+const BANKS = [
+  'Absa Bank Ghana', 'Access Bank Ghana', 'ADB (Agricultural Development Bank)', 'CalBank', 'Consolidated Bank Ghana', 'Ecobank Ghana',
+  'Fidelity Bank Ghana', 'First Atlantic Bank', 'FBNBank Ghana', 'GCB Bank', 'GTBank Ghana', 'National Investment Bank', 'OmniBSIC Bank',
+  'Prudential Bank', 'Republic Bank Ghana', 'Société Générale Ghana', 'Stanbic Bank Ghana', 'Standard Chartered Ghana', 'UBA Ghana',
+  'UMB (Universal Merchant Bank)', 'Zenith Bank Ghana',
+];
+
+// everything the Account page shows
+async function accountFor(id) {
+  const { rows } = await query(
+    `select id, phone, name, role, photo_url, verified, payout_kind, payout_network, payout_bank, payout_number, payout_name, notif_rent, notif_sms,
+            (select count(*)::int from rooms r where r.landlord_id = u.id and r.removed_at is null) as rooms
+       from users u where id = $1`,
+    [id],
+  );
+  const u = rows[0];
+  return {
+    user: { id: u.id, phone: u.phone, name: u.name, role: u.role, photo_url: u.photo_url, verified: u.verified },
+    // saved rooms and reports come with the tenant pages
+    counts: { rooms: u.rooms, saved: 0, reports: 0 },
+    payout: u.payout_kind ? { kind: u.payout_kind, network: u.payout_network, bank: u.payout_bank, number: u.payout_number, name: u.payout_name } : null,
+    notifs: { rent: u.notif_rent, sms: u.notif_sms },
+  };
+}
+
+// GET /api/account
+router.get('/', async (req, res) => res.json(await accountFor(req.user.id)));
+
+// PUT /api/account/profile: name and photo (photo = an uploaded photo's id, null to remove it, left out to keep it)
+router.put('/profile', async (req, res) => {
+  const name = String(req.body.name || '').trim().replace(/\s+/g, ' ');
+  if (name.split(' ').length < 2 || name.length < 4) return res.status(400).json({ error: 'Enter your first name and surname.' });
+  if (name.length > 80) return res.status(400).json({ error: 'That name is too long.' });
+
+  let photo = req.user.photo_url;
+  if (req.body.photo === null) photo = null;
+  else if (req.body.photo !== undefined) {
+    const { rows } = await query("select url from uploads where id = $1 and user_id = $2 and kind = 'photo'", [String(req.body.photo).replace(/\D/g, '') || 0, req.user.id]);
+    if (!rows.length) return res.status(400).json({ error: 'The photo did not upload. Add it again.' });
+    photo = rows[0].url;
+  }
+  await query('update users set name = $1, photo_url = $2 where id = $3', [name, photo, req.user.id]);
+  res.json(await accountFor(req.user.id));
+});
+
+// POST /api/account/phone/code: send a code to the new number
+router.post('/phone/code', async (req, res) => {
+  const phone = cleanPhone(req.body.phone);
+  if (!phone) return res.status(400).json({ error: 'Enter a 10-digit phone number starting with 0.' });
+  if (phone === req.user.phone) return res.status(400).json({ error: 'That is already your number.' });
+  const { rows } = await query('select 1 from users where phone = $1', [phone]);
+  if (rows.length) return res.status(409).json({ error: 'Another AGENTX account uses this number.' });
+
+  const out = await sendCode(phone, 'phone');
+  if (out.error) return res.status(out.status).json({ error: out.error });
+  res.json(out);
+});
+
+// POST /api/account/phone: check the code, then switch the account to the new number
+router.post('/phone', async (req, res) => {
+  const phone = cleanPhone(req.body.phone);
+  if (!phone) return res.status(400).json({ error: 'Enter a 10-digit phone number starting with 0.' });
+  const bad = await checkCode(phone, 'phone', String(req.body.code || '').trim());
+  if (bad) return res.status(400).json({ error: bad });
+
+  const { rowCount } = await query('update users set phone = $1 where id = $2 and not exists (select 1 from users where phone = $1)', [phone, req.user.id]);
+  if (!rowCount) return res.status(409).json({ error: 'Another AGENTX account uses this number.' });
+  res.json(await accountFor(req.user.id));
+});
+
+// PUT /api/account/payout: the MoMo number or bank account rent is paid to
+router.put('/payout', async (req, res) => {
+  const b = req.body;
+  if (b.kind === 'bank') {
+    const number = String(b.number || '').replace(/\D/g, '');
+    if (!BANKS.includes(b.bank)) return res.status(400).json({ error: 'Choose your bank.' });
+    if (!/^\d{10,16}$/.test(number)) return res.status(400).json({ error: 'Enter your account number (10 to 16 digits).' });
+    await query("update users set payout_kind = 'bank', payout_network = null, payout_bank = $1, payout_number = $2, payout_name = null where id = $3", [b.bank, number, req.user.id]);
+  } else {
+    const number = cleanPhone(b.number);
+    if (!NETWORKS.includes(b.network)) return res.status(400).json({ error: 'Choose your network.' });
+    if (!number) return res.status(400).json({ error: 'Enter a 10-digit MoMo number starting with 0.' });
+    await query("update users set payout_kind = 'momo', payout_network = $1, payout_bank = null, payout_number = $2, payout_name = null where id = $3", [b.network, number, req.user.id]);
+  }
+  // the payment provider checks the name on the account once payments are connected
+  res.json(await accountFor(req.user.id));
+});
+
+// PUT /api/account/notifications
+router.put('/notifications', async (req, res) => {
+  await query('update users set notif_rent = $1, notif_sms = $2 where id = $3', [req.body.rent === true, req.body.sms === true, req.user.id]);
+  res.json(await accountFor(req.user.id));
+});
+
+// DELETE /api/account: remove the account, its rooms and its uploaded files
+router.delete('/', async (req, res) => {
+  if (String(req.body?.confirm || '').trim().toUpperCase() !== 'DELETE') return res.status(400).json({ error: 'Type DELETE to confirm.' });
+  const { rows: files } = await query('select url from uploads where user_id = $1', [req.user.id]);
+  await endSession(req, res);
+  await query('delete from users where id = $1', [req.user.id]);
+  // payment receipts are kept for 6 years once payments exist; for now nothing else needs keeping
+  await Promise.all(files.map((f) => fs.unlink(path.join(UPLOAD_DIR, path.basename(f.url))).catch(() => {})));
+  res.json({ ok: true });
+});
+
+export default router;

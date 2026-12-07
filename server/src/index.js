@@ -3,6 +3,7 @@ import cors from 'cors';
 import health from './routes/health.js';
 import auth from './routes/auth.js';
 import landlordRooms from './routes/landlordRooms.js';
+import account from './routes/account.js';
 import uploads, { UPLOAD_DIR } from './routes/uploads.js';
 
 const app = express();
@@ -18,6 +19,7 @@ app.use(express.json({ limit: '1mb' }));
 app.use('/api/health', health);
 app.use('/api/auth', auth);
 app.use('/api/landlord/rooms', landlordRooms);
+app.use('/api/account', account);
 app.use('/api/uploads', uploads);
 
 // uploaded photos and agreements (moves to cloud storage before going live)
