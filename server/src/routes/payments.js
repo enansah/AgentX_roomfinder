@@ -35,7 +35,10 @@ router.get('/:ref', requireUser('landlord'), async (req, res) => {
   // still waiting a long time after the prompt: say we are checking with the network
   const status = p.status === 'pending' && (p.sim === 'check' || Date.now() - new Date(p.created_at).getTime() > OLD) ? 'checking' : p.status;
   const out = { ref: p.ref, purpose: p.purpose, qty: p.qty, total: Number(p.total), status, reason: p.fail_reason };
-  if (p.status === 'success') Object.assign(out, { plan: await planFor(req.user.id), sms: await smsLeft(req.user.id) });
+  if (p.status === 'success') {
+    Object.assign(out, { plan: await planFor(req.user.id), sms: await smsLeft(req.user.id) });
+    if (p.room_id) out.boostedUntil = (await query('select boosted_until from rooms where id = $1', [p.room_id])).rows[0]?.boosted_until;
+  }
   res.json({ payment: out });
 });
 

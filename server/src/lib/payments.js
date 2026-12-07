@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { query, pool } from '../db.js';
 import { PLAN_PRICE } from './plan.js';
+import { cleanPhone } from './phone.js';
 
 // MoMo payments to AGENTX through the payment provider (Paystack).
 // With PAYSTACK_SECRET_KEY set (test or live key) real prompts are sent. Without it, while developing,
@@ -9,6 +10,8 @@ const KEY = process.env.PAYSTACK_SECRET_KEY || '';
 const LIVE = process.env.NODE_ENV === 'production';
 export const PAY_FEE = 0.0195; // the provider's charge in Ghana; the one paying covers all of it
 export const SMS_PRICE = 0.05; // GH₵5 for 100
+// boost prices by days (placeholders until the owner sets them)
+export const BOOSTS = { 7: 10, 14: 18, 30: 30 };
 export const SIMS = ['declined', 'low', 'timeout', 'check']; // stand-in answers for testing failures
 
 const PROVIDER = { mtn: 'mtn', telecel: 'vod', at: 'atl' }; // the provider's names for the networks
@@ -16,6 +19,15 @@ const r2 = (n) => Math.round(n * 100) / 100;
 export const chargeOf = (amount) => r2(amount * PAY_FEE);
 
 export const paymentsOn = () => !!KEY || !LIVE;
+
+// check the MoMo number and network sent with a payment; answers the request and returns null when wrong
+export function momoOf(b, res) {
+  const phone = cleanPhone(b.phone);
+  if (!phone) return res.status(400).json({ error: 'Enter a 10-digit MoMo number starting with 0' }), null;
+  if (!['mtn', 'telecel', 'at'].includes(b.network)) return res.status(400).json({ error: 'Pick a network' }), null;
+  if (!paymentsOn()) return res.status(503).json({ error: 'Payments are not switched on yet. Try again later.' }), null;
+  return { phone, network: b.network };
+}
 
 // call the provider's API
 async function provider(path, body) {
@@ -36,14 +48,14 @@ function reasonOf(text) {
 }
 
 // start a payment: save it, then send the MoMo prompt
-export async function startPayment({ user, purpose, qty, amount, network, phone, sim }) {
+export async function startPayment({ user, purpose, qty, amount, network, phone, sim, roomId = null }) {
   const ref = 'AGXP-' + crypto.randomBytes(6).toString('hex').toUpperCase();
   const charge = chargeOf(amount);
   const total = r2(amount + charge);
   const { rows } = await query(
-    `insert into payments (ref, user_id, purpose, qty, amount, charge, total, network, phone, sim)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning *`,
-    [ref, user.id, purpose, qty, amount, charge, total, network, phone, !KEY && SIMS.includes(sim) ? sim : null],
+    `insert into payments (ref, user_id, purpose, qty, amount, charge, total, network, phone, sim, room_id)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning *`,
+    [ref, user.id, purpose, qty, amount, charge, total, network, phone, !KEY && SIMS.includes(sim) ? sim : null, roomId],
   );
   if (KEY) {
     // the email is only for the provider's records; set PAY_EMAIL_DOMAIN to AGENTX's own domain before going live
@@ -79,6 +91,12 @@ export async function settle(ref) {
           `update users set plan_paid_until = greatest(coalesce(plan_paid_until, created_at + interval '30 days'), now()) + make_interval(days => 30 * $2)
             where id = $1`,
           [p.user_id, p.qty],
+        );
+      } else if (p.purpose === 'boost') {
+        // added days start when the current boost ends, or now
+        await db.query(
+          'update rooms set boosted_until = greatest(coalesce(boosted_until, now()), now()) + make_interval(days => $2) where id = $1',
+          [p.room_id, p.qty],
         );
       } else {
         await db.query('update users set sms_extra = sms_extra + $2 where id = $1', [p.user_id, p.qty]);

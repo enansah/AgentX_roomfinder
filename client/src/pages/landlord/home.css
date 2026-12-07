@@ -194,7 +194,6 @@
   width: 100%;
   padding: 14px 16px;
   color: inherit;
-  font: inherit;
   text-align: left;
   cursor: pointer;
 }
@@ -202,10 +201,12 @@
   font-size: 12px;
   font-weight: 600;
   color: #52626c;
+  display: block;
 }
 .lpl-link b {
   font-size: 14px;
   line-height: 1.3;
+  display: block;
 }
 .lpl-link > svg:last-child,
 .lh-rooms > svg:last-child {

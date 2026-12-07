@@ -37,18 +37,28 @@
   fill: none;
 }
 :root[data-theme='dark'] .btn {
-  border: 0;
+  border: 1px solid transparent;
   background: #f08a24;
   color: #2b1600;
 }
 :root[data-theme='dark'] .btn.sec {
   background: #141414;
   color: #5cadc6;
-  border: 1.5px solid #5cadc6;
+  border-color: #5cadc6;
 }
 :root[data-theme='dark'] .card {
   background: #141414;
   border: 1px solid #21292c;
+}
+:root[data-theme='dark'] .seg {
+  border: 1px solid #2c3438;
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .seg.on {
+  border-color: #5cadc6;
+  background: #172327;
+  color: #99c7d7;
 }
 :root[data-theme='dark'] .icon {
   fill: none;
@@ -379,9 +389,9 @@
   color: #fff;
 }
 :root[data-theme='dark'] .btn.ghost {
-  background: #141414;
+  background: transparent;
   color: #5cadc6;
-  border: 1px solid #2c3438;
+  border-color: transparent;
 }
 :root[data-theme='dark'] .btn.ghost.red {
   color: #eb8c80;
@@ -424,7 +434,7 @@
   color: #5cadc6;
 }
 :root[data-theme='dark'] .ib {
-  border: 1px solid #2c3438;
+  border: 1px solid #242a2d;
   background: #141414;
   color: #c8d2da;
 }
@@ -489,6 +499,9 @@
 }
 :root[data-theme='dark'] .lbl {
   color: #c8d2da;
+}
+:root[data-theme='dark'] .lr-form .form-body .lbl::before {
+  background: linear-gradient(180deg, #f08a24, #0e6e8c);
 }
 :root[data-theme='dark'] .lr-ic {
   background: linear-gradient(135deg, #172327, #291d14);
@@ -857,6 +870,7 @@
   color: #8f9da5;
 }
 :root[data-theme='dark'] .idv {
+  border: 0;
   border-top: 1px solid #4f3114;
   background: #221a14;
   color: #c8d2da;
@@ -940,18 +954,8 @@
 :root[data-theme='dark'] .pf-grow small {
   color: #8f9da5;
 }
-:root[data-theme='dark'] .seg {
-  border: 1px solid #2c3438;
-  background: #141414;
-  color: #c8d2da;
-}
-:root[data-theme='dark'] .seg.on {
-  border-color: #5cadc6;
-  background: #172327;
-  color: #99c7d7;
-}
 :root[data-theme='dark'] .po-pick {
-  border: 1px solid #353f44;
+  border: 1.5px solid #2c3438;
   background: #141414;
   color: #c8d2da;
 }
@@ -959,7 +963,7 @@
   color: #7c878e;
 }
 :root[data-theme='dark'] .po-banks {
-  border: 1px solid #353f44;
+  border: 1.5px solid #2c3438;
   background: #141414;
 }
 :root[data-theme='dark'] .po-bank {
@@ -1575,6 +1579,15 @@
 :root[data-theme='dark'] .pf-box .pf-ic.wait {
   background: #251c14;
   color: #c38132;
+}
+:root[data-theme='dark'] .bst-hero {
+  background: #221a14;
+}
+:root[data-theme='dark'] .bst-hero p {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .bst-hero small {
+  color: #d59156;
 }
 /* ---------- components/appearance.css ---------- */
 :root[data-theme='dark'] .ap-lbl {

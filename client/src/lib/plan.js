@@ -5,6 +5,12 @@ export const PLAN_PRICE = 49;
 export const SMS_PRICE = 0.05; // GH₵5 for 100
 export const PLAN_MONTHS = [1, 3, 6, 12];
 export const SMS_PACKS = [100, 200, 500];
+// boost: [days, price] (placeholders until the owner sets them)
+export const BOOSTS = [
+  [7, 10],
+  [14, 18],
+  [30, 30],
+];
 const DAY = 864e5;
 
 // GH₵149.87: money with pesewas, for payments

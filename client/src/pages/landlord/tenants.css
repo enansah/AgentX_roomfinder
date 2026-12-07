@@ -223,8 +223,9 @@
 
 /* buttons at the bottom of the tenant pop-ups */
 .tn-foot {
+  flex: 1 1 auto;
   display: flex;
-  gap: 10px;
+  gap: 8px;
 }
 .tn-foot .grow {
   flex: 1;
@@ -288,7 +289,6 @@
   outline: none;
   background: transparent;
   color: inherit;
-  font: inherit;
   font-size: 16px;
   font-weight: 800;
 }
@@ -353,12 +353,11 @@
   gap: 12px;
   width: 100%;
   min-height: 48px;
-  padding: 15px 12px;
+  padding: 0 12px;
   border: 1px solid #e1e8ec;
   border-radius: 12px;
   background: #fff;
   color: inherit;
-  font: inherit;
   font-size: 14px;
   font-weight: 700;
   text-align: left;
@@ -496,7 +495,6 @@
   border-bottom: 1px solid #ebf1f4;
   background: none;
   color: inherit;
-  font: inherit;
   text-align: left;
   cursor: pointer;
 }
@@ -635,7 +633,6 @@
   border-radius: 14px;
   background: #fff;
   color: inherit;
-  font: inherit;
   text-align: left;
   cursor: pointer;
 }
@@ -709,7 +706,6 @@
   width: 100%;
   padding: 14px 16px;
   color: inherit;
-  font: inherit;
   font-size: 15px;
   font-weight: 700;
   text-align: left;

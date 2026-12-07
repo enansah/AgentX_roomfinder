@@ -7,6 +7,7 @@ import { api } from '../../lib/api.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../lib/toast.jsx';
 import { TYPE_COLOR, money, roomFacts, roomAvail } from '../../lib/rooms.js';
+import { fmtD } from '../../lib/tenants.js';
 
 // My rooms: the landlord's listings, with buttons to list, edit, remove and boost rooms
 export default function MyRooms() {
@@ -19,11 +20,13 @@ export default function MyRooms() {
   const [removing, setRemoving] = useState(null); // the room waiting for "Remove?" to be confirmed
   const [busy, setBusy] = useState(false);
 
-  // load the rooms when the page opens
-  useEffect(() => {
+  // load the rooms when the page opens (and again after a boost)
+  const load = () =>
     api('/landlord/rooms')
       .then((d) => setRooms(d.rooms))
       .catch((e) => setError(e.message));
+  useEffect(() => {
+    load();
   }, []);
 
   // landlords must finish the Ghana Card and face check before listing
@@ -119,8 +122,8 @@ export default function MyRooms() {
                   <button className="btn ghost sm red" onClick={() => setRemoving(r)}>
                     <Icon name="trash" size={16} /> Remove
                   </button>
-                  <Link to={`/landlord/rooms/${r.id}/boost`} className="btn sm bst-btn wide">
-                    <Icon name="up" size={16} /> Boost this room
+                  <Link to={`/landlord/rooms/${r.id}/boost`} className={'btn sm bst-btn wide' + (r.top ? ' on' : '')}>
+                    <Icon name="up" size={16} /> {r.top ? 'Boosted until ' + fmtD(new Date(r.boosted_until)) + ' · add days' : 'Boost this room'}
                   </Link>
                   <button className="btn sec sm wide" onClick={() => startListing(r.id)}>
                     <Icon name="plus" size={16} /> Add a different room here
@@ -133,7 +136,7 @@ export default function MyRooms() {
       )}
 
       {/* a room's own page, when one is open */}
-      <Outlet context={{ onRemoved: (id) => setRooms((list) => list?.filter((x) => String(x.id) !== String(id))) }} />
+      <Outlet context={{ rooms, reload: load, onRemoved: (id) => setRooms((list) => list?.filter((x) => String(x.id) !== String(id))) }} />
 
       {/* "verify first" pop-up */}
       {askVerify && (

@@ -94,7 +94,6 @@
   align-items: center;
   padding: 12px 6px;
   color: inherit;
-  font: inherit;
   text-decoration: none;
 }
 button.acc-tile,
@@ -136,10 +135,13 @@ a.acc-tile {
   display: flex;
   align-items: center;
   gap: 12px;
+  width: 100%;
   padding: 14px 16px;
+  border: 0;
   border-top: 1px solid #f6d3ad;
   background: #fff6ec;
   color: var(--ink);
+  text-align: left;
   text-decoration: none;
   transition: background 0.15s;
 }
@@ -186,7 +188,6 @@ a.acc-tile {
   border-top: 1px solid #e1e8ec;
   background: #fff;
   color: inherit;
-  font: inherit;
   font-size: 15px;
   font-weight: 700;
   text-align: left;
@@ -253,15 +254,21 @@ button.srow:hover {
 /* pop-up buttons at the bottom */
 .sheet-foot {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 20px 16px;
+  gap: 8px;
+  padding: 12px 16px 16px;
   border-top: 1px solid #e1e8ec;
 }
-.sheet-btns {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+/* Account pop-ups: an error line above Cancel and Save */
+.ac-foot {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
   gap: 10px;
+}
+.sheet-btns {
+  display: flex;
+  gap: 8px;
 }
 
 /* Edit profile */
@@ -385,33 +392,7 @@ button.srow:hover {
 .po {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-}
-.segs {
-  display: flex;
-  gap: 8px;
-}
-.seg {
-  flex: 1 1 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 42px;
-  padding: 8px 12px;
-  border: 1px solid #d3dde2;
-  border-radius: 12px;
-  background: #fff;
-  color: var(--ink);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.seg.on {
-  border-color: #0e6e8c;
-  background: #e4f3f7;
-  color: #083f52;
+  gap: 10px;
 }
 .po-col {
   display: flex;
@@ -424,13 +405,12 @@ button.srow:hover {
   justify-content: space-between;
   gap: 8px;
   min-height: 46px;
-  padding: 8px 12px;
-  border: 1px solid #c4d0d6;
+  padding: 11px 12px;
+  border: 1.5px solid #d3dde2;
   border-radius: 12px;
   background: #fff;
   color: var(--ink);
-  font: inherit;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -454,7 +434,7 @@ button.srow:hover {
   max-height: 220px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  border: 1px solid #c4d0d6;
+  border: 1.5px solid #d3dde2;
   border-radius: 12px;
   background: #fff;
 }
@@ -462,12 +442,11 @@ button.srow:hover {
   display: flex;
   align-items: center;
   min-height: 44px;
-  padding: 8px 12px;
+  padding: 10px 12px;
   border: 0;
   border-bottom: 1px solid #eef2f4;
   background: none;
   color: var(--ink);
-  font: inherit;
   font-size: 14px;
   text-align: left;
   cursor: pointer;
@@ -478,6 +457,7 @@ button.srow:hover {
 .po-bank:hover,
 .po-bank.on {
   background: #e4f3f7;
+  font-weight: 700;
 }
 .po-logo {
   flex: 0 0 auto;
@@ -491,6 +471,9 @@ button.srow:hover {
   font-weight: 800;
   letter-spacing: 0.02em;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  min-width: 46px;
+  padding: 0 5px;
+  line-height: 1;
 }
 .po-chk {
   align-self: flex-start;
@@ -555,6 +538,7 @@ button.srow:hover {
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.92);
   font-size: 13px;
+  text-align: left;
 }
 .np-top {
   display: flex;
@@ -666,7 +650,6 @@ button.srow:hover {
   border-radius: 14px;
   background: #fff;
   color: var(--ink);
-  font: inherit;
   text-align: left;
   cursor: pointer;
 }
@@ -708,6 +691,7 @@ button.srow:hover {
   border-radius: 20px;
   background: #fff;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  text-align: left;
 }
 .lg-h {
   display: flex;
@@ -721,9 +705,11 @@ button.srow:hover {
   color: var(--muted);
   font-size: 12px;
   font-weight: 700;
+  letter-spacing: 0.04em;
 }
 .lg-h b {
-  font-size: 18px;
+  font-size: 19px;
+  display: block;
 }
 .lg-tabs {
   display: flex;
@@ -738,7 +724,6 @@ button.srow:hover {
   border-radius: 10px;
   background: #fff;
   color: var(--muted);
-  font: inherit;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
@@ -759,9 +744,9 @@ button.srow:hover {
   padding: 16px 18px 20px;
 }
 .lg-sec p {
-  margin: 6px 0 0;
+  margin: 4px 0 0;
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.55;
   color: #33434c;
 }
 .lg-sh {
@@ -789,7 +774,6 @@ button.srow:hover {
   border: 0;
   background: none;
   color: var(--teal);
-  font: inherit;
   font-weight: 700;
   text-decoration: underline;
   cursor: pointer;
