@@ -4,7 +4,7 @@ import Icon from './Icon.jsx';
 
 // Shared frame for the sign-in and create-account steps:
 // teal header with title and progress, a step list on big screens, the form, and the buttons
-export default function AuthCard({ title, stepLabel, progress, steps, current, icon, error, children, onBack, nextLabel, onNext, busy, nextDisabled, footer }) {
+export default function AuthCard({ title, stepLabel, progress, steps, current, icon, error, children, onBack, nextLabel, onNext, busy, nextDisabled, footer, closeTo = '/' }) {
   return (
     <main className="auth-page">
       <form
@@ -36,7 +36,7 @@ export default function AuthCard({ title, stepLabel, progress, steps, current, i
           <header className="auth-band">
             <div className="auth-band-top">
               <Logo />
-              <Link to="/" className="auth-x" aria-label="Close">
+              <Link to={closeTo} className="auth-x" aria-label="Close">
                 <Icon name="close" />
               </Link>
             </div>

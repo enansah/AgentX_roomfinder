@@ -11,6 +11,7 @@ import MyRooms from './pages/landlord/MyRooms.jsx';
 import AddRoom from './pages/landlord/AddRoom.jsx';
 import RoomPage from './pages/landlord/RoomPage.jsx';
 import Account from './pages/landlord/Account.jsx';
+import Verify from './pages/landlord/Verify.jsx';
 import ComingNext from './pages/ComingNext.jsx';
 
 // Each new page gets its own route here as we build it.
@@ -28,6 +29,16 @@ export default function App() {
               {/* signing in and creating accounts */}
               <Route path="/sign-in" element={<SignIn />} />
               <Route path="/landlord/join" element={<JoinLandlord />} />
+
+              {/* Ghana Card and face check, full screen like creating an account */}
+              <Route
+                path="/landlord/verify"
+                element={
+                  <RequireUser role="landlord">
+                    <Verify />
+                  </RequireUser>
+                }
+              />
 
               {/* landlord pages (signed-in landlords only), inside the landlord menu */}
               <Route
@@ -48,7 +59,6 @@ export default function App() {
                 <Route path="rooms/:id/boost" element={<ComingNext title="Boost this room" />} />
                 <Route path="tenants" element={<ComingNext title="Tenants" />} />
                 <Route path="account" element={<Account />} />
-                <Route path="verify" element={<ComingNext title="Verify your identity" />} />
                 <Route path="help" element={<ComingNext title="Help chat" />} />
               </Route>
             </Routes>

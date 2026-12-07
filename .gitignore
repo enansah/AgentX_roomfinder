@@ -6,3 +6,4 @@ dist
 ~$*
 # photos and files people upload while developing
 server/uploads/
+server/private/

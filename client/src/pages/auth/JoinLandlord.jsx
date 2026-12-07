@@ -3,21 +3,21 @@ import { Link, useNavigate } from 'react-router-dom';
 import AuthCard from '../../components/AuthCard.jsx';
 import PhoneField from '../../components/PhoneField.jsx';
 import CodeField from '../../components/CodeField.jsx';
-import Icon from '../../components/Icon.jsx';
 import LegalBox from '../../components/LegalBox.jsx';
+import { ID_STEPS, CardStep, FaceStep, DoneStep, VerifyLater, saveCard } from '../../components/IdSteps.jsx';
 import { api } from '../../lib/api.js';
 import { phoneOk } from '../../lib/phone.js';
 import { useAuth } from '../../lib/auth.jsx';
+import { useToast } from '../../lib/toast.jsx';
 
-// Ghana Card and face check steps are added with the face check page later
-const STEPS = ['Your details', 'Phone number', 'SMS code', 'Done'];
-
-// Create a landlord account: details → phone → code → welcome
+// Create a landlord account: name → phone → code (the account is made here) → Ghana Card → face check → verified
 export default function JoinLandlord() {
   const nav = useNavigate();
-  const { setUser } = useAuth();
+  const { user, setUser } = useAuth();
+  const say = useToast();
   const [step, setStep] = useState(0);
-  const [f, setF] = useState({ name: '', marketerCode: '', agreed: false, phone: '', code: '' });
+  const [f, setF] = useState({ name: '', marketerCode: '', agreed: false, phone: '', code: '', card: '', photo: null });
+  const [face, setFace] = useState(0);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [devCode, setDevCode] = useState('');
@@ -38,7 +38,14 @@ export default function JoinLandlord() {
       if (!f.agreed) return setError('Tick the box to agree to the terms.');
       return setStep(1);
     }
-    if (step === 3) return nav('/landlord');
+    if (step === 4) {
+      if (face < 100) return setError('Finish the face check');
+      return setStep(5);
+    }
+    if (step === 5) {
+      say('Account verified.');
+      return nav('/landlord');
+    }
 
     setBusy(true);
     try {
@@ -54,6 +61,9 @@ export default function JoinLandlord() {
         });
         setUser(d.user);
         setStep(3);
+      } else if (step === 3) {
+        await saveCard(f.card, f.photo);
+        setStep(4);
       }
     } catch (e) {
       setError(e.message);
@@ -65,16 +75,17 @@ export default function JoinLandlord() {
 
   return (
     <AuthCard
-      title={step === 3 ? 'Account created' : 'Create your account'}
-      stepLabel={step === 3 ? 'All done' : `Step ${step + 1} of 3`}
-      progress={[25, 50, 75, 100][step]}
-      steps={STEPS}
+      title={step === 5 ? 'You are verified' : 'Create your account'}
+      stepLabel={step === 5 ? 'All done' : `Step ${step + 1} of 5`}
+      progress={Math.round(((step + 1) / 6) * 100)}
+      steps={ID_STEPS}
       current={step}
-      icon={['user', 'phone', 'lock', 'check'][step]}
+      icon={['user', 'phone', 'chat', 'file'][step]}
       error={error}
       busy={busy}
-      onBack={step === 1 || step === 2 ? () => (setError(''), setStep(step - 1)) : null}
-      nextLabel={['Next', 'Send code', 'Check code', 'Continue'][step]}
+      onBack={step === 1 || step === 2 || (step === 4 && face < 100) ? () => (setError(''), setStep(step - 1)) : null}
+      nextLabel={['Next', 'Send code', 'Check code', 'Next', 'Next', 'Continue'][step]}
+      nextDisabled={step === 4 && face < 100}
       onNext={next}
       footer={
         step === 0 && (
@@ -119,15 +130,23 @@ export default function JoinLandlord() {
       {/* step 3: SMS code */}
       {step === 2 && <CodeField phone={f.phone} value={f.code} onChange={set('code')} onResend={() => sendCode().catch((e) => setError(e.message))} devCode={devCode} />}
 
-      {/* done */}
-      {step === 3 && (
-        <div className="auth-done">
-          <h2>Welcome, {f.name.trim().split(' ')[0]}!</h2>
-          <p>Your landlord account is ready. Next, check your Ghana Card and face so tenants can trust your rooms.</p>
-          <span className="chip warn">
-            <Icon name="shield" size={16} /> Not verified yet
-          </span>
-        </div>
+      {/* step 4: Ghana Card */}
+      {step === 3 && <CardStep card={f.card} onCard={(v) => (set('card')(v), setError(''))} photo={f.photo} onPhoto={(p) => (set('photo')(p), setError(''))} />}
+
+      {/* step 5: face check */}
+      {step === 4 && <FaceStep face={face} setFace={setFace} onError={setError} onVerified={setUser} />}
+
+      {/* verified */}
+      {step === 5 && <DoneStep name={f.name} role={user?.role} />}
+
+      {/* the account already exists here, so the checks can wait */}
+      {(step === 3 || step === 4) && face < 100 && (
+        <VerifyLater
+          onLater={() => {
+            say('Account created. Verify your Ghana Card any time in Account.');
+            nav('/landlord');
+          }}
+        />
       )}
     </AuthCard>
   );

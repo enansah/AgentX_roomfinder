@@ -135,7 +135,7 @@ export default function Account() {
             <div className="acc-idrow">
               <Icon name="file" />
               <span className="grow">Ghana Card</span>
-              <span className={u.verified ? 'acc-done' : 'acc-todo'}>{u.verified ? 'Added' : 'Not added yet'}</span>
+              <span className={data.card ? 'acc-done' : 'acc-todo'}>{data.card || 'Not added yet'}</span>
             </div>
             <div className="acc-idrow">
               <Icon name="user" />
@@ -148,7 +148,7 @@ export default function Account() {
               <b className="acc-ok">Checked</b>
             </div>
             {!u.verified && (
-              <Link to="/landlord/verify" className="idv">
+              <Link to="/landlord/verify" state={{ from: '/landlord/account' }} className="idv">
                 <span className="idv-ic">
                   <Icon name="shield" />
                 </span>

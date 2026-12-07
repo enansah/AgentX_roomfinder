@@ -249,7 +249,7 @@ export default function AddRoom() {
           </span>
           <b>Verify your identity</b>
           <span>Finish verifying before you list a room. Tenants trust verified landlords.</span>
-          <button className="btn" onClick={() => nav('/landlord/verify')}>
+          <button className="btn" onClick={() => nav('/landlord/verify', { state: { for: 'list', from: '/landlord/rooms' } })}>
             Verify now
           </button>
         </div>
