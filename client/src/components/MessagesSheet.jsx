@@ -5,10 +5,16 @@ import Icon from './Icon.jsx';
 import { api } from '../lib/api.js';
 import { useToast } from '../lib/toast.jsx';
 import { useLiveEvent } from '../lib/realtime.jsx';
+import { HelpSheet, RateSheet } from '../pages/help/HelpSheets.jsx';
 
-const initialsOf = (name) => name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
-const lastText = (c) =>
-  c.last_kind === 'call' ? (c.last_secs == null ? 'Missed call' : 'Call') : (c.last_mine ? 'You: ' : '') + c.last_body;
+const initialsOf = (name) =>
+  name
+    .split(/\s+/)
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+const lastText = (c) => (c.last_kind === 'call' ? (c.last_secs == null ? 'Missed call' : 'Call') : (c.last_mine ? 'You: ' : '') + c.last_body);
 
 // one chat row: who, which room, the last message, unread count
 function ChatRow({ c, open }) {
@@ -35,6 +41,7 @@ export default function MessagesSheet({ onClose, helpPath }) {
   const nav = useNavigate();
   const say = useToast();
   const [chats, setChats] = useState(null);
+  const [sub, setSub] = useState(''); // 'help' or 'rate', shown in place of this sheet
 
   const load = () =>
     api('/chats')
@@ -53,6 +60,9 @@ export default function MessagesSheet({ onClose, helpPath }) {
   };
   const mine = (chats || []).filter((c) => c.about_my_room);
   const theirs = (chats || []).filter((c) => !c.about_my_room);
+
+  if (sub === 'help') return <HelpSheet onClose={() => setSub('')} helpPath={helpPath} />;
+  if (sub === 'rate') return <RateSheet onClose={() => setSub('')} />;
 
   return (
     <Sheet title="Messages & help" onClose={onClose} className="ms-sheet">
@@ -78,7 +88,7 @@ export default function MessagesSheet({ onClose, helpPath }) {
         </>
       )}
 
-      {/* help rows (Live chat and Rate AGENTX come with the AGENTX team pages) */}
+      {/* help rows (Live chat comes with the AGENTX team pages) */}
       <div className="card" style={{ overflow: 'hidden' }}>
         <button className="srow" onClick={() => say('Live chat with AGENTX opens soon.')}>
           <Icon name="chat" />
@@ -86,19 +96,13 @@ export default function MessagesSheet({ onClose, helpPath }) {
             Live chat<small>Opens soon</small>
           </span>
         </button>
-        <button className="srow" onClick={() => say('Rate AGENTX opens soon.')}>
+        <button className="srow" onClick={() => setSub('rate')}>
           <Icon name="star" />
           <span className="grow">
             Rate AGENTX<small>Tell us what works and what to fix</small>
           </span>
         </button>
-        <button
-          className="srow"
-          onClick={() => {
-            onClose();
-            nav(helpPath);
-          }}
-        >
+        <button className="srow" onClick={() => setSub('help')}>
           <Icon name="info" />
           <span className="grow">
             Help &amp; contact<small>Email AGENTX or read rent help</small>

@@ -1,0 +1,137 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import Sheet from '../../components/Sheet.jsx';
+import Icon from '../../components/Icon.jsx';
+import { api } from '../../lib/api.js';
+import { useToast } from '../../lib/toast.jsx';
+
+export const SUPPORT_EMAIL = 'support@agentx.com.gh';
+const FB_WORDS = ['Tap a star to rate', 'Poor', 'Okay', 'Good', 'Very good', 'Excellent'];
+const FB_TAGS = ['Finding rooms', 'Listing a room', 'Paying rent', 'Map', 'Chat with us', 'Speed', 'Other'];
+
+// Help & contact: email AGENTX, live chat (comes with the AGENTX team pages), rent help
+export function HelpSheet({ onClose, helpPath }) {
+  const nav = useNavigate();
+  const say = useToast();
+  return (
+    <Sheet title="Help & contact" onClose={onClose}>
+      <div className="card" style={{ overflow: 'hidden' }}>
+        <a className="srow" href={'mailto:' + SUPPORT_EMAIL}>
+          <Icon name="mail" />
+          <span className="grow">
+            Email AGENTX<small>{SUPPORT_EMAIL} · we reply within a day</small>
+          </span>
+        </a>
+        <button className="srow" onClick={() => say('Live chat with AGENTX opens soon.')}>
+          <Icon name="chat" />
+          <span className="grow">
+            Live chat<small>Opens soon</small>
+          </span>
+        </button>
+        <button className="srow" onClick={() => (onClose(), nav(helpPath))}>
+          <Icon name="scale" />
+          <span className="grow">
+            Rent help<small>Your rights as a tenant or landlord</small>
+          </span>
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
+// Rate AGENTX: stars, what it is about, a note; saved for the AGENTX team
+export function RateSheet({ onClose }) {
+  const [stars, setStars] = useState(0);
+  const [tags, setTags] = useState([]);
+  const [note, setNote] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(0); // stars of the rating just sent
+
+  const send = async () => {
+    if (!stars) return setErr('Tap a star to rate first');
+    setBusy(true);
+    try {
+      await api('/account/feedback', { method: 'POST', body: { stars, tags, note: note.trim() } });
+      setSent(stars);
+      setStars(0);
+      setTags([]);
+      setNote('');
+      setErr('');
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const tag = (t) => setTags((x) => (x.includes(t) ? x.filter((y) => y !== t) : [...x, t]));
+
+  return (
+    <Sheet title="Rate AGENTX" onClose={onClose}>
+      {sent ? (
+        <div className="card fb-done">
+          <span className="fb-done-ic">
+            <Icon name="star" />
+          </span>
+          <b>Thanks for your feedback</b>
+          <span>
+            {sent <= 3
+              ? 'Sorry it is not working well yet. The team will read what you wrote and work on it.'
+              : 'Glad AGENTX is helping. The team reads every rating.'}
+          </span>
+          <button className="btn sec" onClick={() => setSent(0)}>
+            Send more feedback
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="card fb-card">
+            <p className="fb-q">How is AGENTX working for you?</p>
+            <div className="fb-stars" role="radiogroup" aria-label="Your rating">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  key={n}
+                  className={'fb-star' + (n <= stars ? ' on' : '')}
+                  onClick={() => (setStars(n), setErr(''))}
+                  role="radio"
+                  aria-checked={n === stars}
+                  aria-label={n + (n === 1 ? ' star' : ' stars')}
+                >
+                  <Icon name="star" />
+                </button>
+              ))}
+            </div>
+            <b className={'fb-word' + (stars ? ' on' : '')}>{FB_WORDS[stars]}</b>
+          </div>
+          <div className="fb-sec">
+            <span className="fb-lab">What is it about? (optional)</span>
+            <div className="fb-tags">
+              {FB_TAGS.map((t) => (
+                <button key={t} className={'fb-tag' + (tags.includes(t) ? ' on' : '')} onClick={() => tag(t)} aria-pressed={tags.includes(t)}>
+                  {t}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="fb-sec">
+            <span className="fb-lab">{stars && stars <= 3 ? 'What went wrong? What should we fix first?' : 'What would make AGENTX even better?'}</span>
+            <textarea
+              className="in fb-ta"
+              rows={4}
+              maxLength={500}
+              value={note}
+              onChange={(e) => setNote(e.target.value.slice(0, 500))}
+              placeholder="Write here (optional)"
+            />
+            <small className="fb-count">{note.length}/500</small>
+          </label>
+          {err && <span className="err">{err}</span>}
+          <button className="btn pri block" onClick={send} disabled={busy}>
+            {busy ? 'Please wait…' : 'Send feedback'}
+          </button>
+          <small className="fb-small">The AGENTX team reads every rating. Your name goes with it so we can reply if needed.</small>
+        </>
+      )}
+    </Sheet>
+  );
+}

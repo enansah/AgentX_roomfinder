@@ -130,4 +130,15 @@ router.delete('/', async (req, res) => {
   res.json({ ok: true });
 });
 
+// POST /api/account/feedback { stars, tags, note }: Rate AGENTX (the team reads these on the staff pages)
+const FB_TAGS = ['Finding rooms', 'Listing a room', 'Paying rent', 'Map', 'Chat with us', 'Speed', 'Other'];
+router.post('/feedback', async (req, res) => {
+  const stars = Number(req.body?.stars);
+  if (!(stars >= 1 && stars <= 5)) return res.status(400).json({ error: 'Tap a star to rate first' });
+  const tags = (Array.isArray(req.body?.tags) ? req.body.tags : []).filter((t) => FB_TAGS.includes(t));
+  const note = String(req.body?.note || '').trim().slice(0, 500) || null;
+  await query('insert into feedback (user_id, stars, tags, note) values ($1, $2, $3, $4)', [req.user.id, stars, tags, note]);
+  res.status(201).json({ ok: true });
+});
+
 export default router;

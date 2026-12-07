@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { tellWatchers } from '../lib/watch.js';
 import { pool, query } from '../db.js';
 import { requireUser } from '../lib/session.js';
 import { cleanPhone } from '../lib/phone.js';
@@ -45,7 +46,7 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   const t = await tenantOf(req);
   if (!t) return res.status(404).json({ error: 'Tenant not found.' });
-  const { rows } = await query('select ref, months, from_month, amount, source, method, paid_at from rent_payments where tenant_id = $1 order by paid_at desc, id desc', [t.id]);
+  const { rows } = await query('select ref, months, from_month, amount, charge, source, method, paid_at from rent_payments where tenant_id = $1 order by paid_at desc, id desc', [t.id]);
   // bank transfers the tenant says they made, waiting for the landlord to check
   const claims = await query(
     `select c.id, c.months, c.amount, c.ref, c.created_at, u.url as slip from bank_claims c left join uploads u on u.id = c.slip_id
@@ -259,9 +260,11 @@ async function useSms(landlordId, n) {
 
 // POST /api/landlord/tenants/:id/move-out and DELETE /api/landlord/tenants/:id: take them off the list (receipts are kept)
 async function leave(req, res) {
-  const { rowCount } = await query('update tenants set left_at = now() where id = $1 and landlord_id = $2 and left_at is null', [req.params.id, req.user.id]);
-  if (!rowCount) return res.status(404).json({ error: 'Tenant not found.' });
+  const { rows } = await query('update tenants set left_at = now() where id = $1 and landlord_id = $2 and left_at is null returning room_id', [req.params.id, req.user.id]);
+  if (!rows.length) return res.status(404).json({ error: 'Tenant not found.' });
   res.json({ ok: true });
+  // a room freed up: tell people waiting for it
+  tellWatchers(rows[0].room_id).catch((e) => console.error(e));
 }
 router.post('/:id/move-out', leave);
 router.delete('/:id', leave);

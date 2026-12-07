@@ -2,6 +2,8 @@ import crypto from 'node:crypto';
 import { query, pool } from '../db.js';
 import { PLAN_PRICE } from './plan.js';
 import { cleanPhone } from './phone.js';
+import { newRef, cedis } from './rent.js';
+import { sendSms } from './sms.js';
 
 // MoMo payments to AGENTX through the payment provider (Paystack).
 // With PAYSTACK_SECRET_KEY set (test or live key) real prompts are sent. Without it, while developing,
@@ -15,6 +17,7 @@ export const BOOSTS = { 7: 10, 14: 18, 30: 30 };
 export const SIMS = ['declined', 'low', 'timeout', 'check']; // stand-in answers for testing failures
 
 const PROVIDER = { mtn: 'mtn', telecel: 'vod', at: 'atl' }; // the provider's names for the networks
+const NET_NAME = { mtn: 'MTN MoMo', telecel: 'Telecel Cash', at: 'AirtelTigo Money' }; // on receipts
 const r2 = (n) => Math.round(n * 100) / 100;
 export const chargeOf = (amount) => r2(amount * PAY_FEE);
 
@@ -48,23 +51,26 @@ function reasonOf(text) {
 }
 
 // start a payment: save it, then send the MoMo prompt
-export async function startPayment({ user, purpose, qty, amount, network, phone, sim, roomId = null }) {
+// Rent (purpose 'rent') goes to the landlord's own account at the provider (a subaccount); AGENTX keeps the charge plus its fee.
+export async function startPayment({ user, purpose, qty, amount, network, phone, sim, roomId = null, tenantId = null, fee = 0, subaccount = null }) {
   const ref = 'AGXP-' + crypto.randomBytes(6).toString('hex').toUpperCase();
   const charge = chargeOf(amount);
   const total = r2(amount + charge);
   const { rows } = await query(
-    `insert into payments (ref, user_id, purpose, qty, amount, charge, total, network, phone, sim, room_id)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning *`,
-    [ref, user.id, purpose, qty, amount, charge, total, network, phone, !KEY && SIMS.includes(sim) ? sim : null, roomId],
+    `insert into payments (ref, user_id, purpose, qty, amount, charge, total, network, phone, sim, room_id, tenant_id, fee)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) returning *`,
+    [ref, user.id, purpose, qty, amount, charge, total, network, phone, !KEY && SIMS.includes(sim) ? sim : null, roomId, tenantId, fee],
   );
   if (KEY) {
     // the email is only for the provider's records; set PAY_EMAIL_DOMAIN to AGENTX's own domain before going live
     const out = await provider('/charge', {
-      email: `landlord-${user.id}@${process.env.PAY_EMAIL_DOMAIN || 'example.com'}`,
+      email: `user-${user.id}@${process.env.PAY_EMAIL_DOMAIN || 'example.com'}`,
       amount: Math.round(total * 100),
       currency: 'GHS',
       reference: ref,
       mobile_money: { phone, provider: PROVIDER[network] },
+      // rent: the landlord's subaccount gets the rest; AGENTX takes the charge and its fee, and pays the provider from it
+      ...(subaccount ? { subaccount, transaction_charge: Math.round((charge + fee) * 100), bearer: 'account' } : {}),
     });
     const st = out.data?.status;
     if (!out.status || st === 'failed') await failPayment(ref, reasonOf(out.data?.gateway_response || out.message));
@@ -80,6 +86,7 @@ async function failPayment(ref, reason) {
 // mark paid (even after Cancel: the provider confirmed the money), then add what was bought, only once
 export async function settle(ref) {
   const db = await pool.connect();
+  let tell = null;
   try {
     await db.query('begin');
     const { rows } = await db.query("update payments set status = 'success', paid_at = coalesce(paid_at, now()) where ref = $1 returning *", [ref]);
@@ -98,6 +105,19 @@ export async function settle(ref) {
           'update rooms set boosted_until = greatest(coalesce(boosted_until, now()), now()) + make_interval(days => $2) where id = $1',
           [p.room_id, p.qty],
         );
+      } else if (p.purpose === 'rent') {
+        // the months go onto the tenancy, with a receipt the tenant and landlord both see
+        const { rows: t } = await db.query('select paid_months from tenants where id = $1 for update', [p.tenant_id]);
+        if (t.length) {
+          const rref = await newRef(db);
+          await db.query(
+            "insert into rent_payments (ref, tenant_id, months, from_month, amount, source, method, charge) values ($1, $2, $3, $4, $5, 'app', $6, $7)",
+            [rref, p.tenant_id, p.qty, t[0].paid_months, Number(p.amount), NET_NAME[p.network] + ' ••' + p.phone.slice(-4), Number(p.charge)],
+          );
+          await db.query('update payments set rent_ref = $2 where id = $1', [p.id, rref]);
+          await db.query('update tenants set paid_months = paid_months + $2 where id = $1', [p.tenant_id, p.qty]);
+          tell = p;
+        }
       } else {
         await db.query('update users set sms_extra = sms_extra + $2 where id = $1', [p.user_id, p.qty]);
       }
@@ -110,6 +130,37 @@ export async function settle(ref) {
   } finally {
     db.release();
   }
+  if (tell) await tellLandlord(tell).catch((e) => console.error(e));
+}
+
+// SMS the landlord that rent came in (inline for now; goes on the pg-boss queue later)
+async function tellLandlord(p) {
+  const { rows } = await query('select t.name, u.phone from tenants t join users u on u.id = t.landlord_id where t.id = $1', [p.tenant_id]);
+  if (rows.length) await sendSms(rows[0].phone, `${rows[0].name} paid ${cedis(Number(p.amount))} rent (${p.qty === 1 ? '1 month' : p.qty + ' months'}) by MoMo on AGENTX. It goes to your payout account.`);
+}
+
+// the landlord's account at the provider that rent goes into, made from their payout MoMo or bank (made again if that changes).
+// Returns the code, '' while developing without keys, or null when the landlord has no payout yet.
+export async function subaccountFor(landlordId) {
+  const { rows } = await query('select name, payout_kind, payout_network, payout_bank, payout_number, pay_subaccount, pay_subaccount_for from users where id = $1', [landlordId]);
+  const u = rows[0];
+  if (!u?.payout_kind || !u.payout_number) return null;
+  if (!KEY) return '';
+  const forWhat = [u.payout_kind, u.payout_network || u.payout_bank, u.payout_number].join(':');
+  if (u.pay_subaccount && u.pay_subaccount_for === forWhat) return u.pay_subaccount;
+  // the provider's code for the network or bank
+  let code = u.payout_kind === 'momo' ? { mtn: 'MTN', telecel: 'VOD', at: 'ATL' }[u.payout_network] : null;
+  if (!code) {
+    const banks = await provider('/bank?currency=GHS');
+    const want = String(u.payout_bank || '').toLowerCase().split(/[\s(]/)[0];
+    code = (banks.data || []).find((b) => b.name.toLowerCase().includes(want))?.code;
+  }
+  if (!code) return null;
+  const out = await provider('/subaccount', { business_name: u.name, settlement_bank: code, account_number: u.payout_number, percentage_charge: 0 });
+  const sub = out.data?.subaccount_code;
+  if (!sub) return null;
+  await query('update users set pay_subaccount = $2, pay_subaccount_for = $3 where id = $1', [landlordId, sub, forWhat]);
+  return sub;
 }
 
 // bring a pending payment up to date: ask the provider, or let the stand-in answer
