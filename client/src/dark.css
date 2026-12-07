@@ -195,6 +195,43 @@
     color: #2b1600;
   }
 }
+:root[data-theme='dark'] .id-card {
+  border: 1px solid #25343a;
+  background: #1b2326;
+}
+:root[data-theme='dark'] .id-ring {
+  background: conic-gradient(#0e6e8c var(--deg), #242a2d 0);
+}
+:root[data-theme='dark'] .id-ring-in {
+  border: 4px solid #141414;
+  background: #181a1b;
+  color: #647179;
+}
+:root[data-theme='dark'] .id-ring-in.ok {
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .id-tip {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .id-done-ic {
+  background: #0e6e8c;
+  color: #fff;
+}
+:root[data-theme='dark'] .id-done > span:not(.badge):not(.id-done-ic) {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .su-later button {
+  border: 0;
+  background: none;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .su-later button:hover {
+  background: #172327;
+}
+:root[data-theme='dark'] .su-later small {
+  color: #7e8b92;
+}
 /* ---------- layouts/landlord.css ---------- */
 :root[data-theme='dark'] .ll {
   background: #1a1d1f;

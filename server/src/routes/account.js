@@ -1,11 +1,10 @@
 import { Router } from 'express';
 import fs from 'node:fs/promises';
-import path from 'node:path';
 import { query } from '../db.js';
 import { cleanPhone } from '../lib/phone.js';
 import { sendCode, checkCode } from '../lib/codes.js';
 import { requireUser, endSession } from '../lib/session.js';
-import { UPLOAD_DIR } from './uploads.js';
+import { fileOnDisk } from './uploads.js';
 
 const router = Router();
 router.use(requireUser());
@@ -21,7 +20,7 @@ const BANKS = [
 // everything the Account page shows
 async function accountFor(id) {
   const { rows } = await query(
-    `select id, phone, name, role, photo_url, verified, payout_kind, payout_network, payout_bank, payout_number, payout_name, notif_rent, notif_rooms, notif_sms,
+    `select id, phone, name, role, photo_url, verified, payout_kind, payout_network, payout_bank, payout_number, payout_name, notif_rent, notif_rooms, notif_sms, card_number,
             (select count(*)::int from rooms r where r.landlord_id = u.id and r.removed_at is null) as rooms
        from users u where id = $1`,
     [id],
@@ -29,6 +28,8 @@ async function accountFor(id) {
   const u = rows[0];
   return {
     user: { id: u.id, phone: u.phone, name: u.name, role: u.role, photo_url: u.photo_url, verified: u.verified },
+    // the Ghana Card number with most digits hidden, like GHA-•••••6789-0
+    card: u.card_number ? u.card_number.replace(/\d(?=\d{4})/g, '•') : null,
     // saved rooms and reports come with the tenant pages
     counts: { rooms: u.rooms, saved: 0, reports: 0 },
     payout: u.payout_kind ? { kind: u.payout_kind, network: u.payout_network, bank: u.payout_bank, number: u.payout_number, name: u.payout_name } : null,
@@ -113,7 +114,7 @@ router.delete('/', async (req, res) => {
   await endSession(req, res);
   await query('delete from users where id = $1', [req.user.id]);
   // payment receipts are kept for 6 years once payments exist; for now nothing else needs keeping
-  await Promise.all(files.map((f) => fs.unlink(path.join(UPLOAD_DIR, path.basename(f.url))).catch(() => {})));
+  await Promise.all(files.map((f) => fs.unlink(fileOnDisk(f.url)).catch(() => {})));
   res.json({ ok: true });
 });
 

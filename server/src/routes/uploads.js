@@ -7,6 +7,12 @@ import { requireUser } from '../lib/session.js';
 
 const router = Router();
 export const UPLOAD_DIR = path.resolve(import.meta.dirname, '../../uploads');
+// Ghana Card and face photos: kept apart and never served to the web
+export const PRIVATE_DIR = path.resolve(import.meta.dirname, '../../private');
+const KINDS = ['photo', 'agreement', 'idcard', 'face'];
+
+// where an upload's file sits on disk
+export const fileOnDisk = (url) => path.join(url.startsWith('/private/') ? PRIVATE_DIR : UPLOAD_DIR, path.basename(url));
 const MAX_BYTES = 8 * 1024 * 1024;
 
 // tell the file type from its first bytes (never trust the name or the browser's label)
@@ -18,25 +24,25 @@ function sniff(buf) {
   return null;
 }
 
-// POST /api/uploads?kind=photo|agreement: the file is the request body. Photos must be images; agreements can also be PDFs.
+// POST /api/uploads?kind=photo|agreement|idcard|face: the file is the request body. Only agreements can be PDFs.
 router.post('/', requireUser(), express.raw({ type: () => true, limit: MAX_BYTES }), async (req, res) => {
-  const kind = req.query.kind === 'agreement' ? 'agreement' : 'photo';
+  const kind = KINDS.includes(req.query.kind) ? req.query.kind : 'photo';
   const buf = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
   if (!buf.length) return res.status(400).json({ error: 'No file was sent.' });
 
   const type = sniff(buf);
-  if (!type || (kind === 'photo' && type.ext === 'pdf')) {
-    return res.status(400).json({ error: kind === 'photo' ? 'Use a JPG, PNG or WebP photo.' : 'Use a photo or a PDF.' });
+  if (!type || (kind !== 'agreement' && type.ext === 'pdf')) {
+    return res.status(400).json({ error: kind === 'agreement' ? 'Use a photo or a PDF.' : 'Use a JPG, PNG or WebP photo.' });
   }
 
   // random file name, so nobody can guess other people's files
   const name = crypto.randomBytes(16).toString('hex') + '.' + type.ext;
-  await fs.mkdir(UPLOAD_DIR, { recursive: true });
-  await fs.writeFile(path.join(UPLOAD_DIR, name), buf);
+  const url = (kind === 'idcard' || kind === 'face' ? '/private/' : '/uploads/') + name;
+  await fs.mkdir(path.dirname(fileOnDisk(url)), { recursive: true });
+  await fs.writeFile(fileOnDisk(url), buf);
 
-  const url = '/uploads/' + name;
   const { rows } = await query('insert into uploads (user_id, kind, url, mime, bytes) values ($1, $2, $3, $4, $5) returning id', [req.user.id, kind, url, type.mime, buf.length]);
-  res.json({ id: rows[0].id, url });
+  res.json({ id: rows[0].id, url: url.startsWith('/private/') ? null : url });
 });
 
 // files over the size limit
