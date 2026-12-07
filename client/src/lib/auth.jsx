@@ -40,7 +40,7 @@ export function RequireUser({ role, children }) {
 export const hasRole = (user, role) => !role || user?.role === role || user?.role === 'both';
 
 // Where each kind of account lands after signing in
-export const homeFor = (user) => (hasRole(user, 'landlord') ? '/landlord' : user?.role === 'tenant' ? '/rent' : '/');
+export const homeFor = (user) => (hasRole(user, 'landlord') ? '/landlord' : user?.role === 'tenant' ? '/rent' : user?.role === 'hostel' ? '/hostel' : '/');
 
 // this phone remembers the last tenant who joined or signed in, for "Log in here" on the front page
 const LAST = 'agx-last';

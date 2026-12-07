@@ -1,0 +1,549 @@
+import { useEffect, useState } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
+import Icon from '../../components/Icon.jsx';
+import Dialog from '../../components/Dialog.jsx';
+import { api } from '../../lib/api.js';
+import { useAuth } from '../../lib/auth.jsx';
+import { useToast } from '../../lib/toast.jsx';
+import { money } from '../../lib/rooms.js';
+import { curHostel, hsFloorName, hsInitials, hsLook, rememberManager, setCurHostel, setSide, sizeName } from '../../lib/hostels.js';
+import './hostels.css';
+
+// the 12 hostel tools; the first four sit in the phone's bottom bar, the rest under More
+const NAV = [
+  ['home', 'Overview', 'home', 'Overview'],
+  ['rooms', 'Rooms and beds', 'door', 'Blocks, rooms and beds'],
+  ['students', 'Students', 'users', 'Everyone in the hostel'],
+  ['notices', 'Notices', 'bell', 'Messages to students'],
+  ['fees', 'Fees', 'cash', 'Who owes, payments, records by year'],
+  ['rules', 'House rules', 'shield', 'What students accept'],
+  ['issues', 'Complaints', 'flag', 'Complaints from students'],
+  ['semester', 'Semester', 'calendar', 'Coming back, end the semester'],
+  ['staff', 'Staff and visitors', 'user', 'Porters and visitors'],
+  ['photos', 'Photos', 'camera', 'Hostel and room pictures'],
+  ['page', 'Page and QR', 'globe', 'Your hostel link and QR code'],
+  ['plan', 'Plan', 'tag', 'Your AGENTX plan'],
+];
+const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0) + '%';
+const RAIL = 'agx-hsrail-pc';
+
+// screen size: phone (bottom bar), tablet (icon rail that slides open) or PC (side menu that folds)
+const sizeNow = () => (window.innerWidth >= 1100 ? 'pc' : window.innerWidth >= 768 ? 'tablet' : 'phone');
+function useSize() {
+  const [size, setSize] = useState(sizeNow);
+  useEffect(() => {
+    const on = () => setSize(sizeNow());
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  return size;
+}
+
+// Hostel dashboard (part 1): header, the 12 tools, Overview and Rooms and beds
+export default function HostelDash() {
+  const { user, loading } = useAuth();
+  if (loading) return null;
+  // signed out: the manager sign-in
+  if (!user) return <Navigate to="/hostels/sign-in" replace />;
+  return <Dash />;
+}
+
+function Dash() {
+  const { user, signOut } = useAuth();
+  const nav = useNavigate();
+  const say = useToast();
+  const size = useSize();
+  const [mine, setMine] = useState(null);
+  const [h, setH] = useState(null);
+  const [tab, setTab] = useState('home');
+  const [modal, setModal] = useState(''); // 'switch', 'out' or a room id to rename
+  const [block, setBlock] = useState('');
+  const [rq, setRq] = useState('');
+  const [rename, setRename] = useState({ value: '', err: '', busy: false });
+  const [railOpen, setRailOpen] = useState(() => localStorage.getItem(RAIL) !== '0');
+  const [drawer, setDrawer] = useState(false);
+
+  // the hostels this account runs, then the one this phone last opened
+  useEffect(() => {
+    api('/hostels/mine')
+      .then((d) => setMine(d.hostels))
+      .catch(() => setMine([]));
+  }, []);
+  const id = mine && (mine.find((x) => String(x.id) === curHostel()) || mine[0])?.id;
+  useEffect(() => {
+    if (!id) return;
+    setH(null);
+    api('/hostels/' + id)
+      .then((d) => {
+        setH(d.hostel);
+        setBlock(d.hostel.rooms[0]?.block || 'A');
+      })
+      .catch((e) => say(e.message));
+  }, [id, say]);
+
+  if (mine && !mine.length) return <Navigate to="/hostels" replace />;
+  if (!h) return <div className="hs-root" />;
+
+  const go = (k) => {
+    setTab(k);
+    setDrawer(false);
+    document.querySelector('.hs-main')?.scrollTo(0, 0);
+  };
+  const open = (x) => {
+    setModal('');
+    if (x.id === h.id) return;
+    setCurHostel(x.id);
+    setTab('home');
+    setMine([...mine]);
+  };
+  // leave first, so the page doesn't bounce to sign-in while signing out
+  const out = async () => {
+    rememberManager(true);
+    nav('/hostels', { replace: true });
+    await signOut();
+  };
+  const toHomes = () => {
+    setSide('homes');
+    nav('/', { replace: true });
+  };
+  const later = (what) => say(what + ' comes in the next part.');
+
+  // rail: PC folds it (remembered), tablet slides it open over the page
+  const toggleRail = () => {
+    if (size === 'pc') {
+      localStorage.setItem(RAIL, railOpen ? '0' : '1');
+      setRailOpen(!railOpen);
+    } else setDrawer(!drawer);
+  };
+  const railCls = size === 'pc' ? (railOpen ? '' : ' hs-rshut') : size === 'tablet' ? (drawer ? ' hs-rdraw' : ' hs-rshut') : '';
+
+  const role = h.role === 'manager' ? 'Manager' : 'Porter';
+  const beds = h.rooms.reduce((a, r) => a + r.beds, 0);
+  const full = h.rooms.reduce((a, r) => a + r.beds * r.fee, 0);
+  const logo = (cls = '') =>
+    h.logo_url ? <img className={'hs-logo ' + cls} src={h.logo_url} alt="" /> : <span className={'hs-logo ' + cls}>{hsInitials(h.name)}</span>;
+  const ava = <span className="hs-ava">{hsInitials(user.name)}</span>;
+  const tool = NAV.find((n) => n[0] === tab);
+
+  // rooms and beds: one block at a time, or search every block
+  const blocks = [...new Set(h.rooms.map((r) => r.block))];
+  const q = rq.trim().toLowerCase().replace(/[\s-]/g, '');
+  const rooms = h.rooms.filter((r) => (q ? r.name.toLowerCase().replace(/[\s-]/g, '').includes(q) : r.block === block));
+  const floors = [...new Set(h.rooms.filter((r) => r.block === block).map((r) => r.floor))];
+  const editing = h.rooms.find((r) => String(r.id) === modal);
+
+  const saveName = async () => {
+    const name = rename.value.trim().replace(/\s+/g, ' ');
+    if (!name) return setRename({ ...rename, err: 'Type the new room name' });
+    if (name === editing.name) return setModal('');
+    setRename({ ...rename, busy: true, err: '' });
+    try {
+      const d = await api('/hostels/' + h.id + '/rooms/' + editing.id, { method: 'PATCH', body: { name } });
+      setH({ ...h, rooms: h.rooms.map((r) => (r.id === editing.id ? { ...r, name: d.room.name } : r)) });
+      say('Room ' + editing.name + ' is now called ' + d.room.name + '.');
+      setModal('');
+    } catch (e) {
+      setRename({ ...rename, busy: false, err: e.message });
+    }
+  };
+
+  const navBtn = ([k, label, ic]) => (
+    <button key={k} className={'hs-nav' + (tab === k ? ' on' : '')} onClick={() => go(k)} title={label}>
+      <Icon name={ic} />
+      <span>{label}</span>
+    </button>
+  );
+
+  return (
+    <div className={'hs-root' + railCls} style={hsLook(h)}>
+      <div className="hs-mgr">
+        {/* header: menu button, logo, hostel name and semester, you, sign out */}
+        <div className="hs-head">
+          <button className="hs-rbtn" onClick={toggleRail} aria-label={size === 'pc' && railOpen ? 'Fold the menu' : 'Open the menu'}>
+            <Icon name="menu" />
+          </button>
+          {logo()}
+          <button className="hs-head-t hs-hsw" onClick={() => setModal('switch')} aria-label="Your hostels">
+            <b>
+              <span className="hs-ell">{h.name}</span>
+              <Icon name="next" size={16} />
+            </b>
+            <small>
+              {h.semester} · {role}
+            </small>
+          </button>
+          <button className="hs-ucard" onClick={() => later('Your profile')} aria-label="Open your profile">
+            <span className="hs-ucard-t">
+              <b>{user.name}</b>
+              <small>{role}</small>
+            </span>
+            {ava}
+          </button>
+          <button className="hs-out" onClick={() => setModal('out')} aria-label="Sign out">
+            <Icon name="logout" />
+          </button>
+        </div>
+
+        {/* side menu (tablet and PC) */}
+        {drawer && size === 'tablet' && <div className="hs-rscrim" onClick={() => setDrawer(false)} />}
+        <nav className="hs-navs">
+          {NAV.map(navBtn)}
+          <div className="hs-navfoot">
+            <button className="hs-navme" onClick={() => later('Your profile')} aria-label="Open your profile">
+              {ava}
+              <span className="hs-navme-t">
+                <b>{user.name}</b>
+                <small>
+                  {role} · {h.name}
+                </small>
+              </span>
+            </button>
+            <i className="nav-sep" aria-hidden="true" />
+            <button className="hs-navout" onClick={() => setModal('out')}>
+              <Icon name="logout" />
+              <span>Sign out</span>
+            </button>
+          </div>
+        </nav>
+
+        <div className="hs-main">
+          <div className="hs-in">
+            {/* More (phone): the other tools, your hostels and sign out */}
+            {tab === 'more' && (
+              <>
+                <h2 className="hs-h2 hs-h2i hs-h2d">
+                  <span className="hs-h2-ic">
+                    <Icon name="list" />
+                  </span>
+                  More
+                </h2>
+                <button className="hs-mcard" onClick={() => setModal('switch')}>
+                  {logo('lg')}
+                  <span className="hs-grow">
+                    <b>{h.name}</b>
+                    <small>
+                      {h.campus} · {role}
+                    </small>
+                    <small className="hs-mcard-s">Switch or add a hostel</small>
+                  </span>
+                  <Icon name="next" />
+                </button>
+                <small className="hs-mgh">Hostel tools</small>
+                <div className="hs-mlist">
+                  {NAV.slice(4).map(([k, label, ic, desc]) => (
+                    <button key={k} className="hs-mrow" onClick={() => go(k)}>
+                      <span className="hs-more-ic">
+                        <Icon name={ic} />
+                      </span>
+                      <span className="hs-grow">
+                        <b>{label}</b>
+                        <small>{desc}</small>
+                      </span>
+                      <Icon name="next" />
+                    </button>
+                  ))}
+                </div>
+                <small className="hs-mgh">Account</small>
+                <div className="hs-mlist">
+                  <button className="hs-mrow" onClick={() => setModal('switch')}>
+                    <span className="hs-more-ic">
+                      <Icon name="users" />
+                    </span>
+                    <span className="hs-grow">
+                      <b>Your hostels</b>
+                      <small>Open another hostel or add one</small>
+                    </span>
+                    <Icon name="next" />
+                  </button>
+                  <button className="hs-mrow" onClick={toHomes}>
+                    <span className="hs-more-ic">
+                      <Icon name="home" />
+                    </span>
+                    <span className="hs-grow">
+                      <b>Switch to Homes</b>
+                      <small>Rooms and houses to rent</small>
+                    </span>
+                    <Icon name="next" />
+                  </button>
+                  <button className="hs-mrow out" onClick={() => setModal('out')}>
+                    <span className="hs-more-ic">
+                      <Icon name="logout" />
+                    </span>
+                    <span className="hs-grow">
+                      <b>Sign out</b>
+                      <small>Leave this hostel on this phone</small>
+                    </span>
+                  </button>
+                </div>
+              </>
+            )}
+
+            {/* Overview: beds, students and fees, then bed requests and notices */}
+            {tab === 'home' && (
+              <>
+                <h2 className="hs-h2 hs-h2i hs-h2d">
+                  <span className="hs-h2-ic">
+                    <Icon name="home" />
+                  </span>
+                  Overview
+                </h2>
+                <div className="hs-kpis">
+                  {[
+                    ['Beds filled', 'door', '0 / ' + beds, plural(h.rooms.length, 'room'), () => go('rooms')],
+                    ['Students', 'users', '0', 'None added yet', () => go('students')],
+                    ['Fees collected', 'cash', money(0), 'Up to ' + money(full) + ' when full', () => go('fees')],
+                  ].map(([k, ic, v, sub, fn]) => (
+                    <button key={k} className="hs-kpi" onClick={fn}>
+                      <span className="hs-kpi-ic">
+                        <Icon name={ic} size={16} />
+                      </span>
+                      <small>{k}</small>
+                      <b className="hs-cnt">{v}</b>
+                      <small>{sub}</small>
+                      <span className="hs-bar2">
+                        <span style={{ width: pct(0, 1) }} />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <div className="hs-quick">
+                  {[
+                    ['Send a notice', 'bell', 'notices'],
+                    ['Add a student', 'plus', 'students'],
+                    ['Record a payment', 'cash', 'fees'],
+                    ['Log a visitor', 'user', 'staff'],
+                  ].map(([label, ic, k]) => (
+                    <button key={label} onClick={() => go(k)}>
+                      <span className="hs-qi">
+                        <Icon name={ic} />
+                      </span>
+                      <span className="hs-ql">{label}</span>
+                    </button>
+                  ))}
+                </div>
+                <h3 className="h3">Bed requests</h3>
+                <p className="hs-empty">No bed requests yet. Students ask for a bed from your hostel&apos;s page.</p>
+                <h3 className="h3">Latest notices</h3>
+                <div className="hs-ovnotes">
+                  <p className="hs-empty">No notices yet. Your first one goes to every student.</p>
+                </div>
+              </>
+            )}
+
+            {/* Rooms and beds: the layout with free beds; rename a room */}
+            {tab === 'rooms' && (
+              <>
+                <div className="hs-h2row">
+                  <h2 className="hs-h2 hs-h2i hs-h2d">
+                    <span className="hs-h2-ic">
+                      <Icon name="door" />
+                    </span>
+                    Rooms and beds
+                  </h2>
+                  <label className="hs-rq">
+                    <Icon name="search" size={16} />
+                    <input value={rq} onChange={(e) => setRq(e.target.value)} placeholder="Search a room or student" aria-label="Search rooms" />
+                  </label>
+                </div>
+                {!q && blocks.length > 1 && (
+                  <div className="segs">
+                    {blocks.map((b) => (
+                      <button key={b} className={'seg' + (block === b ? ' on' : '')} onClick={() => setBlock(b)}>
+                        Block {b} · 0/{h.rooms.filter((r) => r.block === b).reduce((a, r) => a + r.beds, 0)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <div className="hs-legend">
+                  <span className="hs-meta">
+                    {q ? plural(rooms.length, 'room') + ' found in all blocks' : plural(floors.length, 'floor') + ' · ' + plural(rooms.length, 'room')}
+                  </span>
+                  <span className="hs-lg ok">Paid up</span>
+                  <span className="hs-lg owe">Owes fees</span>
+                  <span className="hs-lg free">Free bed</span>
+                </div>
+                {q && !rooms.length && <p className="hs-empty">No room or student matches &quot;{rq}&quot;.</p>}
+                <div className="hs-rooms">
+                  {rooms.map((r) => (
+                    <div key={r.id} className="hs-card hs-room">
+                      <div className="hs-room-h">
+                        <span className="hs-room-n">
+                          <b>{r.name}</b>
+                          {h.role === 'manager' && (
+                            <button
+                              className="ib gh hs-room-ed"
+                              onClick={() => (setModal(String(r.id)), setRename({ value: r.name, err: '', busy: false }))}
+                              aria-label={'Edit the name of room ' + r.name}
+                              title="Edit room name"
+                            >
+                              <Icon name="edit" size={16} />
+                            </button>
+                          )}
+                        </span>
+                        <small>
+                          {q && blocks.length > 1 ? 'Block ' + r.block + ' · ' : ''}
+                          {hsFloorName(r.floor)} · 0 of {r.beds}
+                        </small>
+                      </div>
+                      <small className="hs-meta">
+                        {sizeName(r.beds)} · {money(r.fee)} a bed
+                      </small>
+                      <div className="hs-beds">
+                        {Array.from({ length: r.beds }, (_, i) => (
+                          <button key={i} className="hs-bed free" onClick={() => later('Giving a bed to a student')} aria-label={'Bed ' + (i + 1)}>
+                            <i>+</i>
+                            <small>Free</small>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {/* the other tools come in the next part */}
+            {tab !== 'home' && tab !== 'rooms' && tab !== 'more' && (
+              <>
+                <h2 className="hs-h2 hs-h2i hs-h2d">
+                  <span className="hs-h2-ic">
+                    <Icon name={tool[2]} />
+                  </span>
+                  {tool[1]}
+                </h2>
+                <div className="hs-card">
+                  <p>
+                    <b>{tool[3]}.</b> This comes in the next part of AGENTX Hostels.
+                  </p>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* phone: bottom bar with the first four tools and More */}
+        {size === 'phone' && (
+          <nav className="hs-bnav" aria-label="Hostel menu">
+            {NAV.slice(0, 4).map(([k, label, ic]) => (
+              <button key={k} className={'hs-bn' + (tab === k ? ' on' : '')} onClick={() => go(k)}>
+                <Icon name={ic} />
+                <span>{k === 'rooms' ? 'Rooms' : label}</span>
+              </button>
+            ))}
+            <button
+              className={'hs-bn' + (tab === 'more' || NAV.slice(4).some((n) => n[0] === tab) ? ' on' : '')}
+              onClick={() => go('more')}
+              aria-label="More hostel tools"
+            >
+              <Icon name="list" />
+              <span>More</span>
+            </button>
+          </nav>
+        )}
+      </div>
+
+      {/* your hostels: open another, add one, or go to Homes */}
+      {modal === 'switch' && (
+        <div className="hs-modal-bg" onClick={() => setModal('')}>
+          <div className="hs-modal" role="dialog" aria-modal="true" aria-label="Your hostels" onClick={(e) => e.stopPropagation()}>
+            <div className="hs-mh">
+              <b>Your hostels</b>
+              <button className="ib gh" onClick={() => setModal('')} aria-label="Close">
+                <Icon name="close" />
+              </button>
+            </div>
+            <small className="hs-note">
+              {mine.length > 1
+                ? 'You run ' + mine.length + ' hostels with this number. Tap one to open it.'
+                : 'Run more than one hostel? Add the next one here. You sign in to all of them with the same number.'}
+            </small>
+            <div className="hs-cplist">
+              {mine.map((x) => (
+                <button key={x.id} className={'hs-cprow' + (x.id === h.id ? ' on' : '')} onClick={() => open(x)} style={hsLook(x)}>
+                  {x.logo_url ? <img className="hs-logo" src={x.logo_url} alt="" /> : <span className="hs-logo">{hsInitials(x.name)}</span>}
+                  <span className="hs-grow">
+                    <b>{x.name}</b>
+                    <small>
+                      {x.campus} · {x.role === 'manager' ? 'Manager' : 'Porter'}
+                    </small>
+                  </span>
+                  {x.id === h.id && <span className="hs-chip ok">Open</span>}
+                </button>
+              ))}
+            </div>
+            <button className="winv" onClick={() => nav('/hostels/list')}>
+              <Icon name="plus" size={16} />
+              <span>
+                Run another hostel? <b>Add it</b>
+              </span>
+            </button>
+            <button className="winv" onClick={toHomes}>
+              <Icon name="home" size={16} />
+              <span>
+                Rooms and houses to rent? <b>Switch to Homes</b>
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* rename a room */}
+      {editing && (
+        <div className="hs-modal-bg" onClick={() => setModal('')}>
+          <div className="hs-modal hs-rnpop" role="dialog" aria-modal="true" aria-label={'Rename room ' + editing.name} onClick={(e) => e.stopPropagation()}>
+            <div className="hs-mh">
+              <b>Rename room {editing.name}</b>
+              <button className="ib gh" onClick={() => setModal('')} aria-label="Close">
+                <Icon name="close" />
+              </button>
+            </div>
+            <div className="hs-rn-cur">
+              <span className="hs-bp-ic">
+                <Icon name="door" />
+              </span>
+              <span className="hs-grow">
+                <b>{editing.name}</b>
+                <small>
+                  {blocks.length > 1 ? 'Block ' + editing.block + ' · ' : ''}
+                  {hsFloorName(editing.floor)} · 0 of {editing.beds} beds taken
+                </small>
+              </span>
+            </div>
+            <div className="hs-f">
+              <span className="lbl">New name for {editing.name}</span>
+              <input
+                className="in hs-rn-in"
+                value={rename.value}
+                onChange={(e) => setRename({ ...rename, value: e.target.value.toUpperCase() })}
+                onKeyDown={(e) => e.key === 'Enter' && saveName()}
+                maxLength={12}
+                aria-label={'New name for room ' + editing.name}
+                placeholder={editing.name}
+                autoFocus
+              />
+            </div>
+            <small className="hs-note">Nobody is in {editing.name} yet. Its beds and fee stay the same.</small>
+            {rename.err && <span className="err">{rename.err}</span>}
+            <div className="hs-so-f">
+              <button className="btn ghost grow" onClick={() => setModal('')}>
+                Cancel
+              </button>
+              <button className="btn grow hs-btn" onClick={saveName} disabled={rename.busy}>
+                <Icon name="check" /> Save name
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ask before signing out */}
+      {modal === 'out' && (
+        <Dialog title="Sign out of AGENTX?" cancelLabel="Stay signed in" okLabel="Sign out" onCancel={() => setModal('')} onOk={out} danger>
+          You will need your phone number and a code to sign back in.
+        </Dialog>
+      )}
+    </div>
+  );
+}
+
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');

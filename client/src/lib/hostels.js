@@ -1,0 +1,175 @@
+// AGENTX Hostels: shared lists and helpers (from the prototype)
+
+// hostel looks: plain colours, then gradients. A gradient's first colour is the hostel colour for text and borders.
+export const HS_COLORS = ['#6b3fa0', '#0e6e8c', '#c0392b', '#1e8449', '#d35400', '#2c3e50', '#b7950b', '#c2185b'];
+const HS_GRADS = [
+  ['#6b3fa0', '#c2185b'],
+  ['#0e6e8c', '#1e8449'],
+  ['#c0392b', '#d35400'],
+  ['#1e3a8a', '#0e6e8c'],
+  ['#d35400', '#b7950b'],
+  ['#2c3e50', '#6b3fa0'],
+  ['#1e8449', '#0e8c7a'],
+  ['#c2185b', '#e67e22'],
+  ['#4a148c', '#0e6e8c'],
+  ['#0b5345', '#b7950b'],
+];
+const hsGrad = (a, b) => 'linear-gradient(135deg, ' + a + ', ' + b + ')';
+export const HS_LOOKS = [...HS_COLORS.map((c) => ({ c, g: '' })), ...HS_GRADS.map(([a, b]) => ({ c: a, g: hsGrad(a, b) }))];
+
+export const HS_RULES0 = [
+  'Visitors leave by 10pm',
+  'Quiet hours from 10pm to 6am',
+  'No cooking in rooms. Use the kitchen.',
+  'Keep your room and corridor clean',
+  'No smoking anywhere in the hostel',
+  'Report any damage to the porter the same day',
+];
+
+// plans: launch prices per bed each semester, the old price struck through
+export const HS_PLANS = {
+  basic: {
+    name: 'Basic',
+    per: 4,
+    was: 6,
+    feats: [
+      'Notices in the app, plus 2 SMS per bed each semester',
+      'House rules students must accept',
+      'Room and bed plan',
+      'Porter accounts',
+      'Porters can record payments',
+      'Semester roll-over',
+    ],
+  },
+  pro: {
+    name: 'Pro',
+    per: 8,
+    was: 12,
+    tag: 'Most popular',
+    feats: ['Everything in Basic', '6 SMS per bed each semester', 'Fees by MoMo, with reminders', 'Branded page, link and QR', 'Semester report to download'],
+  },
+};
+export const hsSave = (k) => 'Save ' + Math.round((1 - HS_PLANS[k].per / HS_PLANS[k].was) * 100) + '%';
+// the fees line names part payments only when the hostel takes them
+export const hsFeats = (k, parts) =>
+  HS_PLANS[k].feats.map((t) => (parts > 1 && t === 'Fees by MoMo, with reminders' ? 'Fees by MoMo in ' + parts + ' parts, with reminders' : t));
+
+// room names use the floor's letter: Ground G1 ...; First F1 ...; with more than one block the block letter goes first (AG1, BF2)
+const FLOOR_CODE = ['G', 'F', 'S', 'T', 'FO', 'FI', 'SI', 'SE', 'E', 'N'];
+const FLOOR_NAME = ['Ground', 'First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth'];
+export const hsFloorName = (f) => (FLOOR_NAME[f] ? FLOOR_NAME[f] + ' floor' : 'Floor ' + f);
+export const hsRoomId = (bl, floor, r, many) => (many ? bl : '') + (FLOOR_CODE[floor] || floor + '-') + r;
+export const sizeName = (n) => n + ' in a room';
+export const hsInitials = (n) =>
+  (n || '')
+    .trim()
+    .split(/\s+/)
+    .map((w) => w[0] || '')
+    .slice(0, 2)
+    .join('')
+    .toUpperCase() || 'H';
+// the hostel's colour, gradient and tint as CSS variables
+export const hsLook = (h) => ({ '--hc': h?.color || HS_COLORS[0], '--hg': h?.grad || h?.color || HS_COLORS[0] });
+
+// which side of AGENTX this phone shows first: 'homes' or 'hostels'
+const SIDE = 'agx-side';
+export const getSide = () => {
+  try {
+    return localStorage.getItem(SIDE) === 'hostels' ? 'hostels' : 'homes';
+  } catch {
+    return 'homes';
+  }
+};
+export const setSide = (s) => {
+  try {
+    localStorage.setItem(SIDE, s);
+  } catch {}
+};
+
+// the hostel this phone last opened, and the last manager who signed in here (for "Log in here")
+const CUR = 'agx-hs-cur';
+const LAST = 'agx-hs-last';
+export const curHostel = () => {
+  try {
+    return localStorage.getItem(CUR) || '';
+  } catch {
+    return '';
+  }
+};
+export const setCurHostel = (id) => {
+  try {
+    localStorage.setItem(CUR, String(id));
+  } catch {}
+};
+export const lastManager = () => {
+  try {
+    return JSON.parse(localStorage.getItem(LAST) || 'null');
+  } catch {
+    return null;
+  }
+};
+export const rememberManager = (on) => {
+  try {
+    if (on) localStorage.setItem(LAST, '1');
+    else localStorage.removeItem(LAST);
+  } catch {}
+};
+
+// kinds of school, and every campus students rent hostels near (name, short name, kind)
+export const HS_TYPES = [
+  ['uni', 'Public universities', 'University', 'school'],
+  ['tech', 'Technical universities', 'Technical', 'bolt'],
+  ['priv', 'Private universities', 'Private', 'shield'],
+  ['coe', 'Colleges of education', 'College', 'users'],
+  ['nmtc', 'Nursing and midwifery', 'Nursing', 'hospital'],
+  ['other', 'Added by hostels', 'Other', 'pin'],
+];
+export const hsTypeName = (t) => (HS_TYPES.find((x) => x[0] === t) || HS_TYPES[5])[2];
+export const HS_DIR = [
+  ['University of Ghana, Legon', 'Legon', 'uni', 5.651, -0.187],
+  ['KNUST, Kumasi', 'KNUST', 'uni', 6.673, -1.565],
+  ['UCC, Cape Coast', 'UCC', 'uni', 5.115, -1.29],
+  ['UEW, Winneba', 'UEW', 'uni', 5.351, -0.632],
+  ['UDS, Tamale', 'UDS', 'uni', 9.407, -0.853],
+  ['UHAS, Ho', 'UHAS', 'uni', 6.611, 0.455],
+  ['UMaT, Tarkwa', 'UMaT', 'uni', 5.3, -1.996],
+  ['UENR, Sunyani', 'UENR', 'uni', 7.354, -2.341],
+  ['UPSA, Accra', 'UPSA', 'uni', 5.661, -0.166],
+  ['GIMPA, Accra', 'GIMPA', 'uni', 5.64, -0.215],
+  ['AAMUSTED, Kumasi', 'AAMUSTED', 'uni', 6.704, -1.615],
+  ['SDD-UBIDS, Wa', 'UBIDS', 'uni', 10.06, -2.5],
+  ['CKT-UTAS, Navrongo', 'CKT-UTAS', 'uni', 10.89, -1.09],
+  ['UESD, Somanya', 'UESD', 'uni', 6.105, -0.015],
+  ['UniMAC, Accra', 'UniMAC', 'uni', 5.57, -0.205],
+  ['Accra Technical University', 'Accra TU', 'tech', 5.553, -0.207],
+  ['Kumasi Technical University', 'Kumasi TU', 'tech', 6.69, -1.63],
+  ['Takoradi Technical University', 'Takoradi TU', 'tech', 4.905, -1.76],
+  ['Ho Technical University', 'Ho TU', 'tech', 6.598, 0.468],
+  ['Koforidua Technical University', 'Koforidua TU', 'tech', 6.09, -0.258],
+  ['Cape Coast Technical University', 'CCTU', 'tech', 5.11, -1.25],
+  ['Sunyani Technical University', 'Sunyani TU', 'tech', 7.34, -2.328],
+  ['Tamale Technical University', 'Tamale TU', 'tech', 9.398, -0.838],
+  ['Bolgatanga Technical University', 'Bolga TU', 'tech', 10.787, -0.851],
+  ['Dr Hilla Limann Technical University, Wa', 'DHLTU', 'tech', 10.05, -2.485],
+  ['Kpando Technical University', 'Kpando TU', 'tech', 6.995, 0.293],
+  ['Ashesi, Berekuso', 'Ashesi', 'priv', 5.759, -0.22],
+  ['Central University, Miotso', 'Central', 'priv', 5.795, 0.025],
+  ['Valley View University, Oyibi', 'Valley View', 'priv', 5.8, -0.115],
+  ['Academic City University, Accra', 'Academic City', 'priv', 5.615, -0.175],
+  ['Methodist University, Accra', 'Methodist', 'priv', 5.585, -0.225],
+  ['Pentecost University, Accra', 'Pentecost', 'priv', 5.61, -0.27],
+  ['Catholic University, Fiapre', 'CUG', 'priv', 7.365, -2.355],
+  ['Christian Service University, Kumasi', 'CSUC', 'priv', 6.705, -1.6],
+  ['Presbyterian University, Abetifi', 'PUG', 'priv', 6.672, -0.75],
+  ['Accra College of Education', 'Accra CoE', 'coe', 5.64, -0.18],
+  ['Wesley College of Education, Kumasi', 'Wesley', 'coe', 6.69, -1.61],
+  ['OLA College of Education, Cape Coast', 'OLA', 'coe', 5.12, -1.27],
+  ['Tamale College of Education', 'Tamale CoE', 'coe', 9.415, -0.84],
+  ['Mount Mary College of Education, Somanya', 'Mount Mary', 'coe', 6.1, -0.02],
+  ['Holy Child College of Education, Takoradi', 'Holy Child', 'coe', 4.915, -1.77],
+  ['Korle Bu Nursing and Midwifery College', 'Korle Bu NMTC', 'nmtc', 5.537, -0.228],
+  ['Kumasi Nursing and Midwifery College', 'Kumasi NMTC', 'nmtc', 6.695, -1.625],
+  ['Tamale Nursing and Midwifery College', 'Tamale NMTC', 'nmtc', 9.405, -0.83],
+  ['Ho Nursing and Midwifery College', 'Ho NMTC', 'nmtc', 6.605, 0.475],
+  ['Cape Coast Nursing and Midwifery College', 'Cape Coast NMTC', 'nmtc', 5.105, -1.245],
+].map(([name, short, type, lat, lng]) => ({ name, short, type, lat, lng }));

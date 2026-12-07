@@ -5,7 +5,7 @@ import Logo from '../components/Logo.jsx';
 import { useAuth, hasRole, lastTenant } from '../lib/auth.jsx';
 import { api } from '../lib/api.js';
 import JoinSheet from './tenant/JoinSheet.jsx';
-import { useToast } from '../lib/toast.jsx';
+import { getSide, setSide } from '../lib/hostels.js';
 import ghana from '../assets/ghana.svg';
 import roomPic from '../assets/welcome-room.svg';
 
@@ -15,7 +15,6 @@ import roomPic from '../assets/welcome-room.svg';
 export default function Welcome({ join = false }) {
   const { user, loading } = useAuth();
   const nav = useNavigate();
-  const say = useToast();
   const [menu, setMenu] = useState(false); // Homes / Hostels menu
   const [joining, setJoining] = useState(join);
   const [house, setHouse] = useState('');
@@ -30,6 +29,8 @@ export default function Welcome({ join = false }) {
   }, [tenant]);
 
   if (loading) return null;
+  // this phone last used the Hostels side
+  if (!join && getSide() === 'hostels') return <Navigate to="/hostels" replace />;
   if (user?.role === 'landlord' && !join) return <Navigate to="/landlord" replace />;
 
   // the invite button: signed in as a tenant -> "Continue as", this phone's last tenant signed out -> "Log in here", anyone else -> "Join here"
@@ -69,7 +70,7 @@ export default function Welcome({ join = false }) {
                     </span>
                     <Icon name="check" size={16} className="wsm-on" />
                   </button>
-                  <button className="wsm-o hs" onClick={() => say('AGENTX Hostels is coming soon.')}>
+                  <button className="wsm-o hs" onClick={() => (setSide('hostels'), nav('/hostels', { replace: true }))}>
                     <span className="wsm-ic">
                       <Icon name="school" />
                     </span>
@@ -77,7 +78,6 @@ export default function Welcome({ join = false }) {
                       <b>AGENTX HOSTELS</b>
                       <small>Student hostels near campus</small>
                     </span>
-                    <span className="wsm-tag">Soon</span>
                   </button>
                 </span>
               </>
@@ -159,7 +159,14 @@ export default function Welcome({ join = false }) {
           {tenant ? (
             <div className="hsw-me">
               <button className="winv wj-cont" onClick={() => nav('/rent')}>
-                <span className="wj-ava">{user.name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</span>
+                <span className="wj-ava">
+                  {user.name
+                    .split(' ')
+                    .map((w) => w[0])
+                    .slice(0, 2)
+                    .join('')
+                    .toUpperCase()}
+                </span>
                 <span className="wj-grow">
                   <span>
                     Continue as <b>{user.name.split(' ')[0]}</b>
