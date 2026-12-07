@@ -2521,6 +2521,13 @@
 :root[data-theme='dark'] .rc-done > span:last-child {
   color: #8f9da5;
 }
+:root[data-theme='dark'] .hm-crrow-ic {
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .hm-grow small {
+  color: #8f9da5;
+}
 /* ---------- pages/chat/chat.css ---------- */
 :root[data-theme='dark'] .lc-page {
   background: #1c2022;

@@ -39,8 +39,9 @@ export default function App() {
     <ThemeProvider>
       <AuthProvider>
         <ToastProvider>
-          <LiveProvider>
-            <BrowserRouter>
+          <BrowserRouter>
+            {/* inside the router, so the call window's pay sheet can change pages */}
+            <LiveProvider>
               <Routes>
                 {/* front page (and /join, which opens Join here on it) */}
                 <Route path="/" element={<Welcome />} />
@@ -119,8 +120,8 @@ export default function App() {
                   <Route path="help" element={<RentHelp />} />
                 </Route>
               </Routes>
-            </BrowserRouter>
-          </LiveProvider>
+            </LiveProvider>
+          </BrowserRouter>
         </ToastProvider>
       </AuthProvider>
     </ThemeProvider>

@@ -16,7 +16,9 @@ const dayOf = (t) => {
   const days = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5);
   return days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 };
-const callText = (m) => (m.call_secs == null ? 'Missed call' : 'Call · ' + Math.floor(m.call_secs / 60) + ':' + String(m.call_secs % 60).padStart(2, '0'));
+// "Missed call", "Call · 3:12", or "Phone call · 3:12" for calls to a normal phone with call credit
+const callText = (m) =>
+  m.call_secs == null ? 'Missed call' : (m.body === 'phone' ? 'Phone call · ' : 'Call · ') + Math.floor(m.call_secs / 60) + ':' + String(m.call_secs % 60).padStart(2, '0');
 
 // A chat between a renter and a landlord about one room. New messages, typing and ticks arrive live.
 export default function ChatPage() {

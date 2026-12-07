@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 import Icon from './Icon.jsx';
-import { useToast } from '../lib/toast.jsx';
 
 const initialsOf = (name) => name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 const clock = (s) => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
@@ -15,8 +14,7 @@ const OFF = {
 };
 
 // The call window: a card in the corner, full screen, or a small strip. Drag it by the top bar.
-export default function CallWindow({ call: c, answer, decline, end, close, retry, mute, speaker, size }) {
-  const say = useToast();
+export default function CallWindow({ call: c, answer, decline, end, close, retry, mute, speaker, size, phoneCall, getCredit }) {
   const first = c.who.split(/\s+/)[0];
   const [pos, setPos] = useState(null);
   const box = useRef(null);
@@ -51,7 +49,7 @@ export default function CallWindow({ call: c, answer, decline, end, close, retry
           <i></i>
           <i></i>
         </span>
-        <span className="ctop-t">AGENTX call</span>
+        <span className="ctop-t">{c.kind === 'phone' ? 'Phone call' : 'AGENTX call'}</span>
         <button className="cwin" onClick={() => size('min')} aria-label="Make the call window small" title="Minimise">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" className="cwin-ic">
             <path d="M6 12h12" />
@@ -84,7 +82,7 @@ export default function CallWindow({ call: c, answer, decline, end, close, retry
       </div>
 
       <span className="badge call-badge">
-        <Icon name="shield" size={14} /> Internet call
+        <Icon name="shield" size={14} /> {c.kind === 'phone' ? 'Phone call' : 'Internet call'}
       </span>
 
       {/* who and how the call is going */}
@@ -107,7 +105,7 @@ export default function CallWindow({ call: c, answer, decline, end, close, retry
         </div>
       )}
 
-      {/* during the call: speaker, mute, phone call (opens soon), end */}
+      {/* during the call: speaker, mute, phone call (not in use), end */}
       {!c.incoming && !c.off && (
         <>
           <div className="call-btns">
@@ -142,10 +140,23 @@ export default function CallWindow({ call: c, answer, decline, end, close, retry
       {c.off && (
         <div className="hm-off">
           <p>{OFF[c.offWhy || 'offline'](first)}</p>
-          <small>Get call credit to ring their normal phone. Your number stays private.</small>
-          <button className="btn pri block" onClick={() => say('Call credit opens soon on AGENTX.')}>
-            <Icon name="phone" /> Get call credit
-          </button>
+          {/* renters: ring their normal phone with call credit (c.credit is set for renters only) */}
+          {c.credit != null && (
+            <>
+              <small>
+                {c.credit ? 'You have ' + c.credit + ' min of call credit. Ringing their normal phone uses it.' : 'Get call credit to ring their normal phone. Your number stays private.'}
+              </small>
+              {c.credit ? (
+                <button className="btn pri block" onClick={phoneCall}>
+                  <Icon name="phone" /> Ring their phone · uses credit
+                </button>
+              ) : (
+                <button className="btn pri block" onClick={getCredit}>
+                  <Icon name="phone" /> Get call credit
+                </button>
+              )}
+            </>
+          )}
           <button className="btn block hm-off-sec" onClick={retry}>
             Try the free call again
           </button>

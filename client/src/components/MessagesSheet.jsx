@@ -14,7 +14,8 @@ const initialsOf = (name) =>
     .slice(0, 2)
     .join('')
     .toUpperCase();
-const lastText = (c) => (c.last_kind === 'call' ? (c.last_secs == null ? 'Missed call' : 'Call') : (c.last_mine ? 'You: ' : '') + c.last_body);
+const lastText = (c) =>
+  c.last_kind === 'call' ? (c.last_secs == null ? 'Missed call' : c.last_body === 'phone' ? 'Phone call' : 'Call') : (c.last_mine ? 'You: ' : '') + c.last_body;
 
 // one chat row: who, which room, the last message, unread count
 function ChatRow({ c, open }) {

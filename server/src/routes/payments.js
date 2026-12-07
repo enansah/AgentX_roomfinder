@@ -4,6 +4,7 @@ import { query } from '../db.js';
 import { requireUser } from '../lib/session.js';
 import { refresh, settle, signedByProvider } from '../lib/payments.js';
 import { planFor, smsLeft } from '../lib/plan.js';
+import { creditLeft } from '../lib/credit.js';
 
 const router = Router();
 const OLD = 3 * 60 * 1000; // a prompt nobody answers in 3 minutes: we keep checking with the network
@@ -36,7 +37,8 @@ router.get('/:ref', requireUser(), async (req, res) => {
   const status = p.status === 'pending' && (p.sim === 'check' || Date.now() - new Date(p.created_at).getTime() > OLD) ? 'checking' : p.status;
   const out = { ref: p.ref, purpose: p.purpose, qty: p.qty, total: Number(p.total), status, reason: p.fail_reason };
   if (p.purpose === 'rent') out.receipt = p.rent_ref; // the receipt in My rent, once paid
-  if (p.status === 'success' && p.purpose !== 'rent') {
+  if (p.purpose === 'credit' && p.status === 'success') out.credit = await creditLeft(req.user.id); // minutes left after buying
+  if (p.status === 'success' && !['rent', 'credit'].includes(p.purpose)) {
     Object.assign(out, { plan: await planFor(req.user.id), sms: await smsLeft(req.user.id) });
     if (p.room_id) out.boostedUntil = (await query('select boosted_until from rooms where id = $1', [p.room_id])).rows[0]?.boosted_until;
   }
