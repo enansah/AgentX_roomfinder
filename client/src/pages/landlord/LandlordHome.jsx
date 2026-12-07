@@ -5,7 +5,8 @@ import Logo from '../../components/Logo.jsx';
 import RemindSheet from './RemindSheet.jsx';
 import { api } from '../../lib/api.js';
 import { money } from '../../lib/rooms.js';
-import { tStat, initialsOf, fmtD } from '../../lib/tenants.js';
+import { tStat, initialsOf } from '../../lib/tenants.js';
+import { planText } from '../../lib/plan.js';
 import { useAuth } from '../../lib/auth.jsx';
 
 // "Kofi A. M." from "Kofi Asante Mensah"
@@ -13,21 +14,6 @@ const shortName = (n) => {
   const w = n.trim().split(/\s+/);
   return w[0] + (w.length > 1 ? ' ' + w.slice(1).map((x) => x[0].toUpperCase() + '.').join(' ') : '');
 };
-
-// what the plan card and banner say in each state
-function planText(p) {
-  const d = (s) => fmtD(new Date(s));
-  return {
-    free: { tag: 'Free month', head: 'Your free month ends on ' + d(p.paidTo) },
-    paid: { tag: 'Paid', head: 'Paid until ' + d(p.paidTo) },
-    due: {
-      tag: 'Payment due',
-      head: 'Pay within ' + p.graceLeft + (p.graceLeft === 1 ? ' day' : ' days'),
-      sub: (p.paidUntil ? 'Your plan ran out on ' : 'Your free month ended on ') + d(p.paidTo) + '. After ' + d(p.graceEnd) + ', your rooms are hidden from the map.',
-    },
-    paused: { tag: 'Paused', head: 'Your plan is paused', sub: 'Your rooms are hidden from the map and tenant tools are view only. Pay to bring them back.' },
-  }[p.state];
-}
 
 // Landlord Home: this month's rent, who needs attention, the plan and rooms
 export default function LandlordHome() {
@@ -64,14 +50,14 @@ export default function LandlordHome() {
   return (
     <div className="page-in">
       {/* plan due or paused */}
-      {plan.sub && (
+      {(d.plan.state === 'due' || d.plan.state === 'paused') && (
         <div className={'lp-ban ' + d.plan.state}>
           <Icon name="info" />
           <span className="lh-grow">
             <b>{plan.head}</b>
             <small>{plan.sub}</small>
           </span>
-          <button className="btn sm" onClick={toPlan}>
+          <button className="btn sm" onClick={() => nav('/landlord/plan', { state: { pay: 'plan' } })}>
             Pay GH₵49
           </button>
         </div>

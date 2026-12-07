@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import Sheet from '../../components/Sheet.jsx';
 import Dialog from '../../components/Dialog.jsx';
@@ -48,10 +48,13 @@ export default function Account() {
   const { pref, dark } = useTheme();
 
   // load the account once
+  const loc = useLocation();
   useEffect(() => {
     api('/account')
       .then(setData)
       .catch((e) => setLoadErr(e.message));
+    // the plan page's Change button opens "Where rent is paid to" straight away
+    if (loc.state?.sheet === 'payout') setSheet('payout');
   }, []);
   useEffect(() => () => clearTimeout(pushTimer.current), []);
 

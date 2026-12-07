@@ -7,6 +7,7 @@ import SignIn from './pages/auth/SignIn.jsx';
 import JoinLandlord from './pages/auth/JoinLandlord.jsx';
 import LandlordLayout from './layouts/LandlordLayout.jsx';
 import LandlordHome from './pages/landlord/LandlordHome.jsx';
+import Plan from './pages/landlord/Plan.jsx';
 import MyRooms from './pages/landlord/MyRooms.jsx';
 import AddRoom from './pages/landlord/AddRoom.jsx';
 import RoomPage from './pages/landlord/RoomPage.jsx';
@@ -66,7 +67,7 @@ export default function App() {
                   <Route path=":id" element={<TenantView />} />
                 </Route>
                 <Route path="account" element={<Account />} />
-                <Route path="plan" element={<ComingNext title="Your plan" />} />
+                <Route path="plan" element={<Plan />} />
                 <Route path="help" element={<ComingNext title="Help chat" />} />
               </Route>
             </Routes>

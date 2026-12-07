@@ -8,6 +8,7 @@ import uploads, { UPLOAD_DIR } from './routes/uploads.js';
 import verify from './routes/verify.js';
 import tenants from './routes/tenants.js';
 import plan from './routes/plan.js';
+import payments from './routes/payments.js';
 
 const app = express();
 // API_PORT while developing (PORT is often set by other tools). Hosting services set PORT in production.
@@ -16,6 +17,8 @@ const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
 
 // let the React app call the API, and read JSON request bodies
 app.use(cors({ origin: CLIENT_URL, credentials: true }));
+// the payment provider's webhook needs the raw body, so it goes before the JSON reader
+app.use('/api/payments', payments);
 app.use(express.json({ limit: '1mb' }));
 
 // API routes (each page's routes get added here)

@@ -51,6 +51,7 @@ export default function AddTenant() {
       say(f.invite ? 'Tenant added. SMS invite sent.' : 'Tenant added.');
       nav('/landlord/tenants/' + d.id, { replace: true });
     } catch (e) {
+      if (e.code === 'plan_paused') return say(e.message), nav('/landlord/plan', { state: { pay: 'plan' } });
       setError(e.message);
     } finally {
       setBusy(false);

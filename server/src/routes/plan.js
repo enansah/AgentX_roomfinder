@@ -1,34 +1,50 @@
 import { Router } from 'express';
-import { query } from '../db.js';
 import { requireUser } from '../lib/session.js';
+import { cleanPhone } from '../lib/phone.js';
+import { planFor, smsLeft } from '../lib/plan.js';
+import { startPayment, planAmount, SMS_PRICE, paymentsOn } from '../lib/payments.js';
 
 const router = Router();
 router.use(requireUser('landlord'));
 
-const DAY = 864e5;
+const MONTHS = [1, 3, 6, 12]; // "How many months" choices
+const SMS_PACKS = [100, 200, 500]; // "How many" SMS choices
+const NETWORKS = ['mtn', 'telecel', 'at'];
 
-// Landlord plan: the first month is free, then GH₵49 a month. 7 days to pay, then paused.
-// Paying arrives with the payment provider; until then nobody has paid, so paid_until stays empty.
-export function planOf(createdAt, paidUntil = null, at = Date.now()) {
-  const start = new Date(createdAt).getTime();
-  const freeEnd = start + 30 * DAY;
-  const paidTo = Math.max(freeEnd, paidUntil ? new Date(paidUntil).getTime() : 0);
-  const over = Math.floor((at - paidTo) / DAY);
-  const state = at < paidTo ? (paidUntil ? 'paid' : 'free') : over < 7 ? 'due' : 'paused';
-  return {
-    state,
-    paidUntil,
-    paidTo: new Date(paidTo).toISOString(),
-    daysLeft: Math.max(0, Math.ceil((paidTo - at) / DAY)),
-    graceLeft: Math.max(1, 7 - Math.max(0, over)),
-    graceEnd: new Date(paidTo + 7 * DAY).toISOString(),
-  };
+// GET /api/landlord/plan: the plan and the SMS left
+router.get('/', async (req, res) => {
+  res.json({ plan: await planFor(req.user.id), sms: await smsLeft(req.user.id) });
+});
+
+// check the MoMo number and network sent with a payment
+function momoOf(b, res) {
+  const phone = cleanPhone(b.phone);
+  if (!phone) return res.status(400).json({ error: 'Enter a 10-digit MoMo number starting with 0' }), null;
+  if (!NETWORKS.includes(b.network)) return res.status(400).json({ error: 'Pick a network' }), null;
+  if (!paymentsOn()) return res.status(503).json({ error: 'Payments are not switched on yet. Try again later.' }), null;
+  return { phone, network: b.network };
 }
 
-// GET /api/landlord/plan
-router.get('/', async (req, res) => {
-  const { rows } = await query('select created_at from users where id = $1', [req.user.id]);
-  res.json({ plan: planOf(rows[0].created_at) });
+// POST /api/landlord/plan/pay: pay for 1, 3, 6 or 12 months by MoMo
+router.post('/pay', async (req, res) => {
+  const b = req.body || {};
+  const months = Number(b.months);
+  if (!MONTHS.includes(months)) return res.status(400).json({ error: 'Pick how many months' });
+  const momo = momoOf(b, res);
+  if (!momo) return;
+  const p = await startPayment({ user: req.user, purpose: 'plan', qty: months, amount: planAmount(months), ...momo, sim: b.sim });
+  res.status(201).json({ payment: { ref: p.ref, status: p.status, total: Number(p.total) } });
+});
+
+// POST /api/landlord/plan/sms: buy 100, 200 or 500 SMS by MoMo
+router.post('/sms', async (req, res) => {
+  const b = req.body || {};
+  const qty = Number(b.qty);
+  if (!SMS_PACKS.includes(qty)) return res.status(400).json({ error: 'Pick how many SMS' });
+  const momo = momoOf(b, res);
+  if (!momo) return;
+  const p = await startPayment({ user: req.user, purpose: 'sms', qty, amount: Math.round(qty * SMS_PRICE * 100) / 100, ...momo, sim: b.sim });
+  res.status(201).json({ payment: { ref: p.ref, status: p.status, total: Number(p.total) } });
 });
 
 export default router;

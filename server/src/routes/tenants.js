@@ -4,12 +4,12 @@ import { pool, query } from '../db.js';
 import { requireUser } from '../lib/session.js';
 import { cleanPhone } from '../lib/phone.js';
 import { sendSms } from '../lib/sms.js';
+import { FREE_SMS, planFor, pausedStop, smsLeft } from '../lib/plan.js';
 
 const router = Router();
 router.use(requireUser('landlord'));
 router.param('id', (req, res, next, id) => (/^\d+$/.test(id) ? next() : res.status(404).json({ error: 'Tenant not found.' })));
 
-const FREE_SMS = 20; // reminder SMS included each month
 const AGO = [0, 1, 2, 3, 6, 12]; // "When did they move in?" choices, in months
 const MONTHS = [1, 2, 3, 6]; // "How many months?" choices
 const METHODS = ['Cash', 'MoMo outside the app', 'Bank transfer'];
@@ -47,13 +47,6 @@ async function tenantOf(req) {
   return rows[0];
 }
 
-// SMS left this month
-async function smsLeft(landlordId) {
-  const { rows } = await query('select used from sms_usage where landlord_id = $1 and month = $2', [landlordId, ymd(monthStart())]);
-  const used = rows[0]?.used || 0;
-  return { incl: FREE_SMS, used: Math.min(used, FREE_SMS), extra: 0, left: Math.max(0, FREE_SMS - used) };
-}
-
 // GET /api/landlord/tenants: current tenants, money received this month and SMS left
 router.get('/', async (req, res) => {
   const { rows } = await query(`select ${TENANT_COLS} from tenants t where t.landlord_id = $1 and t.left_at is null order by t.created_at desc`, [req.user.id]);
@@ -76,6 +69,7 @@ router.get('/:id', async (req, res) => {
 // POST /api/landlord/tenants: add a tenant (verified landlords only)
 router.post('/', async (req, res) => {
   if (!req.user.verified) return res.status(403).json({ error: 'Finish verifying before you add tenants.' });
+  if (await pausedStop(req, res)) return;
   const b = req.body || {};
   const name = String(b.name || '').trim().replace(/\s+/g, ' ');
   const phone = cleanPhone(b.phone);
@@ -132,6 +126,7 @@ router.post('/', async (req, res) => {
 
 // POST /api/landlord/tenants/:id/payments: rent paid outside the app
 router.post('/:id/payments', async (req, res) => {
+  if (await pausedStop(req, res)) return;
   const t = await tenantOf(req);
   if (!t) return res.status(404).json({ error: 'Tenant not found.' });
   const months = MONTHS.includes(req.body.months) ? req.body.months : 0;
@@ -161,6 +156,7 @@ router.post('/:id/payments', async (req, res) => {
 
 // POST /api/landlord/tenants/:id/invite: SMS invite to AGENTX
 router.post('/:id/invite', async (req, res) => {
+  if (await pausedStop(req, res)) return;
   const t = await tenantOf(req);
   if (!t) return res.status(404).json({ error: 'Tenant not found.' });
   if (t.joined) return res.status(400).json({ error: `${t.name.split(' ')[0]} is already on AGENTX.` });
@@ -184,15 +180,9 @@ router.post('/remind', async (req, res) => {
     return res.json({ sent: joined.length });
   }
 
-  // by SMS: count it against this month's SMS
-  if (n > FREE_SMS) return res.status(400).json({ error: 'Not enough SMS. Buy more, or send in the app.' });
-  const month = ymd(monthStart());
-  const { rowCount } = await query(
-    `insert into sms_usage (landlord_id, month, used) values ($1, $2, $3)
-     on conflict (landlord_id, month) do update set used = sms_usage.used + $3 where sms_usage.used + $3 <= $4`,
-    [req.user.id, month, n, FREE_SMS],
-  );
-  if (!rowCount) return res.status(400).json({ error: 'Not enough SMS. Buy more, or send in the app.' });
+  // by SMS: use this month's free SMS first, then bought ones
+  const short = await useSms(req.user.id, n);
+  if (short) return res.status(400).json({ error: 'Not enough SMS. Buy more, or send in the app.' });
   for (const t of ts) {
     const due = dueOf(t);
     const late = due < new Date();
@@ -200,6 +190,40 @@ router.post('/remind', async (req, res) => {
   }
   res.json({ sent: n, sms: await smsLeft(req.user.id) });
 });
+
+// take n SMS (free first, then bought); returns true when there are not enough
+async function useSms(landlordId, n) {
+  const paused = (await planFor(landlordId)).state === 'paused';
+  const month = ymd(monthStart());
+  const db = await pool.connect();
+  try {
+    await db.query('begin');
+    const { rows } = await db.query('select sms_extra from users where id = $1 for update', [landlordId]);
+    const s = await db.query('select used from sms_usage where landlord_id = $1 and month = $2', [landlordId, month]);
+    const free = paused ? 0 : Math.max(0, FREE_SMS - (s.rows[0]?.used || 0));
+    const fromFree = Math.min(n, free);
+    const fromExtra = n - fromFree;
+    if (fromExtra > rows[0].sms_extra) {
+      await db.query('rollback');
+      return true;
+    }
+    if (fromFree) {
+      await db.query(
+        `insert into sms_usage (landlord_id, month, used) values ($1, $2, $3)
+         on conflict (landlord_id, month) do update set used = sms_usage.used + $3`,
+        [landlordId, month, fromFree],
+      );
+    }
+    if (fromExtra) await db.query('update users set sms_extra = sms_extra - $2 where id = $1', [landlordId, fromExtra]);
+    await db.query('commit');
+    return false;
+  } catch (e) {
+    await db.query('rollback');
+    throw e;
+  } finally {
+    db.release();
+  }
+}
 
 // POST /api/landlord/tenants/:id/move-out and DELETE /api/landlord/tenants/:id: take them off the list (receipts are kept)
 async function leave(req, res) {
