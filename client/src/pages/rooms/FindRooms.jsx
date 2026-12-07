@@ -1,0 +1,431 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, Outlet, useNavigate, useParams } from 'react-router-dom';
+import Icon from '../../components/Icon.jsx';
+import Logo from '../../components/Logo.jsx';
+import PhotoSlider from '../../components/PhotoSlider.jsx';
+import RoomArt from '../../components/RoomArt.jsx';
+import RoomsMap from '../../components/RoomsMap.jsx';
+import ShareBox from '../../components/ShareBox.jsx';
+import { api } from '../../lib/api.js';
+import { useToast } from '../../lib/toast.jsx';
+import { TYPE_COLOR, money, roomFacts } from '../../lib/rooms.js';
+import { months } from '../../lib/roomForm.js';
+import { CAPITALS, F0, REGION_MID, REGION_NAMES, TYPES, countText, filterCount, googleDir, isShut, savedIds, toggleSaved, visibleRooms } from '../../lib/find.js';
+import { AiSheet, FilterSheet, ListSheet, RegionSheet } from './FindSheets.jsx';
+
+// "6 months advance · Landlord lives elsewhere"
+const advLine = (r) => months(r.advance_months) + ' advance · ' + (r.landlord_on_site ? 'Landlord lives here' : 'Landlord lives elsewhere');
+
+// Find a room: search bar, choice buttons and the map of Ghana. A room's page opens over it.
+export default function FindRooms() {
+  const nav = useNavigate();
+  const say = useToast();
+  const { id: openId } = useParams();
+  const [all, setAll] = useState(null); // every live room (null while loading)
+  const [error, setError] = useState('');
+  const [place, setPlace] = useState({ region: '', area: '' });
+  const [f, setF] = useState(F0);
+  const [q, setQ] = useState('');
+  const [selId, setSelId] = useState(null);
+  const [sheet, setSheet] = useState(''); // 'region' | 'budget' | 'filters' | 'list' | 'ai' | 'share'
+  const [listOpen, setListOpen] = useState(true); // side list on PCs
+  const [saved, setSaved] = useState(savedIds);
+  const [me, setMe] = useState(null); // [lat, lng] once the tenant shares their location
+  const [route, setRoute] = useState(null); // { km, min, line, roomId }
+  const [routing, setRouting] = useState(false);
+
+  // load the rooms once
+  const load = useCallback(() => {
+    setError('');
+    api('/rooms')
+      .then((d) => setAll(d.rooms))
+      .catch((e) => setError(e.message));
+  }, []);
+  useEffect(load, [load]);
+
+  const rooms = useMemo(() => all || [], [all]);
+  const look = { ...place, f };
+  const shown = useMemo(() => visibleRooms(rooms, { ...place, f }), [rooms, place, f]);
+  const count = countText(shown.length);
+  const placeText = place.area || (place.region ? place.region + ' Region' : 'All of Ghana');
+  const sel = selId ? rooms.find((r) => String(r.id) === String(selId)) : null;
+  const fCount = filterCount(f);
+
+  // pick a region (and town); clears the chosen room and any route
+  const zoomTo = (region, area = '', keepSheet = false, selectId = null) => {
+    setPlace({ region, area });
+    setSelId(selectId);
+    setRoute(null);
+    setQ('');
+    if (!keepSheet) setSheet('');
+  };
+  const setFilter = (k, v) => setF((x) => ({ ...x, [k]: v }));
+  const save = (id) => {
+    const on = toggleSaved(id);
+    setSaved(savedIds());
+    say(on ? 'Saved. Find it again on this phone.' : 'Removed from saved rooms.');
+  };
+  const openRoom = (id) => nav('/rooms/' + id);
+
+  // search box suggestions: regions, towns and GPS addresses
+  const suggest = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    if (s.length < 2) return null;
+    const areas = [...new Set(rooms.map((r) => r.area + '|' + r.region))].map((x) => x.split('|'));
+    return [
+      ...REGION_NAMES.filter((n) => n.toLowerCase().includes(s) || CAPITALS[n].toLowerCase().includes(s)).map((n) => ({
+        icon: 'map', label: n + ' Region', sub: 'Capital: ' + CAPITALS[n], pick: () => zoomTo(n),
+      })),
+      ...areas.filter(([a]) => a.toLowerCase().includes(s)).map(([a, r]) => ({ icon: 'pin', label: a, sub: r + ' Region', pick: () => zoomTo(r, a) })),
+      ...rooms
+        .filter((r) => (r.gps_address || '').toLowerCase().startsWith(s.replace(/\s/g, '')))
+        .map((r) => ({ icon: 'home', label: r.gps_address, sub: r.type + ' · ' + r.area, pick: () => zoomTo(r.region, '', false, r.id) })),
+    ].slice(0, 6);
+  }, [q, rooms]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // where the tenant is (asks the phone for permission)
+  const locate = () =>
+    new Promise((ok, no) => {
+      if (!navigator.geolocation) return no(new Error('no location'));
+      navigator.geolocation.getCurrentPosition((p) => ok([p.coords.latitude, p.coords.longitude]), no, { enableHighAccuracy: true, timeout: 10000 });
+    });
+
+  // Rooms near me: open the region you're in and centre the map on you
+  const nearMe = async () => {
+    try {
+      const at = await locate();
+      const nearest = REGION_NAMES.map((n) => [n, (REGION_MID[n][0] - at[0]) ** 2 + (REGION_MID[n][1] - at[1]) ** 2]).sort((a, b) => a[1] - b[1])[0][0];
+      const byRoom = rooms.map((r) => [r.region, (r.lat - at[0]) ** 2 + (r.lng - at[1]) ** 2]).sort((a, b) => a[1] - b[1])[0];
+      zoomTo(byRoom && byRoom[1] < 0.05 ? byRoom[0] : nearest);
+      setMe(at);
+    } catch {
+      say('Turn on location for AGENTX to see rooms near you.');
+    }
+  };
+
+  // Directions: draw the road route from the tenant to the room; Google Maps if we can't
+  const directions = async (r) => {
+    setRouting(true);
+    try {
+      const at = await locate();
+      const d = await api(`/route?from=${at[0].toFixed(5)},${at[1].toFixed(5)}&to=${r.lat},${r.lng}`);
+      setMe(at);
+      setRoute({ ...d, roomId: r.id });
+    } catch (e) {
+      if (e?.code === 1 || e?.message === 'no location') say('Turn on location to see the way here. Opening Google Maps.');
+      window.open(googleDir(r), '_blank', 'noreferrer');
+    } finally {
+      setRouting(false);
+    }
+  };
+
+  // Describe your room: use the filters the words picked
+  const applyAi = (ai) => {
+    setF(ai.f);
+    setPlace({ region: ai.region, area: ai.area });
+    setSelId(null);
+    setRoute(null);
+    setSheet('');
+  };
+
+  const row = (r) => <RoomRow key={r.id} r={r} saved={saved.includes(String(r.id))} onOpen={() => openRoom(r.id)} onSave={() => save(r.id)} />;
+  const routeRoom = route ? rooms.find((r) => r.id === route.roomId) : null;
+
+  return (
+    <div className={'fx' + (listOpen ? '' : ' listshut')}>
+      {/* top bar: back, logo, search, AI and near me, then the choice buttons */}
+      <header className="xhead">
+        <div className="xh-top">
+          <Link className="xback" to="/" aria-label="Back to the start" title="Back">
+            <Icon name="back" size={18} />
+          </Link>
+          <span className="xh-logo">
+            <Logo />
+          </span>
+          <span className="xh-tag">Your Tailored Rent</span>
+        </div>
+        <div className="xh-search">
+          <label className="xh-in">
+            <Icon name="search" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Area, town or GPS address" aria-label="Search" />
+          </label>
+          <button className="ib ai" onClick={() => setSheet('ai')} aria-label="Describe your room (AI search)">
+            <Icon name="sparkle" />
+          </button>
+          <button className="ib dk" onClick={nearMe} aria-label="Rooms near me">
+            <Icon name="locate" />
+          </button>
+          {suggest && (
+            <div className="xh-sug">
+              {suggest.map((s) => (
+                <button key={s.icon + s.label} onClick={s.pick}>
+                  <span className="xh-sic">
+                    <Icon name={s.icon} size={16} />
+                  </span>
+                  <span className="xh-st">
+                    <b>{s.label}</b>
+                    <small>{s.sub}</small>
+                  </span>
+                </button>
+              ))}
+              {!suggest.length && <div className="xh-none">No place found</div>}
+            </div>
+          )}
+        </div>
+        <div className="xh-chips">
+          <button className={'chip' + (place.region ? ' on' : '')} onClick={() => setSheet('region')}>
+            <Icon name="pin" size={16} /> {place.area || place.region || 'All 16 regions'}
+          </button>
+          <button className={'chip' + (f.budget ? ' on' : '')} onClick={() => setSheet('budget')}>
+            <Icon name="cash" size={16} /> {f.budget ? 'Up to ₵' + Number(f.budget).toLocaleString('en-GB') + '/mo' : 'Budget'}
+          </button>
+          <button className={'chip' + (fCount ? ' on' : '')} onClick={() => setSheet('filters')}>
+            <Icon name="filter" size={16} /> Filters {fCount ? '(' + fCount + ')' : ''}
+          </button>
+        </div>
+      </header>
+
+      {/* PCs: the rooms list beside the map */}
+      <aside className="sidelist" aria-label="Rooms list">
+        <div className="sl-head">
+          <div className="grow">
+            <b>{count}</b>
+            <small>{placeText}</small>
+          </div>
+          <button className="ib gh" onClick={() => setListOpen(false)} aria-label="Hide the rooms list" title="Hide the rooms list">
+            <Icon name="close" />
+          </button>
+        </div>
+        <div className="sl-body">
+          {all && !shown.length && <NoRooms />}
+          {shown.map(row)}
+        </div>
+      </aside>
+
+      <div className="mapbox">
+        <RoomsMap
+          rooms={shown}
+          all={rooms}
+          region={place.region}
+          area={place.area}
+          selId={selId}
+          onRegion={(n) => zoomTo(n)}
+          onPick={(id) => {
+            setSelId(id);
+            setRoute(null);
+          }}
+          onTap={() => setSelId(null)}
+          route={route}
+          me={me}
+        />
+
+        {/* map key: tap a type to show only that type */}
+        <div className="tkey">
+          {TYPES.map((t) => {
+            const on = f.type === t.v;
+            return (
+              <button
+                key={t.v}
+                onClick={() => setFilter('type', on ? '' : t.v)}
+                style={{ background: on ? TYPE_COLOR[t.v] : 'rgba(255,255,255,.95)', color: on ? '#fff' : '#14212a' }}
+                aria-pressed={on}
+              >
+                <span className="dot" style={{ background: on ? '#fff' : TYPE_COLOR[t.v] }} />
+                {t.short}
+              </button>
+            );
+          })}
+        </div>
+        {place.region && (
+          <button className="btn sec sm allgh" onClick={() => zoomTo('')} aria-label="Show all of Ghana">
+            <Icon name="globe" size={16} />
+          </button>
+        )}
+
+        {/* loading and errors */}
+        {!all && !error && <div className="fx-msg">Loading rooms…</div>}
+        {error && (
+          <div className="fx-msg">
+            {error}{' '}
+            <button className="link-btn" onClick={load}>
+              Try again
+            </button>
+          </div>
+        )}
+
+        {/* phones and tablets: open the list; PCs: bring the side list back */}
+        {all && !sel && !route && (
+          <button className="btn dark listbtn" onClick={() => setSheet('list')}>
+            <Icon name="list" size={16} /> List · {count}
+          </button>
+        )}
+        <button className="pclist" onClick={() => setListOpen(true)} aria-label="Show the rooms list">
+          <Icon name="list" size={16} />
+          Rooms list<span>{count}</span>
+        </button>
+
+        {/* the room picked on the map */}
+        {sel && !route && (
+          <SelCard
+            r={sel}
+            saved={saved.includes(String(sel.id))}
+            busy={routing}
+            onClose={() => setSelId(null)}
+            onOpen={() => openRoom(sel.id)}
+            onDir={() => directions(sel)}
+            onSave={() => save(sel.id)}
+            onShare={() => setSheet('share')}
+          />
+        )}
+
+        {/* the road route to a room */}
+        {route && routeRoom && <RouteCard route={route} r={routeRoom} onClose={() => setRoute(null)} onOpen={() => openRoom(routeRoom.id)} />}
+      </div>
+
+      {/* pop-ups */}
+      {sheet === 'region' && <RegionSheet rooms={rooms} place={place} count={count} onPick={zoomTo} onClose={() => setSheet('')} />}
+      {(sheet === 'budget' || sheet === 'filters') && (
+        <FilterSheet budget={sheet === 'budget'} f={f} setFilter={setFilter} count={count} onClear={() => setF(F0)} onClose={() => setSheet('')} />
+      )}
+      {sheet === 'list' && <ListSheet shown={shown} all={all} count={count} placeText={placeText} row={row} onClear={() => setF(F0)} onClose={() => setSheet('')} />}
+      {sheet === 'ai' && <AiSheet rooms={rooms} look={look} onApply={applyAi} onClose={() => setSheet('')} />}
+      {sheet === 'share' && sel && (
+        <ShareBox
+          title="Share this room"
+          text={`${sel.type} in ${sel.area} · ${money(sel.price)} a month, on AGENTX.`}
+          url={`${window.location.origin}/rooms/${sel.id}`}
+          onClose={() => setSheet('')}
+        />
+      )}
+
+      {/* a room's own page */}
+      {openId && <Outlet context={{ saved, onSave: save, onDir: (r) => directions(r) }} />}
+    </div>
+  );
+}
+
+// nothing matches the filters
+function NoRooms() {
+  return (
+    <div className="noroom">
+      <b>No rooms match</b>Try a bigger budget or fewer filters.
+    </div>
+  );
+}
+
+// a room in the list: photo, price, type and area, facts, availability, region and GPS
+export function RoomRow({ r, saved, onOpen, onSave }) {
+  const shut = isShut(r);
+  const total = r.rooms_count || 1;
+  const used = Math.min(total, r.rented || 0);
+  return (
+    <div className="rrow-w">
+      <button className={'row' + (shut ? ' taken' : '')} onClick={onOpen}>
+        {r.pics?.[0] ? <img src={r.pics[0]} alt="" /> : <RoomArt type={r.type} className="row-art" />}
+        <span className="row-t">
+          <span>
+            <b className="row-p">{money(r.price)}</b>
+            <span className="row-m">/month</span>
+            {r.boosted && !shut && (
+              <span className="top-tag">
+                <Icon name="up" size={12} />
+                Top
+              </span>
+            )}
+          </span>
+          <span className="row-ty">
+            <span className="dot" style={{ background: TYPE_COLOR[r.type] }} />
+            {r.type} · {r.area}
+          </span>
+          <span className="facts">{roomFacts(r)}</span>
+          {(shut || (total > 1 && used > 0)) && <span className={'avail' + (shut ? ' off' : '')}>{shut ? 'Taken' : `${total - used} of ${total} left`}</span>}
+          <span className="row-g">
+            {r.region} Region · {r.gps_address}
+          </span>
+        </span>
+      </button>
+      <button className={'ib row-sv' + (saved ? ' on' : '')} onClick={onSave} aria-label="Save room" aria-pressed={saved}>
+        <Icon name="heart" size={16} />
+      </button>
+    </div>
+  );
+}
+
+// the card at the bottom when a price tag is tapped
+function SelCard({ r, saved, busy, onClose, onOpen, onDir, onSave, onShare }) {
+  const shut = isShut(r);
+  const total = r.rooms_count || 1;
+  const used = Math.min(total, r.rented || 0);
+  return (
+    <div className="selcard">
+      <div className="sc-top">
+        {r.pics?.length ? <PhotoSlider urls={r.pics} className="sel-sl" /> : <RoomArt type={r.type} className="sel-sl sel-art" />}
+        <div className="sc-t">
+          <div>
+            <b className="sc-p">{money(r.price)}</b>
+            <span className="row-m">/month</span>
+          </div>
+          <div className="row-ty">
+            <span className="dot" style={{ background: TYPE_COLOR[r.type] }} />
+            {r.type} · {r.area}
+          </div>
+          <div className="facts">{roomFacts(r)}</div>
+          {(shut || (total > 1 && used > 0)) && <span className={'avail' + (shut ? ' off' : '')}>{shut ? 'Taken' : `${total - used} of ${total} left`}</span>}
+          <div className="sc-adv">{advLine(r)}</div>
+        </div>
+        <button className="ib gh sc-x" onClick={onClose} aria-label="Close">
+          <Icon name="close" size={16} />
+        </button>
+      </div>
+      <div className="sc-btns">
+        <button className="btn pri grow" onClick={onOpen}>
+          View room
+        </button>
+        <button className="btn sec sc-dir" onClick={onDir} disabled={busy} aria-label="Directions">
+          <Icon name="directions" size={16} /> <span>{busy ? 'Finding…' : 'Directions'}</span>
+        </button>
+        <button className={'btn sec sc-ib' + (saved ? ' on' : '')} onClick={onSave} aria-label="Save room" aria-pressed={saved}>
+          <Icon name="heart" />
+        </button>
+        <button className="ib sc-ib" onClick={onShare} aria-label="Share room">
+          <Icon name="share" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// the road route: time and distance, Google Maps for turn-by-turn, and close
+function RouteCard({ route, r, onClose, onOpen }) {
+  const walk = route.km <= 3 ? Math.max(1, Math.round((route.km / 4.8) * 60)) : 0;
+  return (
+    <div className="selcard rcard">
+      <div className="sc-top">
+        <span className="rc-ic">
+          <Icon name="directions" />
+        </span>
+        <div className="sc-t">
+          <b className="sc-p">
+            {route.min} min <span className="row-m">by road · {route.km} km</span>
+          </b>
+          <div className="row-ty">
+            <span className="dot" style={{ background: TYPE_COLOR[r.type] }} />
+            To {r.type.toLowerCase()} · {r.area}
+          </div>
+          {walk > 0 && <div className="sc-adv">About {walk} min on foot</div>}
+        </div>
+        <button className="ib gh sc-x" onClick={onClose} aria-label="Close directions">
+          <Icon name="close" size={16} />
+        </button>
+      </div>
+      <div className="sc-btns">
+        <a className="btn pri grow" href={googleDir(r)} target="_blank" rel="noreferrer">
+          <Icon name="pin" size={16} /> See on Google Maps
+        </a>
+        <button className="btn sec" onClick={onOpen}>
+          View room
+        </button>
+      </div>
+    </div>
+  );
+}

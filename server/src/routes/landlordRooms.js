@@ -3,6 +3,7 @@ import { pool, query } from '../db.js';
 import { requireUser } from '../lib/session.js';
 import { checkRoom } from '../lib/roomRules.js';
 import { areaFor } from '../lib/area.js';
+import { fillNear } from '../lib/near.js';
 import { pausedStop } from '../lib/plan.js';
 import { startPayment, momoOf, BOOSTS } from '../lib/payments.js';
 
@@ -90,6 +91,7 @@ router.post('/', async (req, res) => {
     await savePhotos(db, rows[0].id, files.photos);
     await db.query('commit');
     res.status(201).json({ id: rows[0].id, area });
+    fillNear(rows[0].id, room.lat, room.lng);
   } catch (e) {
     await db.query('rollback');
     throw e;
@@ -100,7 +102,7 @@ router.post('/', async (req, res) => {
 
 // PUT /api/landlord/rooms/:id: save changes from Edit room (same checks as publishing)
 router.put('/:id', async (req, res) => {
-  const { rows: found } = await query('select lat, lng, region, area from rooms where id = $1 and landlord_id = $2 and removed_at is null', [req.params.id, req.user.id]);
+  const { rows: found } = await query('select lat, lng, region, area, near from rooms where id = $1 and landlord_id = $2 and removed_at is null', [req.params.id, req.user.id]);
   if (!found.length) return res.status(404).json({ error: 'Room not found.' });
 
   const { problems, room } = checkRoom(req.body);
@@ -127,6 +129,7 @@ router.put('/:id', async (req, res) => {
     await savePhotos(db, req.params.id, files.photos);
     await db.query('commit');
     res.json({ id: Number(req.params.id), area });
+    if (moved || !old.near) fillNear(req.params.id, room.lat, room.lng);
   } catch (e) {
     await db.query('rollback');
     throw e;

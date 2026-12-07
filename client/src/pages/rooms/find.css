@@ -1,0 +1,939 @@
+/* Find a room (same as the prototype's Explore screen) */
+.fx {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #d3e6ee;
+}
+
+/* top bar: teal, with logo, search and the choice buttons */
+.xhead {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 156px;
+  box-sizing: border-box;
+  z-index: 20;
+  padding: 12px 12px 10px;
+  background: #0e6e8c;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.xh-top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  height: 30px;
+}
+.xback {
+  align-self: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  margin-right: 2px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  cursor: pointer;
+}
+.xback:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+.xh-logo {
+  flex: 0 0 auto;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+.xh-logo .logo {
+  font-size: inherit;
+}
+.xh-tag {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.88;
+}
+
+/* search box, AI and near me */
+.xh-search {
+  position: relative;
+  display: flex;
+  gap: 8px;
+}
+.xh-in {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: #fff;
+  color: #52626c;
+}
+.xh-in input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  font-size: 16px;
+  background: transparent;
+  color: #14212a;
+}
+.ib.dk {
+  border: 0;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+.ib.ai {
+  border: 0;
+  background: #f08a24;
+  color: #2b1600;
+}
+.xh-sug {
+  position: absolute;
+  top: 52px;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  padding: 4px;
+  border-radius: 12px;
+  background: #fff;
+  color: #14212a;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+}
+.xh-sug button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.xh-sug button:hover {
+  background: #f2f6f8;
+}
+.xh-sic {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: #e4f3f7;
+  color: #0e6e8c;
+}
+.xh-st {
+  display: flex;
+  flex-direction: column;
+}
+.xh-st b {
+  font-size: 14px;
+}
+.xh-st small {
+  font-size: 12px;
+  color: #52626c;
+}
+.xh-none {
+  padding: 10px;
+  font-size: 13px;
+  color: #52626c;
+}
+.xh-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  flex: 0 0 auto;
+}
+
+/* the map area under the top bar */
+.mapbox {
+  position: absolute;
+  top: 156px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  background: #d3e6ee;
+}
+.fmap {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: #d3e6ee;
+}
+.fx-msg {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  white-space: nowrap;
+}
+
+/* map markers: region bubbles and price tags (Leaflet places them at the point) */
+.fmk {
+  background: none;
+  border: 0;
+}
+.bubble {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #0e6e8c;
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+  padding: 0;
+  cursor: pointer;
+  font-family: var(--font);
+}
+.bubble b {
+  font-size: 15px;
+  line-height: 1;
+}
+.bubble small {
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.1;
+  max-width: 62px;
+  text-align: center;
+}
+.pin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 4px 8px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: normal;
+  font-family: var(--font);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pin.sel {
+  z-index: 5;
+  transform: translate(-50%, -100%) scale(1.18);
+  background: #14212a !important;
+}
+.pin.taken {
+  background: #9aa8b0 !important;
+  color: #fff;
+  opacity: 0.9;
+}
+.pin.taken.sel {
+  background: #52626c !important;
+}
+/* you are here */
+.fme {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #1a73e8;
+  box-shadow: 0 0 0 0 rgba(26, 115, 232, 0.5);
+  animation: fmepulse 2s ease-out infinite;
+}
+@keyframes fmepulse {
+  100% {
+    box-shadow: 0 0 0 16px rgba(26, 115, 232, 0);
+  }
+}
+
+/* map key: room types */
+.tkey {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 60px;
+  z-index: 5;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  pointer-events: none;
+}
+.tkey button {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+}
+.btn.allgh {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+/* List · N rooms */
+.btn.dark {
+  background: #14212a;
+  color: #fff;
+}
+.btn.listbtn {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  z-index: 5;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+.pclist {
+  display: none;
+}
+
+/* the room picked on the map */
+.selcard {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 6;
+  padding: 12px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sc-top {
+  display: flex;
+  gap: 12px;
+}
+.sel-sl {
+  flex: 0 0 auto;
+  width: 104px;
+  height: 104px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.sel-sl .ax-slide {
+  height: 100%;
+}
+.sel-sl .ax-slide > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sel-sl .ax-dots {
+  right: 50%;
+  transform: translateX(50%);
+  bottom: 6px;
+  padding: 3px 5px;
+}
+.sc-t {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.sc-p {
+  font-size: 19px;
+}
+.row-m {
+  font-size: 13px;
+  color: #52626c;
+  font-weight: 400;
+}
+.row-ty {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.sc-adv {
+  font-size: 12px;
+  color: #52626c;
+}
+.ib.sc-x {
+  width: 32px;
+  height: 32px;
+}
+.sc-btns {
+  display: flex;
+  gap: 8px;
+}
+.sc-ib {
+  flex: 0 0 auto;
+  width: 46px;
+  height: 46px;
+  min-height: 46px;
+  padding: 0;
+  border-radius: 12px;
+  justify-content: center;
+}
+.ib.on,
+.btn.sec.on {
+  background: #fdecea;
+  border-color: #f5c6c0;
+  color: #c0392b;
+  animation: pop 0.25s ease-out;
+}
+@keyframes pop {
+  50% {
+    transform: scale(1.18);
+  }
+}
+/* small phones: Directions shows its icon only so View room fits */
+@media (max-width: 400px) {
+  .sc-dir {
+    padding: 0 14px;
+  }
+  .sc-dir span {
+    display: none;
+  }
+}
+/* route card: the orange directions tile */
+.rc-ic {
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: #fff1e3;
+  color: #c26510;
+}
+
+/* a room in a list */
+.rrow-w {
+  position: relative;
+}
+.row {
+  display: flex;
+  gap: 12px;
+  padding: 8px;
+  border: 1px solid #e1e8ec;
+  border-radius: 16px;
+  background: #fff;
+  text-align: left;
+  width: 100%;
+  box-sizing: border-box;
+  position: relative;
+  cursor: pointer;
+}
+.row img,
+.row .row-art {
+  width: 96px;
+  height: 96px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex: 0 0 auto;
+  background: #f2f6f8;
+}
+.row-t {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.row-p {
+  font-size: 17px;
+}
+.row-g {
+  font-size: 12px;
+  color: #687780;
+}
+.row.taken img,
+.row.taken .row-art {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.row.taken b {
+  color: #687780;
+}
+.ib.row-sv {
+  position: absolute;
+  top: 14px;
+  left: 74px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+.top-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 8px;
+  padding: 2px 8px 2px 6px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ffb020, #f07c00);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  vertical-align: 2px;
+}
+.noroom {
+  padding: 24px 12px;
+  text-align: center;
+  color: #52626c;
+}
+.noroom b {
+  display: block;
+  font-size: 17px;
+  color: #14212a;
+}
+.noroom-b {
+  margin-top: 10px;
+}
+
+/* PC side list (hidden on phones and tablets) */
+.sidelist {
+  display: none;
+}
+.sl-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 10px 10px 16px;
+  border-bottom: 1px solid #e1e8ec;
+  background: #fff;
+}
+.sl-head b {
+  display: block;
+  font-size: 17px;
+}
+.sl-head small {
+  color: #52626c;
+}
+.sl-body {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* List pop-up */
+.sheet.lst {
+  max-height: 74%;
+}
+.lst-scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 10px 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Where do you want to live? */
+.rgs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rg-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.rg-grid .btn {
+  justify-content: space-between;
+  border-radius: 12px;
+  min-height: 44px;
+}
+.rg-grid small {
+  opacity: 0.8;
+}
+
+/* Budget and Filters pop-ups */
+.fpop {
+  overflow: hidden;
+}
+.fp-band {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 14px 16px 18px;
+  color: #fff;
+  background-color: #0e6e8c;
+  background-image: linear-gradient(135deg, #083f52 0%, #0e6e8c 45%, #1592b8 100%);
+}
+.fp-ic {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.16);
+}
+.fp-t {
+  flex: 1;
+  min-width: 0;
+}
+.fp-t h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.2;
+}
+.fp-t small {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.85;
+}
+.fp-x {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.fp-x:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+.fpop .sheet-body {
+  background: #f2f6f8;
+  gap: 12px;
+}
+.fgrp {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #e1e8ec;
+  border-radius: 16px;
+  background: #fff;
+}
+.fgrp-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fgrp-h b {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+}
+.fgrp-ic {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: #e4f3f7;
+  color: #0e6e8c;
+}
+.fsel {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #f2f6f8;
+  color: #687780;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.fsel.on {
+  background: #0e6e8c;
+  color: #fff;
+}
+.fbud {
+  background: linear-gradient(180deg, #fff6ec 0%, #fff 100%);
+  border-color: #f6d3ad;
+}
+.fbud .fgrp-ic {
+  background: #f08a24;
+  color: #2b1600;
+}
+.fbud .fsel.on {
+  background: #f08a24;
+  color: #2b1600;
+}
+.fpop .seg {
+  min-height: 36px;
+  padding: 6px 14px;
+  border-color: #dbe3e7;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.fpop .seg:hover {
+  border-color: #0e6e8c;
+  color: #0e6e8c;
+}
+.fpop .seg.on {
+  box-shadow: 0 4px 10px rgba(14, 110, 140, 0.25);
+}
+.fpop .seg.on:hover {
+  color: #fff;
+}
+.fpop .seg.on::before {
+  content: '\2713';
+  font-weight: 900;
+}
+.fbud .seg.on {
+  background: #f08a24;
+  border-color: #f08a24;
+  color: #2b1600;
+  box-shadow: 0 4px 10px rgba(240, 138, 36, 0.3);
+}
+.fbud .seg.on:hover {
+  color: #2b1600;
+}
+.fp-foot .btn.pri {
+  min-height: 48px;
+  font-size: 15px;
+  background: #f08a24;
+  border-color: #f08a24;
+  color: #2b1600;
+  box-shadow: 0 6px 16px rgba(240, 138, 36, 0.3);
+}
+.fp-foot .btn.pri:hover {
+  background: #e07a14;
+  border-color: #e07a14;
+}
+.fpbud .sheet-body {
+  background: #fff;
+}
+.fpbud .fbud {
+  border: 0;
+  padding: 4px 0;
+  background: none;
+}
+.fpbud .fbud .seg {
+  min-height: 42px;
+  padding: 8px 16px;
+  font-size: 14px;
+}
+
+/* Describe your room */
+.ai-sub {
+  font-size: 14px;
+  color: #52626c;
+}
+.in.ai-in {
+  font-size: 17px;
+  resize: none;
+}
+.ai-grp {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ai-h {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: #52626c;
+}
+.ai-ex {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #e1e8ec;
+  border-radius: 12px;
+  background: #f6f9fa;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.ai-ex svg {
+  color: #c26510;
+  flex: 0 0 auto;
+}
+
+/* tenant room page extras */
+.callic {
+  flex: 0 0 auto;
+  width: 48px;
+  padding: 0 !important;
+  justify-content: center;
+}
+.ll-chat {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid #b9dde8;
+  background: #e8f5f9;
+  color: #0e6e8c;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.rp-km {
+  font-size: 13px;
+  color: #0e6e8c;
+}
+
+/* tablets and PCs: floating top bar card, hover looks, narrower room card */
+@media (min-width: 768px) {
+  .xhead {
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    height: 160px;
+    border-radius: 20px;
+    box-shadow: 0 8px 22px rgba(8, 20, 28, 0.14);
+  }
+  .mapbox {
+    top: 184px;
+  }
+  .selcard {
+    right: auto;
+    width: 440px;
+  }
+  .ib.dk:hover {
+    background: rgba(255, 255, 255, 0.3);
+  }
+  .chip,
+  .row {
+    transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.2s ease, transform 0.18s ease, color 0.18s ease;
+  }
+  .chip:not(.on):hover {
+    background: #d9eef4;
+    border-color: #0e6e8c;
+    color: #083f52;
+    transform: translateY(-1px);
+  }
+  .chip.on:hover {
+    box-shadow: 0 0 0 4px rgba(14, 110, 140, 0.25);
+  }
+  .row:hover {
+    border-color: #0e6e8c;
+    box-shadow: 0 0 0 3px rgba(14, 110, 140, 0.15), 0 10px 24px rgba(14, 30, 40, 0.14);
+    transform: translateY(-2px);
+  }
+  .btn.dark:not(:disabled):hover {
+    background: #24394a;
+    box-shadow: 0 0 0 5px rgba(20, 33, 42, 0.15), 0 10px 22px rgba(20, 33, 42, 0.25);
+  }
+  .sheet.fpop {
+    max-width: 680px;
+  }
+  .fpop .sheet-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+  }
+  .fbud,
+  .fwide {
+    grid-column: 1 / -1;
+  }
+  .sheet.fpop.fpbud {
+    max-width: 480px;
+  }
+}
+
+/* PCs: the rooms list on the left, the map beside it */
+@media (min-width: 1100px) {
+  .sidelist {
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    top: 184px;
+    left: 0;
+    bottom: 0;
+    width: 400px;
+    box-sizing: border-box;
+    background: #f2f6f8;
+    border-right: 1px solid #e1e8ec;
+    z-index: 5;
+  }
+  .mapbox {
+    left: 400px;
+  }
+  .btn.listbtn {
+    display: none;
+  }
+  .listshut .sidelist {
+    display: none;
+  }
+  .listshut .mapbox {
+    left: 0;
+  }
+  .listshut .pclist {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: absolute;
+    top: 12px;
+    left: 14px;
+    z-index: 6;
+    height: 42px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: #fff;
+    color: #14212a;
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: 0 6px 18px rgba(8, 20, 28, 0.18);
+    cursor: pointer;
+  }
+  .listshut .pclist span {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #e4f3f7;
+    color: #0e6e8c;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .listshut .pclist:hover {
+    background: #e4f3f7;
+    color: #0e6e8c;
+  }
+  /* the map key moves right of the Rooms list button */
+  .listshut .tkey {
+    left: 180px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fme,
+  .ib.on,
+  .btn.sec.on {
+    animation: none;
+  }
+}

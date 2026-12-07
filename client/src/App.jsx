@@ -1,8 +1,11 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider, RequireUser } from './lib/auth.jsx';
 import { ToastProvider } from './lib/toast.jsx';
 import { ThemeProvider } from './lib/theme.jsx';
 import Status from './pages/Status.jsx';
+import Welcome from './pages/Welcome.jsx';
+import FindRooms from './pages/rooms/FindRooms.jsx';
+import TenantRoom from './pages/rooms/TenantRoom.jsx';
 import SignIn from './pages/auth/SignIn.jsx';
 import JoinLandlord from './pages/auth/JoinLandlord.jsx';
 import LandlordLayout from './layouts/LandlordLayout.jsx';
@@ -27,8 +30,11 @@ export default function App() {
         <ToastProvider>
           <BrowserRouter>
             <Routes>
-              {/* the front page comes later; for now it opens the landlord side */}
-              <Route path="/" element={<Navigate to="/landlord" replace />} />
+              {/* front page, and Find a room (open to everyone); a room's page opens over the map */}
+              <Route path="/" element={<Welcome />} />
+              <Route path="/rooms" element={<FindRooms />}>
+                <Route path=":id" element={<TenantRoom />} />
+              </Route>
               <Route path="/setup" element={<Status />} />
 
               {/* signing in and creating accounts */}

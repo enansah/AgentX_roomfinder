@@ -50,6 +50,11 @@ const PATHS = {
   tag: 'M3 12V3h9l9 9-9 9zM7.5 7.5h.01',
   bank: 'M3 9.5 12 4l9 5.5zM5 10v8M9.7 10v8M14.3 10v8M19 10v8M3 20h18',
   down: 'm6 9 6 6 6-6',
+  filter: 'M3 5h18l-7 8v6l-4 2v-8z',
+  globe: 'M12 22a10 10 0 1 0 0-20a10 10 0 1 0 0 20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20',
+  directions: 'M3 11 22 2l-9 19-2-8-8-2z',
+  search: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM21 21l-4.35-4.35',
+  mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
 };
 
 export default function Icon({ name, size = 20, className = '' }) {

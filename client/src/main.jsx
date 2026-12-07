@@ -12,6 +12,8 @@ import './pages/landlord/tenants.css';
 import './pages/landlord/home.css';
 import './pages/landlord/plan.css';
 import './components/appearance.css';
+import './pages/welcome.css';
+import './pages/rooms/find.css';
 // dark mode goes last so it wins over the light styles
 import './dark.css';
 
