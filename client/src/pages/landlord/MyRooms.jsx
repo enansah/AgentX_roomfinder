@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Outlet, useNavigate } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import Dialog from '../../components/Dialog.jsx';
 import RoomArt from '../../components/RoomArt.jsx';
@@ -131,6 +131,9 @@ export default function MyRooms() {
           })}
         </div>
       )}
+
+      {/* a room's own page, when one is open */}
+      <Outlet context={{ onRemoved: (id) => setRooms((list) => list?.filter((x) => String(x.id) !== String(id))) }} />
 
       {/* "verify first" pop-up */}
       {askVerify && (

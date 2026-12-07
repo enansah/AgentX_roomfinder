@@ -1,0 +1,561 @@
+/* Room page: full screen on phones, a panel on the right over My rooms on tablets and PCs */
+.rp {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  animation: rpin 0.22s ease-out;
+}
+@keyframes rpin {
+  from { transform: translateY(16px); opacity: 0; }
+}
+.rp-scrim {
+  display: none;
+}
+@media (min-width: 768px) {
+  .rp {
+    left: auto;
+    width: min(600px, 100%);
+    box-shadow: -24px 0 50px rgba(8, 20, 28, 0.22);
+    animation-name: rpside;
+  }
+  .rp-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 39;
+    background: rgba(8, 20, 28, 0.28);
+    cursor: pointer;
+    animation: rpfade 0.25s ease-out;
+  }
+}
+@media (min-width: 1100px) {
+  .rp {
+    width: 640px;
+  }
+}
+@keyframes rpside {
+  from { transform: translateX(40px); opacity: 0; }
+}
+@keyframes rpfade {
+  from { opacity: 0; }
+}
+
+/* top bar */
+.rp-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-bottom: 1px solid #e1e8ec;
+}
+.rp-area {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rp-msg {
+  margin: 24px 16px;
+}
+
+/* scrolling middle */
+.rp-body {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.rp-photos {
+  position: relative;
+  height: 240px;
+  background: #e4f3f7;
+}
+.rp-art {
+  width: 100%;
+  height: 100%;
+}
+.ax-fig {
+  position: relative;
+  flex: 0 0 100%;
+  margin: 0;
+  scroll-snap-align: start;
+}
+.ax-fig img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ax-fig figcaption {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(20, 33, 42, 0.8);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.rp-ptag {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  font-size: 12px;
+  font-weight: 700;
+}
+.rp-main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+/* price and type chip */
+.rp-price {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+}
+.rp-price b {
+  font-size: 28px;
+  color: #083f52;
+}
+.dt-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tc) 10%, #fff);
+  border: 1px solid color-mix(in srgb, var(--tc) 30%, #fff);
+  color: color-mix(in srgb, var(--tc) 80%, #000);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--tc) 14%, transparent);
+}
+.dt-ic {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--tc);
+  color: #fff;
+}
+
+/* strips: all taken, money to move in, too much advance */
+.taken-strip {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #eef1f3;
+  font-size: 14px;
+}
+.taken-strip .icon {
+  margin-top: 2px;
+  color: #52626c;
+}
+.rp-movein {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f6f9fa;
+  font-size: 14px;
+}
+.warn {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff1e3;
+  border: 1px solid #fbd3a8;
+  color: #7a3d06;
+  font-size: 13px;
+  text-decoration: none;
+}
+.rp-h1 {
+  margin: 0;
+  font-size: 21px;
+}
+.rp-h2 {
+  margin: 4px 0 0;
+  font-size: 17px;
+}
+
+/* landlord card */
+.rp-ll {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #e1e8ec;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f6fafb, #fff);
+}
+.rp-llav {
+  flex: 0 0 auto;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #0e6e8c, #083f52);
+  color: #fff;
+  font-weight: 800;
+  font-size: 15px;
+}
+.rp-lltxt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.rp-lltxt small {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: #687780;
+}
+.rp-lltxt b {
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rp-llmeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-top: 3px;
+}
+.rp-llver {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 2px 6px;
+  border-radius: 999px;
+  background: #e3f4ea;
+  color: #1e7a48;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+/* GPS row and tenancy agreement row */
+.rp-gps,
+.rp-agr {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #e1e8ec;
+  border-radius: 12px;
+  background: #fff;
+  text-align: left;
+  font-size: 14px;
+  cursor: pointer;
+}
+.rp-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #0e6e8c;
+  font-weight: 700;
+  font-size: 13px;
+}
+.rp-agr {
+  padding: 12px;
+  gap: 12px;
+}
+.rp-agr-ic {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: #e8f0fa;
+  color: #2f6db3;
+}
+.rp-agr small {
+  display: block;
+  font-size: 12px;
+  color: #52626c;
+}
+
+/* About the room: two columns of facts */
+.rp-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.fact {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px;
+  border-radius: 12px;
+  background: #f6f9fa;
+}
+.fact .ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: #e4f3f7;
+  color: #0e6e8c;
+  flex: 0 0 auto;
+}
+.fact-t {
+  min-width: 0;
+}
+.fact small {
+  display: block;
+  font-size: 11px;
+  color: #52626c;
+}
+.fact b {
+  font-size: 13px;
+}
+
+/* What's nearby */
+.rp-near {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rp-nrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #ebf1f4;
+}
+.rp-nic {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: #fff1e3;
+  color: #a3520b;
+}
+.rp-nrow small {
+  display: block;
+  font-size: 12px;
+  color: #52626c;
+}
+.rp-nrow b {
+  font-size: 14px;
+}
+
+/* bottom buttons */
+.rp-foot {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid #e1e8ec;
+}
+.rp-foot .grow {
+  flex: 1;
+}
+
+/* pop-up sheet (tenancy agreement): from the bottom on phones, centred on tablets and PCs */
+.sheet-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(8, 20, 28, 0.45);
+  animation: rpfade 0.2s ease-out;
+}
+.sheet {
+  width: 100%;
+  max-height: 88%;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.2);
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 12px 10px 20px;
+  border-bottom: 1px solid #e1e8ec;
+}
+.sheet-head h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.sheet-body {
+  overflow-y: auto;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+@media (min-width: 768px) {
+  .sheet-bg {
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .sheet {
+    max-width: 560px;
+    max-height: 86%;
+    border-radius: 22px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+  }
+}
+.agr-paper {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid #e1e8ec;
+  border-radius: 12px;
+  background: #fffdf7;
+  font-family: Georgia, serif;
+  font-size: 14px;
+}
+.agr-title {
+  text-align: center;
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+.agr-sign {
+  margin-top: 8px;
+}
+.agr-img {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid #e1e8ec;
+}
+
+/* share pop-up */
+.shr-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(8, 20, 28, 0.5);
+  animation: rpfade 0.2s ease-out;
+}
+.shr-box {
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 24px 60px rgba(4, 30, 40, 0.35);
+}
+.shr-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.shr-h b {
+  flex: 1;
+  font-size: 17px;
+}
+.shr-hi {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #e4f3f7, #fff1e3);
+  color: #0e6e8c;
+}
+.shr-t {
+  margin: 0;
+  font-size: 14px;
+  color: #24343d;
+  line-height: 1.45;
+}
+.shr-link {
+  font-size: 12.5px;
+  color: #52626c;
+  background: #f2f6f8;
+  border-radius: 10px;
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
+}
+.shr-opts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 8px;
+}
+.shr-o {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 6px;
+  border: 1px solid #e1e8ec;
+  border-radius: 14px;
+  background: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  color: #14212a;
+  cursor: pointer;
+}
+.shr-o:hover {
+  border-color: #9fd0de;
+  background: #f6fbfc;
+}
+.shr-oi {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: #e4f3f7;
+  color: #0e6e8c;
+}
+.shr-oi.wa {
+  background: #e3f7ea;
+  color: #1e7a48;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp,
+  .rp-scrim,
+  .sheet-bg,
+  .shr-bg {
+    animation: none;
+  }
+}
