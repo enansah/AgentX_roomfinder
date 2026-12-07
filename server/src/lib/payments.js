@@ -118,6 +118,13 @@ export async function settle(ref) {
           await db.query('update tenants set paid_months = paid_months + $2 where id = $1', [p.tenant_id, p.qty]);
           tell = p;
         }
+      } else if (p.purpose === 'credit') {
+        // a pack of call credit minutes, good for 30 days
+        await db.query("insert into call_credits (user_id, minutes, expires_at, payment_id) values ($1, $2, now() + interval '30 days', $3)", [
+          p.user_id,
+          p.qty,
+          p.id,
+        ]);
       } else {
         await db.query('update users set sms_extra = sms_extra + $2 where id = $1', [p.user_id, p.qty]);
       }

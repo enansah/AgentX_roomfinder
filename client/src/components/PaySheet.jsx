@@ -19,6 +19,7 @@ import {
   planUntil,
 } from "../lib/plan.js";
 import { money } from "../lib/rooms.js";
+import { CALL_PACKS } from "../lib/credit.js";
 
 // what the network said when a MoMo prompt did not go through: [icon, colour, title, text, main button]
 export const FAILS = {
@@ -53,14 +54,26 @@ export const FAILS = {
 };
 const netName = (k) => (NETWORKS.find(([v]) => v === k) || NETWORKS[0])[1];
 
-// Pay by MoMo for the plan (kind "plan"), SMS ("sms") or a room boost ("boost"): choose, wait for the PIN prompt, then done or what went wrong
-export default function PaySheet({ kind, plan, sms, room, onClose, onPaid }) {
+// Pay by MoMo for the plan (kind "plan"), SMS ("sms"), a room boost ("boost") or call credit ("credit"): choose, wait for the PIN prompt, then done or what went wrong
+export default function PaySheet({
+  kind,
+  plan,
+  sms,
+  room,
+  credit,
+  then,
+  onClose,
+  onPaid,
+}) {
   const { user } = useAuth();
   const nav = useNavigate();
   const say = useToast();
   const isPlan = kind === "plan";
   const isBoost = kind === "boost";
-  const [qty, setQty] = useState(isPlan ? 1 : isBoost ? 7 : 100);
+  const isCredit = kind === "credit";
+  const [qty, setQty] = useState(
+    isPlan ? 1 : isBoost ? 7 : isCredit ? 30 : 100,
+  );
   const [net, setNet] = useState(networkFor(user.phone) || "mtn");
   const [phone, setPhone] = useState(typePhone(user.phone || ""));
   const [step, setStep] = useState(0); // 0 choose, 1 waiting for the PIN, 2 did not go through
@@ -73,9 +86,11 @@ export default function PaySheet({ kind, plan, sms, room, onClose, onPaid }) {
 
   const sub = isPlan
     ? PLAN_PRICE * qty
-    : isBoost
-      ? BOOSTS.find(([d]) => d === qty)[1]
-      : Math.round(qty * SMS_PRICE * 100) / 100;
+    : isCredit
+      ? CALL_PACKS.find(([m]) => m === qty)[1]
+      : isBoost
+        ? BOOSTS.find(([d]) => d === qty)[1]
+        : Math.round(qty * SMS_PRICE * 100) / 100;
   const total = sub + chargeOf(sub);
   const pn = networkFor(phone);
   const mis = pn && pn !== net;
@@ -100,16 +115,18 @@ export default function PaySheet({ kind, plan, sms, room, onClose, onPaid }) {
           onClose();
           onPaid?.(p);
           say(
-            isPlan
-              ? "Plan paid until " +
+            isCredit
+              ? p.qty + " minutes added to your call credit."
+              : isPlan
+                ? "Plan paid until " +
                   fmtD(new Date(p.plan.paidTo)) +
                   "." +
                   (plan.state === "paused"
                     ? " Your rooms are back on the map."
                     : "")
-              : isBoost
-                ? "Room boosted until " + fmtD(new Date(p.boostedUntil)) + "."
-                : p.qty + " SMS added. You have " + p.sms.left + " SMS left.",
+                : isBoost
+                  ? "Room boosted until " + fmtD(new Date(p.boostedUntil)) + "."
+                  : p.qty + " SMS added. You have " + p.sms.left + " SMS left.",
           );
         } else if (p.status === "failed" || p.status === "checking") {
           ref.current = null;
@@ -144,13 +161,21 @@ export default function PaySheet({ kind, plan, sms, room, onClose, onPaid }) {
         network: net,
         phone,
         sim,
-        ...(isPlan ? { months: qty } : isBoost ? { days: qty } : { qty }),
+        ...(isPlan
+          ? { months: qty }
+          : isBoost
+            ? { days: qty }
+            : isCredit
+              ? { minutes: qty }
+              : { qty }),
       };
-      const url = isPlan
-        ? "/landlord/plan/pay"
-        : isBoost
-          ? "/landlord/rooms/" + room.id + "/boost"
-          : "/landlord/plan/sms";
+      const url = isCredit
+        ? "/credit/buy"
+        : isPlan
+          ? "/landlord/plan/pay"
+          : isBoost
+            ? "/landlord/rooms/" + room.id + "/boost"
+            : "/landlord/plan/sms";
       const { payment } = await api(url, { method: "POST", body });
       ref.current = payment.ref;
       setStep(1);
@@ -187,20 +212,28 @@ export default function PaySheet({ kind, plan, sms, room, onClose, onPaid }) {
 
   const F = FAILS[fail] || FAILS.declined;
   const isCheck = fail === "check";
-  const opts = isPlan
-    ? PLAN_MONTHS.map((m) => [
-        m,
-        m + (m === 1 ? " month" : " months"),
-        money(PLAN_PRICE * m),
-      ])
-    : isBoost
-      ? BOOSTS.map(([d, p]) => [d, d + " days", money(p)])
-      : SMS_PACKS.map((k) => [k, k + " SMS", money2(k * SMS_PRICE)]);
+  const opts = isCredit
+    ? CALL_PACKS.map(([m, p]) => [m, m + " minutes", money(p)])
+    : isPlan
+      ? PLAN_MONTHS.map((m) => [
+          m,
+          m + (m === 1 ? " month" : " months"),
+          money(PLAN_PRICE * m),
+        ])
+      : isBoost
+        ? BOOSTS.map(([d, p]) => [d, d + " days", money(p)])
+        : SMS_PACKS.map((k) => [k, k + " SMS", money2(k * SMS_PRICE)]);
 
   return (
     <Sheet
       title={
-        isPlan ? "Pay for your plan" : isBoost ? "Boost this room" : "Buy SMS"
+        isCredit
+          ? "Call credit"
+          : isPlan
+            ? "Pay for your plan"
+            : isBoost
+              ? "Boost this room"
+              : "Buy SMS"
       }
       onClose={close}
       foot={
@@ -217,7 +250,19 @@ export default function PaySheet({ kind, plan, sms, room, onClose, onPaid }) {
     >
       {step === 0 && (
         <div className="lpp-col">
-          {isBoost ? (
+          {isCredit ? (
+            <div className="hm-crbal">
+              <span>
+                <small>You have</small>
+                <b>{credit} min</b>
+              </span>
+              <p>
+                Calls in AGENTX are free over the internet. Call credit is for
+                ringing a landlord's normal phone when they are offline. Your
+                number stays private.
+              </p>
+            </div>
+          ) : isBoost ? (
             <div className="bst-hero">
               <span className="top-tag">
                 <Icon name="up" size={12} />
@@ -257,7 +302,13 @@ export default function PaySheet({ kind, plan, sms, room, onClose, onPaid }) {
           )}
           <div className="lpp-grp">
             <span className="lbl">
-              {isPlan ? "How many months" : isBoost ? "How long" : "How many"}
+              {isCredit
+                ? "Pick a pack"
+                : isPlan
+                  ? "How many months"
+                  : isBoost
+                    ? "How long"
+                    : "How many"}
             </span>
             <div className="hm-pks">
               {opts.map(([v, label, price]) => (
@@ -272,6 +323,11 @@ export default function PaySheet({ kind, plan, sms, room, onClose, onPaid }) {
                 </button>
               ))}
             </div>
+            {isCredit && (
+              <span className="hint">
+                Credit lasts 30 days. Each call uses at least 1 minute.
+              </span>
+            )}
             {isBoost && (
               <span className="hint">
                 Boosted until {fmtD(until)}. Then it goes back to its normal
@@ -323,9 +379,26 @@ export default function PaySheet({ kind, plan, sms, room, onClose, onPaid }) {
               </span>
             </div>
           )}
+          {then && (
+            <div className="note">
+              <Icon name="info" size={16} />
+              <span>
+                Once it is paid, we ring {then.split(/\s+/)[0]}'s phone straight
+                away.
+              </span>
+            </div>
+          )}
           <div className="lpp-sum">
             <div>
-              <span>{isPlan ? "Plan" : isBoost ? "Boost" : qty + " SMS"}</span>
+              <span>
+                {isCredit
+                  ? qty + " minutes"
+                  : isPlan
+                    ? "Plan"
+                    : isBoost
+                      ? "Boost"
+                      : qty + " SMS"}
+              </span>
               <b>{money2(sub)}</b>
             </div>
             <div>
