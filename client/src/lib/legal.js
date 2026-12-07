@@ -3,7 +3,11 @@ export const LEGAL_DATE = '1 December 2026';
 
 export const LANDLORD_TERMS = [
   ['sparkle', 'Welcome', "AGENTX connects you straight to tenants, with no agents in between. Here's how it works."],
-  ['home', 'Your listings', "Only list rooms you own or have the right to rent out. Keep the price, photos and details true, and mark a room as taken once it's rented."],
+  [
+    'home',
+    'Your listings',
+    "Only list rooms you own or have the right to rent out. Keep the price, photos and details true, and mark a room as taken once it's rented.",
+  ],
   [
     'calendar',
     'Your plan',
@@ -34,7 +38,11 @@ export const LANDLORD_PRIVACY = [
 export const RENTER_TERMS = [
   ['sparkle', 'Welcome', "AGENTX helps you find a room, talk to landlords directly and pay rent, with no agent fees. Here's what we ask of you in return."],
   ['user', 'Be yourself', "Sign up with your own name, phone number and Ghana Card. We check them once, so landlords know they're dealing with a real person."],
-  ['search', 'Finding a room', 'Landlords write their own listings. We work hard to keep them honest, but always visit a room before you pay anything. If something looks wrong, report it.'],
+  [
+    'search',
+    'Finding a room',
+    'Landlords write their own listings. We work hard to keep them honest, but always visit a room before you pay anything. If something looks wrong, report it.',
+  ],
   ['flag', 'No agent fees', "Nobody should charge you to view a room on AGENTX. If someone asks, report them and we'll look into it."],
   [
     'cash',
@@ -50,4 +58,41 @@ export const RENTER_PRIVACY = [
   ['search', 'Your searches', "We remember the rooms you save and the areas you search so the app can help you. We don't share them with anyone."],
   LANDLORD_PRIVACY[3],
   LANDLORD_PRIVACY[4],
+];
+
+// Terms of use and privacy policy for hostel managers, from the prototype
+export const MANAGER_TERMS = [
+  ['sparkle', 'Welcome', 'AGENTX gives you one place to run your hostel: rooms, students, fees, notices and staff. Thank you for trusting us with it.'],
+  [
+    'home',
+    'Your hostel listing',
+    "Only list or claim a hostel you really own or manage. Keep rooms, fees and photos true, because students make choices based on them. We may ask for proof, and we can hide a listing that doesn't add up.",
+  ],
+  [
+    'calendar',
+    'Your plan',
+    "Your AGENTX plan and its price are on the Plan page. You always see what you'll pay before you pay it, and we tell you before anything changes.",
+  ],
+  [
+    'cash',
+    'Student fees',
+    "Fees paid in the app go through our payment provider to your payout account. The student pays the provider's 1.95%, so you get the full fee. AGENTX takes no cut of hostel fees.",
+  ],
+  [
+    'users',
+    'Your staff',
+    "You choose who becomes a porter and what they can do. You're responsible for what your staff do on AGENTX, and every payment they record shows their name.",
+  ],
+  ['heart', 'Treating students fairly', "Use students' details only to run the hostel. Don't share them, sell them or use them to pressure anyone."],
+];
+
+export const MANAGER_PRIVACY = [
+  ['file', 'What we keep about you', "Your name, phone number, your hostel's details, your payout account, and your plan and payments."],
+  [
+    'users',
+    "Your students' details",
+    "You can see your students' details so you can run the hostel. You're looking after them on the students' behalf, so keep them inside AGENTX and only share them when the law requires it.",
+  ],
+  ['bank', 'Payout details', 'Your bank or mobile money details go to the payment provider so it can pay you. On screen we only show the last few digits.'],
+  ['edit', 'Change records', 'When you, a porter or a student changes a name or number, we keep a short record so you can see who changed what, and when.'],
 ];

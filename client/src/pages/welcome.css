@@ -72,6 +72,11 @@
   white-space: nowrap;
   cursor: pointer;
 }
+/* the label sits on the teal top half, so it keeps its colour in dark mode */
+.wflow .wside,
+.hsw .wside {
+  color: #ffd7ad;
+}
 .wside:hover {
   background: rgba(255, 255, 255, 0.12);
 }

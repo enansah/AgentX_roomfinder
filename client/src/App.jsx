@@ -25,6 +25,10 @@ import RentHelp from './pages/help/RentHelp.jsx';
 import MyRent from './pages/tenant/MyRent.jsx';
 import Saved from './pages/tenant/Saved.jsx';
 import ChatPage from './pages/chat/ChatPage.jsx';
+import HostelWelcome from './pages/hostels/HostelWelcome.jsx';
+import ListHostel from './pages/hostels/ListHostel.jsx';
+import HostelSignIn from './pages/hostels/HostelSignIn.jsx';
+import HostelDash from './pages/hostels/HostelDash.jsx';
 
 // the map and Saved: inside the menu for signed-in tenants, full screen for everyone else
 function MenuIfTenant() {
@@ -46,6 +50,12 @@ export default function App() {
                 {/* front page (and /join, which opens Join here on it) */}
                 <Route path="/" element={<Welcome />} />
                 <Route path="/join" element={<Welcome join />} />
+
+                {/* AGENTX Hostels: its front page, List my hostel, manager sign-in and the dashboard */}
+                <Route path="/hostels" element={<HostelWelcome />} />
+                <Route path="/hostels/list" element={<ListHostel />} />
+                <Route path="/hostels/sign-in" element={<HostelSignIn />} />
+                <Route path="/hostel" element={<HostelDash />} />
 
                 {/* Find a room and Saved (open to everyone); a room's page opens over the map */}
                 <Route element={<MenuIfTenant />}>

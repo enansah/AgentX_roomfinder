@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
-import { LANDLORD_TERMS, LANDLORD_PRIVACY, RENTER_TERMS, RENTER_PRIVACY, LEGAL_DATE } from '../lib/legal.js';
+import { LANDLORD_TERMS, LANDLORD_PRIVACY, RENTER_TERMS, RENTER_PRIVACY, MANAGER_TERMS, MANAGER_PRIVACY, LEGAL_DATE } from '../lib/legal.js';
 
-// Terms of use and Privacy policy pop-up, with a tab for each. start: 'terms' or 'privacy'; who: 'landlord' or 'renter'
+// Terms of use and Privacy policy pop-up, with a tab for each. start: 'terms' or 'privacy'; who: 'landlord', 'renter' or 'manager' (hostels)
 export default function LegalBox({ start = 'terms', who = 'landlord', onClose }) {
   const [tab, setTab] = useState(start);
-  const renter = who === 'renter';
-  const secs = tab === 'terms' ? (renter ? RENTER_TERMS : LANDLORD_TERMS) : renter ? RENTER_PRIVACY : LANDLORD_PRIVACY;
+  const SETS = {
+    landlord: [LANDLORD_TERMS, LANDLORD_PRIVACY, 'For landlords'],
+    renter: [RENTER_TERMS, RENTER_PRIVACY, 'For renters'],
+    manager: [MANAGER_TERMS, MANAGER_PRIVACY, 'For hostel managers'],
+  };
+  const set = SETS[who] || SETS.landlord;
+  const secs = tab === 'terms' ? set[0] : set[1];
   const title = tab === 'terms' ? 'Terms of use' : 'Privacy policy';
 
   // close with the Esc key
@@ -21,7 +26,7 @@ export default function LegalBox({ start = 'terms', who = 'landlord', onClose })
       <div className="lg-box" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="lg-h">
           <div>
-            <small>{renter ? 'For renters' : 'For landlords'}</small>
+            <small>{set[2]}</small>
             <b>{title}</b>
           </div>
           <button className="ib gh" onClick={onClose} aria-label="Close">

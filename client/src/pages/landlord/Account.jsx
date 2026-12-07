@@ -16,6 +16,7 @@ import { uploadFile } from '../../lib/upload.js';
 import { typePhone } from '../../lib/phone.js';
 import { NETWORKS, BANKS, markFor, networkFor, payoutLine } from '../../lib/payout.js';
 import PaySheet from '../../components/PaySheet.jsx';
+import { setSide } from '../../lib/hostels.js';
 
 const initialsOf = (name) =>
   String(name || '')
@@ -200,6 +201,7 @@ export default function Account() {
               sub={data.counts.reports ? data.counts.reports + (data.counts.reports === 1 ? ' report' : ' reports') : 'Rooms you reported'}
               onClick={() => setSheet('reports')}
             />
+            <SetRow icon="school" title="Switch to Hostels" sub="Run a student hostel with the same account" onClick={() => (setSide('hostels'), nav('/hostels'))} />
             <SetRow icon="file" title="Terms & privacy" sub="What you agree to and how we use your data" onClick={() => setSheet('terms')} />
             <SetRow icon="trash" title="Delete account" red onClick={() => setSheet('delete')} />
           </div>
