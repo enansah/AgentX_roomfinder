@@ -116,7 +116,7 @@ export default function LandlordLayout() {
 
       {/* the page itself */}
       <main className="ll-page">
-        <Outlet />
+        <Outlet context={{ askSignOut: () => setAskOut(true) }} />
       </main>
 
       {/* help chat button (hidden on the Add and Edit room forms, where it would cover the Next button, and on a room's own page) */}

@@ -66,6 +66,7 @@ export default function App() {
                   <Route path=":id" element={<TenantView />} />
                 </Route>
                 <Route path="account" element={<Account />} />
+                <Route path="plan" element={<ComingNext title="Your plan" />} />
                 <Route path="help" element={<ComingNext title="Help chat" />} />
               </Route>
             </Routes>
