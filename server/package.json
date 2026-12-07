@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node --watch --env-file-if-exists=.env src/index.js",
     "start": "node --env-file-if-exists=.env src/index.js",
-    "migrate": "node --env-file-if-exists=.env db/migrate.js"
+    "migrate": "node --env-file-if-exists=.env db/migrate.js",
+    "fill-near": "node --env-file-if-exists=.env db/fill-near.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

@@ -1,6 +1,8 @@
 /* map: tiles and buttons turn dark, like the prototype */
 :root[data-theme='dark'] .minimap .leaflet-tile-pane,
-:root[data-theme='dark'] .minimap .leaflet-control-container {
+:root[data-theme='dark'] .minimap .leaflet-control-container,
+:root[data-theme='dark'] .fmap .leaflet-tile-pane,
+:root[data-theme='dark'] .fmap .leaflet-control-container {
   filter: invert(1) hue-rotate(180deg) contrast(0.84);
 }
 /* tablet and PC: the chosen menu item stays a white pill on the teal menu */
@@ -11,7 +13,8 @@
   }
 }
 /* the map's own links keep their light colour, so the flip above makes them light */
-:root[data-theme='dark'] .minimap .leaflet-control-container a {
+:root[data-theme='dark'] .minimap .leaflet-control-container a,
+:root[data-theme='dark'] .fmap .leaflet-control-container a {
   color: #0e6e8c;
 }
 /* sign-in side panel: finished steps keep their white circle on the teal panel */

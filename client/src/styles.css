@@ -206,19 +206,27 @@ a {
   cursor: default;
 }
 
-/* small status labels */
+/* choice buttons (region, budget, filters) and "I understood" labels, as in the prototype */
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 10px;
+  flex: 0 0 auto;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #e1e8ec;
   border-radius: 999px;
+  background: #fff;
+  color: #14212a;
   font-size: 13px;
   font-weight: 700;
-  background: var(--teal-soft);
-  color: var(--teal);
+  white-space: nowrap;
 }
-.chip.warn {
-  background: #fff1e3;
-  color: #9a4d00;
+button.chip {
+  cursor: pointer;
+}
+.chip.on {
+  background: #e4f3f7;
+  border-color: #0e6e8c;
+  color: #083f52;
 }

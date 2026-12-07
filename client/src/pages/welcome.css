@@ -1,0 +1,619 @@
+/* Front page (same as the prototype's welcome screen) */
+.welcome {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: #083f52;
+  overflow-x: hidden;
+}
+
+/* top half: moving teal gradient with a dot pattern */
+.wflow {
+  position: relative;
+  height: 411px;
+  flex: 0 0 auto;
+  color: #fff;
+  background: linear-gradient(135deg, #083f52 0%, #0e6e8c 30%, #1592b8 50%, #0e6e8c 70%, #0b5870 85%, #083f52 100%);
+  background-size: 300% 300%;
+  animation: bgflow 12s ease-in-out infinite;
+}
+.hsw-dots {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1.2px, transparent 1.2px);
+  background-size: 18px 18px;
+  pointer-events: none;
+}
+
+/* logo, Homes/Hostels switch and Sign in */
+.wtop {
+  position: absolute;
+  top: 22px;
+  left: 22px;
+  right: 22px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.wbrand {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 3px;
+}
+.wlogo {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+.wlogo .logo {
+  font-size: inherit;
+}
+.wside {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 1px;
+  height: 20px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  line-height: 1;
+  color: #ffd7ad;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.wside:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.wside svg {
+  width: 12px;
+  height: 12px;
+  transform: rotate(90deg);
+}
+.wsignin {
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+}
+
+/* Homes / Hostels menu */
+.wsm-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+}
+.wsm {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 2;
+  width: 260px;
+  padding: 8px;
+  border-radius: 16px;
+  background: #fff;
+  color: #14212a;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  letter-spacing: 0;
+}
+.wsm-h {
+  padding: 4px 8px 2px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #687780;
+}
+.wsm-o {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.wsm-o:hover {
+  background: #f2f6f8;
+}
+.wsm-o.on {
+  background: #e4f3f7;
+}
+.wsm-ic {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: #e4f3f7;
+  color: #0e6e8c;
+  flex: 0 0 auto;
+}
+.wsm-o.hs .wsm-ic {
+  background: #f08a24;
+  color: #2b1600;
+}
+.wsm-t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.wsm-t b {
+  font-size: 14px;
+  letter-spacing: 0.5px;
+}
+.wsm-t small {
+  font-size: 12px;
+  color: #52626c;
+}
+.wsm-on {
+  color: #0e6e8c;
+  display: none;
+}
+.wsm-o.on .wsm-on {
+  display: block;
+}
+.wsm-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fff1e3;
+  color: #a3520b;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* Ghana with bobbing price tags */
+.wstage {
+  position: absolute;
+  inset: 0;
+}
+.wmap {
+  position: absolute;
+  left: 50%;
+  top: 58px;
+  width: 225px;
+  height: 327px;
+  transform: translateX(-56%);
+}
+.wmap img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 320px;
+  filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.35));
+}
+.wpin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 4px 9px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #f08a24;
+  color: #2b1600;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
+  animation: wbob 3.2s ease-in-out infinite;
+}
+.wp1 {
+  left: 122px;
+  top: 89px;
+  animation-delay: 0.2s;
+}
+.wp2 {
+  left: 83px;
+  top: 223px;
+  animation-delay: 0.9s;
+}
+.wp3 {
+  left: 155px;
+  top: 267px;
+  animation-delay: 1.6s;
+}
+.wdot {
+  position: absolute;
+  left: 155px;
+  top: 269px;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: #f08a24;
+  box-shadow: 0 0 0 0 rgba(240, 138, 36, 0.6);
+  animation: wpulse 2s ease-out infinite;
+}
+.wfloat {
+  animation: wbob 4s ease-in-out infinite;
+}
+
+/* floating room card */
+.wcard {
+  position: absolute;
+  right: 16px;
+  top: 172px;
+  zoom: 0.9;
+  width: 170px;
+  padding: 8px;
+  border-radius: 16px;
+  background: #fff;
+  color: #14212a;
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.wcard img {
+  width: 100%;
+  height: 70px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.wcard-p {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+}
+.wcard-p b {
+  font-size: 16px;
+}
+.wcard-p small {
+  font-size: 11px;
+  color: #52626c;
+}
+.wcard-t {
+  font-size: 11px;
+  font-weight: 700;
+}
+.wcard-v {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #e4f3f7;
+  color: #083f52;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+/* floating "Rent paid" note */
+.wpaid {
+  position: absolute;
+  left: 16px;
+  top: 233px;
+  zoom: 0.9;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  animation-delay: 1.2s;
+}
+.wpaid > span:last-child {
+  color: #14212a;
+}
+.wpaid-ic {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: #f08a24;
+  color: #2b1600;
+}
+
+/* white panel at the bottom */
+.wpanel {
+  position: relative;
+  flex: 1;
+  margin-top: -30px;
+  padding: 30px 22px 22px;
+  border-radius: 28px 28px 0 0;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.wh1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.12;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  color: #14212a;
+}
+.wh1 span {
+  color: #f08a24;
+}
+.wsub {
+  margin: 0;
+  font-size: 14px;
+  color: #52626c;
+}
+.wfor {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.wfor > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 16px;
+  background: #f2f6f8;
+}
+.wfor > .wfor-l {
+  background: #fff4e8;
+}
+.wfor-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wfor-h b {
+  font-size: 14px;
+  color: #14212a;
+  line-height: 1.2;
+}
+.wfor small {
+  font-size: 12px;
+  line-height: 1.35;
+  color: #52626c;
+}
+.wfor-ic {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: #e4f3f7;
+  color: #0e6e8c;
+  flex: 0 0 auto;
+}
+.wfor-l .wfor-ic {
+  background: #f08a24;
+  color: #2b1600;
+}
+
+/* buttons */
+.wbtns {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.btn.wfind {
+  min-height: 52px;
+  border-radius: 16px;
+  background: #f08a24;
+  color: #2b1600;
+  font-size: 16px;
+  box-shadow: 0 8px 20px rgba(240, 138, 36, 0.35);
+}
+.wland {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.wland .btn {
+  min-height: 50px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1.5px solid #0e6e8c;
+  color: #0e6e8c;
+  font-size: 15px;
+  padding-left: 10px;
+  padding-right: 10px;
+  white-space: nowrap;
+}
+.winv {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1.5px dashed #9fcfdd;
+  border-radius: 14px;
+  background: #f2f9fb;
+  color: #083f52;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.winv b {
+  color: #0e6e8c;
+}
+.winv:hover {
+  background: #e4f3f7;
+  border-color: #0e6e8c;
+}
+
+@keyframes wbob {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -6px;
+  }
+}
+@keyframes wpulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(240, 138, 36, 0.6);
+  }
+  100% {
+    box-shadow: 0 0 0 18px rgba(240, 138, 36, 0);
+  }
+}
+
+/* tablets and PCs: bigger logo and Sign in, the picture scaled up in the middle */
+@media (min-width: 768px) {
+  .welcome {
+    background-color: #0e6e8c;
+    background-image: linear-gradient(135deg, #083f52 0%, #0e6e8c 30%, #1592b8 50%, #0e6e8c 70%, #0b5870 85%, #083f52 100%);
+    background-size: 300% 300%;
+    animation: bgflow 12s ease-in-out infinite;
+  }
+  .wflow {
+    height: 700px;
+    background: transparent;
+    animation: none;
+  }
+  .wlogo {
+    font-size: 34px;
+    letter-spacing: 2.5px;
+  }
+  .wside {
+    height: 24px;
+    padding: 0 2px;
+    font-size: 11px;
+    letter-spacing: 2px;
+  }
+  .wside svg {
+    width: 14px;
+    height: 14px;
+  }
+  .wsm {
+    width: 300px;
+  }
+  .wsignin {
+    height: 46px;
+    padding: 0 24px;
+    font-size: 16px;
+    border-width: 1.5px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .wsignin:hover {
+    background: #fff;
+    color: #0e6e8c;
+  }
+  .wstage {
+    left: 50%;
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    width: 390px;
+    height: 486px;
+    transform: translate(-50%, -50%) scale(1.4);
+  }
+  .wmap {
+    top: 74px;
+    width: 250px;
+    height: 363px;
+  }
+  .wmap img {
+    height: 100%;
+  }
+  .wp1 {
+    left: 135px;
+    top: 99px;
+  }
+  .wp2 {
+    left: 92px;
+    top: 248px;
+  }
+  .wp3 {
+    left: 172px;
+    top: 303px;
+  }
+  .wdot {
+    left: 172px;
+    top: 303px;
+  }
+  .wcard {
+    right: 14px;
+    top: 186px;
+    zoom: 1;
+  }
+  .wpaid {
+    left: 14px;
+    top: 214px;
+    zoom: 1;
+  }
+  .wpin {
+    font-size: 11px;
+    padding: 5px 10px;
+  }
+  .wpanel {
+    padding: 34px max(32px, calc((100% - 560px) / 2)) 32px;
+    justify-content: center;
+  }
+  .wbtns {
+    margin-top: 28px;
+  }
+  .wland .btn:hover {
+    background: #e4f3f7;
+  }
+}
+
+/* PCs: picture on the left, the panel as a card on the right */
+@media (min-width: 1100px) {
+  .welcome {
+    flex-direction: row;
+    height: 100dvh;
+  }
+  .wflow {
+    height: auto;
+    flex: 1 1 auto;
+  }
+  .wstage {
+    transform: translate(-50%, -50%) scale(1.75);
+  }
+  .wpanel {
+    flex: 0 0 480px;
+    margin: 16px 16px 16px 0;
+    border-radius: 24px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+    padding: 56px 44px;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+  .wbtns {
+    margin-top: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wflow,
+  .welcome,
+  .wpin,
+  .wdot,
+  .wfloat {
+    animation: none;
+  }
+}

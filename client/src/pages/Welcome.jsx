@@ -1,0 +1,147 @@
+import { useState } from 'react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
+import Icon from '../components/Icon.jsx';
+import Logo from '../components/Logo.jsx';
+import { useAuth } from '../lib/auth.jsx';
+import { useToast } from '../lib/toast.jsx';
+import ghana from '../assets/ghana.svg';
+import roomPic from '../assets/welcome-room.svg';
+
+// Front page for people who are not signed in: what AGENTX is, then Find a room or the landlord side.
+// Signed-in landlords go straight to their home page.
+export default function Welcome() {
+  const { user, loading } = useAuth();
+  const nav = useNavigate();
+  const say = useToast();
+  const [menu, setMenu] = useState(false); // Homes / Hostels menu
+
+  if (loading) return null;
+  if (user?.role === 'landlord') return <Navigate to="/landlord" replace />;
+
+  return (
+    <div className="welcome">
+      {/* top half: moving teal background, Ghana with price tags, two floating cards */}
+      <div className="wflow">
+        <div className="hsw-dots" />
+        <div className="wtop">
+          <span className="wbrand">
+            <span className="wlogo">
+              <Logo />
+            </span>
+            <button className="wside" onClick={() => setMenu(true)} aria-label="Change between Homes and Hostels">
+              <span>HOMES</span>
+              <Icon name="next" size={12} />
+            </button>
+            {menu && (
+              <>
+                <span className="wsm-bg" onClick={() => setMenu(false)} />
+                <span className="wsm" role="menu">
+                  <small className="wsm-h">Switch to</small>
+                  <button className="wsm-o on" onClick={() => setMenu(false)}>
+                    <span className="wsm-ic">
+                      <Icon name="home" />
+                    </span>
+                    <span className="wsm-t">
+                      <b>AGENTX HOMES</b>
+                      <small>Rooms and houses to rent</small>
+                    </span>
+                    <Icon name="check" size={16} className="wsm-on" />
+                  </button>
+                  <button className="wsm-o hs" onClick={() => say('AGENTX Hostels is coming soon.')}>
+                    <span className="wsm-ic">
+                      <Icon name="school" />
+                    </span>
+                    <span className="wsm-t">
+                      <b>AGENTX HOSTELS</b>
+                      <small>Student hostels near campus</small>
+                    </span>
+                    <span className="wsm-tag">Soon</span>
+                  </button>
+                </span>
+              </>
+            )}
+          </span>
+          <Link className="wsignin" to="/sign-in">
+            <Icon name="login" size={16} />
+            Sign in
+          </Link>
+        </div>
+
+        <div className="wstage">
+          <div className="wmap">
+            <img src={ghana} alt="Map of Ghana" />
+            <span className="wpin wp1">₵450 · Tamale</span>
+            <span className="wpin wp2">₵600 · Kumasi</span>
+            <span className="wpin wp3">₵350 · Madina</span>
+            <span className="wdot" />
+          </div>
+          <div className="wfloat wcard">
+            <img src={roomPic} alt="" />
+            <span className="wcard-p">
+              <b>GH₵900</b>
+              <small>/month</small>
+            </span>
+            <small className="wcard-t">Self-contained · East Legon</small>
+            <span className="wcard-v">
+              <Icon name="shield" size={12} />
+              Verified landlord
+            </span>
+          </div>
+          <div className="wfloat wpaid">
+            <span className="wpaid-ic">
+              <Icon name="cash" size={16} />
+            </span>
+            <span>Rent paid · ₵600 by MoMo</span>
+          </div>
+        </div>
+      </div>
+
+      {/* white panel: the promise, who it's for, and the buttons */}
+      <div className="wpanel">
+        <h1 className="wh1">
+          Find a room. Add a room. Collect <span>your rent</span>.
+        </h1>
+        <p className="wsub">One app for tenants and landlords in all 16 regions.</p>
+        <div className="wfor">
+          <div className="wfor-t">
+            <span className="wfor-h">
+              <span className="wfor-ic">
+                <Icon name="search" size={16} />
+              </span>
+              <b>For tenants</b>
+            </span>
+            <small>Verified rooms, no agent fees. Pay rent by MoMo.</small>
+          </div>
+          <div className="wfor-l">
+            <span className="wfor-h">
+              <span className="wfor-ic">
+                <Icon name="cash" size={16} />
+              </span>
+              <b>For landlords</b>
+            </span>
+            <small>List rooms, track tenants, get paid with receipts.</small>
+          </div>
+        </div>
+        <div className="wbtns">
+          <button className="btn block wfind" onClick={() => nav('/rooms')}>
+            <Icon name="search" /> Find a room
+          </button>
+          <div className="wland">
+            <button className="btn block" onClick={() => nav('/landlord/join')}>
+              <Icon name="plus" /> Rent out a room
+            </button>
+            <button className="btn block" onClick={() => nav('/sign-in?next=/landlord')}>
+              <Icon name="cash" /> Manage my rent
+            </button>
+          </div>
+          <button className="winv" onClick={() => say('Joining from an invite opens soon. Your landlord will text you a link.')}>
+            <Icon name="mail" size={16} />
+            <span>
+              Got an invite from your landlord? <b>Join here</b>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
