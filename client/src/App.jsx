@@ -21,7 +21,7 @@ import Verify from './pages/landlord/Verify.jsx';
 import Tenants from './pages/landlord/Tenants.jsx';
 import AddTenant from './pages/landlord/AddTenant.jsx';
 import TenantView from './pages/landlord/TenantView.jsx';
-import ComingNext from './pages/ComingNext.jsx';
+import RentHelp from './pages/help/RentHelp.jsx';
 import MyRent from './pages/tenant/MyRent.jsx';
 import Saved from './pages/tenant/Saved.jsx';
 import ChatPage from './pages/chat/ChatPage.jsx';
@@ -64,7 +64,7 @@ export default function App() {
                 >
                   <Route path="/rent" element={<MyRent />} />
                   <Route path="/account" element={<Account />} />
-                  <Route path="/help" element={<ComingNext title="Help chat" />} />
+                  <Route path="/help" element={<RentHelp />} />
                 </Route>
                 {/* a chat about a room (renters and landlords), inside their menu */}
                 <Route
@@ -116,7 +116,7 @@ export default function App() {
                   </Route>
                   <Route path="account" element={<Account />} />
                   <Route path="plan" element={<Plan />} />
-                  <Route path="help" element={<ComingNext title="Help chat" />} />
+                  <Route path="help" element={<RentHelp />} />
                 </Route>
               </Routes>
             </BrowserRouter>

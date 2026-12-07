@@ -28,22 +28,23 @@ async function mine(req) {
 }
 
 // GET /api/payments/:ref: how a payment is going, with the plan and SMS after it
-router.get('/:ref', requireUser('landlord'), async (req, res) => {
+router.get('/:ref', requireUser(), async (req, res) => {
   let p = await mine(req);
   if (!p) return res.status(404).json({ error: 'Payment not found.' });
   p = await refresh(p);
   // still waiting a long time after the prompt: say we are checking with the network
   const status = p.status === 'pending' && (p.sim === 'check' || Date.now() - new Date(p.created_at).getTime() > OLD) ? 'checking' : p.status;
   const out = { ref: p.ref, purpose: p.purpose, qty: p.qty, total: Number(p.total), status, reason: p.fail_reason };
-  if (p.status === 'success') {
+  if (p.purpose === 'rent') out.receipt = p.rent_ref; // the receipt in My rent, once paid
+  if (p.status === 'success' && p.purpose !== 'rent') {
     Object.assign(out, { plan: await planFor(req.user.id), sms: await smsLeft(req.user.id) });
     if (p.room_id) out.boostedUntil = (await query('select boosted_until from rooms where id = $1', [p.room_id])).rows[0]?.boosted_until;
   }
   res.json({ payment: out });
 });
 
-// POST /api/payments/:ref/cancel: the landlord stopped waiting. If they approve later, the webhook still adds it.
-router.post('/:ref/cancel', requireUser('landlord'), async (req, res) => {
+// POST /api/payments/:ref/cancel: the payer stopped waiting. If they approve later, the webhook still adds it.
+router.post('/:ref/cancel', requireUser(), async (req, res) => {
   const p = await mine(req);
   if (!p) return res.status(404).json({ error: 'Payment not found.' });
   await query("update payments set status = 'failed', fail_reason = 'cancelled' where id = $1 and status = 'pending'", [p.id]);

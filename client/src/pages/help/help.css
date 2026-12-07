@@ -1,0 +1,197 @@
+/* Rent help page */
+.helphead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.helphead .h1 {
+  margin: 0;
+}
+.rh {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.rh-card {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.rh-top {
+  display: flex;
+  gap: 12px;
+}
+.rh-top.c {
+  align-items: center;
+}
+.rh-top b {
+  font-size: 17px;
+}
+.rh-sub {
+  font-size: 13px;
+  color: #52626c;
+}
+.rh-ic {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: #e4f3f7;
+  color: #0e6e8c;
+  flex: 0 0 auto;
+}
+.rh-ic.or {
+  background: #fff1e3;
+  color: #a3520b;
+}
+.rh-list {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.rh-btn {
+  justify-content: flex-start;
+  text-decoration: none;
+}
+.rh-btn .badge {
+  margin-left: auto;
+  align-self: center;
+  flex: 0 0 auto;
+}
+.rh-btn.off {
+  opacity: 0.55;
+  cursor: default;
+}
+.badge.grey {
+  background: #f2f6f8;
+  color: #52626c;
+  border-color: #e1e8ec;
+}
+
+/* Rate AGENTX: stars, tags, a note, then thanks */
+.fb-card {
+  padding: 18px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.fb-q {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #14212a;
+}
+.fb-stars {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+.fb-star {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  color: #d5dde2;
+  cursor: pointer;
+  border-radius: 12px;
+}
+.fb-star .icon {
+  width: 40px;
+  height: 40px;
+  fill: currentColor;
+}
+.fb-star.on {
+  color: #f59e0b;
+}
+.fb-word {
+  font-size: 15px;
+  color: #687780;
+}
+.fb-word.on {
+  color: #b45309;
+}
+.fb-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fb-lab {
+  font-size: 13px;
+  font-weight: 700;
+  color: #33434c;
+}
+.fb-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fb-tag {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid #d5dde2;
+  border-radius: 999px;
+  background: #fff;
+  color: #33434c;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fb-tag.on {
+  border-color: #0e6e8c;
+  background: #e4f3f7;
+  color: #083f52;
+}
+.fb-ta {
+  resize: none;
+  font: inherit;
+}
+.fb-count {
+  align-self: flex-end;
+  font-size: 12px;
+  color: #687780;
+}
+.fb-small {
+  font-size: 12px;
+  color: #687780;
+  text-align: center;
+}
+.fb-done {
+  padding: 22px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.fb-done-ic {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fff4dc;
+  color: #f59e0b;
+}
+.fb-done-ic .icon {
+  width: 34px;
+  height: 34px;
+  fill: currentColor;
+}
+.fb-done b {
+  font-size: 18px;
+}
+.fb-done span {
+  font-size: 14px;
+  color: #52626c;
+}

@@ -26,7 +26,7 @@ export default function ReceiptCard({ rows, amount, source }) {
       ))}
       <div className="rc-total">
         <b>Amount paid</b>
-        <b>{money(amount)}</b>
+        <b>{typeof amount === 'string' ? amount : money(amount)}</b>
       </div>
       <span className={'rc-stamp' + (source === 'app' ? ' ok' : '')}>{STAMP[source]}</span>
     </div>

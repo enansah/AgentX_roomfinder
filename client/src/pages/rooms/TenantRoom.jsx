@@ -27,7 +27,6 @@ export default function TenantRoom() {
   const [saved, setSaved] = useState(() => savedIds().includes(String(id)));
 
   const close = useCallback(() => nav('/rooms'), [nav]);
-  const soon = (what) => say(what + ' opens soon on AGENTX.');
   const { user } = useAuth();
   const { startCall } = useLive();
 
@@ -42,6 +41,18 @@ export default function TenantRoom() {
     }
   };
   const chat = () => withChat((cid) => nav('/chats/' + cid));
+
+  // "Tell me when it's free": one SMS when a room here is free (sign in first)
+  const watch = async () => {
+    if (!user) return nav('/sign-in?next=' + encodeURIComponent('/rooms/' + id));
+    try {
+      const { watching } = await api('/rooms/' + r.id + '/watch', { method: 'POST' });
+      setR((x) => ({ ...x, watching }));
+      say(watching ? 'We will send you an SMS when a room here is free.' : 'Okay, no alert for this room.');
+    } catch (e) {
+      say(e.message);
+    }
+  };
   const call = () => withChat((cid) => startCall?.({ chatId: cid, who: r.landlord, sub: r.type + ' · ' + r.area }));
 
   // load the room when the page opens
@@ -131,7 +142,9 @@ export default function TenantRoom() {
         {r && !r.mine && (
           <div className="hm-onl">
             <i className={'hm-dot' + (r.landlord_online ? ' on' : '')}></i>
-            <span>{r.landlord_online ? 'Online now · calls and chat are free over the internet' : 'Offline · send a chat, or ring their phone with call credit'}</span>
+            <span>
+              {r.landlord_online ? 'Online now · calls and chat are free over the internet' : 'Offline · send a chat, or ring their phone with call credit'}
+            </span>
           </div>
         )}
 
@@ -145,8 +158,8 @@ export default function TenantRoom() {
               <Icon name="chat" />
             </button>
             {full ? (
-              <button className="btn sec grow" onClick={() => soon("Hearing when it's free")}>
-                <Icon name="bell" /> Tell me when it's free
+              <button className={'btn watch grow' + (r.watching ? ' on' : '')} onClick={watch} aria-pressed={!!r.watching}>
+                <Icon name="bell" /> {r.watching ? 'We will tell you' : "Tell me when it's free"}
               </button>
             ) : (
               <>
@@ -166,7 +179,12 @@ export default function TenantRoom() {
       {(sheet === 'book' || sheet === 'movein') && <RequestSheet room={r} kind={sheet} onClose={() => setSheet('')} />}
       {sheet === 'report' && <ReportSheet roomId={r.id} onClose={() => setSheet('')} />}
       {sheet === 'share' && (
-        <ShareBox title="Share this room" text={`${r.type} in ${r.area} · ${money(r.price)} a month, on AGENTX.`} url={`${window.location.origin}/rooms/${r.id}`} onClose={() => setSheet('')} />
+        <ShareBox
+          title="Share this room"
+          text={`${r.type} in ${r.area} · ${money(r.price)} a month, on AGENTX.`}
+          url={`${window.location.origin}/rooms/${r.id}`}
+          onClose={() => setSheet('')}
+        />
       )}
     </>
   );

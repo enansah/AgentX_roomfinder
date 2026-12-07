@@ -21,7 +21,7 @@ import {
 import { money } from "../lib/rooms.js";
 
 // what the network said when a MoMo prompt did not go through: [icon, colour, title, text, main button]
-const FAILS = {
+export const FAILS = {
   declined: [
     "close",
     "no",

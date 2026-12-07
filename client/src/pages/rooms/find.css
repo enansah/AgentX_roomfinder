@@ -937,3 +937,13 @@
     animation: none;
   }
 }
+
+/* "Tell me when it's free" on a full room; light once the alert is on */
+.btn.watch {
+  background: #f08a24;
+  color: #2b1600;
+}
+.btn.watch.on {
+  background: #e4f3f7;
+  color: #083f52;
+}

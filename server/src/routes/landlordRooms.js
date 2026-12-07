@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { pool, query } from '../db.js';
 import { requireUser } from '../lib/session.js';
+import { tellWatchers } from '../lib/watch.js';
 import { checkRoom } from '../lib/roomRules.js';
 import { areaFor } from '../lib/area.js';
 import { fillNear } from '../lib/near.js';
@@ -130,6 +131,8 @@ router.put('/:id', async (req, res) => {
     await db.query('commit');
     res.json({ id: Number(req.params.id), area });
     if (moved || !old.near) fillNear(req.params.id, room.lat, room.lng);
+    // more rooms (or an edit) may have freed one up: tell people waiting
+    tellWatchers(req.params.id).catch((e) => console.error(e));
   } catch (e) {
     await db.query('rollback');
     throw e;

@@ -15,6 +15,7 @@ import './components/appearance.css';
 import './pages/welcome.css';
 import './pages/rooms/find.css';
 import './pages/tenant/tenant.css';
+import './pages/help/help.css';
 import './pages/chat/chat.css';
 // dark mode goes last so it wins over the light styles
 import './dark.css';

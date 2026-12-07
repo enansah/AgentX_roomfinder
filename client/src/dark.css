@@ -2058,6 +2058,14 @@
     color: #5cadc6;
   }
 }
+:root[data-theme='dark'] .btn.watch {
+  background: #f08a24;
+  color: #2b1600;
+}
+:root[data-theme='dark'] .btn.watch.on {
+  background: #172327;
+  color: #99c7d7;
+}
 /* ---------- pages/tenant/tenant.css ---------- */
 :root[data-theme='dark'] .ij-band {
   color: #fff;
@@ -2415,6 +2423,104 @@
   background: #172327;
   color: #99c7d7;
 }
+:root[data-theme='dark'] .rp-sheet {
+  --hc: #5cadc6;
+}
+:root[data-theme='dark'] .hs-grow small {
+  color: #88959d;
+}
+:root[data-theme='dark'] .hs-pnet {
+  border: 1.5px solid #25292c;
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .hs-pnet-dot {
+  border: 2px solid #40494f;
+}
+:root[data-theme='dark'] .hs-pnet-tick {
+  color: var(--hc, #5cadc6);
+}
+:root[data-theme='dark'] .hs-pnet.on {
+  border-color: var(--hc, #0e6e8c);
+  background: color-mix(in srgb, var(--hc, #0e6e8c) 7%, #fff);
+}
+:root[data-theme='dark'] .hs-pnet.on .hs-pnet-dot {
+  border: 5px solid var(--hc, #0e6e8c);
+}
+:root[data-theme='dark'] .hs-pp-name {
+  color: #78b895;
+}
+:root[data-theme='dark'] .hs-pp-name .icon {
+  color: #339d60;
+}
+:root[data-theme='dark'] .hs-pp-name b {
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .hs-pp-mis {
+  background: #2d1e1e;
+  color: #eb9f99;
+}
+:root[data-theme='dark'] .hs-pp-switch {
+  border: 0;
+  background: #141414;
+  color: #eb9f99;
+}
+:root[data-theme='dark'] .hs-tx {
+  border: 1px solid #25292c;
+  background: #18191a;
+}
+:root[data-theme='dark'] .hs-tx-to {
+  background: #141414;
+  border-bottom: 1px dashed #2c3237;
+}
+:root[data-theme='dark'] .hs-tx-to small {
+  color: #88959c;
+}
+:root[data-theme='dark'] .hs-tx-to b {
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .hs-tx-av {
+  color: var(--hc, #0e6e8c);
+  background: color-mix(in srgb, var(--hc, #0e6e8c) 12%, #fff);
+}
+:root[data-theme='dark'] .hs-tx-tag {
+  background: #15211a;
+  color: #78b895;
+}
+:root[data-theme='dark'] .hs-tx-row {
+  color: #88959c;
+}
+:root[data-theme='dark'] .hs-tx-row small {
+  color: #657075;
+}
+:root[data-theme='dark'] .hs-tx-row b {
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .hs-tx-total {
+  border-top: 1px solid #25292c;
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .hs-tx-total b {
+  color: var(--hc, #5cadc6);
+}
+:root[data-theme='dark'] .hs-tx-note {
+  background: #141414;
+  color: #88959c;
+}
+:root[data-theme='dark'] .hs-tx-safe {
+  color: #88959c;
+}
+:root[data-theme='dark'] .hs-tx-safe .icon {
+  color: #339d60;
+}
+:root[data-theme='dark'] .rc-done-ic {
+  background: #0e6e8c;
+  color: #fff;
+}
+:root[data-theme='dark'] .rc-done > span:last-child {
+  color: #8f9da5;
+}
 /* ---------- pages/chat/chat.css ---------- */
 :root[data-theme='dark'] .lc-page {
   background: #1c2022;
@@ -2610,6 +2716,72 @@
 :root[data-theme='dark'] .ms-count {
   background: #f08a24;
   color: #2b1600;
+}
+/* ---------- pages/help/help.css ---------- */
+:root[data-theme='dark'] .rh-sub {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .rh-ic {
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .rh-ic.or {
+  background: #291d14;
+  color: #d59156;
+}
+:root[data-theme='dark'] .badge.grey {
+  background: #1a1d1f;
+  color: #8f9da5;
+  border-color: #242a2d;
+}
+:root[data-theme='dark'] .fb-q {
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .fb-star {
+  border: 0;
+  background: transparent;
+  color: #2c3337;
+}
+:root[data-theme='dark'] .fb-star .icon {
+  fill: currentColor;
+}
+:root[data-theme='dark'] .fb-star.on {
+  color: #f59e0b;
+}
+:root[data-theme='dark'] .fb-word {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .fb-word.on {
+  color: #dd8b4d;
+}
+:root[data-theme='dark'] .fb-lab {
+  color: #aab7bf;
+}
+:root[data-theme='dark'] .fb-tag {
+  border: 1px solid #2c3337;
+  background: #141414;
+  color: #aab7bf;
+}
+:root[data-theme='dark'] .fb-tag.on {
+  border-color: #5cadc6;
+  background: #172327;
+  color: #99c7d7;
+}
+:root[data-theme='dark'] .fb-count {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .fb-small {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .fb-done-ic {
+  background: #261d14;
+  color: #a25914;
+}
+:root[data-theme='dark'] .fb-done-ic .icon {
+  fill: currentColor;
+}
+:root[data-theme='dark'] .fb-done span {
+  color: #8f9da5;
 }
 
 /* ---------- hand fixes ---------- */

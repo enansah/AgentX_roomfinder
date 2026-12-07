@@ -1005,3 +1005,263 @@
   background: #e4f3f7;
   color: #083f52;
 }
+
+/* Pay rent sheet: months, network, number, then the check-and-pay card */
+.rp-sheet {
+  --hc: #0e6e8c;
+}
+.rp-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.rp-grp {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rp-big {
+  min-height: 50px;
+}
+.btn.off {
+  opacity: 0.45;
+}
+.hs-f {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.hs-grow {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hs-grow small {
+  color: #5b6b74;
+  font-size: 12px;
+}
+.hs-pnets {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hs-pnet {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1.5px solid #e3e8ec;
+  border-radius: 14px;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  color: #14212a;
+  cursor: pointer;
+  text-align: left;
+}
+.hs-pnet b {
+  flex: 1;
+}
+.hs-pnet-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #b9c4cb;
+  box-sizing: border-box;
+  flex: 0 0 auto;
+}
+.hs-pnet-tick {
+  display: none;
+  color: var(--hc, #0e6e8c);
+}
+.hs-pnet.on {
+  border-color: var(--hc, #0e6e8c);
+  background: color-mix(in srgb, var(--hc, #0e6e8c) 7%, #fff);
+}
+.hs-pnet.on .hs-pnet-dot {
+  border: 5px solid var(--hc, #0e6e8c);
+}
+.hs-pnet.on .hs-pnet-tick {
+  display: inline-flex;
+}
+.hs-pp-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: -6px;
+  font-size: 13px;
+  color: #17633a;
+}
+.hs-pp-name .icon {
+  flex: 0 0 auto;
+  color: #1f9d55;
+}
+.hs-pp-name b {
+  color: #14212a;
+}
+.hs-pp-mis {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: -6px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #fdecec;
+  color: #a3261f;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.hs-pp-mis .icon {
+  flex: 0 0 auto;
+}
+.hs-pp-switch {
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 10px;
+  background: #fff;
+  color: #a3261f;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 0 0 1px #f2c4c1;
+}
+.hs-tx {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  border: 1px solid #e3e8ec;
+  border-radius: 16px;
+  background: #f8fafb;
+  overflow: hidden;
+}
+.hs-tx-to {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  background: #fff;
+  border-bottom: 1px dashed #d6dee3;
+}
+.hs-tx-to .hs-grow {
+  gap: 1px;
+}
+.hs-tx-to small {
+  font-size: 12px;
+  color: #5b6b73;
+}
+.hs-tx-to b {
+  font-size: 15px;
+  color: #14212a;
+}
+.hs-tx-av {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--hc, #0e6e8c);
+  background: color-mix(in srgb, var(--hc, #0e6e8c) 12%, #fff);
+}
+.hs-tx-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #e9f7ef;
+  color: #17633a;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.hs-tx-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: #5b6b73;
+}
+.hs-tx-row > span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.hs-tx-row small {
+  font-size: 11px;
+  color: #8a979e;
+}
+.hs-tx-row b {
+  color: #14212a;
+  text-align: right;
+}
+.hs-tx-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+  padding: 14px 14px 6px;
+  border-top: 1px solid #e3e8ec;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  color: #14212a;
+}
+.hs-tx-total b {
+  font-size: 22px;
+  color: var(--hc, #0e6e8c);
+}
+.hs-tx-note {
+  display: block;
+  padding: 0 14px 12px;
+  background: #fff;
+  font-size: 11px;
+  color: #5b6b73;
+}
+.hs-tx-safe {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #5b6b73;
+  text-align: center;
+}
+.hs-tx-safe .icon {
+  color: #1f9d55;
+}
+
+/* "Payment sent": the big tick above the new receipt */
+.rc-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  text-align: center;
+}
+.rc-done-ic {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #0e6e8c;
+  color: #fff;
+  box-shadow: 0 0 0 8px #e4f3f7;
+}
+.rc-done b {
+  font-size: 19px;
+  margin-top: 8px;
+}
+.rc-done > span:last-child {
+  font-size: 14px;
+  color: #52626c;
+}

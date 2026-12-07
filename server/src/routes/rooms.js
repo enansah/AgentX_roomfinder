@@ -56,7 +56,20 @@ router.get('/:id', async (req, res) => {
     : null;
   const rented = await query('select count(*)::int as n from tenants where room_id = $1 and left_at is null', [room.id]);
   const me = await currentUser(req);
-  res.json({ room: { ...room, mine: !!me && String(me.id) === String(landlord_id), landlord_online: isOnline(landlord_id), photos: photos.rows, agreement: agr || null, rented: rented.rows[0].n } });
+  const watching = me ? (await query('select 1 from room_watches where room_id = $1 and user_id = $2', [room.id, me.id])).rows.length > 0 : false;
+  res.json({ room: { ...room, watching, mine: !!me && String(me.id) === String(landlord_id), landlord_online: isOnline(landlord_id), photos: photos.rows, agreement: agr || null, rented: rented.rows[0].n } });
+});
+
+// POST /api/rooms/:id/watch: "Tell me when it's free" on or off (signed-in users; the SMS goes to their phone)
+router.post('/:id/watch', async (req, res) => {
+  const me = await currentUser(req);
+  if (!me) return res.status(401).json({ error: 'Please sign in first.' });
+  const { rows } = await query('select id, landlord_id from rooms where id = $1 and removed_at is null', [req.params.id]);
+  if (!rows.length) return res.status(404).json({ error: 'This room is no longer on AGENTX.' });
+  if (String(rows[0].landlord_id) === String(me.id)) return res.status(400).json({ error: 'This is your own room.' });
+  const off = await query('delete from room_watches where room_id = $1 and user_id = $2', [rows[0].id, me.id]);
+  if (!off.rowCount) await query('insert into room_watches (room_id, user_id) values ($1, $2) on conflict do nothing', [rows[0].id, me.id]);
+  res.json({ watching: !off.rowCount });
 });
 
 // the reasons a tenant can pick when reporting a listing (same as the prototype)

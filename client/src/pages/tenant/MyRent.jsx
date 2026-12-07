@@ -14,6 +14,8 @@ import { tStat, fromYmd, addM, coverText, fmtD, initialsOf } from '../../lib/ten
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../lib/toast.jsx';
 import { useLive } from '../../lib/realtime.jsx';
+import RentPaySheet from './RentPaySheet.jsx';
+import { money2 } from '../../lib/plan.js';
 
 const DAY = 864e5;
 const BANK_MONTHS = [1, 2, 3, 6];
@@ -34,6 +36,8 @@ export default function MyRent() {
   const [busy, setBusy] = useState(false);
   const [receipt, setReceipt] = useState('');
   const [agr, setAgr] = useState(null);
+  const [paying, setPaying] = useState(false);
+  const [justPaid, setJustPaid] = useState(false);
 
   const load = () =>
     api('/rent')
@@ -43,7 +47,13 @@ export default function MyRent() {
     load();
   }, []);
 
-  const soon = (what) => say(what + ' opens soon on AGENTX.');
+  // paid by MoMo: refresh My rent and show the new receipt
+  const paid = async (ref) => {
+    setPaying(false);
+    await load();
+    if (ref) (setReceipt(ref), setJustPaid(true));
+  };
+  const closeReceipt = () => (setReceipt(''), setJustPaid(false));
 
   if (!d)
     return (
@@ -174,6 +184,12 @@ export default function MyRent() {
         ...(t.gps_address ? [['GPS address', t.gps_address]] : []),
         ['Months covered', coverText(start, p.from_month, p.months)],
         ['Paid with', p.method],
+        ...(Number(p.charge)
+          ? [
+              ['Rent', money(p.amount)],
+              ['Payment charge', money2(Number(p.charge))],
+            ]
+          : []),
       ]
     : [];
 
@@ -224,7 +240,7 @@ export default function MyRent() {
           <span>Paid until {fmtD(new Date(s.due.getTime() - DAY))}</span>
           <span>{ahead > 0 ? mText(ahead) + ' paid ahead' : s.late ? 'Past due' : s.days + ' days left'}</span>
         </div>
-        <button className="btn acc block mr-pay" onClick={() => soon('Paying rent by MoMo')}>
+        <button className="btn acc block mr-pay" onClick={() => setPaying(true)}>
           <Icon name="cash" /> Pay rent
         </button>
         <span className="mr-safe">
@@ -284,7 +300,12 @@ export default function MyRent() {
         </div>
         <label className="rb-f">
           <span className="lbl">Bank reference or transaction ID</span>
-          <input className="in" value={bank.ref} onChange={(e) => setBank({ ...bank, ref: e.target.value.slice(0, 30), error: '' })} placeholder="e.g. GCB-778812" />
+          <input
+            className="in"
+            value={bank.ref}
+            onChange={(e) => setBank({ ...bank, ref: e.target.value.slice(0, 30), error: '' })}
+            placeholder="e.g. GCB-778812"
+          />
         </label>
         <button className={'btn ghost block rb-slip' + (bank.slip?.id ? ' on' : '')} onClick={pickSlip} disabled={bank.slip?.busy}>
           <Icon name="camera" size={16} />{' '}
@@ -363,22 +384,32 @@ export default function MyRent() {
       {/* pop-ups */}
       {p && (
         <Sheet
-          title="Receipt"
-          onClose={() => setReceipt('')}
+          title={justPaid ? 'Payment sent' : 'Receipt'}
+          onClose={closeReceipt}
           foot={
             <>
               <button className="btn sec grow" onClick={async () => (await shareReceipt(p, rows)) && say('Receipt copied.')}>
                 <Icon name="copy" size={18} /> Share receipt
               </button>
-              <button className="btn pri grow" onClick={() => setReceipt('')}>
+              <button className="btn pri grow" onClick={closeReceipt}>
                 Done
               </button>
             </>
           }
         >
-          <ReceiptCard rows={rows} amount={p.amount} source={p.source} />
+          {justPaid && (
+            <div className="rc-done">
+              <span className="rc-done-ic">
+                <Icon name="check" size={36} />
+              </span>
+              <b>{money2(Number(p.amount) + Number(p.charge))} paid</b>
+              <span>{t.landlord} has been told. Your receipt is saved below.</span>
+            </div>
+          )}
+          <ReceiptCard rows={rows} amount={Number(p.charge) ? money2(Number(p.amount) + Number(p.charge)) : p.amount} source={p.source} />
         </Sheet>
       )}
+      {paying && <RentPaySheet t={t} onClose={() => setPaying(false)} onPaid={paid} />}
       {agr && <AgreementSheet r={agr} onClose={() => setAgr(null)} />}
     </div>
   );
