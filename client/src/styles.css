@@ -37,6 +37,8 @@ body,
 body {
   margin: 0;
   font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.4;
   color: var(--ink);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
@@ -47,6 +49,7 @@ input,
 textarea,
 select {
   font: inherit;
+  line-height: normal;
   color: inherit;
 }
 
@@ -89,25 +92,59 @@ a {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 48px;
-  padding: 0 20px;
-  border: 0;
-  border-radius: var(--radius);
+  min-height: 46px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 12px;
   background: var(--orange);
   color: var(--orange-ink);
+  font-size: 15px;
   font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.btn.grow {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .btn.sec {
   background: var(--card);
   color: var(--teal);
-  border: 1.5px solid var(--teal);
+  border-color: var(--teal);
 }
 
 .card {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow);
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(14, 30, 40, 0.1);
+}
+
+/* choice pills */
+.segs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 1px solid #d3dde2;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.seg.on {
+  border-color: #0e6e8c;
+  background: #e4f3f7;
+  color: #083f52;
 }
 
 .btn:disabled {

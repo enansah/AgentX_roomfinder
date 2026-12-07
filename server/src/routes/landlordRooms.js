@@ -3,6 +3,8 @@ import { pool, query } from '../db.js';
 import { requireUser } from '../lib/session.js';
 import { checkRoom } from '../lib/roomRules.js';
 import { areaFor } from '../lib/area.js';
+import { pausedStop } from '../lib/plan.js';
+import { startPayment, momoOf, BOOSTS } from '../lib/payments.js';
 
 const router = Router();
 router.use(requireUser('landlord'));
@@ -37,7 +39,7 @@ async function savePhotos(db, roomId, photos) {
 // GET /api/landlord/rooms: the signed-in landlord's rooms, newest first, with a cover photo
 router.get('/', async (req, res) => {
   const { rows } = await query(
-    `select r.id, r.region, r.area, r.type, r.price, r.rooms_count, r.water, r.meter, r.washroom, r.created_at,
+    `select r.id, r.region, r.area, r.type, r.price, r.rooms_count, r.water, r.meter, r.washroom, r.created_at, r.boosted_until,
             (select p.url from room_photos p where p.room_id = r.id and p.kind = 'room' order by p.position limit 1) as cover_url,
             (select count(*)::int from tenants t where t.room_id = r.id and t.left_at is null) as rented
        from rooms r
@@ -46,8 +48,8 @@ router.get('/', async (req, res) => {
     [req.user.id],
   );
 
-  // top: true while a boost is running, once Boost exists
-  res.json({ rooms: rows.map((r) => ({ ...r, top: false })) });
+  // top: true while a boost is running
+  res.json({ rooms: rows.map((r) => ({ ...r, top: !!r.boosted_until && new Date(r.boosted_until) > new Date() })) });
 });
 
 // GET /api/landlord/rooms/:id: one room with all its details, photos and agreement (Room page, Edit room, "Add a different room here")
@@ -141,6 +143,20 @@ router.delete('/:id', async (req, res) => {
   );
   if (!rowCount) return res.status(404).json({ error: 'Room not found.' });
   res.json({ ok: true });
+});
+
+// POST /api/landlord/rooms/:id/boost: pay by MoMo to show a room near the top for 7, 14 or 30 days
+router.post('/:id/boost', async (req, res) => {
+  if (await pausedStop(req, res)) return;
+  const b = req.body || {};
+  const days = Number(b.days);
+  if (!BOOSTS[days]) return res.status(400).json({ error: 'Pick how long' });
+  const { rows } = await query('select id from rooms where id = $1 and landlord_id = $2 and removed_at is null', [req.params.id, req.user.id]);
+  if (!rows.length) return res.status(404).json({ error: 'Room not found.' });
+  const momo = momoOf(b, res);
+  if (!momo) return;
+  const p = await startPayment({ user: req.user, purpose: 'boost', qty: days, amount: BOOSTS[days], ...momo, sim: b.sim, roomId: rows[0].id });
+  res.status(201).json({ payment: { ref: p.ref, status: p.status, total: Number(p.total) } });
 });
 
 export default router;

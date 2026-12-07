@@ -267,21 +267,21 @@ function SetRow({ icon, title, sub, onClick, red }) {
 // Cancel and Save buttons, with the error above them
 function Foot({ error, busy, label = 'Save', danger, onCancel, onSave }) {
   return (
-    <>
+    <div className="ac-foot">
       {error && (
         <p className="auth-err" role="alert">
           {error}
         </p>
       )}
       <div className="sheet-btns">
-        <button className="btn sec" onClick={onCancel}>
+        <button className="btn ghost" onClick={onCancel}>
           Cancel
         </button>
-        <button className={'btn' + (danger ? ' danger' : '')} onClick={onSave} disabled={busy}>
+        <button className={'btn grow' + (danger ? ' danger' : '')} onClick={onSave} disabled={busy}>
           {busy ? 'Please wait…' : label}
         </button>
       </div>
-    </>
+    </div>
   );
 }
 

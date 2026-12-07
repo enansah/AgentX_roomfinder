@@ -60,10 +60,11 @@
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid #d3dde2;
-  border-radius: 12px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #e1e8ec;
+  border-radius: 50%;
   background: #fff;
   color: var(--ink);
 }
@@ -247,12 +248,27 @@
   box-shadow: none;
 }
 .lbl {
+  font-size: 13px;
+  font-weight: 800;
+  color: #14212a;
+}
+/* room form labels: bigger, with a small colour bar unless they have an icon */
+.lr-form .form-body .lbl {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  font-weight: 800;
-  color: #14212a;
+}
+.lr-form .form-body .lbl::before {
+  content: '';
+  flex: 0 0 auto;
+  width: 4px;
+  height: 16px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #f08a24, #0e6e8c);
+}
+.lr-form .form-body .lbl:has(.lr-ic)::before {
+  display: none;
 }
 .lr-ic {
   flex: 0 0 auto;
@@ -280,7 +296,7 @@
 .in {
   width: 100%;
   min-height: 46px;
-  padding: 0 12px;
+  padding: 10px 12px;
   border: 1px solid #c4d0d6;
   border-radius: 12px;
   background: #fff;
@@ -519,6 +535,7 @@
 }
 .lr-dd3 .lbl {
   line-height: 1.25;
+  align-items: center;
 }
 .lr-ddc {
   position: relative;
@@ -701,26 +718,29 @@
   height: 100%;
   object-fit: cover;
   scroll-snap-align: start;
+  min-width: 0;
 }
 .ax-dots {
   position: absolute;
   right: 6px;
   bottom: 6px;
   display: flex;
-  gap: 4px;
-  padding: 3px 5px;
+  gap: 5px;
+  padding: 4px 6px;
   border-radius: 999px;
   background: rgba(20, 33, 42, 0.45);
+  align-items: center;
 }
 .ax-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
   background: rgba(255, 255, 255, 0.55);
   cursor: pointer;
 }
 .ax-dot.on {
   background: #fff;
+  width: 18px;
 }
 
 /* phone number box with the Ghana flag */

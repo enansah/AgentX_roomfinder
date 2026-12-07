@@ -1,29 +1,18 @@
 import { Router } from 'express';
 import { requireUser } from '../lib/session.js';
-import { cleanPhone } from '../lib/phone.js';
 import { planFor, smsLeft } from '../lib/plan.js';
-import { startPayment, planAmount, SMS_PRICE, paymentsOn } from '../lib/payments.js';
+import { startPayment, planAmount, SMS_PRICE, momoOf } from '../lib/payments.js';
 
 const router = Router();
 router.use(requireUser('landlord'));
 
 const MONTHS = [1, 3, 6, 12]; // "How many months" choices
 const SMS_PACKS = [100, 200, 500]; // "How many" SMS choices
-const NETWORKS = ['mtn', 'telecel', 'at'];
 
 // GET /api/landlord/plan: the plan and the SMS left
 router.get('/', async (req, res) => {
   res.json({ plan: await planFor(req.user.id), sms: await smsLeft(req.user.id) });
 });
-
-// check the MoMo number and network sent with a payment
-function momoOf(b, res) {
-  const phone = cleanPhone(b.phone);
-  if (!phone) return res.status(400).json({ error: 'Enter a 10-digit MoMo number starting with 0' }), null;
-  if (!NETWORKS.includes(b.network)) return res.status(400).json({ error: 'Pick a network' }), null;
-  if (!paymentsOn()) return res.status(503).json({ error: 'Payments are not switched on yet. Try again later.' }), null;
-  return { phone, network: b.network };
-}
 
 // POST /api/landlord/plan/pay: pay for 1, 3, 6 or 12 months by MoMo
 router.post('/pay', async (req, res) => {

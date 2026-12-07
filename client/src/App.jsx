@@ -7,6 +7,7 @@ import SignIn from './pages/auth/SignIn.jsx';
 import JoinLandlord from './pages/auth/JoinLandlord.jsx';
 import LandlordLayout from './layouts/LandlordLayout.jsx';
 import LandlordHome from './pages/landlord/LandlordHome.jsx';
+import BoostRoom from './pages/landlord/BoostRoom.jsx';
 import Plan from './pages/landlord/Plan.jsx';
 import MyRooms from './pages/landlord/MyRooms.jsx';
 import AddRoom from './pages/landlord/AddRoom.jsx';
@@ -57,10 +58,10 @@ export default function App() {
                 {/* a room's own page opens over My rooms */}
                 <Route path="rooms" element={<MyRooms />}>
                   <Route path=":id" element={<RoomPage />} />
+                  <Route path=":id/boost" element={<BoostRoom />} />
                 </Route>
                 <Route path="rooms/new" element={<AddRoom />} />
                 <Route path="rooms/:id/edit" element={<AddRoom />} />
-                <Route path="rooms/:id/boost" element={<ComingNext title="Boost this room" />} />
                 {/* Add tenant and a tenant's own page open over My tenants */}
                 <Route path="tenants" element={<Tenants />}>
                   <Route path="new" element={<AddTenant />} />

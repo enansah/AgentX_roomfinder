@@ -193,6 +193,8 @@
   color: #7a3d06;
   font-size: 13px;
   text-decoration: none;
+  width: 100%;
+  text-align: left;
 }
 .rp-h1 {
   margin: 0;
