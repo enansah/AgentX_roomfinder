@@ -98,8 +98,8 @@ export default function LandlordLayout() {
         <Outlet />
       </main>
 
-      {/* help chat button (hidden on the Add room form, where it would cover the Next button) */}
-      {path !== '/landlord/rooms/new' && (
+      {/* help chat button (hidden on the Add and Edit room forms, where it would cover the Next button, and on a room's own page) */}
+      {path !== '/landlord/rooms/new' && !/^\/landlord\/rooms\/\d+(\/edit)?$/.test(path) && (
         <Link to="/landlord/help" className="ll-fab" aria-label="Chat with AGENTX">
           <Icon name="chat" size={22} />
         </Link>

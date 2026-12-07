@@ -10,6 +10,30 @@ router.use(requireUser('landlord'));
 // room ids are numbers; anything else is "not found" rather than a database error
 router.param('id', (req, res, next, id) => (/^\d+$/.test(id) ? next() : res.status(404).json({ error: 'Room not found.' })));
 
+// check that every photo and the agreement in the form are files this landlord uploaded; returns the problem or the files
+async function ownFiles(userId, body) {
+  const ph = body.photos || {};
+  const photoList = [
+    ...ph.room.slice(0, 3).map((id, i) => ({ kind: 'room', id, position: i })),
+    ...['kitchen', 'washroom', 'compound'].filter((k) => ph[k]).map((k) => ({ kind: k, id: ph[k], position: 0 })),
+  ];
+  const ids = [...photoList.map((p) => p.id), ...(body.agreement ? [body.agreement] : [])].map(String).filter((id) => /^\d+$/.test(id));
+  const { rows: mine } = await query('select id, kind, url from uploads where user_id = $1 and id = any($2::bigint[])', [userId, ids]);
+  const byId = new Map(mine.map((u) => [String(u.id), u]));
+  if (photoList.some((p) => byId.get(String(p.id))?.kind !== 'photo')) return { error: 'A photo did not upload. Add it again.' };
+  const agreement = body.agreement ? byId.get(String(body.agreement)) : null;
+  if (body.agreement && agreement?.kind !== 'agreement') return { error: 'The tenancy agreement did not upload. Add it again.' };
+  return { photos: photoList.map((p) => ({ ...p, url: byId.get(String(p.id)).url })), agreement };
+}
+
+// save a room's photos (after clearing the old ones when editing)
+async function savePhotos(db, roomId, photos) {
+  await db.query('delete from room_photos where room_id = $1', [roomId]);
+  for (const p of photos) {
+    await db.query('insert into room_photos (room_id, kind, url, position, upload_id) values ($1, $2, $3, $4, $5)', [roomId, p.kind, p.url, p.position, p.id]);
+  }
+}
+
 // GET /api/landlord/rooms: the signed-in landlord's rooms, newest first, with a cover photo
 router.get('/', async (req, res) => {
   const { rows } = await query(
@@ -26,12 +50,16 @@ router.get('/', async (req, res) => {
   res.json({ rooms: rows.map((r) => ({ ...r, rented: 0, top: false })) });
 });
 
-// GET /api/landlord/rooms/:id: one room with all its details and photos (used by "Add a different room here")
+// GET /api/landlord/rooms/:id: one room with all its details, photos and agreement (Room page, Edit room, "Add a different room here")
 router.get('/:id', async (req, res) => {
   const { rows } = await query('select * from rooms where id = $1 and landlord_id = $2 and removed_at is null', [req.params.id, req.user.id]);
   if (!rows.length) return res.status(404).json({ error: 'Room not found.' });
-  const photos = await query('select kind, url, upload_id from room_photos where room_id = $1 order by kind, position', [req.params.id]);
-  res.json({ room: { ...rows[0], photos: photos.rows } });
+  const room = rows[0];
+  const photos = await query("select kind, url, upload_id from room_photos where room_id = $1 order by array_position(array['room','kitchen','washroom','compound'], kind), position", [room.id]);
+  const agr = room.agreement_url
+    ? (await query("select id, url, mime from uploads where user_id = $1 and url = $2 and kind = 'agreement' limit 1", [req.user.id, room.agreement_url])).rows[0]
+    : null;
+  res.json({ room: { ...room, photos: photos.rows, agreement: agr || null, landlord: req.user.name, rented: 0 } });
 });
 
 // POST /api/landlord/rooms: publish a new room from the Add room form
@@ -40,19 +68,8 @@ router.post('/', async (req, res) => {
 
   const { problems, room } = checkRoom(req.body);
   if (problems.length) return res.status(400).json({ error: problems[0], problems });
-
-  // every photo and the agreement must be files this landlord uploaded
-  const ph = req.body.photos || {};
-  const photoList = [
-    ...ph.room.slice(0, 3).map((id, i) => ({ kind: 'room', id, position: i })),
-    ...['kitchen', 'washroom', 'compound'].filter((k) => ph[k]).map((k) => ({ kind: k, id: ph[k], position: 0 })),
-  ];
-  const ids = [...photoList.map((p) => p.id), ...(req.body.agreement ? [req.body.agreement] : [])].map(String).filter((id) => /^\d+$/.test(id));
-  const { rows: mine } = await query('select id, kind, url from uploads where user_id = $1 and id = any($2::bigint[])', [req.user.id, ids]);
-  const byId = new Map(mine.map((u) => [String(u.id), u]));
-  if (photoList.some((p) => byId.get(String(p.id))?.kind !== 'photo')) return res.status(400).json({ error: 'A photo did not upload. Add it again.' });
-  const agreement = req.body.agreement ? byId.get(String(req.body.agreement)) : null;
-  if (req.body.agreement && agreement?.kind !== 'agreement') return res.status(400).json({ error: 'The tenancy agreement did not upload. Add it again.' });
+  const files = await ownFiles(req.user.id, req.body);
+  if (files.error) return res.status(400).json({ error: files.error });
 
   const area = await areaFor(room.lat, room.lng, room.region);
 
@@ -65,13 +82,48 @@ router.post('/', async (req, res) => {
                           water, meter, washroom, kitchen, landlord_on_site, road, phone, agreement_url)
        values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) returning id`,
       [req.user.id, room.region, area, room.lat, room.lng, room.gps, room.type, room.size, room.price, room.adv, room.agr, room.rooms,
-        room.water, room.meter, room.washroom, room.kitchen, room.onSite, room.road, room.phone, agreement?.url || null],
+        room.water, room.meter, room.washroom, room.kitchen, room.onSite, room.road, room.phone, files.agreement?.url || null],
     );
-    for (const p of photoList) {
-      await db.query('insert into room_photos (room_id, kind, url, position, upload_id) values ($1, $2, $3, $4, $5)', [rows[0].id, p.kind, byId.get(String(p.id)).url, p.position, p.id]);
-    }
+    await savePhotos(db, rows[0].id, files.photos);
     await db.query('commit');
     res.status(201).json({ id: rows[0].id, area });
+  } catch (e) {
+    await db.query('rollback');
+    throw e;
+  } finally {
+    db.release();
+  }
+});
+
+// PUT /api/landlord/rooms/:id: save changes from Edit room (same checks as publishing)
+router.put('/:id', async (req, res) => {
+  const { rows: found } = await query('select lat, lng, region, area from rooms where id = $1 and landlord_id = $2 and removed_at is null', [req.params.id, req.user.id]);
+  if (!found.length) return res.status(404).json({ error: 'Room not found.' });
+
+  const { problems, room } = checkRoom(req.body);
+  if (problems.length) return res.status(400).json({ error: problems[0], problems });
+  const files = await ownFiles(req.user.id, req.body);
+  if (files.error) return res.status(400).json({ error: files.error });
+
+  // only look the area up again when the pin or region changed
+  const old = found[0];
+  const moved = old.lat !== room.lat || old.lng !== room.lng || old.region !== room.region;
+  const area = moved ? await areaFor(room.lat, room.lng, room.region) : old.area;
+
+  const db = await pool.connect();
+  try {
+    await db.query('begin');
+    await db.query(
+      `update rooms set region=$3, area=$4, lat=$5, lng=$6, gps_address=$7, type=$8, size=$9, price=$10, advance_months=$11, agreement_months=$12,
+                        rooms_count=$13, water=$14, meter=$15, washroom=$16, kitchen=$17, landlord_on_site=$18, road=$19, phone=$20, agreement_url=$21,
+                        updated_at=now()
+        where id = $1 and landlord_id = $2`,
+      [req.params.id, req.user.id, room.region, area, room.lat, room.lng, room.gps, room.type, room.size, room.price, room.adv, room.agr,
+        room.rooms, room.water, room.meter, room.washroom, room.kitchen, room.onSite, room.road, room.phone, files.agreement?.url || null],
+    );
+    await savePhotos(db, req.params.id, files.photos);
+    await db.query('commit');
+    res.json({ id: Number(req.params.id), area });
   } catch (e) {
     await db.query('rollback');
     throw e;

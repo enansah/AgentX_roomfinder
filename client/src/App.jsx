@@ -8,6 +8,7 @@ import LandlordLayout from './layouts/LandlordLayout.jsx';
 import LandlordHome from './pages/landlord/LandlordHome.jsx';
 import MyRooms from './pages/landlord/MyRooms.jsx';
 import AddRoom from './pages/landlord/AddRoom.jsx';
+import RoomPage from './pages/landlord/RoomPage.jsx';
 import ComingNext from './pages/ComingNext.jsx';
 
 // Each new page gets its own route here as we build it.
@@ -35,10 +36,12 @@ export default function App() {
               }
             >
               <Route index element={<LandlordHome />} />
-              <Route path="rooms" element={<MyRooms />} />
+              {/* a room's own page opens over My rooms */}
+              <Route path="rooms" element={<MyRooms />}>
+                <Route path=":id" element={<RoomPage />} />
+              </Route>
               <Route path="rooms/new" element={<AddRoom />} />
-              <Route path="rooms/:id" element={<ComingNext title="Room page" />} />
-              <Route path="rooms/:id/edit" element={<ComingNext title="Edit room" />} />
+              <Route path="rooms/:id/edit" element={<AddRoom />} />
               <Route path="rooms/:id/boost" element={<ComingNext title="Boost this room" />} />
               <Route path="tenants" element={<ComingNext title="Tenants" />} />
               <Route path="account" element={<ComingNext title="Account" />} />

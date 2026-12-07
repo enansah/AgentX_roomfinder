@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 
-// Swipe through photos, with dots underneath that show which one you're on (tap a dot to jump to it)
-export default function PhotoSlider({ urls, className = '' }) {
+// Swipe through photos, with dots underneath that show which one you're on (tap a dot to jump to it).
+// captions (optional): a label per photo, shown as "Room · 1/4" in the corner.
+export default function PhotoSlider({ urls, captions, className = '' }) {
   const strip = useRef(null);
   const [at, setAt] = useState(0);
 
@@ -15,9 +16,18 @@ export default function PhotoSlider({ urls, className = '' }) {
   return (
     <span className={'ax-sl ' + className}>
       <span className="ax-slide" ref={strip} onScroll={onScroll}>
-        {urls.map((u, i) => (
-          <img key={u} src={u} alt={`Room photo ${i + 1} of ${urls.length}`} />
-        ))}
+        {urls.map((u, i) =>
+          captions ? (
+            <figure key={u} className="ax-fig">
+              <img src={u} alt={`${captions[i]} photo`} />
+              <figcaption>
+                {captions[i]} · {i + 1}/{urls.length}
+              </figcaption>
+            </figure>
+          ) : (
+            <img key={u} src={u} alt={`Room photo ${i + 1} of ${urls.length}`} />
+          ),
+        )}
       </span>
       {urls.length > 1 && (
         <span className="ax-dots">

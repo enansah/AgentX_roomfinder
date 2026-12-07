@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import Dropdown from '../../components/Dropdown.jsx';
 import LocationMap from '../../components/LocationMap.jsx';
@@ -35,16 +35,19 @@ const SLOTS = [
 ];
 const MAX_ROOM_PHOTOS = 3;
 
-// Add a room: five steps (Location, Room, Facilities, Photos, Check), then publish to the map
+// Add a room: five steps (Location, Room, Facilities, Photos, Check), then publish to the map.
+// Edit room uses the same form (at /landlord/rooms/:id/edit), filled in from the saved room, and ends with Save changes.
 export default function AddRoom() {
   const { user } = useAuth();
   const nav = useNavigate();
   const say = useToast();
   const from = useSearchParams()[0].get('from');
+  const { id: editId } = useParams();
 
   const [step, setStep] = useState(from ? 1 : 0);
   const [f, setF] = useState({ ...FORM0, phone: typePhone(user.phone) });
-  const [loading, setLoading] = useState(!!from);
+  const [loading, setLoading] = useState(!!from || !!editId);
+  const [loadErr, setLoadErr] = useState(''); // Edit room: the room could not be loaded
   const [tries, setTries] = useState(0); // goes up each time Next is tapped with gaps, to show and shake the list
   const [openDd, setOpenDd] = useState(''); // which drop-down is open
   const [loc, setLoc] = useState({ busy: false, err: '' });
@@ -80,6 +83,30 @@ export default function AddRoom() {
       .catch(() => setStep(0)) // room not found: start a fresh form
       .finally(() => setLoading(false));
   }, [from]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Edit room: fill the whole form in from the saved room
+  useEffect(() => {
+    if (!editId) return;
+    api('/landlord/rooms/' + editId)
+      .then(({ room: r }) => {
+        const file = (p) => (p && p.upload_id ? { id: p.upload_id, url: p.url } : null);
+        set({
+          region: r.region, pin: r.lat != null ? { lat: r.lat, lng: r.lng } : null, gps: r.gps_address || '',
+          type: r.type, size: r.size || '', price: String(r.price), adv: r.advance_months, agr: r.agreement_months, rooms: r.rooms_count,
+          water: r.water || '', meter: r.meter || '', washroom: r.washroom || '', kitchen: r.kitchen || '',
+          onSite: r.landlord_on_site ? 'yes' : 'no', road: r.road || '', phone: typePhone(r.phone || user.phone),
+          photos: {
+            room: r.photos.filter((p) => p.kind === 'room').map(file).filter(Boolean).slice(0, MAX_ROOM_PHOTOS),
+            kitchen: file(r.photos.find((p) => p.kind === 'kitchen')),
+            washroom: file(r.photos.find((p) => p.kind === 'washroom')),
+            compound: file(r.photos.find((p) => p.kind === 'compound')),
+          },
+          agreement: r.agreement ? { id: r.agreement.id, url: r.agreement.url } : null,
+        });
+      })
+      .catch((e) => setLoadErr(e.message))
+      .finally(() => setLoading(false));
+  }, [editId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // each new step starts at the top
   useEffect(() => {
@@ -158,13 +185,13 @@ export default function AddRoom() {
   };
   const dropRoomPhoto = () => set({ photos: { ...f.photos, room: f.photos.room.slice(0, -1) } });
 
-  // send the room to the server; it goes live on the map straight away
+  // send the room to the server; a new room goes live on the map straight away, an edited one is updated
   const publish = async () => {
     setBusy(true);
     setServerErr([]);
     try {
-      await api('/landlord/rooms', {
-        method: 'POST',
+      await api('/landlord/rooms' + (editId ? '/' + editId : ''), {
+        method: editId ? 'PUT' : 'POST',
         body: {
           region: f.region, lat: f.pin?.lat, lng: f.pin?.lng, gps: f.gps, type: f.type, size: f.size, price: Number(f.price),
           adv: f.adv, agr: f.agr, rooms: f.rooms, water: f.water, meter: f.meter, washroom: f.washroom, kitchen: f.kitchen,
@@ -173,7 +200,7 @@ export default function AddRoom() {
           agreement: f.agreement?.id,
         },
       });
-      say(f.sameAs ? 'This room is live too, at the same address.' : 'Your room is live on the map. Tenants can now find it.');
+      say(editId ? 'Changes saved.' : f.sameAs ? 'This room is live too, at the same address.' : 'Your room is live on the map. Tenants can now find it.');
       leave();
     } catch (e) {
       setServerErr([e.message]);
@@ -213,7 +240,7 @@ export default function AddRoom() {
   };
 
   // unverified landlords can't list yet
-  if (!user.verified) {
+  if (!user.verified && !editId) {
     return (
       <div className="page-in">
         <div className="empty">
@@ -224,6 +251,24 @@ export default function AddRoom() {
           <span>Finish verifying before you list a room. Tenants trust verified landlords.</span>
           <button className="btn" onClick={() => nav('/landlord/verify')}>
             Verify now
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Edit room: the room was removed or isn't this landlord's
+  if (loadErr) {
+    return (
+      <div className="page-in">
+        <div className="empty">
+          <span className="empty-ic">
+            <Icon name="door" size={26} />
+          </span>
+          <b>{loadErr}</b>
+          <span>It may have been removed.</span>
+          <button className="btn sec" onClick={leave}>
+            Back to My rooms
           </button>
         </div>
       </div>
@@ -242,7 +287,7 @@ export default function AddRoom() {
           <Icon name="back" />
         </button>
         <span className="lr-title">
-          <b>List a room</b>
+          <b>{editId ? 'Edit room' : 'List a room'}</b>
           <small>
             Step {step + 1} of {STEP_NAMES.length} · {STEP_NAMES[step]}
           </small>
@@ -277,7 +322,7 @@ export default function AddRoom() {
           </span>
         </div>
 
-        {loading && <p className="muted">Copying the address…</p>}
+        {loading && <p className="muted">{editId ? 'Loading the room…' : 'Copying the address…'}</p>}
 
         {/* Step 1: Location */}
         {step === 0 && (
@@ -516,7 +561,7 @@ export default function AddRoom() {
           </button>
         )}
         <button className="btn pri" onClick={next} disabled={busy || loading}>
-          {busy ? 'Publishing…' : step === 4 ? 'Publish room' : 'Next: ' + STEP_NAMES[step + 1]} <Icon name="next" size={16} />
+          {busy ? (editId ? 'Saving…' : 'Publishing…') : step === 4 ? (editId ? 'Save changes' : 'Publish room') : 'Next: ' + STEP_NAMES[step + 1]} <Icon name="next" size={16} />
         </button>
       </div>
 

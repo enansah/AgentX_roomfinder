@@ -6,6 +6,7 @@ import './pages/status.css';
 import './pages/auth/auth.css';
 import './layouts/landlord.css';
 import './pages/landlord/roomform.css';
+import './pages/landlord/room.css';
 
 // Start the React app inside <div id="root"> in index.html
 createRoot(document.getElementById('root')).render(
