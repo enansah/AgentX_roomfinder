@@ -4,6 +4,7 @@ import AuthCard from '../../components/AuthCard.jsx';
 import PhoneField from '../../components/PhoneField.jsx';
 import CodeField from '../../components/CodeField.jsx';
 import Icon from '../../components/Icon.jsx';
+import LegalBox from '../../components/LegalBox.jsx';
 import { api } from '../../lib/api.js';
 import { phoneOk } from '../../lib/phone.js';
 import { useAuth } from '../../lib/auth.jsx';
@@ -20,7 +21,8 @@ export default function JoinLandlord() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [devCode, setDevCode] = useState('');
-  const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
+  const [legal, setLegal] = useState('');
+  const set =(k) => (v) => setF((x) => ({ ...x, [k]: v }));
 
   // ask the server to text a code to the phone
   const sendCode = async () => {
@@ -96,8 +98,18 @@ export default function JoinLandlord() {
           </label>
           <label className="agree">
             <input type="checkbox" checked={f.agreed} onChange={(e) => set('agreed')(e.target.checked)} />
-            <span>I agree to the AGENTX Terms of use, Privacy policy and landlord terms</span>
+            <span>
+              I agree to the AGENTX{' '}
+              <button type="button" className="agree-link" onClick={(e) => (e.preventDefault(), setLegal('terms'))}>
+                Terms of use
+              </button>{' '}
+              and{' '}
+              <button type="button" className="agree-link" onClick={(e) => (e.preventDefault(), setLegal('privacy'))}>
+                Privacy policy
+              </button>
+            </span>
           </label>
+          {legal && <LegalBox start={legal} onClose={() => setLegal('')} />}
         </>
       )}
 

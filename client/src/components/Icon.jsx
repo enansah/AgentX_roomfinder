@@ -43,6 +43,11 @@ const PATHS = {
   school: 'M2 9l10-5 10 5-10 5zM6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5',
   bus: 'M5 4h14a1 1 0 0 1 1 1v12H4V5a1 1 0 0 1 1-1zM4 11h16M7 20v-3M17 20v-3M7.5 14h.01M16.5 14h.01',
   market: 'M3 4h2l2.5 11h11L21 7H6.2M9 20a1 1 0 1 0 0-2 1 1 0 1 0 0 2zM18 20a1 1 0 1 0 0-2 1 1 0 1 0 0 2z',
+  bell: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0',
+  flag: 'M4 22V3M4 4h13l-2.5 4.5L17 13H4',
+  tag: 'M3 12V3h9l9 9-9 9zM7.5 7.5h.01',
+  bank: 'M3 9.5 12 4l9 5.5zM5 10v8M9.7 10v8M14.3 10v8M19 10v8M3 20h18',
+  down: 'm6 9 6 6 6-6',
 };
 
 export default function Icon({ name, size = 20, className = '' }) {

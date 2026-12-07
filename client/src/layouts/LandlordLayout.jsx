@@ -78,7 +78,7 @@ export default function LandlordLayout() {
         {/* name card and sign out at the bottom (side menu only) */}
         <div className="ll-me">
           <Link to="/landlord/account" className="ll-me-card" title="Your account">
-            <span className="ll-av">{initials}</span>
+            <span className="ll-av">{user.photo_url ? <img src={user.photo_url} alt="" /> : initials}</span>
             <span className="ll-me-t nt">
               <b>{shortName}</b>
               <small>Landlord</small>
