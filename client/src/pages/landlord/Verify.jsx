@@ -8,7 +8,7 @@ import { useToast } from '../../lib/toast.jsx';
 // why the landlord was sent here, and where they go once verified
 const GATES = {
   list: { reason: 'Finish verifying before you list a room. Tenants trust verified landlords.', then: '/landlord/rooms/new' },
-  addTenant: { reason: 'Finish verifying before you add tenants.', then: '/landlord/tenants' },
+  addTenant: { reason: 'Finish verifying before you add tenants.', then: '/landlord/tenants/new' },
 };
 
 // Verify your identity: Ghana Card → face check → verified

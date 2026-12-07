@@ -6,6 +6,7 @@ import landlordRooms from './routes/landlordRooms.js';
 import account from './routes/account.js';
 import uploads, { UPLOAD_DIR } from './routes/uploads.js';
 import verify from './routes/verify.js';
+import tenants from './routes/tenants.js';
 
 const app = express();
 // API_PORT while developing (PORT is often set by other tools). Hosting services set PORT in production.
@@ -23,6 +24,7 @@ app.use('/api/landlord/rooms', landlordRooms);
 app.use('/api/account', account);
 app.use('/api/uploads', uploads);
 app.use('/api/verify', verify);
+app.use('/api/landlord/tenants', tenants);
 
 // uploaded photos and agreements (moves to cloud storage before going live)
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '30d', immutable: true }));

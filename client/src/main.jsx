@@ -8,6 +8,7 @@ import './layouts/landlord.css';
 import './pages/landlord/roomform.css';
 import './pages/landlord/room.css';
 import './pages/landlord/account.css';
+import './pages/landlord/tenants.css';
 import './components/appearance.css';
 // dark mode goes last so it wins over the light styles
 import './dark.css';

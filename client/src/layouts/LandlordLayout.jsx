@@ -3,6 +3,7 @@ import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
 import Logo from '../components/Logo.jsx';
 import Icon from '../components/Icon.jsx';
 import Dialog from '../components/Dialog.jsx';
+import Sheet from '../components/Sheet.jsx';
 import { useAuth } from '../lib/auth.jsx';
 
 // the five landlord menu items, in prototype order (Add sits in the middle)
@@ -10,7 +11,7 @@ import { useAuth } from '../lib/auth.jsx';
 const ITEMS = [
   { to: '/landlord', label: 'Home', icon: 'home', on: (p) => p === '/landlord' },
   { to: '/landlord/tenants', label: 'Tenants', icon: 'users', on: (p) => p.startsWith('/landlord/tenants') },
-  { to: '/landlord/rooms/new', label: 'Add', icon: 'plus', mid: true, on: (p) => p === '/landlord/rooms/new' },
+  { to: '', label: 'Add', icon: 'plus', mid: true, on: (p) => p === '/landlord/rooms/new' || p === '/landlord/tenants/new' },
   { to: '/landlord/rooms', label: 'My rooms', icon: 'door', on: (p) => p.startsWith('/landlord/rooms') && p !== '/landlord/rooms/new' },
   { to: '/landlord/account', label: 'Account', icon: 'user', on: (p) => p.startsWith('/landlord/account') },
 ];
@@ -31,6 +32,13 @@ export default function LandlordLayout() {
   const path = useLocation().pathname.replace(/\/$/, '');
   const [shut, setShut] = useState(readShut);
   const [askOut, setAskOut] = useState(false);
+  const [addMenu, setAddMenu] = useState(false);
+
+  // Add: a tenant (verified landlords) or an empty room
+  const addTenant = () => {
+    setAddMenu(false);
+    nav(user.verified ? '/landlord/tenants/new' : '/landlord/verify', { state: { for: 'addTenant', from: path || '/landlord' } });
+  };
 
   // fold or open the side menu
   const toggleRail = () => {
@@ -66,14 +74,27 @@ export default function LandlordLayout() {
         <span className="ll-grp">Menu</span>
 
         {/* menu items */}
-        {ITEMS.map((it) => (
-          <Link key={it.to} to={it.to} className={'nb' + (it.mid ? ' mid' : '') + (it.on(path) ? ' on' : '')} aria-current={it.on(path) ? 'page' : undefined} title={it.label}>
-            <span className="pill">
-              <Icon name={it.icon} size={20} />
-            </span>
-            <span className="nt">{it.label}</span>
-          </Link>
-        ))}
+        {ITEMS.map((it) => {
+          const inner = (
+            <>
+              <span className="pill">
+                <Icon name={it.icon} size={20} />
+              </span>
+              <span className="nt">{it.label}</span>
+            </>
+          );
+          const cls = 'nb' + (it.mid ? ' mid' : '') + (it.on(path) ? ' on' : '');
+          // Add opens the chooser instead of a page
+          return it.to ? (
+            <Link key={it.label} to={it.to} className={cls} aria-current={it.on(path) ? 'page' : undefined} title={it.label}>
+              {inner}
+            </Link>
+          ) : (
+            <button key={it.label} className={cls} onClick={() => setAddMenu(true)} title={it.label} aria-haspopup="dialog">
+              {inner}
+            </button>
+          );
+        })}
 
         {/* name card and sign out at the bottom (side menu only) */}
         <div className="ll-me">
@@ -103,6 +124,32 @@ export default function LandlordLayout() {
         <Link to="/landlord/help" className="ll-fab" aria-label="Chat with AGENTX">
           <Icon name="chat" size={22} />
         </Link>
+      )}
+
+      {/* What do you want to add? */}
+      {addMenu && (
+        <Sheet title="What do you want to add?" onClose={() => setAddMenu(false)} className="add-menu">
+          <button className="card add-opt" onClick={addTenant}>
+            <span className="add-ic">
+              <Icon name="user" size={22} />
+            </span>
+            <span className="add-t">
+              Add a tenant
+              <small>Track rent for someone already living in your house</small>
+            </span>
+            <Icon name="next" size={18} />
+          </button>
+          <button className="card add-opt" onClick={() => (setAddMenu(false), nav('/landlord/rooms/new'))}>
+            <span className="add-ic room">
+              <Icon name="door" size={22} />
+            </span>
+            <span className="add-t">
+              List an empty room
+              <small>Put it on the map so tenants can call you</small>
+            </span>
+            <Icon name="next" size={18} />
+          </button>
+        </Sheet>
       )}
 
       {/* ask before signing out */}
