@@ -1,5 +1,10 @@
 import { Router } from 'express';
 import { query } from '../db.js';
+import { cleanPhone } from '../lib/phone.js';
+import { sendCode, checkCode } from '../lib/codes.js';
+import { currentUser } from '../lib/session.js';
+import { sendSms } from '../lib/sms.js';
+import { firstName } from '../lib/rent.js';
 
 // Find a room: the public map and room pages. No sign-in needed.
 const router = Router();
@@ -50,6 +55,87 @@ router.get('/:id', async (req, res) => {
     : null;
   const rented = await query('select count(*)::int as n from tenants where room_id = $1 and left_at is null', [room.id]);
   res.json({ room: { ...room, photos: photos.rows, agreement: agr || null, rented: rented.rows[0].n } });
+});
+
+// the reasons a tenant can pick when reporting a listing (same as the prototype)
+export const REASONS = ['The price is different', 'The photos are not of this room', 'The location is wrong', 'The room is already taken', 'An agent asked me for money', 'I think this is a scam', 'Something else'];
+
+// a live room with what booking needs, or null
+async function bookable(id) {
+  const { rows } = await query(
+    `select r.id, r.type, r.area, r.price, r.rooms_count, r.landlord_id, u.name as landlord, u.phone as landlord_phone,
+            (select count(*)::int from tenants t where t.room_id = r.id and t.left_at is null) as rented
+       from rooms r join users u on u.id = r.landlord_id where r.id = $1 and ${LIVE}`,
+    [id],
+  );
+  return rows[0] || null;
+}
+
+// check a booking or "I've moved in" request; returns { error, status } or { room, name, phone, kind, me }
+async function checkRequest(req) {
+  const me = await currentUser(req);
+  const b = req.body || {};
+  const kind = b.kind === 'movein' ? 'movein' : 'book';
+  // signed in: we already know who they are
+  const name = me ? me.name : String(b.name || '').trim().replace(/\s+/g, ' ');
+  const phone = me ? me.phone : cleanPhone(b.phone);
+  const room = await bookable(req.params.id);
+  if (!room) return { status: 404, error: 'This room is no longer on AGENTX.' };
+  if (me && String(me.id) === String(room.landlord_id)) return { status: 400, error: 'This is your own room.' };
+  if (name.split(' ').length < 2) return { status: 400, error: 'Enter your first and last name' };
+  if (name.length > 80) return { status: 400, error: 'That name is too long.' };
+  if (!phone) return { status: 400, error: 'Enter a 10-digit phone number, like 024 123 4567' };
+  if (room.rented >= room.rooms_count) return { status: 400, error: 'All rooms here are taken right now.' };
+  // already a tenant here, or already asked
+  const { rows: t } = await query('select user_id from tenants where room_id = $1 and phone = $2 and left_at is null', [room.id, phone]);
+  if (t.length) return { status: 400, error: t[0].user_id ? 'You are already a tenant in this room.' : 'The landlord already accepted you. Use the link we texted you to join.' };
+  const { rows: q } = await query('select 1 from room_requests where room_id = $1 and phone = $2 and tenant_id is null', [room.id, phone]);
+  if (q.length) return { status: 400, error: 'You already asked for this room. We will text you when the landlord answers.' };
+  return { room, name, phone, kind, me };
+}
+
+// POST /api/rooms/:id/request/code: check the details, then text a code (not needed when signed in)
+router.post('/:id/request/code', async (req, res) => {
+  const c = await checkRequest(req);
+  if (c.error) return res.status(c.status).json({ error: c.error });
+  if (c.me) return res.json({ signedIn: true });
+  const out = await sendCode(c.phone, 'book');
+  if (out.error) return res.status(out.status).json({ error: out.error });
+  res.json(out);
+});
+
+// POST /api/rooms/:id/request: book the room, or say you moved in. The landlord accepts or declines.
+router.post('/:id/request', async (req, res) => {
+  const c = await checkRequest(req);
+  if (c.error) return res.status(c.status).json({ error: c.error });
+  if (!c.me) {
+    const bad = await checkCode(c.phone, 'book', String(req.body.code || '').trim());
+    if (bad) return res.status(400).json({ error: bad });
+  }
+  await query('insert into room_requests (room_id, landlord_id, name, phone, kind, user_id) values ($1, $2, $3, $4, $5, $6)', [
+    c.room.id,
+    c.room.landlord_id,
+    c.name,
+    c.phone,
+    c.kind,
+    c.me ? c.me.id : null,
+  ]);
+  // tell the landlord (inline for now; goes on the pg-boss queue later)
+  const what = c.kind === 'movein' ? 'says they moved into' : 'wants to book';
+  await sendSms(c.room.landlord_phone, `${c.name} ${what} your ${c.room.type} in ${c.room.area}. Open AGENTX to accept or decline.`);
+  res.status(201).json({ ok: true, first: firstName(c.name), landlord: c.room.landlord, phone: c.phone });
+});
+
+// POST /api/rooms/:id/report: report a listing (an account is not needed)
+router.post('/:id/report', async (req, res) => {
+  const me = await currentUser(req);
+  const reason = String(req.body?.reason || '');
+  const note = String(req.body?.note || '').trim().slice(0, 500);
+  if (!REASONS.includes(reason)) return res.status(400).json({ error: "Pick what's wrong with this room." });
+  const { rows } = await query('select id from rooms where id = $1', [req.params.id]);
+  if (!rows.length) return res.status(404).json({ error: 'This room is no longer on AGENTX.' });
+  await query('insert into reports (room_id, user_id, reason, note) values ($1, $2, $3, $4)', [rows[0].id, me ? me.id : null, reason, note || null]);
+  res.status(201).json({ ok: true });
 });
 
 export default router;

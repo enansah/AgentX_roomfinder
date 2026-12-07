@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import Sheet from '../../components/Sheet.jsx';
 import Icon from '../../components/Icon.jsx';
-import Logo from '../../components/Logo.jsx';
+import ReceiptCard, { SRC, shareReceipt } from '../../components/Receipt.jsx';
 import RemindSheet from './RemindSheet.jsx';
 import { api } from '../../lib/api.js';
 import { money } from '../../lib/rooms.js';
@@ -11,14 +11,6 @@ import { tStat, initialsOf, firstOf, fromYmd, coverText, fmtD } from '../../lib/
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../lib/toast.jsx';
 
-// how each kind of payment is labelled in the list
-const SRC = { app: 'Paid in app', bank: 'Bank transfer', cash: 'Recorded by you', before: 'Before AGENTX' };
-const STAMP = {
-  app: 'Confirmed by the payment provider',
-  bank: 'Bank transfer · confirmed by you',
-  before: 'Paid before AGENTX · recorded by landlord',
-  cash: 'Recorded by landlord · not confirmed by the payment provider',
-};
 const METHODS = ['Cash', 'MoMo outside the app', 'Bank transfer'];
 
 // A tenant's page: rent and status, record a payment, remind, invite, move out, payments and receipts
@@ -85,6 +77,20 @@ export default function TenantView() {
     } catch (e) {
       say(e.message);
       if (e.code === 'plan_paused') nav('/landlord/plan', { state: { pay: 'plan' } });
+    }
+  };
+
+  // confirm a bank transfer (it becomes a payment with a receipt) or mark it not found
+  const answer = async (c, ok) => {
+    setBusy(true);
+    try {
+      await api('/landlord/tenants/' + t.id + '/claims/' + c.id, { method: 'POST', body: { ok } });
+      await Promise.all([load(), reload()]);
+      say(ok ? 'Confirmed. ' + money(c.amount) + ' added to ' + first + '’s rent.' : 'Marked as not found. ' + first + ' will see it.');
+    } catch (e) {
+      say(e.message);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -172,14 +178,7 @@ export default function TenantView() {
     ];
     // send it on through the phone's share menu, or copy it
     const share = async () => {
-      const text = 'AGENTX rent receipt\n' + rows.map(([k, v]) => k + ': ' + v).join('\n') + '\nAmount paid: ' + money(p.amount) + '\n' + STAMP[p.source];
-      try {
-        if (navigator.share) await navigator.share({ title: 'Rent receipt ' + p.ref, text });
-        else {
-          await navigator.clipboard.writeText(text);
-          say('Receipt copied. Paste it in an SMS or WhatsApp to ' + first + '.');
-        }
-      } catch {}
+      if (await shareReceipt(p, rows)) say('Receipt copied. Paste it in an SMS or WhatsApp to ' + first + '.');
     };
     return (
       <Sheet
@@ -197,23 +196,7 @@ export default function TenantView() {
           </div>
         }
       >
-        <div className="rc">
-          <div className="rc-top">
-            <Logo />
-            <small>RENT RECEIPT</small>
-          </div>
-          {rows.map(([k, v]) => (
-            <div key={k} className="rc-row">
-              <span>{k}</span>
-              <b>{v}</b>
-            </div>
-          ))}
-          <div className="rc-total">
-            <b>Amount paid</b>
-            <b>{money(p.amount)}</b>
-          </div>
-          <span className={'rc-stamp' + (p.source === 'app' ? ' ok' : '')}>{STAMP[p.source]}</span>
-        </div>
+        <ReceiptCard rows={rows} amount={p.amount} source={p.source} />
       </Sheet>
     );
   }
@@ -257,6 +240,38 @@ export default function TenantView() {
           <Icon name="phone" size={18} /> Send reminder
         </button>
       </div>
+
+      {/* bank transfers the tenant says they made: confirm once they show in the landlord's account */}
+      {d.claims?.length > 0 && (
+        <div className="rb-confirm">
+          <b>Bank payments to confirm</b>
+          <small>{first} says they paid into your account. Check your statement, then confirm.</small>
+          {d.claims.map((c) => (
+            <div key={c.id} className="rb-row">
+              <span className="rb-grow">
+                <b>{money(c.amount)}</b>
+                <small>
+                  {coverText(start, t.paid_months, c.months)} · Ref {c.ref} · {fmtD(new Date(c.created_at))}
+                  {c.slip && (
+                    <>
+                      {' · '}
+                      <a href={c.slip} target="_blank" rel="noreferrer">
+                        slip photo
+                      </a>
+                    </>
+                  )}
+                </small>
+              </span>
+              <button className="btn ghost sm" onClick={() => answer(c, false)} disabled={busy}>
+                Not found
+              </button>
+              <button className="btn pri sm" onClick={() => answer(c, true)} disabled={busy}>
+                Confirm
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="tv-inv">
         <Icon name="user" size={18} />

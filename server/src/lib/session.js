@@ -41,12 +41,15 @@ export async function currentUser(req) {
   return rows[0] || null;
 }
 
-// route guard: only signed-in users (optionally with a given role) get through
+// does this account have the landlord or tenant side? ('both' has the two)
+export const hasRole = (user, role) => !role || user.role === role || user.role === 'both';
+
+// route guard: only signed-in users (optionally with a given side) get through
 export const requireUser = (role) => async (req, res, next) => {
   try {
     const user = await currentUser(req);
     if (!user) return res.status(401).json({ error: 'Please sign in first.' });
-    if (role && user.role !== role) return res.status(403).json({ error: 'This page is not for your account.' });
+    if (!hasRole(user, role)) return res.status(403).json({ error: 'This page is not for your account.' });
     req.user = user;
     next();
   } catch (e) {

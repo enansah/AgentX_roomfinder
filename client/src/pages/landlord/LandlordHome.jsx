@@ -3,6 +3,7 @@ import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import Logo from '../../components/Logo.jsx';
 import RemindSheet from './RemindSheet.jsx';
+import RoomRequests from './RoomRequests.jsx';
 import { api } from '../../lib/api.js';
 import { money } from '../../lib/rooms.js';
 import { tStat, initialsOf } from '../../lib/tenants.js';
@@ -25,8 +26,8 @@ export default function LandlordHome() {
   const [remind, setRemind] = useState(null);
 
   const load = () =>
-    Promise.all([api('/landlord/tenants'), api('/landlord/rooms'), api('/landlord/plan')])
-      .then(([t, r, p]) => (setD({ ...t, rooms: r.rooms, plan: p.plan }), setError('')))
+    Promise.all([api('/landlord/tenants'), api('/landlord/rooms'), api('/landlord/plan'), api('/landlord/requests')])
+      .then(([t, r, p, q]) => (setD({ ...t, rooms: r.rooms, plan: p.plan, requests: q.requests }), setError('')))
       .catch((e) => setError(e.message));
   useEffect(() => {
     load();
@@ -49,6 +50,9 @@ export default function LandlordHome() {
 
   return (
     <div className="page-in">
+      {/* people who booked a room or said they moved in */}
+      <RoomRequests list={d.requests} onChange={load} />
+
       {/* plan due or paused */}
       {(d.plan.state === 'due' || d.plan.state === 'paused') && (
         <div className={'lp-ban ' + d.plan.state}>

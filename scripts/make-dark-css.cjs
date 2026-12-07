@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const SRC = path.join(__dirname, '../client/src');
-const FILES = ['styles.css', 'pages/status.css', 'pages/auth/auth.css', 'layouts/landlord.css', 'pages/landlord/roomform.css', 'pages/landlord/room.css', 'pages/landlord/account.css', 'pages/landlord/tenants.css', 'pages/landlord/home.css', 'pages/landlord/plan.css', 'components/appearance.css', 'pages/welcome.css', 'pages/rooms/find.css'];
+const FILES = ['styles.css', 'pages/status.css', 'pages/auth/auth.css', 'layouts/landlord.css', 'pages/landlord/roomform.css', 'pages/landlord/room.css', 'pages/landlord/account.css', 'pages/landlord/tenants.css', 'pages/landlord/home.css', 'pages/landlord/plan.css', 'components/appearance.css', 'pages/welcome.css', 'pages/rooms/find.css', 'pages/tenant/tenant.css'];
 const PROPS = /^(color|background|background-color|background-image|border|border-(top|right|bottom|left)|border(-(top|right|bottom|left))?-color|outline|outline-color|fill|stroke|caret-color|text-decoration-color|accent-color|-webkit-text-fill-color)$/;
 
 // ---------- tiny CSS parser (blocks, at-rules, declarations) ----------

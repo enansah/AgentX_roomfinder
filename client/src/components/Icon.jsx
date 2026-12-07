@@ -55,6 +55,8 @@ const PATHS = {
   directions: 'M3 11 22 2l-9 19-2-8-8-2z',
   search: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM21 21l-4.35-4.35',
   mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
+  scale: 'M12 3v18 M7 21h10 M5 7h14 M5 7l-3 7a3 3 0 0 0 6 0z M19 7l-3 7a3 3 0 0 0 6 0z',
+  arrow: 'M5 12h14M13 6l6 6-6 6',
 };
 
 export default function Icon({ name, size = 20, className = '' }) {

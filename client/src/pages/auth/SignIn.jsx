@@ -5,7 +5,7 @@ import PhoneField from '../../components/PhoneField.jsx';
 import CodeField from '../../components/CodeField.jsx';
 import { api } from '../../lib/api.js';
 import { phoneOk } from '../../lib/phone.js';
-import { useAuth, homeFor } from '../../lib/auth.jsx';
+import { useAuth, homeFor, rememberTenant } from '../../lib/auth.jsx';
 
 // Sign in with a phone number and an SMS code. No password.
 export default function SignIn() {
@@ -41,6 +41,7 @@ export default function SignIn() {
         if (code.length !== 6) throw new Error('Enter the 6-digit code.');
         const d = await api('/auth/verify', { method: 'POST', body: { phone, code, purpose: 'signin' } });
         setUser(d.user);
+        rememberTenant(d.user);
         nav(params.get('next') || homeFor(d.user), { replace: true });
       }
     } catch (e) {

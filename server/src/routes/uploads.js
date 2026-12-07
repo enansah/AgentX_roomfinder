@@ -9,7 +9,7 @@ const router = Router();
 export const UPLOAD_DIR = path.resolve(import.meta.dirname, '../../uploads');
 // Ghana Card and face photos: kept apart and never served to the web
 export const PRIVATE_DIR = path.resolve(import.meta.dirname, '../../private');
-const KINDS = ['photo', 'agreement', 'idcard', 'face'];
+const KINDS = ['photo', 'agreement', 'idcard', 'face', 'slip'];
 
 // where an upload's file sits on disk
 export const fileOnDisk = (url) => path.join(url.startsWith('/private/') ? PRIVATE_DIR : UPLOAD_DIR, path.basename(url));
@@ -24,7 +24,7 @@ function sniff(buf) {
   return null;
 }
 
-// POST /api/uploads?kind=photo|agreement|idcard|face: the file is the request body. Only agreements can be PDFs.
+// POST /api/uploads?kind=photo|agreement|idcard|face|slip: the file is the request body. Only agreements can be PDFs.
 router.post('/', requireUser(), express.raw({ type: () => true, limit: MAX_BYTES }), async (req, res) => {
   const kind = KINDS.includes(req.query.kind) ? req.query.kind : 'photo';
   const buf = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);

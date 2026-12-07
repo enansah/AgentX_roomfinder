@@ -1,5 +1,5 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { AuthProvider, RequireUser } from './lib/auth.jsx';
+import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom';
+import { AuthProvider, RequireUser, useAuth, hasRole } from './lib/auth.jsx';
 import { ToastProvider } from './lib/toast.jsx';
 import { ThemeProvider } from './lib/theme.jsx';
 import Status from './pages/Status.jsx';
@@ -21,6 +21,15 @@ import Tenants from './pages/landlord/Tenants.jsx';
 import AddTenant from './pages/landlord/AddTenant.jsx';
 import TenantView from './pages/landlord/TenantView.jsx';
 import ComingNext from './pages/ComingNext.jsx';
+import MyRent from './pages/tenant/MyRent.jsx';
+import Saved from './pages/tenant/Saved.jsx';
+
+// the map and Saved: inside the menu for signed-in tenants, full screen for everyone else
+function MenuIfTenant() {
+  const { user, loading } = useAuth();
+  if (loading) return null;
+  return user && hasRole(user, 'tenant') ? <LandlordLayout /> : <Outlet />;
+}
 
 // Each new page gets its own route here as we build it.
 export default function App() {
@@ -30,10 +39,29 @@ export default function App() {
         <ToastProvider>
           <BrowserRouter>
             <Routes>
-              {/* front page, and Find a room (open to everyone); a room's page opens over the map */}
+              {/* front page (and /join, which opens Join here on it) */}
               <Route path="/" element={<Welcome />} />
-              <Route path="/rooms" element={<FindRooms />}>
-                <Route path=":id" element={<TenantRoom />} />
+              <Route path="/join" element={<Welcome join />} />
+
+              {/* Find a room and Saved (open to everyone); a room's page opens over the map */}
+              <Route element={<MenuIfTenant />}>
+                <Route path="/rooms" element={<FindRooms />}>
+                  <Route path=":id" element={<TenantRoom />} />
+                </Route>
+                <Route path="/saved" element={<Saved />} />
+              </Route>
+
+              {/* tenant pages (signed-in tenants only), inside the tenant menu */}
+              <Route
+                element={
+                  <RequireUser role="tenant">
+                    <LandlordLayout />
+                  </RequireUser>
+                }
+              >
+                <Route path="/rent" element={<MyRent />} />
+                <Route path="/account" element={<Account />} />
+                <Route path="/help" element={<ComingNext title="Help chat" />} />
               </Route>
               <Route path="/setup" element={<Status />} />
 
@@ -41,11 +69,11 @@ export default function App() {
               <Route path="/sign-in" element={<SignIn />} />
               <Route path="/landlord/join" element={<JoinLandlord />} />
 
-              {/* Ghana Card and face check, full screen like creating an account */}
+              {/* Ghana Card and face check (landlords and tenants), full screen like creating an account */}
               <Route
                 path="/landlord/verify"
                 element={
-                  <RequireUser role="landlord">
+                  <RequireUser>
                     <Verify />
                   </RequireUser>
                 }

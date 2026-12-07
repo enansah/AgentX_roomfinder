@@ -29,3 +29,25 @@ export const LANDLORD_PRIVACY = [
     "You can see, fix or delete your information in the app at any time, or ask us through Help & contact. We follow Ghana's Data Protection Act, 2012 (Act 843), and we never sell your information.",
   ],
 ];
+
+// Terms of use and privacy policy for renters (tenants), from the prototype
+export const RENTER_TERMS = [
+  ['sparkle', 'Welcome', "AGENTX helps you find a room, talk to landlords directly and pay rent, with no agent fees. Here's what we ask of you in return."],
+  ['user', 'Be yourself', "Sign up with your own name, phone number and Ghana Card. We check them once, so landlords know they're dealing with a real person."],
+  ['search', 'Finding a room', 'Landlords write their own listings. We work hard to keep them honest, but always visit a room before you pay anything. If something looks wrong, report it.'],
+  ['flag', 'No agent fees', "Nobody should charge you to view a room on AGENTX. If someone asks, report them and we'll look into it."],
+  [
+    'cash',
+    'Paying rent',
+    'Rent paid in the app goes through our payment provider to your landlord. The provider charges 1.95%, which you pay on top of your rent. Rent paid in cash is between you and your landlord.',
+  ],
+  ['heart', 'Be fair', 'Only send honest reports and reviews, and treat landlords with respect.'],
+];
+
+export const RENTER_PRIVACY = [
+  ['file', 'What we keep', "Your name, phone number and Ghana Card number, to show you're a real person. Your face photo is used only for that one check."],
+  ['users', 'Who sees it', "Landlords see your first name and that you're verified. Your phone number is shared only when you call someone."],
+  ['search', 'Your searches', "We remember the rooms you save and the areas you search so the app can help you. We don't share them with anyone."],
+  LANDLORD_PRIVACY[3],
+  LANDLORD_PRIVACY[4],
+];

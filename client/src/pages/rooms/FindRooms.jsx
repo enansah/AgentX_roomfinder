@@ -8,6 +8,7 @@ import RoomsMap from '../../components/RoomsMap.jsx';
 import ShareBox from '../../components/ShareBox.jsx';
 import { api } from '../../lib/api.js';
 import { useToast } from '../../lib/toast.jsx';
+import { useAuth, hasRole } from '../../lib/auth.jsx';
 import { TYPE_COLOR, money, roomFacts } from '../../lib/rooms.js';
 import { months } from '../../lib/roomForm.js';
 import { CAPITALS, F0, REGION_MID, REGION_NAMES, TYPES, countText, filterCount, googleDir, isShut, savedIds, toggleSaved, visibleRooms } from '../../lib/find.js';
@@ -20,6 +21,7 @@ const advLine = (r) => months(r.advance_months) + ' advance · ' + (r.landlord_o
 export default function FindRooms() {
   const nav = useNavigate();
   const say = useToast();
+  const { user } = useAuth();
   const { id: openId } = useParams();
   const [all, setAll] = useState(null); // every live room (null while loading)
   const [error, setError] = useState('');
@@ -136,9 +138,12 @@ export default function FindRooms() {
       {/* top bar: back, logo, search, AI and near me, then the choice buttons */}
       <header className="xhead">
         <div className="xh-top">
-          <Link className="xback" to="/" aria-label="Back to the start" title="Back">
-            <Icon name="back" size={18} />
-          </Link>
+          {/* signed-in tenants have the menu instead of a way back to the start */}
+          {!hasRole(user, 'tenant') && (
+            <Link className="xback" to="/" aria-label="Back to the start" title="Back">
+              <Icon name="back" size={18} />
+            </Link>
+          )}
           <span className="xh-logo">
             <Logo />
           </span>
@@ -314,7 +319,7 @@ function NoRooms() {
 }
 
 // a room in the list: photo, price, type and area, facts, availability, region and GPS
-export function RoomRow({ r, saved, onOpen, onSave }) {
+export function RoomRow({ r, saved, onOpen, onSave, plain = false }) {
   const shut = isShut(r);
   const total = r.rooms_count || 1;
   const used = Math.min(total, r.rented || 0);
@@ -340,13 +345,16 @@ export function RoomRow({ r, saved, onOpen, onSave }) {
           <span className="facts">{roomFacts(r)}</span>
           {(shut || (total > 1 && used > 0)) && <span className={'avail' + (shut ? ' off' : '')}>{shut ? 'Taken' : `${total - used} of ${total} left`}</span>}
           <span className="row-g">
-            {r.region} Region · {r.gps_address}
+            {r.region} Region{plain ? '' : ' · ' + r.gps_address}
           </span>
         </span>
       </button>
-      <button className={'ib row-sv' + (saved ? ' on' : '')} onClick={onSave} aria-label="Save room" aria-pressed={saved}>
-        <Icon name="heart" size={16} />
-      </button>
+      {/* plain (Saved rooms): no heart, and the region without the GPS address, as in the prototype */}
+      {!plain && (
+        <button className={'ib row-sv' + (saved ? ' on' : '')} onClick={onSave} aria-label="Save room" aria-pressed={saved}>
+          <Icon name="heart" size={16} />
+        </button>
+      )}
     </div>
   );
 }
