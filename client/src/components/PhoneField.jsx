@@ -1,10 +1,10 @@
 import { typePhone } from '../lib/phone.js';
 
 // Phone number input with the Ghana flag in front. Spaces are added as the user types.
-export default function PhoneField({ value, onChange, autoFocus }) {
+export default function PhoneField({ value, onChange, autoFocus, label = 'Phone number', hint = "We send a code to check it's yours." }) {
   return (
     <label className="field">
-      <span className="field-label">Phone number</span>
+      <span className="field-label">{label}</span>
       <span className="phone-in">
         <span className="phone-flag" aria-hidden="true">
           <i className="gh-flag" />
@@ -20,7 +20,7 @@ export default function PhoneField({ value, onChange, autoFocus }) {
           autoFocus={autoFocus}
         />
       </span>
-      <small className="field-hint">We send a code to check it's yours.</small>
+      {hint && <small className="field-hint">{hint}</small>}
     </label>
   );
 }
