@@ -1,27 +1,208 @@
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
+import Logo from '../../components/Logo.jsx';
+import RemindSheet from './RemindSheet.jsx';
+import { api } from '../../lib/api.js';
+import { money } from '../../lib/rooms.js';
+import { tStat, initialsOf, fmtD } from '../../lib/tenants.js';
 import { useAuth } from '../../lib/auth.jsx';
 
-// Landlord Home. A greeting for now; the full Home page is built in a later step.
+// "Kofi A. M." from "Kofi Asante Mensah"
+const shortName = (n) => {
+  const w = n.trim().split(/\s+/);
+  return w[0] + (w.length > 1 ? ' ' + w.slice(1).map((x) => x[0].toUpperCase() + '.').join(' ') : '');
+};
+
+// what the plan card and banner say in each state
+function planText(p) {
+  const d = (s) => fmtD(new Date(s));
+  return {
+    free: { tag: 'Free month', head: 'Your free month ends on ' + d(p.paidTo) },
+    paid: { tag: 'Paid', head: 'Paid until ' + d(p.paidTo) },
+    due: {
+      tag: 'Payment due',
+      head: 'Pay within ' + p.graceLeft + (p.graceLeft === 1 ? ' day' : ' days'),
+      sub: (p.paidUntil ? 'Your plan ran out on ' : 'Your free month ended on ') + d(p.paidTo) + '. After ' + d(p.graceEnd) + ', your rooms are hidden from the map.',
+    },
+    paused: { tag: 'Paused', head: 'Your plan is paused', sub: 'Your rooms are hidden from the map and tenant tools are view only. Pay to bring them back.' },
+  }[p.state];
+}
+
+// Landlord Home: this month's rent, who needs attention, the plan and rooms
 export default function LandlordHome() {
+  const nav = useNavigate();
   const { user } = useAuth();
+  const { askSignOut } = useOutletContext();
+  const [d, setD] = useState(null);
+  const [error, setError] = useState('');
+  const [remind, setRemind] = useState(null);
+
+  const load = () =>
+    Promise.all([api('/landlord/tenants'), api('/landlord/rooms'), api('/landlord/plan')])
+      .then(([t, r, p]) => (setD({ ...t, rooms: r.rooms, plan: p.plan }), setError('')))
+      .catch((e) => setError(e.message));
+  useEffect(() => {
+    load();
+  }, []);
+
+  if (!d)
+    return (
+      <div className="page-in">
+        <p className="err">{error}</p>
+      </div>
+    );
+
+  const all = d.tenants.map((t) => ({ t, s: tStat(t) }));
+  const att = all.filter((x) => x.s.late || x.s.soon).sort((a, b) => a.s.days - b.s.days);
+  const expected = d.tenants.reduce((s, t) => s + t.rent, 0);
+  const pct = expected ? Math.min(100, Math.round((d.received / expected) * 100)) : 0;
+  const month = new Date().toLocaleDateString('en-GB', { month: 'long' });
+  const plan = planText(d.plan);
+  const toPlan = () => nav('/landlord/plan');
 
   return (
     <div className="page-in">
-      <div className="hero">
-        <div className="hero-top">
-          <span className="hero-ic">
-            <Icon name="home" size={26} />
+      {/* plan due or paused */}
+      {plan.sub && (
+        <div className={'lp-ban ' + d.plan.state}>
+          <Icon name="info" />
+          <span className="lh-grow">
+            <b>{plan.head}</b>
+            <small>{plan.sub}</small>
           </span>
-          <div>
-            <h1>Hello, {user.name.split(' ')[0]}</h1>
-            <p>Your Home page comes in a later step. Your rooms are ready now.</p>
+          <button className="btn sm" onClick={toPlan}>
+            Pay GH₵49
+          </button>
+        </div>
+      )}
+
+      <div className="lh-two">
+        <div className="lh-col">
+          {/* greeting */}
+          <div className="lh-top">
+            <div className="lh-hi">
+              <span className="tn-h1-ic">
+                <Icon name="home" size={20} />
+              </span>
+              <div>
+                <small>LANDLORD</small>
+                <h1>Hi, {shortName(user.name)}</h1>
+              </div>
+            </div>
+            <Logo />
+          </div>
+
+          {/* name card with sign out (phones; the side menu has it on bigger screens) */}
+          <div className="card lh-me">
+            {user.photo_url ? (
+              <span className="lh-av pic">
+                <Icon name="user" size={22} />
+                <img src={user.photo_url} alt="" />
+              </span>
+            ) : (
+              <span className="lh-av">{initialsOf(user.name)}</span>
+            )}
+            <div className="lh-grow">
+              <b>{shortName(user.name)}</b>
+              <small>Landlord</small>
+            </div>
+            <button className="btn ghost lh-out" onClick={askSignOut} aria-label="Sign out">
+              <Icon name="logout" size={18} />
+              Sign out
+            </button>
+          </div>
+
+          {/* this month's rent */}
+          <div className="hero lh-hero">
+            <small className="lh-hero-k">Rent received in {month}</small>
+            <div>
+              <b className="lh-hero-big">{money(d.received)}</b>
+              <span className="lh-hero-of"> of {money(expected)} a month</span>
+            </div>
+            <div className="lh-bar">
+              <i style={{ width: pct + '%' }} />
+            </div>
+            <div className="lh-counts">
+              <div>
+                <b>{all.filter((x) => !x.s.late && !x.s.soon).length}</b>
+                <small>Paid up</small>
+              </div>
+              <div>
+                <b>{all.filter((x) => x.s.soon).length}</b>
+                <small>Due soon</small>
+              </div>
+              <div>
+                <b>{all.filter((x) => x.s.late).length}</b>
+                <small>Late</small>
+              </div>
+            </div>
           </div>
         </div>
-        <Link to="/landlord/rooms" className="btn block">
-          <Icon name="door" /> Go to My rooms
-        </Link>
+
+        <div className="lh-col">
+          {/* late or due soon */}
+          <div className="lh-att-h">
+            <h3 className="h3">Needs your attention</h3>
+            <Link to="/landlord/tenants" className="btn ghost sm">
+              All tenants
+            </Link>
+          </div>
+          {!att.length ? (
+            <div className="card lh-none">
+              <span>
+                <Icon name="check" />
+              </span>
+              Everyone is paid up. Nothing to do.
+            </div>
+          ) : (
+            <div className="card tn-list">
+              {att.map(({ t, s }) => (
+                <div key={t.id} className="lh-att">
+                  <Link to={'/landlord/tenants/' + t.id} className="lh-att-t">
+                    <span className="tn-av">{initialsOf(t.name)}</span>
+                    <span className="tn-row-t">
+                      <b>{t.name}</b>
+                      <small>
+                        {t.room} · {money(t.rent)}/mo
+                      </small>
+                      <span className={'tn-st ' + s.cls}>{s.label}</span>
+                    </span>
+                  </Link>
+                  <button className="btn sec sm" onClick={() => setRemind([t])}>
+                    Remind
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* plan */}
+          <button className="card lpl-link" onClick={toPlan}>
+            <span className="lp-plan-ic">
+              <Icon name="tag" />
+            </span>
+            <span className="lh-grow">
+              <small>Your plan</small>
+              <b>{plan.head}</b>
+            </span>
+            <span className={'lp-plan-tag ' + d.plan.state}>{plan.tag}</span>
+            <Icon name="next" size={18} />
+          </button>
+
+          {/* rooms */}
+          <Link to="/landlord/rooms" className="card lh-rooms">
+            <Icon name="door" />
+            <span className="lh-grow">
+              My rooms
+              <small>{d.rooms.length ? d.rooms.length + (d.rooms.length === 1 ? ' room' : ' rooms') + ' on the map' : 'No empty rooms listed on the map'}</small>
+            </span>
+            <Icon name="next" size={18} />
+          </Link>
+        </div>
       </div>
+
+      {remind && <RemindSheet tenants={remind} sms={d.sms} onClose={() => setRemind(null)} onSent={load} />}
     </div>
   );
 }

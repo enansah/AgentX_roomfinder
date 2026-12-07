@@ -1343,6 +1343,105 @@
 :root[data-theme='dark'] .add-t small {
   color: #8f9da5;
 }
+/* ---------- pages/landlord/home.css ---------- */
+:root[data-theme='dark'] .lh-hi small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .lh-me small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .lh-av {
+  background: #0e6e8c;
+  color: #fff;
+}
+:root[data-theme='dark'] .lh-av.pic {
+  background: linear-gradient(135deg, #0e6e8c, #f08a24);
+}
+:root[data-theme='dark'] .btn.lh-out {
+  color: #eb8c80;
+}
+:root[data-theme='dark'] .lh-bar {
+  background: rgba(255, 255, 255, 0.2);
+}
+:root[data-theme='dark'] .lh-bar i {
+  background: #f08a24;
+}
+:root[data-theme='dark'] .lh-counts div {
+  background: rgba(255, 255, 255, 0.12);
+}
+:root[data-theme='dark'] .lh-none span {
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .lh-att {
+  border-bottom: 1px solid #1d2224;
+}
+:root[data-theme='dark'] .lh-att:last-child {
+  border-bottom: 0;
+}
+:root[data-theme='dark'] .lh-att-t {
+  color: inherit;
+}
+:root[data-theme='dark'] .lpl-link {
+  color: inherit;
+}
+:root[data-theme='dark'] .lpl-link small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .lpl-link > svg:last-child,
+:root[data-theme='dark'] .lh-rooms > svg:last-child {
+  color: #647179;
+}
+:root[data-theme='dark'] .lp-plan-ic {
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .lp-plan-tag {
+  border: 1px solid #1b3a28;
+  background: linear-gradient(135deg, #151f1a, #16271e);
+  color: #78b895;
+}
+:root[data-theme='dark'] .lp-plan-tag::before {
+  background: #1e9e5a;
+}
+:root[data-theme='dark'] .lp-plan-tag.paid {
+  border-color: #1e3d46;
+  background: linear-gradient(135deg, #162023, #17272c);
+  color: #79b9cd;
+}
+:root[data-theme='dark'] .lp-plan-tag.paid::before {
+  background: #0e6e8c;
+}
+:root[data-theme='dark'] .lp-plan-tag.due {
+  border-color: #543414;
+  background: linear-gradient(135deg, #231b14, #342214);
+  color: #db9b68;
+}
+:root[data-theme='dark'] .lp-plan-tag.due::before {
+  background: #f08a24;
+}
+:root[data-theme='dark'] .lp-plan-tag.paused {
+  border-color: #613832;
+  background: linear-gradient(135deg, #281d1b, #3b2521);
+  color: #eb9d94;
+}
+:root[data-theme='dark'] .lp-plan-tag.paused::before {
+  background: #c0392b;
+}
+:root[data-theme='dark'] .lp-ban {
+  background: #251c14;
+  color: #daa879;
+}
+:root[data-theme='dark'] .lp-ban.paused {
+  background: #2d1f1d;
+  color: #ebaba3;
+}
+:root[data-theme='dark'] .lh-rooms {
+  color: inherit;
+}
+:root[data-theme='dark'] .lh-rooms small {
+  color: #8f9da5;
+}
 /* ---------- components/appearance.css ---------- */
 :root[data-theme='dark'] .ap-lbl {
   color: #8f9da5;

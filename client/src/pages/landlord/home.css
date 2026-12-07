@@ -1,0 +1,342 @@
+/* Landlord Home: greeting, name card, rent banner, attention list, plan and rooms */
+.lh-two,
+.lh-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.lh-grow {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lh-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lh-hi {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.lh-hi small {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: #52626c;
+}
+.lh-hi h1 {
+  margin: 0;
+  font-size: 20px;
+}
+.lh-top .logo {
+  font-size: 18px;
+}
+.lh-me {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+}
+.lh-me b {
+  display: block;
+  font-size: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lh-me small {
+  font-size: 12px;
+  color: #52626c;
+}
+.lh-av {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #0e6e8c;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+}
+.lh-av.pic {
+  background: linear-gradient(135deg, #0e6e8c, #f08a24);
+}
+.lh-av img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.btn.lh-out {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  min-height: 38px;
+  padding: 0 12px;
+  color: #c0392b;
+  font-size: 13px;
+}
+.lh-hero-k {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.85;
+}
+.lh-hero-big {
+  font-size: 32px;
+  letter-spacing: -0.5px;
+}
+.lh-hero-of {
+  font-size: 14px;
+  opacity: 0.85;
+}
+.lh-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+.lh-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: #f08a24;
+}
+.lh-counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.lh-counts div {
+  padding: 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  text-align: center;
+}
+.lh-counts b {
+  display: block;
+  font-size: 20px;
+}
+.lh-counts small {
+  font-size: 11px;
+  opacity: 0.9;
+}
+.lh-att-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.lh-att-h .h3 {
+  margin: 0;
+}
+.lh-none {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px;
+  font-size: 14px;
+}
+.lh-none span {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #e4f3f7;
+  color: #0e6e8c;
+}
+.lh-att {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid #ebf1f4;
+}
+.lh-att:last-child {
+  border-bottom: 0;
+}
+.lh-att-t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+.lh-att .tn-av {
+  width: 38px;
+  height: 38px;
+}
+.lh-att .tn-st {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 1px 8px;
+}
+/* plan card and banner */
+.lpl-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lpl-link small {
+  font-size: 12px;
+  font-weight: 600;
+  color: #52626c;
+}
+.lpl-link b {
+  font-size: 14px;
+  line-height: 1.3;
+}
+.lpl-link > svg:last-child,
+.lh-rooms > svg:last-child {
+  color: #8796a0;
+}
+.lp-plan-ic {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: #e4f3f7;
+  color: #0e6e8c;
+}
+/* plan tag with a dot: green free, teal paid, orange due (pulses), red paused */
+.lp-plan-tag {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px 5px 9px;
+  border: 1px solid #bfe5cf;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ecf8f1, #dff3e8);
+  color: #17633a;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(23, 99, 58, 0.1);
+}
+.lp-plan-tag::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #1e9e5a;
+  box-shadow: 0 0 0 3px rgba(30, 158, 90, 0.18);
+}
+.lp-plan-tag.paid {
+  border-color: #b9dde8;
+  background: linear-gradient(135deg, #eaf6fa, #dcf0f6);
+  color: #0b5870;
+  box-shadow: 0 2px 6px rgba(14, 110, 140, 0.1);
+}
+.lp-plan-tag.paid::before {
+  background: #0e6e8c;
+  box-shadow: 0 0 0 3px rgba(14, 110, 140, 0.18);
+}
+.lp-plan-tag.due {
+  border-color: #f6cfa6;
+  background: linear-gradient(135deg, #fff5ea, #ffe9d2);
+  color: #93470a;
+  box-shadow: 0 2px 6px rgba(163, 82, 11, 0.12);
+}
+.lp-plan-tag.due::before {
+  background: #f08a24;
+  animation: lpTagPulse 1.6s ease-out infinite;
+}
+.lp-plan-tag.paused {
+  border-color: #f2c1ba;
+  background: linear-gradient(135deg, #fdf0ee, #fbe1dd);
+  color: #a8261b;
+  box-shadow: 0 2px 6px rgba(168, 38, 27, 0.1);
+}
+.lp-plan-tag.paused::before {
+  background: #c0392b;
+  box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.16);
+}
+@keyframes lpTagPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(240, 138, 36, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 7px rgba(240, 138, 36, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-plan-tag.due::before {
+    animation: none;
+    box-shadow: 0 0 0 3px rgba(240, 138, 36, 0.2);
+  }
+}
+.lp-ban {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fff4e5;
+  color: #7a3e06;
+}
+.lp-ban.paused {
+  background: #fdecea;
+  color: #8a1f15;
+}
+.lp-ban b {
+  display: block;
+  font-size: 14px;
+}
+.lp-ban small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  opacity: 0.85;
+}
+.lh-rooms {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.lh-rooms small {
+  font-size: 12px;
+  font-weight: 500;
+  color: #52626c;
+}
+/* tablets and PCs: two columns, and the side menu has the name card */
+@media (min-width: 768px) {
+  .lh-two {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    align-items: start;
+  }
+  .lh-me {
+    display: none;
+  }
+}
