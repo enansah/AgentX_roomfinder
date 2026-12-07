@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom';
 import { AuthProvider, RequireUser, useAuth, hasRole } from './lib/auth.jsx';
 import { ToastProvider } from './lib/toast.jsx';
 import { ThemeProvider } from './lib/theme.jsx';
+import { LiveProvider } from './lib/realtime.jsx';
 import Status from './pages/Status.jsx';
 import Welcome from './pages/Welcome.jsx';
 import FindRooms from './pages/rooms/FindRooms.jsx';
@@ -23,6 +24,7 @@ import TenantView from './pages/landlord/TenantView.jsx';
 import ComingNext from './pages/ComingNext.jsx';
 import MyRent from './pages/tenant/MyRent.jsx';
 import Saved from './pages/tenant/Saved.jsx';
+import ChatPage from './pages/chat/ChatPage.jsx';
 
 // the map and Saved: inside the menu for signed-in tenants, full screen for everyone else
 function MenuIfTenant() {
@@ -37,76 +39,88 @@ export default function App() {
     <ThemeProvider>
       <AuthProvider>
         <ToastProvider>
-          <BrowserRouter>
-            <Routes>
-              {/* front page (and /join, which opens Join here on it) */}
-              <Route path="/" element={<Welcome />} />
-              <Route path="/join" element={<Welcome join />} />
+          <LiveProvider>
+            <BrowserRouter>
+              <Routes>
+                {/* front page (and /join, which opens Join here on it) */}
+                <Route path="/" element={<Welcome />} />
+                <Route path="/join" element={<Welcome join />} />
 
-              {/* Find a room and Saved (open to everyone); a room's page opens over the map */}
-              <Route element={<MenuIfTenant />}>
-                <Route path="/rooms" element={<FindRooms />}>
-                  <Route path=":id" element={<TenantRoom />} />
+                {/* Find a room and Saved (open to everyone); a room's page opens over the map */}
+                <Route element={<MenuIfTenant />}>
+                  <Route path="/rooms" element={<FindRooms />}>
+                    <Route path=":id" element={<TenantRoom />} />
+                  </Route>
+                  <Route path="/saved" element={<Saved />} />
                 </Route>
-                <Route path="/saved" element={<Saved />} />
-              </Route>
 
-              {/* tenant pages (signed-in tenants only), inside the tenant menu */}
-              <Route
-                element={
-                  <RequireUser role="tenant">
-                    <LandlordLayout />
-                  </RequireUser>
-                }
-              >
-                <Route path="/rent" element={<MyRent />} />
-                <Route path="/account" element={<Account />} />
-                <Route path="/help" element={<ComingNext title="Help chat" />} />
-              </Route>
-              <Route path="/setup" element={<Status />} />
-
-              {/* signing in and creating accounts */}
-              <Route path="/sign-in" element={<SignIn />} />
-              <Route path="/landlord/join" element={<JoinLandlord />} />
-
-              {/* Ghana Card and face check (landlords and tenants), full screen like creating an account */}
-              <Route
-                path="/landlord/verify"
-                element={
-                  <RequireUser>
-                    <Verify />
-                  </RequireUser>
-                }
-              />
-
-              {/* landlord pages (signed-in landlords only), inside the landlord menu */}
-              <Route
-                path="/landlord"
-                element={
-                  <RequireUser role="landlord">
-                    <LandlordLayout />
-                  </RequireUser>
-                }
-              >
-                <Route index element={<LandlordHome />} />
-                {/* a room's own page opens over My rooms */}
-                <Route path="rooms" element={<MyRooms />}>
-                  <Route path=":id" element={<RoomPage />} />
-                  <Route path=":id/boost" element={<BoostRoom />} />
+                {/* tenant pages (signed-in tenants only), inside the tenant menu */}
+                <Route
+                  element={
+                    <RequireUser role="tenant">
+                      <LandlordLayout />
+                    </RequireUser>
+                  }
+                >
+                  <Route path="/rent" element={<MyRent />} />
+                  <Route path="/account" element={<Account />} />
+                  <Route path="/help" element={<ComingNext title="Help chat" />} />
                 </Route>
-                <Route path="rooms/new" element={<AddRoom />} />
-                <Route path="rooms/:id/edit" element={<AddRoom />} />
-                {/* Add tenant and a tenant's own page open over My tenants */}
-                <Route path="tenants" element={<Tenants />}>
-                  <Route path="new" element={<AddTenant />} />
-                  <Route path=":id" element={<TenantView />} />
+                {/* a chat about a room (renters and landlords), inside their menu */}
+                <Route
+                  element={
+                    <RequireUser>
+                      <LandlordLayout />
+                    </RequireUser>
+                  }
+                >
+                  <Route path="/chats/:id" element={<ChatPage />} />
                 </Route>
-                <Route path="account" element={<Account />} />
-                <Route path="plan" element={<Plan />} />
-                <Route path="help" element={<ComingNext title="Help chat" />} />
-              </Route>
-            </Routes>
-          </BrowserRouter>
+                <Route path="/setup" element={<Status />} />
+
+                {/* signing in and creating accounts */}
+                <Route path="/sign-in" element={<SignIn />} />
+                <Route path="/landlord/join" element={<JoinLandlord />} />
+
+                {/* Ghana Card and face check (landlords and tenants), full screen like creating an account */}
+                <Route
+                  path="/landlord/verify"
+                  element={
+                    <RequireUser>
+                      <Verify />
+                    </RequireUser>
+                  }
+                />
+
+                {/* landlord pages (signed-in landlords only), inside the landlord menu */}
+                <Route
+                  path="/landlord"
+                  element={
+                    <RequireUser role="landlord">
+                      <LandlordLayout />
+                    </RequireUser>
+                  }
+                >
+                  <Route index element={<LandlordHome />} />
+                  {/* a room's own page opens over My rooms */}
+                  <Route path="rooms" element={<MyRooms />}>
+                    <Route path=":id" element={<RoomPage />} />
+                    <Route path=":id/boost" element={<BoostRoom />} />
+                  </Route>
+                  <Route path="rooms/new" element={<AddRoom />} />
+                  <Route path="rooms/:id/edit" element={<AddRoom />} />
+                  {/* Add tenant and a tenant's own page open over My tenants */}
+                  <Route path="tenants" element={<Tenants />}>
+                    <Route path="new" element={<AddTenant />} />
+                    <Route path=":id" element={<TenantView />} />
+                  </Route>
+                  <Route path="account" element={<Account />} />
+                  <Route path="plan" element={<Plan />} />
+                  <Route path="help" element={<ComingNext title="Help chat" />} />
+                </Route>
+              </Routes>
+            </BrowserRouter>
+          </LiveProvider>
         </ToastProvider>
       </AuthProvider>
     </ThemeProvider>

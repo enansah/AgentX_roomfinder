@@ -1,0 +1,685 @@
+/* ---------- chat page (renter and landlord, about one room) ---------- */
+.lc-page {
+  position: fixed;
+  inset: 0;
+  z-index: 36;
+  display: flex;
+  flex-direction: column;
+  background: #eef3f5;
+}
+@media (min-width: 768px) {
+  .lc-page {
+    left: var(--rail);
+  }
+}
+.lc-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  background: #fff;
+  border-bottom: 1px solid #e1e8ec;
+}
+.lc-av {
+  position: relative;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #e2f1f6;
+  color: #0e6e8c;
+  font-weight: 800;
+  font-size: 14px;
+}
+.lc-av i {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: #9aa7ae;
+}
+.lc-av i.on {
+  background: #1e9e5a;
+}
+.lc-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.lc-who b {
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lc-who small {
+  font-size: 12px;
+  color: #687780;
+}
+.lc-who small.on {
+  color: #1e7a48;
+  font-weight: 700;
+}
+.lc-room {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px max(12px, calc(50% - 380px)) 0;
+  padding: 8px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #e1e8ec;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lc-room img,
+.lc-noimg {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.lc-noimg {
+  display: grid;
+  place-items: center;
+  background: #e2f1f6;
+  color: #0e6e8c;
+}
+.lc-room > span {
+  display: block;
+  min-width: 0;
+  font-size: 13px;
+}
+.lc-room b,
+.lc-room small {
+  display: block;
+}
+.lc-room small {
+  color: #52626c;
+}
+.lc-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px max(12px, calc(50% - 380px));
+  scrollbar-width: thin;
+  scrollbar-color: #0e6e8c transparent;
+}
+.lc-body > * {
+  flex: 0 0 auto;
+}
+.lc-body::-webkit-scrollbar {
+  width: 4px;
+}
+.lc-body::-webkit-scrollbar-thumb {
+  background: #0e6e8c;
+  border-radius: 4px;
+}
+/* each message's wrapper takes no space, so the bubbles line up left or right */
+.lc-row {
+  display: contents;
+}
+.lc-note {
+  align-self: center;
+  max-width: 92%;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #fff7e0;
+  color: #6b5310;
+  font-size: 12px;
+}
+.lc-note .icon {
+  flex: 0 0 auto;
+}
+.lc-day {
+  align-self: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #dde7ec;
+  color: #52626c;
+  font-size: 11px;
+  font-weight: 700;
+}
+.lc-m {
+  max-width: 80%;
+  display: flex;
+  flex-direction: column;
+  padding: 7px 10px 5px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.lc-m.me {
+  align-self: flex-end;
+  background: #0e6e8c;
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+.lc-m.them {
+  align-self: flex-start;
+  background: #fff;
+  color: #14212a;
+  border-bottom-left-radius: 4px;
+}
+.lc-m small {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 2px;
+  font-size: 11px;
+  opacity: 0.8;
+}
+.lc-tick {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lc-tick.read {
+  stroke: #8fe6ff;
+}
+.lc-typing {
+  color: #687780;
+  font-style: italic;
+}
+.lc-off {
+  align-self: center;
+  max-width: 90%;
+  text-align: center;
+  font-size: 12px;
+  color: #687780;
+}
+.lc-empty {
+  align-self: center;
+  margin-top: 12px;
+  font-size: 14px;
+  color: #52626c;
+}
+.lc-quick {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.lc-q {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid #b9dde8;
+  background: #fff;
+  color: #0e6e8c;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+/* a call in the chat: "Missed call · 14:02" */
+.lc-call {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid #e1e8ec;
+  color: #52626c;
+  font-size: 12px;
+  font-weight: 700;
+}
+.lc-foot {
+  display: flex;
+  gap: 8px;
+  padding: 10px max(12px, calc(50% - 380px));
+  background: #fff;
+  border-top: 1px solid #e1e8ec;
+}
+.lc-foot .in {
+  flex: 1;
+  min-width: 0;
+}
+.lc-send {
+  flex: 0 0 auto;
+}
+
+/* ---------- landlord online line on a room's page ---------- */
+.hm-onl {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-top: 1px solid #e1e8ec;
+  background: #f4f7f9;
+  color: #52626c;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+.hm-onl:has(.hm-dot.on) {
+  background: #eef8f2;
+  color: #1e7a48;
+}
+.hm-onl + .rp-foot {
+  border-top: 0;
+}
+.hm-dot {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #9aa7ae;
+}
+.hm-dot.on {
+  background: #1e9e5a;
+  box-shadow: 0 0 0 3px rgba(30, 158, 90, 0.18);
+}
+
+/* ---------- call window: a card in the corner, full screen, or a small strip ---------- */
+@keyframes callIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.call {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  width: auto;
+  max-width: 380px;
+  margin-left: auto;
+  max-height: calc(100% - 32px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 16px 16px 18px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #083f52 0%, #0e6e8c 30%, #1592b8 50%, #0e6e8c 70%, #0b5870 85%, #083f52 100%);
+  background-size: 300% 300%;
+  color: #fff;
+  box-shadow: 0 18px 44px rgba(8, 40, 52, 0.45);
+  animation: callIn 0.25s ease both, bgflow 12s ease-in-out infinite;
+}
+.call.cmax {
+  inset: 0;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border-radius: 0;
+  justify-content: space-between;
+  padding: 20px 20px 30px;
+}
+.call.cmin {
+  max-width: 260px;
+  padding: 6px;
+  border-radius: 999px;
+  gap: 0;
+  overflow: hidden;
+}
+.call.cmin > * {
+  display: none !important;
+}
+.call.cmin > .cmini {
+  display: flex !important;
+}
+.ctop {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -6px -6px 0;
+  cursor: grab;
+  touch-action: none;
+}
+.cgrab {
+  display: grid;
+  grid-template-columns: repeat(3, 5px);
+  gap: 3px;
+  padding: 8px 6px;
+  opacity: 0.75;
+}
+.cgrab i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fff;
+}
+.ctop-t {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  opacity: 0.85;
+}
+.call.cmax .ctop {
+  cursor: default;
+}
+.cwin {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  cursor: pointer;
+}
+.cwin:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+.cwin-ic {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cmini {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  cursor: grab;
+  touch-action: none;
+}
+.cmini-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+.cmini-av {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #f08a24;
+  color: #2b1600;
+  font-weight: 800;
+  font-size: 13px;
+}
+.cmini-t {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cmini-t b {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cmini-t small {
+  font-size: 11.5px;
+  opacity: 0.85;
+}
+.cmini-end {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #c0392b;
+  color: #fff;
+  cursor: pointer;
+}
+.call .call-badge {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: transparent;
+  color: #fff;
+  font-size: 11px;
+}
+.call-who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.call-av {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+  background: #f08a24;
+  color: #2b1600;
+  font-size: 28px;
+  font-weight: 800;
+}
+.call-av.ring {
+  box-shadow: 0 0 0 14px rgba(240, 138, 36, 0.22), 0 0 0 28px rgba(240, 138, 36, 0.1);
+}
+.call-name {
+  font-size: 21px;
+}
+.call-sub {
+  opacity: 0.8;
+}
+.call-st {
+  font-size: 15px;
+  margin-top: 2px;
+}
+.call.cmax .call-av {
+  width: 112px;
+  height: 112px;
+  font-size: 38px;
+  margin-bottom: 10px;
+}
+.call.cmax .call-name {
+  font-size: 26px;
+}
+.call.cmax .call-st {
+  font-size: 18px;
+  margin-top: 6px;
+}
+.call-btns {
+  display: flex;
+  gap: 14px;
+}
+.call.cmax .call-btns {
+  gap: 26px;
+}
+.cb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cb span {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.14);
+}
+.cb.on span {
+  background: #fff;
+  color: #083f52;
+}
+.cb:disabled {
+  cursor: default;
+}
+.call-endrow {
+  display: flex;
+  justify-content: center;
+}
+/* round buttons: end and decline (red), answer (green) */
+.call-round {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  cursor: pointer;
+}
+.call.cmax .call-round {
+  width: 74px;
+  height: 74px;
+}
+.call-round.red {
+  background: #c0392b;
+}
+.call-round.green {
+  background: #1e9e5a;
+}
+.call-in {
+  display: flex;
+  gap: 48px;
+}
+.hm-off {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 340px;
+  text-align: center;
+}
+.hm-off p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.hm-off small {
+  font-size: 13px;
+  opacity: 0.8;
+  line-height: 1.4;
+}
+.hm-off .btn {
+  min-height: 42px;
+}
+.hm-off .hm-off-sec {
+  background: rgba(255, 255, 255, 0.14) !important;
+  border-color: transparent !important;
+  color: #fff !important;
+}
+.hm-off .hm-off-x {
+  color: #fff !important;
+  opacity: 0.85;
+}
+
+/* ---------- Messages & help ---------- */
+.ll-fab {
+  border: 0;
+  cursor: pointer;
+}
+.ll-fab .dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #f08a24;
+  border: 2px solid #fff;
+}
+.ms-h {
+  margin: 4px 2px 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: #52626c;
+}
+.ms-list {
+  overflow: hidden;
+}
+.ms-row {
+  text-align: left;
+}
+.ms-av {
+  width: 42px;
+  height: 42px;
+}
+.ms-t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ms-t b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.srow .ms-room {
+  color: #0e6e8c;
+  font-weight: 700;
+}
+.srow .ms-last {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.srow .ms-last.new {
+  color: #14212a;
+  font-weight: 700;
+}
+.ms-count {
+  flex: 0 0 auto;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: #f08a24;
+  color: #2b1600;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .call {
+    animation: none;
+  }
+}

@@ -2415,6 +2415,202 @@
   background: #172327;
   color: #99c7d7;
 }
+/* ---------- pages/chat/chat.css ---------- */
+:root[data-theme='dark'] .lc-page {
+  background: #1c2022;
+}
+:root[data-theme='dark'] .lc-head {
+  background: #141414;
+  border-bottom: 1px solid #242a2d;
+}
+:root[data-theme='dark'] .lc-av {
+  background: #182529;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .lc-av i {
+  border: 2px solid #141414;
+  background: #576268;
+}
+:root[data-theme='dark'] .lc-av i.on {
+  background: #1e9e5a;
+}
+:root[data-theme='dark'] .lc-who small {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .lc-who small.on {
+  color: #5eab81;
+}
+:root[data-theme='dark'] .lc-room {
+  background: #141414;
+  border: 1px solid #242a2d;
+  color: inherit;
+}
+:root[data-theme='dark'] .lc-noimg {
+  background: #182529;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .lc-room small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .lc-body::-webkit-scrollbar-thumb {
+  background: #0e6e8c;
+}
+:root[data-theme='dark'] .lc-note {
+  background: #221b14;
+  color: #b9a46c;
+}
+:root[data-theme='dark'] .lc-day {
+  background: #232c30;
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .lc-m.me {
+  background: #0e6e8c;
+  color: #fff;
+}
+:root[data-theme='dark'] .lc-m.them {
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .lc-tick {
+  fill: none;
+  stroke: currentColor;
+}
+:root[data-theme='dark'] .lc-tick.read {
+  stroke: #14465b;
+}
+:root[data-theme='dark'] .lc-typing {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .lc-off {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .lc-empty {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .lc-q {
+  border: 1px solid #1e3d46;
+  background: #141414;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .lc-call {
+  background: #141414;
+  border: 1px solid #242a2d;
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .lc-foot {
+  background: #141414;
+  border-top: 1px solid #242a2d;
+}
+:root[data-theme='dark'] .hm-onl {
+  border-top: 1px solid #242a2d;
+  background: #191c1e;
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .hm-onl:has(.hm-dot.on) {
+  background: #161f1a;
+  color: #5eab81;
+}
+:root[data-theme='dark'] .hm-onl + .rp-foot {
+  border-top: 0;
+}
+:root[data-theme='dark'] .hm-dot {
+  background: #576268;
+}
+:root[data-theme='dark'] .hm-dot.on {
+  background: #1e9e5a;
+}
+:root[data-theme='dark'] .call {
+  background: linear-gradient(135deg, #083f52 0%, #0e6e8c 30%, #1592b8 50%, #0e6e8c 70%, #0b5870 85%, #083f52 100%);
+  color: #fff;
+}
+:root[data-theme='dark'] .cgrab i {
+  background: #141414;
+}
+:root[data-theme='dark'] .cwin {
+  border: 0;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+:root[data-theme='dark'] .cwin:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+:root[data-theme='dark'] .cwin-ic {
+  fill: none;
+  stroke: currentColor;
+}
+:root[data-theme='dark'] .cmini-main {
+  border: 0;
+  background: none;
+  color: #141414;
+}
+:root[data-theme='dark'] .cmini-av {
+  background: #f08a24;
+  color: #2b1600;
+}
+:root[data-theme='dark'] .cmini-end {
+  border: 0;
+  background: #c0392b;
+  color: #fff;
+}
+:root[data-theme='dark'] .call .call-badge {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: transparent;
+  color: #fff;
+}
+:root[data-theme='dark'] .call-av {
+  background: #f08a24;
+  color: #2b1600;
+}
+:root[data-theme='dark'] .cb {
+  border: 0;
+  background: none;
+  color: #141414;
+}
+:root[data-theme='dark'] .cb span {
+  background: rgba(255, 255, 255, 0.14);
+}
+:root[data-theme='dark'] .cb.on span {
+  background: #141414;
+  color: #99c7d7;
+}
+:root[data-theme='dark'] .call-round {
+  border: 0;
+  color: #fff;
+}
+:root[data-theme='dark'] .call-round.red {
+  background: #c0392b;
+}
+:root[data-theme='dark'] .call-round.green {
+  background: #1e9e5a;
+}
+:root[data-theme='dark'] .hm-off .hm-off-sec {
+  background: rgba(255, 255, 255, 0.14) !important;
+  border-color: transparent !important;
+  color: #fff !important;
+}
+:root[data-theme='dark'] .hm-off .hm-off-x {
+  color: #fff !important;
+}
+:root[data-theme='dark'] .ll-fab {
+  border: 0;
+}
+:root[data-theme='dark'] .ll-fab .dot {
+  background: #f08a24;
+  border: 2px solid #fff;
+}
+:root[data-theme='dark'] .ms-h {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .srow .ms-room {
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .srow .ms-last.new {
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .ms-count {
+  background: #f08a24;
+  color: #2b1600;
+}
 
 /* ---------- hand fixes ---------- */
 /* map: tiles and buttons turn dark, like the prototype */

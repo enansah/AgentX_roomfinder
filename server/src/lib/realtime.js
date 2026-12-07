@@ -1,0 +1,160 @@
+import { Server } from 'socket.io';
+import { query } from '../db.js';
+import { currentUser } from './session.js';
+
+// Live updates over a socket: chat messages, typing, read ticks, who is online, and setting up calls.
+// Each signed-in user joins a socket room "u:<id>", so anything can be sent to all their open pages.
+// Before going live with more than one server, add the socket.io Redis adapter so servers share rooms.
+
+let io = null;
+const online = new Map(); // user id -> number of open pages
+
+export const isOnline = (id) => (online.get(String(id)) || 0) > 0;
+export const emitTo = (userId, event, data) => io && io.to('u:' + userId).emit(event, data);
+
+// the chat if this user is in it (as the renter or the landlord), else null
+export async function chatFor(chatId, userId) {
+  const { rows } = await query(
+    `select c.*, r.type, r.area, r.price from chats c join rooms r on r.id = c.room_id
+      where c.id = $1 and (c.renter_id = $2 or c.landlord_id = $2)`,
+    [chatId, userId],
+  );
+  return rows[0] || null;
+}
+export const otherIn = (chat, userId) => (String(chat.renter_id) === String(userId) ? chat.landlord_id : chat.renter_id);
+
+// tell people who chat with this user that they came online or went offline
+async function sayPresence(userId, on) {
+  const { rows } = await query('select renter_id, landlord_id, last_seen from chats c join users u on u.id = $1 where c.renter_id = $1 or c.landlord_id = $1', [userId]);
+  const seen = rows[0]?.last_seen || null;
+  const sent = new Set();
+  for (const c of rows) {
+    const other = String(c.renter_id) === String(userId) ? c.landlord_id : c.renter_id;
+    if (sent.has(String(other))) continue;
+    sent.add(String(other));
+    emitTo(other, 'presence', { userId: String(userId), online: on, lastSeen: seen });
+  }
+}
+
+// messages waiting for this user are now delivered: mark them and tell the senders (two grey ticks)
+async function deliverWaiting(userId) {
+  const { rows } = await query(
+    `update messages m set delivered_at = now() from chats c
+      where m.chat_id = c.id and m.delivered_at is null and m.sender_id <> $1 and (c.renter_id = $1 or c.landlord_id = $1)
+      returning m.id, m.chat_id, m.sender_id`,
+    [userId],
+  );
+  for (const m of rows) emitTo(m.sender_id, 'ticks', { chatId: String(m.chat_id), ids: [String(m.id)], state: 'got' });
+}
+
+// calls in progress: call id -> { chatId, caller, callee, at, answeredAt, timer }
+const calls = new Map();
+const RING_SECS = 30;
+
+// put a call line in the chat ("Missed call" or "Call · 3:12") and send it to both people
+async function callLine(call, secs) {
+  const { rows } = await query(
+    `insert into messages (chat_id, sender_id, kind, body, call_secs, delivered_at) values ($1, $2, 'call', $3, $4, now())
+     returning id, chat_id, sender_id, kind, body, call_secs, created_at, delivered_at, read_at`,
+    [call.chatId, call.caller, secs == null ? 'missed' : 'done', secs],
+  );
+  await query('update chats set last_at = now() where id = $1', [call.chatId]);
+  const msg = rows[0];
+  emitTo(call.caller, 'msg', msg);
+  emitTo(call.callee, 'msg', msg);
+}
+
+// end a call for both people, with the reason the other side sees
+async function finish(callId, reason, by) {
+  const call = calls.get(callId);
+  if (!call) return;
+  calls.delete(callId);
+  clearTimeout(call.timer);
+  const secs = call.answeredAt ? Math.round((Date.now() - call.answeredAt) / 1000) : null;
+  for (const u of [call.caller, call.callee]) if (String(u) !== String(by)) emitTo(u, 'call:end', { callId, reason });
+  await callLine(call, secs).catch((e) => console.error(e));
+}
+
+// start the socket server on the same port as the API
+export function startRealtime(httpServer, origin) {
+  io = new Server(httpServer, { cors: { origin, credentials: true } });
+
+  // only signed-in users get a socket (the session cookie comes with the handshake)
+  io.use(async (socket, next) => {
+    try {
+      const user = await currentUser(socket.request);
+      if (!user) return next(new Error('Please sign in first.'));
+      socket.user = user;
+      next();
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  io.on('connection', async (socket) => {
+    const me = String(socket.user.id);
+    socket.join('u:' + me);
+    const n = (online.get(me) || 0) + 1;
+    online.set(me, n);
+    if (n === 1) sayPresence(me, true).catch(() => {});
+    deliverWaiting(me).catch(() => {});
+
+    // "typing…" goes to the other person in the chat
+    socket.on('typing', async ({ chatId } = {}) => {
+      const chat = await chatFor(chatId, me).catch(() => null);
+      if (chat) emitTo(otherIn(chat, me), 'typing', { chatId: String(chat.id) });
+    });
+
+    // a renter calls the landlord of a chat; it rings on every page the landlord has open
+    socket.on('call:start', async ({ chatId } = {}, reply = () => {}) => {
+      const chat = await chatFor(chatId, me).catch(() => null);
+      if (!chat) return reply({ error: 'This chat is not yours.' });
+      const callee = otherIn(chat, me);
+      const id = me + '-' + Date.now();
+      const call = { chatId: String(chat.id), caller: me, callee: String(callee), at: Date.now(), answeredAt: null };
+      if (!isOnline(callee)) {
+        await callLine(call, null);
+        return reply({ off: true });
+      }
+      calls.set(id, call);
+      call.timer = setTimeout(() => finish(id, 'noanswer'), RING_SECS * 1000);
+      emitTo(callee, 'call:incoming', { callId: id, chatId: call.chatId, from: socket.user.name, room: chat.type + ' · ' + chat.area });
+      reply({ callId: id });
+    });
+
+    // the landlord answers (other open pages stop ringing) or declines
+    socket.on('call:answer', ({ callId } = {}) => {
+      const call = calls.get(callId);
+      if (!call || call.callee !== me || call.answeredAt) return;
+      call.answeredAt = Date.now();
+      clearTimeout(call.timer);
+      emitTo(call.caller, 'call:answered', { callId });
+      socket.to('u:' + me).emit('call:end', { callId, reason: 'elsewhere' });
+    });
+    socket.on('call:decline', ({ callId } = {}) => {
+      const call = calls.get(callId);
+      if (call && call.callee === me) finish(callId, 'declined', me);
+    });
+    socket.on('call:end', ({ callId } = {}) => {
+      const call = calls.get(callId);
+      if (call && (call.caller === me || call.callee === me)) finish(callId, 'ended', me);
+    });
+
+    // voice setup (offer, answer, network paths) passes straight to the other person
+    socket.on('call:signal', ({ callId, data } = {}) => {
+      const call = calls.get(callId);
+      if (!call || (call.caller !== me && call.callee !== me)) return;
+      emitTo(call.caller === me ? call.callee : call.caller, 'call:signal', { callId, data });
+    });
+
+    // last page closed: save "last seen", end their calls, tell their chats
+    socket.on('disconnect', async () => {
+      const left = (online.get(me) || 1) - 1;
+      if (left > 0) return online.set(me, left);
+      online.delete(me);
+      await query('update users set last_seen = now() where id = $1', [me]).catch(() => {});
+      for (const [id, c] of calls) if (c.caller === me || c.callee === me) finish(id, 'ended', me);
+      sayPresence(me, false).catch(() => {});
+    });
+  });
+}

@@ -8,11 +8,13 @@ import { useToast } from '../../lib/toast.jsx';
 import { money, roomAvail } from '../../lib/rooms.js';
 import { googleDir, savedIds, toggleSaved } from '../../lib/find.js';
 import RequestSheet from '../tenant/RequestSheet.jsx';
+import { useAuth } from '../../lib/auth.jsx';
+import { useLive } from '../../lib/realtime.jsx';
 import ReportSheet from '../tenant/ReportSheet.jsx';
 
 // A room as tenants see it: photos, price, landlord, facts, nearby places and the agreement.
 // Opens over the map: full screen on phones, a panel on the right on tablets and PCs.
-// Booking, "I've moved in" and Report open their pop-ups; chat and calls come in part 3 and say so for now.
+// Booking, "I've moved in" and Report open their pop-ups. Chat and free calls need an account (signed-out people sign in first).
 export default function TenantRoom() {
   const { id } = useParams();
   const nav = useNavigate();
@@ -26,6 +28,21 @@ export default function TenantRoom() {
 
   const close = useCallback(() => nav('/rooms'), [nav]);
   const soon = (what) => say(what + ' opens soon on AGENTX.');
+  const { user } = useAuth();
+  const { startCall } = useLive();
+
+  // open my chat with this room's landlord (sign in first if needed), then chat or call
+  const withChat = async (then) => {
+    if (!user) return nav('/sign-in?next=' + encodeURIComponent('/rooms/' + id));
+    try {
+      const d = await api('/chats/start', { method: 'POST', body: { roomId: r.id } });
+      then(d.id);
+    } catch (e) {
+      say(e.message);
+    }
+  };
+  const chat = () => withChat((cid) => nav('/chats/' + cid));
+  const call = () => withChat((cid) => startCall?.({ chatId: cid, who: r.landlord, sub: r.type + ' · ' + r.area }));
 
   // load the room when the page opens
   useEffect(() => {
@@ -106,8 +123,16 @@ export default function TenantRoom() {
             copied={copied}
             copyGps={copyGps}
             openAgreement={() => setSheet('agreement')}
-            tenant={{ onChat: () => soon('Chat with landlords'), onReport: () => setSheet('report'), onMovedIn: () => setSheet('movein') }}
+            tenant={r.mine ? null : { onChat: chat, onReport: () => setSheet('report'), onMovedIn: () => setSheet('movein') }}
           />
+        )}
+
+        {/* is the landlord on AGENTX right now (free chat and calls) */}
+        {r && !r.mine && (
+          <div className="hm-onl">
+            <i className={'hm-dot' + (r.landlord_online ? ' on' : '')}></i>
+            <span>{r.landlord_online ? 'Online now · calls and chat are free over the internet' : 'Offline · send a chat, or ring their phone with call credit'}</span>
+          </div>
         )}
 
         {/* bottom buttons: directions, chat, call, book (or ask to hear when it's free) */}
@@ -116,7 +141,7 @@ export default function TenantRoom() {
             <button className="btn sec callic" onClick={directions} aria-label="Directions" title="Directions">
               <Icon name="directions" />
             </button>
-            <button className="btn sec callic" onClick={() => soon('Chat with landlords')} aria-label="Chat with landlord" title="Chat with landlord">
+            <button className="btn sec callic" onClick={chat} aria-label="Chat with landlord" title="Chat with landlord">
               <Icon name="chat" />
             </button>
             {full ? (
@@ -125,7 +150,7 @@ export default function TenantRoom() {
               </button>
             ) : (
               <>
-                <button className="btn sec callic" onClick={() => soon('Calling landlords')} aria-label="Call landlord" title="Call landlord">
+                <button className="btn sec callic" onClick={call} aria-label="Call landlord" title="Call landlord">
                   <Icon name="phone" />
                 </button>
                 <button className="btn pri grow" onClick={() => setSheet('book')}>

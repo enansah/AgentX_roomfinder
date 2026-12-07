@@ -1,3 +1,4 @@
+import http from 'node:http';
 import express from 'express';
 import cors from 'cors';
 import health from './routes/health.js';
@@ -14,6 +15,8 @@ import route from './routes/route.js';
 import requests from './routes/requests.js';
 import join from './routes/join.js';
 import rent from './routes/rent.js';
+import chats from './routes/chats.js';
+import { startRealtime } from './lib/realtime.js';
 
 const app = express();
 // API_PORT while developing (PORT is often set by other tools). Hosting services set PORT in production.
@@ -40,6 +43,7 @@ app.use('/api/route', route);
 app.use('/api/landlord/requests', requests);
 app.use('/api/join', join);
 app.use('/api/rent', rent);
+app.use('/api/chats', chats);
 
 // uploaded photos and agreements (moves to cloud storage before going live)
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '30d', immutable: true }));
@@ -53,4 +57,7 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
 });
 
-app.listen(PORT, () => console.log(`AGENTX server on http://localhost:${PORT}`));
+// one server for the API and the live socket (chat and calls)
+const server = http.createServer(app);
+startRealtime(server, CLIENT_URL);
+server.listen(PORT, () => console.log(`AGENTX server on http://localhost:${PORT}`));

@@ -1,0 +1,229 @@
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import Icon from '../../components/Icon.jsx';
+import { api } from '../../lib/api.js';
+import { useAuth } from '../../lib/auth.jsx';
+import { useToast } from '../../lib/toast.jsx';
+import { money } from '../../lib/rooms.js';
+import { seenText, useLive, useLiveEvent } from '../../lib/realtime.jsx';
+
+const QUICK = ['Is the room still free?', 'Can I come and see it?', 'What about water and light?'];
+const ONE = 'M4 12.5l5 5L20 6.5';
+const TWO = 'M1.5 12.5l5 5L17 7 M10.5 16l1.5 1.5L22.5 7';
+const time = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const dayOf = (t) => {
+  const d = new Date(t);
+  const days = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5);
+  return days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+};
+const callText = (m) => (m.call_secs == null ? 'Missed call' : 'Call · ' + Math.floor(m.call_secs / 60) + ':' + String(m.call_secs % 60).padStart(2, '0'));
+
+// A chat between a renter and a landlord about one room. New messages, typing and ticks arrive live.
+export default function ChatPage() {
+  const { id } = useParams();
+  const nav = useNavigate();
+  const say = useToast();
+  const { user } = useAuth();
+  const { startCall, refreshUnread } = useLive();
+  const [chat, setChat] = useState(null);
+  const [msgs, setMsgs] = useState([]);
+  const [error, setError] = useState('');
+  const [draft, setDraft] = useState('');
+  const [typing, setTyping] = useState(false);
+  const body = useRef(null);
+  const typingT = useRef(null);
+  const lastTyping = useRef(0);
+  const me = String(user?.id);
+
+  // load the chat; opening it marks the other person's messages as read
+  useEffect(() => {
+    setChat(null);
+    setError('');
+    api('/chats/' + id)
+      .then((d) => {
+        setChat(d.chat);
+        setMsgs(d.messages);
+        refreshUnread?.();
+      })
+      .catch((e) => setError(e.message));
+  }, [id, refreshUnread]);
+
+  // keep the newest message in view
+  useEffect(() => {
+    if (body.current) body.current.scrollTop = body.current.scrollHeight;
+  }, [msgs, typing]);
+
+  // live: new messages, ticks, typing, online status
+  useLiveEvent('msg', (m) => {
+    if (String(m.chat_id) !== String(id)) return;
+    setMsgs((L) => (L.some((x) => String(x.id) === String(m.id)) ? L : [...L, m]));
+    if (String(m.sender_id) !== me) {
+      setTyping(false);
+      api('/chats/' + id + '/read', { method: 'POST' })
+        .then(() => refreshUnread?.())
+        .catch(() => {});
+    }
+  });
+  useLiveEvent('ticks', ({ chatId, ids, state }) => {
+    if (String(chatId) !== String(id)) return;
+    const now = new Date().toISOString();
+    setMsgs((L) => L.map((m) => (ids.includes(String(m.id)) ? { ...m, delivered_at: m.delivered_at || now, read_at: state === 'read' ? now : m.read_at } : m)));
+  });
+  useLiveEvent('typing', ({ chatId }) => {
+    if (String(chatId) !== String(id)) return;
+    setTyping(true);
+    clearTimeout(typingT.current);
+    typingT.current = setTimeout(() => setTyping(false), 3000);
+  });
+  useLiveEvent('presence', ({ userId, online, lastSeen }) => {
+    if (chat && String(userId) === chat.other.id) setChat((c) => ({ ...c, other: { ...c.other, online, last_seen: lastSeen || c.other.last_seen } }));
+  });
+  const { socket } = useLive();
+
+  // send a message (typed, or one of the quick questions)
+  const send = async (raw) => {
+    const text = String(raw ?? draft).trim();
+    if (!text) return;
+    if (raw == null) setDraft('');
+    try {
+      const d = await api('/chats/' + id + '/messages', { method: 'POST', body: { text } });
+      setMsgs((L) => (L.some((x) => String(x.id) === String(d.message.id)) ? L : [...L, d.message]));
+    } catch (e) {
+      say(e.message);
+      if (raw == null) setDraft(text);
+    }
+  };
+  // tell the other person I am typing (at most every 2 seconds)
+  const onDraft = (e) => {
+    setDraft(e.target.value);
+    if (Date.now() - lastTyping.current > 2000) {
+      lastTyping.current = Date.now();
+      socket?.emit('typing', { chatId: id });
+    }
+  };
+
+  const back = () => (window.history.length > 1 ? nav(-1) : nav(chat?.mine ? '/landlord' : '/rooms/' + (chat?.room_id || '')));
+  const o = chat?.other;
+  const first = o?.name.split(' ')[0];
+  const initials = o ? o.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() : '';
+  const call = () => startCall?.({ chatId: id, who: o.name, sub: chat.type + ' · ' + chat.area });
+  const offline = o && !o.online && msgs.some((m) => String(m.sender_id) === me && m.kind === 'text' && !m.delivered_at);
+
+  return (
+    <div className="lc-page">
+      {/* top: back, who, online or last seen, call */}
+      <div className="lc-head">
+        <button className="ib gh" onClick={back} aria-label="Back">
+          <Icon name="back" />
+        </button>
+        {o && (
+          <>
+            <span className="lc-av">
+              {initials}
+              <i className={o.online ? 'on' : ''}></i>
+            </span>
+            <span className="lc-who">
+              <b>{o.name}</b>
+              <small className={o.online ? 'on' : ''}>{typing ? 'typing…' : seenText(o.online, o.last_seen)}</small>
+            </span>
+            <button className="ib gh" onClick={call} aria-label={chat.mine ? 'Call' : 'Call landlord'} title={chat.mine ? 'Call' : 'Call landlord'}>
+              <Icon name="phone" />
+            </button>
+          </>
+        )}
+      </div>
+
+      {error && <p className="muted rp-msg">{error}</p>}
+      {chat && (
+        <>
+          {/* the room this chat is about */}
+          <button className="lc-room" onClick={() => nav(chat.mine ? '/landlord/rooms/' + chat.room_id : '/rooms/' + chat.room_id)}>
+            {chat.cover ? <img src={chat.cover} alt="" /> : <span className="lc-noimg"><Icon name="door" /></span>}
+            <span>
+              <b>{chat.type}</b>
+              <small>
+                {money(chat.price)} /month · {chat.area}
+              </small>
+            </span>
+          </button>
+
+          <div className="lc-body" ref={body}>
+            <div className="lc-note">
+              <Icon name="shield" size={16} />
+              <span>Chat uses the internet, not SMS. Never send money before you see the room and read the agreement.</span>
+            </div>
+            {msgs.length === 0 && (
+              <>
+                <span className="lc-empty">{chat.mine ? 'No messages yet.' : 'Say hello and ask about the room.'}</span>
+                {!chat.mine && (
+                  <div className="lc-quick">
+                    {QUICK.map((q) => (
+                      <button key={q} className="lc-q" onClick={() => send(q)}>
+                        {q}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+            {msgs.map((m, i) => {
+              const mine = String(m.sender_id) === me;
+              const day = dayOf(m.created_at);
+              const newDay = i === 0 || dayOf(msgs[i - 1].created_at) !== day;
+              const state = m.read_at ? 'read' : m.delivered_at ? 'got' : 'sent';
+              return (
+                <div key={m.id} className="lc-row">
+                  {newDay && <span className="lc-day">{day}</span>}
+                  {m.kind === 'call' ? (
+                    <span className="lc-call">
+                      <Icon name="phone" size={14} /> {callText(m)} · {time(m.created_at)}
+                    </span>
+                  ) : (
+                    <div className={'lc-m ' + (mine ? 'me' : 'them')}>
+                      <span>{m.body}</span>
+                      <small>
+                        {time(m.created_at)}
+                        {mine && (
+                          <svg className={'lc-tick' + (state === 'read' ? ' read' : '')} viewBox="0 0 24 24" role="img" aria-label={state === 'read' ? 'Read' : state === 'got' ? 'Delivered' : 'Sent'}>
+                            <path d={state === 'sent' ? ONE : TWO} />
+                          </svg>
+                        )}
+                      </small>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            {typing && <div className="lc-m them lc-typing">typing…</div>}
+            {offline && (
+              <small className="lc-off">
+                {o.last_seen ? first + ' was ' + seenText(false, o.last_seen) : first + ' is offline'}. They will see your message when they are back online.
+              </small>
+            )}
+          </div>
+
+          {/* type and send */}
+          <div className="lc-foot">
+            <input
+              className="in"
+              value={draft}
+              onChange={onDraft}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  send();
+                }
+              }}
+              placeholder="Type a message…"
+              aria-label="Message"
+              maxLength={2000}
+            />
+            <button className="btn pri msg-send lc-send" onClick={() => send()}>
+              Send
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
