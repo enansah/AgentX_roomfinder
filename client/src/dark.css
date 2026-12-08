@@ -2910,6 +2910,82 @@
 :root[data-theme='dark'] .hs-navout:hover {
   background: #2d1f1d;
 }
+:root[data-theme='dark'] .hs-you-cam {
+  background: #141414;
+  color: var(--hc);
+}
+:root[data-theme='dark'] .hs-you-rm {
+  border: 0;
+  background: none;
+}
+:root[data-theme='dark'] .hs-youm {
+  color: #141414;
+  background: var(--hg, var(--hc));
+}
+:root[data-theme='dark'] .hs-youm::before,
+:root[data-theme='dark'] .hs-youm::after {
+  background: rgba(255, 255, 255, 0.12);
+}
+:root[data-theme='dark'] .hs-youm-av {
+  background: rgba(255, 255, 255, 0.2);
+  border: 3px solid rgba(255, 255, 255, 0.9);
+}
+:root[data-theme='dark'] .hs-youm-st > span {
+  background: rgba(255, 255, 255, 0.16);
+}
+:root[data-theme='dark'] .hs-youm .hs-you-rm {
+  color: #fff;
+}
+:root[data-theme='dark'] .hs-youp {
+  background: #141414;
+  border: 1px solid #242a2d;
+}
+:root[data-theme='dark'] .hs-youp-top {
+  background: var(--hc);
+  color: #141414;
+}
+:root[data-theme='dark'] .hs-youp-top em {
+  background: rgba(255, 255, 255, 0.22);
+}
+:root[data-theme='dark'] .hs-youp-av {
+  background: var(--ht);
+  color: var(--hc);
+  border: 2px solid var(--hc);
+}
+:root[data-theme='dark'] .hs-youp-i small {
+  background: var(--ht);
+  color: var(--hc);
+}
+:root[data-theme='dark'] .hs-youp-i span {
+  color: #88959d;
+}
+:root[data-theme='dark'] .hs-youp-foot {
+  border-top: 1px dashed #2c3337;
+}
+:root[data-theme='dark'] .hs-youp-bar {
+  background: repeating-linear-gradient(
+    90deg,
+    #14212a 0 2px,
+    transparent 2px 4px,
+    #14212a 4px 5px,
+    transparent 5px 8px,
+    #14212a 8px 11px,
+    transparent 11px 13px
+  );
+}
+:root[data-theme='dark'] .hs-youp .hs-you-rm {
+  color: #eb8c80;
+}
+:root[data-theme='dark'] .hs-tgl {
+  border: 0;
+  background: #343c41;
+}
+:root[data-theme='dark'] .hs-tgl i {
+  background: #141414;
+}
+:root[data-theme='dark'] .hs-tgl.on {
+  background: var(--hc, #0e6e8c);
+}
 :root[data-theme='dark'] .hs-pay {
   border: 1px solid #2e2a35;
 }
@@ -3521,6 +3597,13 @@
 :root[data-theme='dark'] .hs-dd.on .hs-dd-ch {
   color: var(--hc);
 }
+:root[data-theme='dark'] .hs-ddbody {
+  border: 1px solid #2e2a35;
+  background: #19181a;
+}
+:root[data-theme='dark'] .hs-fixed .hs-ddbody::-webkit-scrollbar-thumb {
+  background: var(--hc, #0e6e8c);
+}
 :root[data-theme='dark'] .hs-rq {
   border: 1px solid #2c3337;
   background: #141414;
@@ -3591,7 +3674,20 @@
 :root[data-theme='dark'] .hs-flash::after {
   background: linear-gradient(100deg, transparent, rgba(20, 20, 20, 0.75), transparent);
 }
+:root[data-theme='dark'] .hs-you-ed {
+  border: 1px solid #2c3337;
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .hs-youm .hs-you-ed {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
 :root[data-theme='dark'] .hs-ed-hint {
+  color: #7c878e;
+}
+:root[data-theme='dark'] .hs-chg-row small {
   color: #7c878e;
 }
 :root[data-theme='dark'] .hs-namereq {
@@ -3688,6 +3784,22 @@
 :root[data-theme='dark'] .hs-bstep button:disabled {
   background: #141414;
   border-color: #3c3645;
+}
+:root[data-theme='dark'] .hs-sdd {
+  border: 0;
+  background: none;
+  color: inherit;
+}
+:root[data-theme='dark'] .hs-sdd-ch {
+  color: #6e7b83;
+}
+:root[data-theme='dark'] .hs-duty {
+  border: 1px solid #21282b;
+  border-top: 0;
+  background: #161818;
+}
+:root[data-theme='dark'] .hs-duty-h {
+  color: #7e8b92;
 }
 :root[data-theme='dark'] .hs-plan.pop {
   border-color: color-mix(in srgb, var(--hc, #5cadc6) 45%, #2e2a35);
@@ -3890,6 +4002,25 @@
 }
 :root[data-theme='dark'] .hs-chip.warn {
   border: 0;
+}
+:root[data-theme='dark'] .ap-in,
+:root[data-theme='dark'] .hs-main .ap-in {
+  background: #141414;
+  border: 1px solid #21292c;
+}
+:root[data-theme='dark'] .ap-in-h b {
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .ap-in-h small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .ap-in-ic {
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .ap-aa {
+  background: #1a1d1f;
+  color: #5cadc6;
 }
 
 /* ---------- hand fixes ---------- */

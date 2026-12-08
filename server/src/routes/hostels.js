@@ -25,6 +25,7 @@ const purposeFor = async (phone) => ((await query('select 1 from users where pho
 
 // POST /api/hostels/code: send a code. for 'signin' the number must run a hostel; for 'list' any number works
 router.post('/code', async (req, res) => {
+  req.body = req.body || {};
   const phone = cleanPhone(req.body.phone);
   if (!phone) return res.status(400).json({ error: 'Enter a 10-digit phone number starting with 0' });
   if (req.body.for === 'signin') {
@@ -188,13 +189,29 @@ router.get('/mine', requireUser(), async (req, res) => {
   res.json({ hostels: await mine(req.user.id) });
 });
 
-// only people who run the hostel get past this; puts their role on req.staff
+// only people who run the hostel get past this; puts their role on req.staff and what they may do on req.can
 const staffOnly = async (req, res, next) => {
-  const { rows } = await query('select role from hostel_staff where hostel_id = $1 and user_id = $2', [req.params.id, req.user.id]);
+  const { rows } = await query(
+    'select role, joined_at, can_fees, can_totals, can_notices, can_add, can_rooms from hostel_staff where hostel_id = $1 and user_id = $2',
+    [req.params.id, req.user.id],
+  );
   if (!rows.length) return res.status(404).json({ error: 'Hostel not found' });
-  req.staff = rows[0].role;
+  const r = rows[0];
+  req.staff = r.role;
+  req.joined = !!r.joined_at;
+  const all = r.role === 'manager';
+  req.can = {
+    fees: all || r.can_fees,
+    totals: all || r.can_totals,
+    notices: all || r.can_notices,
+    add: all || r.can_add,
+    rooms: all || r.can_rooms,
+  };
   next();
 };
+// the manager can always; a porter only when the manager left that duty on
+const DUTY_OFF = { fees: 'recording payments', notices: 'posting notices', add: 'adding students', rooms: 'editing room names' };
+const allow = (k) => (req, res, next) => (req.can[k] ? next() : res.status(403).json({ error: 'Your manager has turned off ' + DUTY_OFF[k] + ' for you' }));
 const idOk = (req, res, next) => (/^\d+$/.test(req.params.id) ? next() : res.status(404).json({ error: 'Hostel not found' }));
 
 // SMS: the plan gives 2 (Basic) or 6 (Pro) per bed each semester, used first; bought SMS carry over
@@ -212,8 +229,21 @@ const takeSms = (db, id, s, n) => {
 const num = (v) => Number(v) || 0;
 
 // everything the dashboard shows: hostel, rooms, rules, photos, students with payments, notices, SMS left
-async function load(id, role) {
-  const [{ rows: h }, { rows: rooms }, { rows: rules }, { rows: photos }, { rows: students }, { rows: pays }, { rows: notices }] = await Promise.all([
+async function load(id, req) {
+  const role = req.staff;
+  const isMgr = role === 'manager';
+  const [
+    { rows: h },
+    { rows: rooms },
+    { rows: rules },
+    { rows: photos },
+    { rows: students },
+    { rows: pays },
+    { rows: notices },
+    { rows: staff },
+    { rows: visitors },
+    { rows: changes },
+  ] = await Promise.all([
     query(
       `select id, code, name, campus, lat, lng, gps, color, grad, logo_url, plan, pay_parts, semester, trial, sms_used, sms_extra, join_bulk_at, join_bulk_n,
               payout_kind, payout_network, payout_bank, payout_number from hostels where id = $1`,
@@ -232,6 +262,20 @@ async function load(id, role) {
          from hostel_notices n where n.hostel_id = $1 order by n.created_at desc, n.id desc`,
       [id],
     ),
+    // everyone who runs the hostel; the manager sees the porters, everyone sees themself
+    query(
+      `select u.id, u.name, u.phone, u.photo_url, s.role, s.joined_at, s.can_fees, s.can_totals, s.can_notices, s.can_add, s.can_rooms
+         from hostel_staff s join users u on u.id = s.user_id where s.hostel_id = $1 order by s.created_at, u.id`,
+      [id],
+    ),
+    // visitors still inside, and the last 50 who left
+    query(
+      `(select id, name, visiting, in_at, out_at from hostel_visitors where hostel_id = $1 and out_at is null)
+       union all (select id, name, visiting, in_at, out_at from hostel_visitors where hostel_id = $1 and out_at is not null order by out_at desc limit 50)
+       order by in_at desc`,
+      [id],
+    ),
+    isMgr ? query('select id, text, created_at from hostel_changes where hostel_id = $1 order by created_at desc limit 5', [id]) : { rows: [] },
   ]);
   const x = h[0];
   const beds = rooms.reduce((a, r) => a + r.beds, 0);
@@ -258,6 +302,13 @@ async function load(id, role) {
     join_bulk_at: x.join_bulk_at,
     join_bulk_n: x.join_bulk_n,
     role,
+    can: req.can,
+    me: staffRow(staff.find((u) => String(u.id) === String(req.user.id))),
+    manager: (staff.find((u) => u.role === 'manager') || {}).name || '',
+    staff: isMgr ? staff.filter((u) => u.role === 'porter').map(staffRow) : [],
+    staff_n: staff.filter((u) => u.role === 'porter').length,
+    visitors,
+    changes,
     rooms: rooms.map((r) => ({ ...r, fee: num(r.fee) })),
     rules,
     photos,
@@ -268,9 +319,22 @@ async function load(id, role) {
   };
 }
 
-// GET /api/hostels/:id: everything the dashboard shows
+// one staff member as the dashboard shows them, with their duties
+const staffRow = (u) =>
+  u && {
+    id: u.id,
+    name: u.name,
+    phone: u.phone,
+    photo_url: u.photo_url,
+    role: u.role,
+    joined: !!u.joined_at,
+    duties: { fees: u.can_fees, totals: u.can_totals, notices: u.can_notices, add: u.can_add, rooms: u.can_rooms },
+  };
+
+// GET /api/hostels/:id: everything the dashboard shows; a porter's first visit marks their invite as accepted
 router.get('/:id', requireUser(), idOk, staffOnly, async (req, res) => {
-  res.json({ hostel: await load(req.params.id, req.staff) });
+  if (!req.joined) await query('update hostel_staff set joined_at = now() where hostel_id = $1 and user_id = $2', [req.params.id, req.user.id]);
+  res.json({ hostel: await load(req.params.id, req) });
 });
 
 // the hostel row and its bed count, for SMS sums
@@ -298,7 +362,7 @@ const joinText = (h, s, roomName) =>
 const roomName = async (roomId) => (await query('select name from hostel_rooms where id = $1', [roomId])).rows[0]?.name || '';
 
 // POST /api/hostels/:id/students: add a student to a free bed, and send the join SMS if asked
-router.post('/:id/students', requireUser(), idOk, staffOnly, async (req, res) => {
+router.post('/:id/students', requireUser(), idOk, staffOnly, allow('add'), async (req, res) => {
   const id = req.params.id;
   const name = clean(req.body.name, 60);
   const phone = cleanPhone(req.body.phone);
@@ -324,7 +388,7 @@ router.post('/:id/students', requireUser(), idOk, staffOnly, async (req, res) =>
     throw e;
   }
   if (invite) await sendSms(phone, joinText(await hostelRow(id), { name, bed }, room[0].name));
-  res.status(201).json({ hostel: await load(id, req.staff) });
+  res.status(201).json({ hostel: await load(id, req) });
 });
 
 // the student this request is about, or a 404
@@ -346,7 +410,7 @@ router.patch('/:id/students/:sid', requireUser(), idOk, staffOnly, async (req, r
   // a join SMS already sent still works with the new number
   const sentTo = phone !== s.phone && s.sent_to !== '' ? phone : s.sent_to;
   await query('update hostel_students set name = $2, phone = $3, sent_to = $4 where id = $1', [s.id, name, phone, sentTo]);
-  res.json({ hostel: await load(req.params.id, req.staff) });
+  res.json({ hostel: await load(req.params.id, req) });
 });
 
 // DELETE /api/hostels/:id/students/:sid: remove from the hostel; the bed is free again
@@ -354,7 +418,7 @@ router.delete('/:id/students/:sid', requireUser(), idOk, staffOnly, managerOnly(
   const s = await studentOf(req, res);
   if (!s) return;
   await query('delete from hostel_students where id = $1', [s.id]);
-  res.json({ hostel: await load(req.params.id, req.staff) });
+  res.json({ hostel: await load(req.params.id, req) });
 });
 
 // POST /api/hostels/:id/students/:sid/join-sms: send one student the join SMS (once per number)
@@ -364,7 +428,7 @@ router.post('/:id/students/:sid/join-sms', requireUser(), idOk, staffOnly, async
   if (s.joined || s.sent_to === s.phone) return res.status(409).json({ error: 'They already have the join SMS.' });
   await query('update hostel_students set sent_to = phone where id = $1', [s.id]);
   await sendSms(s.phone, joinText(await hostelRow(req.params.id), s, await roomName(s.room_id)));
-  res.json({ hostel: await load(req.params.id, req.staff) });
+  res.json({ hostel: await load(req.params.id, req) });
 });
 
 // POST /api/hostels/:id/join-sms: the join SMS to every student who hasn't had it; goes once
@@ -379,13 +443,13 @@ router.post('/:id/join-sms', requireUser(), idOk, staffOnly, async (req, res) =>
   if (!rows.length) return res.status(400).json({ error: 'Everyone has had the join SMS.' });
   await query('update hostels set join_bulk_at = now(), join_bulk_n = $2 where id = $1', [h.id, rows.length]);
   for (const s of rows) await sendSms(s.phone, joinText(h, s, s.room));
-  res.json({ hostel: await load(h.id, req.staff), sent: rows.length });
+  res.json({ hostel: await load(h.id, req), sent: rows.length });
 });
 
 const HOW = { cash: 'cash', bank: 'bank deposit', momo: 'MoMo to the hostel' };
 
 // POST /api/hostels/:id/students/:sid/payments: record a payment made outside the app; the student gets a receipt
-router.post('/:id/students/:sid/payments', requireUser(), idOk, staffOnly, managerOnly('record payments'), async (req, res) => {
+router.post('/:id/students/:sid/payments', requireUser(), idOk, staffOnly, allow('fees'), async (req, res) => {
   const s = await studentOf(req, res);
   if (!s) return;
   const amount = Math.round(Number(req.body.amount) * 100) / 100;
@@ -404,11 +468,11 @@ router.post('/:id/students/:sid/payments', requireUser(), idOk, staffOnly, manag
     s.phone,
     `AGENTX: ${h.name} received GH₵${amount.toLocaleString('en-GB')} (${HOW[how]}). You have paid GH₵${num(t[0].paid).toLocaleString('en-GB')} of GH₵${num(s.fee).toLocaleString('en-GB')}.`,
   );
-  res.status(201).json({ hostel: await load(req.params.id, req.staff) });
+  res.status(201).json({ hostel: await load(req.params.id, req) });
 });
 
 // POST /api/hostels/:id/remind: fee reminder to one student (sid) or everyone who owes; by SMS while there are enough
-router.post('/:id/remind', requireUser(), idOk, staffOnly, managerOnly('send fee reminders'), async (req, res) => {
+router.post('/:id/remind', requireUser(), idOk, staffOnly, allow('fees'), async (req, res) => {
   const h = await hostelRow(req.params.id);
   const { rows } = await query(
     `select s.id, s.name, s.phone, s.fee - coalesce((select sum(amount) from hostel_payments p where p.student_id = s.id), 0) as owed
@@ -425,11 +489,11 @@ router.post('/:id/remind', requireUser(), idOk, staffOnly, managerOnly('send fee
       await sendSms(s.phone, `AGENTX: ${s.name.split(' ')[0]}, you still owe GH₵${num(s.owed).toLocaleString('en-GB')} for your bed at ${h.name}.`);
   }
   // in the app only: students see it once they have the app
-  res.json({ hostel: await load(h.id, req.staff), sms: bySms, n: owing.length, left: bySms ? sms.left - owing.length : sms.left });
+  res.json({ hostel: await load(h.id, req), sms: bySms, n: owing.length, left: bySms ? sms.left - owing.length : sms.left });
 });
 
 // POST /api/hostels/:id/notices: a notice to everyone or one block, in the app or also by SMS
-router.post('/:id/notices', requireUser(), idOk, staffOnly, async (req, res) => {
+router.post('/:id/notices', requireUser(), idOk, staffOnly, allow('notices'), async (req, res) => {
   const h = await hostelRow(req.params.id);
   const text = String(req.body.text || '')
     .trim()
@@ -449,7 +513,7 @@ router.post('/:id/notices', requireUser(), idOk, staffOnly, async (req, res) => 
     await takeSms(pool, h.id, sms, list.length);
     for (const s of list) await sendSms(s.phone, `${h.name}: ${text}`);
   }
-  res.status(201).json({ hostel: await load(h.id, req.staff), n: list.length, left: bySms ? sms.left - list.length : sms.left });
+  res.status(201).json({ hostel: await load(h.id, req), n: list.length, left: bySms ? sms.left - list.length : sms.left });
 });
 
 // PUT /api/hostels/:id/parts: pay in full, 2 or 3 parts
@@ -457,7 +521,7 @@ router.put('/:id/parts', requireUser(), idOk, staffOnly, managerOnly('change how
   const parts = Number(req.body.parts);
   if (![1, 2, 3].includes(parts)) return res.status(400).json({ error: 'Pick how students pay' });
   await query('update hostels set pay_parts = $2 where id = $1', [req.params.id, parts]);
-  res.json({ hostel: await load(req.params.id, req.staff) });
+  res.json({ hostel: await load(req.params.id, req) });
 });
 
 // PUT /api/hostels/:id/payout: the MoMo number or bank account fees paid in the app go to
@@ -471,7 +535,7 @@ router.put('/:id/payout', requireUser(), idOk, staffOnly, managerOnly('change wh
     p.bank,
     p.number,
   ]);
-  res.json({ hostel: await load(req.params.id, req.staff) });
+  res.json({ hostel: await load(req.params.id, req) });
 });
 
 // POST /api/hostels/:id/rules: add a rule; every student must accept the rules again
@@ -482,7 +546,7 @@ router.post('/:id/rules', requireUser(), idOk, staffOnly, managerOnly('change th
   if (rows[0].n >= 30) return res.status(400).json({ error: 'You can have up to 30 rules.' });
   await query('insert into hostel_rules (hostel_id, text, position) values ($1, $2, $3)', [req.params.id, text, rows[0].top + 1]);
   await query('update hostel_students set rules_at = null where hostel_id = $1', [req.params.id]);
-  res.status(201).json({ hostel: await load(req.params.id, req.staff) });
+  res.status(201).json({ hostel: await load(req.params.id, req) });
 });
 
 // DELETE /api/hostels/:id/rules/:rid: remove a rule (at least one stays)
@@ -490,7 +554,7 @@ router.delete('/:id/rules/:rid', requireUser(), idOk, staffOnly, managerOnly('ch
   const { rows } = await query('select count(*)::int as n from hostel_rules where hostel_id = $1', [req.params.id]);
   if (rows[0].n <= 1) return res.status(400).json({ error: 'Keep at least one house rule' });
   await query('delete from hostel_rules where hostel_id = $1 and id::text = $2', [req.params.id, req.params.rid]);
-  res.json({ hostel: await load(req.params.id, req.staff) });
+  res.json({ hostel: await load(req.params.id, req) });
 });
 
 // POST /api/hostels/:id/rules/remind: remind students who haven't accepted the rules
@@ -502,9 +566,9 @@ router.post('/:id/rules/remind', requireUser(), idOk, staffOnly, async (req, res
   res.json({ n: rows.length });
 });
 
-// PUT /api/hostels/:id/media: the logo and pictures from the set-up steps (uploaded once the account exists)
+// PUT /api/hostels/:id/media: the logo and pictures (set-up steps, or the Photos tab; porters can change pictures too)
 router.put('/:id/media', requireUser(), idOk, staffOnly, async (req, res) => {
-  if (req.staff !== 'manager') return res.status(403).json({ error: 'Only the manager can change the pictures.' });
+  if ('logo' in req.body && req.staff !== 'manager') return res.status(403).json({ error: 'Only the manager can change the logo.' });
   const url = (u) => (typeof u === 'string' && /^\/uploads\/[\w.-]+$/.test(u) ? u : null);
   const list = (Array.isArray(req.body.photos) ? req.body.photos : []).slice(0, 60).filter((p) => ['hostel', 'bed', 'kitchen', 'bath'].includes(p?.slot));
   const db = await pool.connect();
@@ -527,7 +591,7 @@ router.put('/:id/media', requireUser(), idOk, staffOnly, async (req, res) => {
       ]);
     }
     await db.query('commit');
-    res.json({ ok: true, hostel: await load(req.params.id, req.staff) });
+    res.json({ ok: true, hostel: await load(req.params.id, req) });
   } catch (e) {
     await db.query('rollback');
     throw e;
@@ -537,8 +601,7 @@ router.put('/:id/media', requireUser(), idOk, staffOnly, async (req, res) => {
 });
 
 // PATCH /api/hostels/:id/rooms/:roomId: rename a room (A101 to A-101)
-router.patch('/:id/rooms/:roomId', requireUser(), idOk, staffOnly, async (req, res) => {
-  if (req.staff !== 'manager') return res.status(403).json({ error: 'Only the manager can rename rooms.' });
+router.patch('/:id/rooms/:roomId', requireUser(), idOk, staffOnly, allow('rooms'), async (req, res) => {
   const name = clean(req.body.name, 12).toUpperCase();
   if (!name) return res.status(400).json({ error: 'Enter the room name' });
   const { rows: same } = await query(
@@ -553,6 +616,153 @@ router.patch('/:id/rooms/:roomId', requireUser(), idOk, staffOnly, async (req, r
   ]);
   if (!rows.length) return res.status(404).json({ error: 'Room not found' });
   res.json({ room: rows[0] });
+});
+
+// ---------- staff and visitors ----------
+
+const first = (n) => String(n || '').split(' ')[0];
+const DUTY_COL = { fees: 'can_fees', totals: 'can_totals', notices: 'can_notices', add: 'can_add', rooms: 'can_rooms' };
+// the porter this request is about, or a 404
+const porterOf = async (req, res) => {
+  const { rows } = await query(
+    `select u.id, u.name, u.phone, u.role as account, s.joined_at from hostel_staff s join users u on u.id = s.user_id
+      where s.hostel_id = $1 and s.role = 'porter' and u.id::text = $2`,
+    [req.params.id, req.params.uid],
+  );
+  if (!rows.length) res.status(404).json({ error: 'Porter not found' });
+  return rows[0];
+};
+
+// POST /api/hostels/:id/staff: invite a porter by SMS; they sign in with Manage my hostel
+router.post('/:id/staff', requireUser(), idOk, staffOnly, managerOnly('invite staff'), async (req, res) => {
+  const name = clean(req.body.name, 60);
+  const phone = cleanPhone(req.body.phone);
+  if (!name) return res.status(400).json({ error: 'Enter their full name' });
+  if (!phone) return res.status(400).json({ error: 'Enter a 10-digit phone number starting with 0' });
+  if (await phoneTaken(req.params.id, phone)) return res.status(409).json({ error: 'This number is already in the hostel' });
+  // their AGENTX account: the one they have, or a new one they sign in to with this number
+  let { rows } = await query('select id from users where phone = $1', [phone]);
+  if (!rows.length) ({ rows } = await query("insert into users (phone, name, role) values ($1, $2, 'hostel') returning id", [phone, name]));
+  await query("insert into hostel_staff (hostel_id, user_id, role) values ($1, $2, 'porter') on conflict do nothing", [req.params.id, rows[0].id]);
+  const h = await hostelRow(req.params.id);
+  await sendSms(
+    phone,
+    `AGENTX: ${first(req.user.name)} added you as a porter at ${h.name}. Open agentx.app, tap Hostels, then Manage my hostel and sign in with this number.`,
+  );
+  res.status(201).json({ hostel: await load(req.params.id, req) });
+});
+
+// PATCH /api/hostels/:id/staff/:uid: turn one of a porter's duties on or off
+router.patch('/:id/staff/:uid', requireUser(), idOk, staffOnly, managerOnly("change a porter's duties"), async (req, res) => {
+  const p = await porterOf(req, res);
+  if (!p) return;
+  const col = DUTY_COL[req.body.duty];
+  if (!col) return res.status(400).json({ error: 'Pick a duty' });
+  await query(`update hostel_staff set ${col} = $3 where hostel_id = $1 and user_id = $2`, [req.params.id, p.id, req.body.on === true]);
+  res.json({ hostel: await load(req.params.id, req) });
+});
+
+// DELETE /api/hostels/:id/staff/:uid: take a porter's access away; an account made only for this invite and never used goes too
+router.delete('/:id/staff/:uid', requireUser(), idOk, staffOnly, managerOnly('remove staff'), async (req, res) => {
+  const p = await porterOf(req, res);
+  if (!p) return;
+  await query('delete from hostel_staff where hostel_id = $1 and user_id = $2', [req.params.id, p.id]);
+  if (!p.joined_at && p.account === 'hostel')
+    await query(
+      `delete from users u where u.id = $1 and not exists (select 1 from hostel_staff s where s.user_id = u.id)
+          and not exists (select 1 from sessions x where x.user_id = u.id)`,
+      [p.id],
+    );
+  res.json({ hostel: await load(req.params.id, req) });
+});
+
+// POST /api/hostels/:id/visitors: sign a visitor in at the gate
+router.post('/:id/visitors', requireUser(), idOk, staffOnly, async (req, res) => {
+  const name = clean(req.body.name, 60);
+  const visiting = clean(req.body.visiting, 60);
+  if (!name || !visiting) return res.status(400).json({ error: 'Enter the visitor and who they are visiting' });
+  await query('insert into hostel_visitors (hostel_id, name, visiting, by_user) values ($1, $2, $3, $4)', [req.params.id, name, visiting, req.user.id]);
+  res.status(201).json({ hostel: await load(req.params.id, req) });
+});
+
+// POST /api/hostels/:id/visitors/:vid/out: the visitor left
+router.post('/:id/visitors/:vid/out', requireUser(), idOk, staffOnly, async (req, res) => {
+  const { rowCount } = await query('update hostel_visitors set out_at = now() where hostel_id = $1 and id::text = $2 and out_at is null', [
+    req.params.id,
+    req.params.vid,
+  ]);
+  if (!rowCount) return res.status(404).json({ error: 'That visitor has already left' });
+  res.json({ hostel: await load(req.params.id, req) });
+});
+
+// ---------- my profile ----------
+
+// "Grace Test (manager) changed their name to ..." for the manager's list
+const logChange = (id, text) => query('insert into hostel_changes (hostel_id, text) values ($1, $2)', [id, text]);
+const roleWord = (req) => (req.staff === 'manager' ? 'manager' : 'porter');
+
+// PUT /api/hostels/:id/me: my name, and my photo (an uploaded photo's id, or null to remove it)
+router.put('/:id/me', requireUser(), idOk, staffOnly, async (req, res) => {
+  const sets = {};
+  if (req.body.name !== undefined) {
+    const name = clean(req.body.name, 60);
+    if (!nameOk(name)) return res.status(400).json({ error: 'Type your first and last name' });
+    if (name !== req.user.name) sets.name = name;
+  }
+  if (req.body.photo === null) sets.photo_url = null;
+  else if (req.body.photo !== undefined) {
+    const { rows } = await query("select url from uploads where id::text = $1 and user_id = $2 and kind = 'photo'", [String(req.body.photo), req.user.id]);
+    if (!rows.length) return res.status(400).json({ error: 'The photo did not upload. Add it again.' });
+    sets.photo_url = rows[0].url;
+  }
+  const keys = Object.keys(sets);
+  if (keys.length)
+    await query(`update users set ${keys.map((k, i) => k + ' = $' + (i + 2)).join(', ')} where id = $1`, [req.user.id, ...keys.map((k) => sets[k])]);
+  if (sets.name) await logChange(req.params.id, `${req.user.name} (${roleWord(req)}) changed their name to ${sets.name}`);
+  req.user = { ...req.user, ...sets };
+  res.json({ hostel: await load(req.params.id, req) });
+});
+
+// is this new number free, at this hostel and on AGENTX?
+const newPhoneProblem = async (req, phone) => {
+  if (!phone) return 'Type a 10-digit phone number, like 024 123 4567';
+  if (phone === req.user.phone) return 'That is already your number';
+  if (await phoneTaken(req.params.id, phone)) return 'Someone at this hostel already uses that number';
+  if ((await query('select 1 from users where phone = $1', [phone])).rows.length) return 'Another AGENTX account uses this number';
+  return '';
+};
+
+// POST /api/hostels/:id/me/phone/code: send a code to my new number
+router.post('/:id/me/phone/code', requireUser(), idOk, staffOnly, async (req, res) => {
+  const phone = cleanPhone(req.body.phone);
+  const bad = await newPhoneProblem(req, phone);
+  if (bad) return res.status(400).json({ error: bad });
+  const out = await sendCode(phone, 'phone');
+  if (out.error) return res.status(out.status).json({ error: out.error });
+  res.json(out);
+});
+
+// POST /api/hostels/:id/me/phone: check the code, then sign in with the new number from now on (name can change in the same go)
+router.post('/:id/me/phone', requireUser(), idOk, staffOnly, async (req, res) => {
+  const phone = cleanPhone(req.body.phone);
+  const name = req.body.name === undefined ? req.user.name : clean(req.body.name, 60);
+  if (!nameOk(name)) return res.status(400).json({ error: 'Type your first and last name' });
+  const bad = await newPhoneProblem(req, phone);
+  if (bad) return res.status(400).json({ error: bad });
+  const wrong = await checkCode(phone, 'phone', String(req.body.code || '').trim());
+  if (wrong) return res.status(400).json({ error: wrong });
+  const { rowCount } = await query('update users set phone = $2, name = $3 where id = $1 and not exists (select 1 from users where phone = $2)', [
+    req.user.id,
+    phone,
+    name,
+  ]);
+  if (!rowCount) return res.status(409).json({ error: 'Another AGENTX account uses this number' });
+  const what = [name !== req.user.name ? 'name to ' + name : '', 'phone number to ' + phone.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1 $2 $3')]
+    .filter(Boolean)
+    .join(' and ');
+  await logChange(req.params.id, `${req.user.name} (${roleWord(req)}) changed their ${what}`);
+  req.user = { ...req.user, phone, name };
+  res.json({ hostel: await load(req.params.id, req) });
 });
 
 export default router;

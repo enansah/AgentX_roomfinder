@@ -72,67 +72,74 @@ export function NoticesTab({ h, run, say }) {
         </span>
         Notices
       </h2>
-      <div className="hs-card hs-compose">
-        <textarea
-          className="in"
-          rows="3"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Write a notice, e.g. Water off on Saturday from 10am"
-          style={{ resize: 'none' }}
-          aria-label="Notice"
-        />
-        <div className="segs">
-          {['all', ...blocks].map((b) => (
-            <button key={b} className={'seg' + (to === b ? ' on' : '')} onClick={() => setTo(b)} aria-pressed={to === b}>
-              {b === 'all' ? 'Everyone · ' + h.students.length : 'Block ' + b + ' · ' + hsRecipients(h, b).length}
-            </button>
-          ))}
+      {!h.can.notices && (
+        <div className="hs-card hs-nopost">
+          <small className="hs-note">Your manager has turned off posting notices for you. You can still read them here.</small>
         </div>
-        <div className="hs-via">
-          <span className="lbl">Send by</span>
+      )}
+      {h.can.notices && (
+        <div className="hs-card hs-compose">
+          <textarea
+            className="in"
+            rows="3"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Write a notice, e.g. Water off on Saturday from 10am"
+            style={{ resize: 'none' }}
+            aria-label="Notice"
+          />
           <div className="segs">
-            {[
-              ['app', 'In the app', 'bell'],
-              ['sms', 'App + SMS', 'phone'],
-            ].map(([k, label, ic]) => (
-              <button key={k} className={'seg' + (via === k ? ' on' : '')} onClick={() => setVia(k)} aria-pressed={via === k}>
-                <Icon name={ic} size={16} />
-                {label}
+            {['all', ...blocks].map((b) => (
+              <button key={b} className={'seg' + (to === b ? ' on' : '')} onClick={() => setTo(b)} aria-pressed={to === b}>
+                {b === 'all' ? 'Everyone · ' + h.students.length : 'Block ' + b + ' · ' + hsRecipients(h, b).length}
               </button>
             ))}
           </div>
-        </div>
-        {via === 'sms' && (
-          <div className={'hs-smsm' + (short ? ' low' : '')}>
-            <span className="hs-smsm-ic">
-              <Icon name="chat" />
-            </span>
-            <span className="hs-smsm-t">
-              <b>{left} SMS left this semester</b>
-              <small>
-                {short
-                  ? 'Needs ' + n + ' SMS, one per student. You have ' + left + '. Buy more or send in the app.'
-                  : 'Uses ' + n + ' SMS, one per student. It also shows in the app.'}
-              </small>
-              <span className="hs-smsm-bar">
-                <span style={{ width: pct(left, h.sms.incl + h.sms.extra) }} />
-              </span>
-            </span>
-            {isMgr && (
-              <button className="btn ghost sm" onClick={() => say('Buying more SMS comes with the Plan page in the next part.')}>
-                Buy SMS
-              </button>
-            )}
+          <div className="hs-via">
+            <span className="lbl">Send by</span>
+            <div className="segs">
+              {[
+                ['app', 'In the app', 'bell'],
+                ['sms', 'App + SMS', 'phone'],
+              ].map(([k, label, ic]) => (
+                <button key={k} className={'seg' + (via === k ? ' on' : '')} onClick={() => setVia(k)} aria-pressed={via === k}>
+                  <Icon name={ic} size={16} />
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
-        )}
-        <div className="hs-nt-go">
-          <button className="btn hs-btn" onClick={send} disabled={busy}>
-            <Icon name="bell" size={16} /> Send notice
-          </button>
+          {via === 'sms' && (
+            <div className={'hs-smsm' + (short ? ' low' : '')}>
+              <span className="hs-smsm-ic">
+                <Icon name="chat" />
+              </span>
+              <span className="hs-smsm-t">
+                <b>{left} SMS left this semester</b>
+                <small>
+                  {short
+                    ? 'Needs ' + n + ' SMS, one per student. You have ' + left + '. Buy more or send in the app.'
+                    : 'Uses ' + n + ' SMS, one per student. It also shows in the app.'}
+                </small>
+                <span className="hs-smsm-bar">
+                  <span style={{ width: pct(left, h.sms.incl + h.sms.extra) }} />
+                </span>
+              </span>
+              {isMgr && (
+                <button className="btn ghost sm" onClick={() => say('Buying more SMS comes with the Plan page in the next part.')}>
+                  Buy SMS
+                </button>
+              )}
+            </div>
+          )}
+          <div className="hs-nt-go">
+            <button className="btn hs-btn" onClick={send} disabled={busy}>
+              <Icon name="bell" size={16} /> Send notice
+            </button>
+          </div>
+          {err && <span className="err">{err}</span>}
         </div>
-        {err && <span className="err">{err}</span>}
-      </div>
+      )}
       {h.notices.map((x) => (
         <NoticeCard key={x.id} h={h} n={x} />
       ))}

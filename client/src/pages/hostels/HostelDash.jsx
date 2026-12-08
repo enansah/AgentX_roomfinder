@@ -12,6 +12,8 @@ import { NoticeCard, NoticesTab } from './HsNotices.jsx';
 import { FeesTab, feeTotals } from './HsFees.jsx';
 import { RulesTab } from './HsRules.jsx';
 import { PhotosTab } from './HsPhotos.jsx';
+import { StaffTab } from './HsStaff.jsx';
+import { EditMe, MeAva, MeTab } from './HsProfile.jsx';
 import './hostels.css';
 
 // the 12 hostel tools; the first four sit in the phone's bottom bar, the rest under More
@@ -31,7 +33,7 @@ const NAV = [
 ];
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0) + '%';
 // the tools built so far; the rest say they come in the next part
-const BUILT = ['home', 'rooms', 'students', 'notices', 'fees', 'rules', 'photos', 'more'];
+const BUILT = ['home', 'rooms', 'students', 'notices', 'fees', 'rules', 'staff', 'photos', 'more', 'me'];
 const RAIL = 'agx-hsrail-pc';
 
 // screen size: phone (bottom bar), tablet (icon rail that slides open) or PC (side menu that folds)
@@ -56,14 +58,15 @@ export default function HostelDash() {
 }
 
 function Dash() {
-  const { user, signOut } = useAuth();
+  const { user, setUser, signOut } = useAuth();
   const nav = useNavigate();
   const say = useToast();
   const size = useSize();
   const [mine, setMine] = useState(null);
   const [h, setH] = useState(null);
   const [tab, setTab] = useState('home');
-  const [modal, setModal] = useState(''); // 'switch', 'out' or a room id to rename
+  const [modal, setModal] = useState(''); // 'switch', 'out', 'me' or a room id to rename
+  const [sfOpen, setSfOpen] = useState(''); // which list Staff and visitors opens with
   const [stu, setStu] = useState(null); // { add: true, bed } or { sid } while a student pop-up is open
   const [block, setBlock] = useState('');
   const [rq, setRq] = useState('');
@@ -94,6 +97,7 @@ function Dash() {
 
   const go = (k) => {
     setTab(k);
+    setSfOpen('');
     setDrawer(false);
     document.querySelector('.hs-main')?.scrollTo(0, 0);
   };
@@ -114,14 +118,20 @@ function Dash() {
     setSide('homes');
     nav('/', { replace: true });
   };
-  const later = (what) => say(what + ' comes in the next part.');
-  // every change goes through here: call the server, then show the hostel it sends back
+  // every change goes through here: call the server, then show the hostel it sends back (and keep your own details in step)
   const run = async (path, method = 'GET', body) => {
     const d = await api('/hostels/' + h.id + path, { method, body });
-    if (d.hostel) setH(d.hostel);
+    if (d.hostel) {
+      setH(d.hostel);
+      const m = d.hostel.me;
+      if (m && (m.name !== user.name || m.phone !== user.phone || m.photo_url !== user.photo_url))
+        setUser({ ...user, name: m.name, phone: m.phone, photo_url: m.photo_url });
+    }
     return d;
   };
-  const addStudent = (bed) => setStu({ add: true, bed });
+  const can = h.can;
+  const blocked = (what) => say('Your manager has turned off ' + what + ' for you');
+  const addStudent = (bed) => (can.add ? setStu({ add: true, bed }) : blocked('adding students'));
   const openStudent = (sid) => setStu({ sid });
 
   // rail: PC folds it (remembered), tablet slides it open over the page
@@ -133,14 +143,19 @@ function Dash() {
   };
   const railCls = size === 'pc' ? (railOpen ? '' : ' hs-rshut') : size === 'tablet' ? (drawer ? ' hs-rdraw' : ' hs-rshut') : '';
 
-  const role = h.role === 'manager' ? 'Manager' : 'Porter';
+  const isMgr = h.role === 'manager';
+  const role = isMgr ? 'Manager' : 'Porter';
+  // the tools this person sees: porters get no House rules or Plan, Fees only when they record payments
+  const tools = NAV.filter(([k]) => (k === 'fees' ? can.fees : k === 'rules' || k === 'plan' ? isMgr : true)).map((n) =>
+    isMgr ? n : n[0] === 'staff' ? ['staff', 'Visitors', n[2], 'Visitors at the gate'] : n[0] === 'page' ? ['page', 'Hostel QR', n[2], n[3]] : n,
+  );
   const beds = h.rooms.reduce((a, r) => a + r.beds, 0);
   const fees = feeTotals(h);
   const inRoom = (r) => h.students.filter((s) => String(s.room_id) === String(r.id)).length;
   const logo = (cls = '') =>
     h.logo_url ? <img className={'hs-logo ' + cls} src={h.logo_url} alt="" /> : <span className={'hs-logo ' + cls}>{hsInitials(h.name)}</span>;
-  const ava = <span className="hs-ava">{hsInitials(user.name)}</span>;
-  const tool = NAV.find((n) => n[0] === tab);
+  const ava = <MeAva me={h.me} />;
+  const tool = tools.find((n) => n[0] === tab) || NAV.find((n) => n[0] === tab);
 
   // rooms and beds: one block at a time, or search every block
   const blocks = [...new Set(h.rooms.map((r) => r.block))];
@@ -195,9 +210,9 @@ function Dash() {
               {h.semester} · {role}
             </small>
           </button>
-          <button className="hs-ucard" onClick={() => later('Your profile')} aria-label="Open your profile">
+          <button className={'hs-ucard' + (tab === 'me' ? ' on' : '')} onClick={() => go('me')} aria-label="Open your profile">
             <span className="hs-ucard-t">
-              <b>{user.name}</b>
+              <b>{h.me.name}</b>
               <small>{role}</small>
             </span>
             {ava}
@@ -210,12 +225,12 @@ function Dash() {
         {/* side menu (tablet and PC) */}
         {drawer && size === 'tablet' && <div className="hs-rscrim" onClick={() => setDrawer(false)} />}
         <nav className="hs-navs">
-          {NAV.map(navBtn)}
+          {tools.map(navBtn)}
           <div className="hs-navfoot">
-            <button className="hs-navme" onClick={() => later('Your profile')} aria-label="Open your profile">
+            <button className={'hs-navme' + (tab === 'me' ? ' on' : '')} onClick={() => go('me')} aria-label="Open your profile">
               {ava}
               <span className="hs-navme-t">
-                <b>{user.name}</b>
+                <b>{h.me.name}</b>
                 <small>
                   {role} · {h.name}
                 </small>
@@ -229,7 +244,7 @@ function Dash() {
           </div>
         </nav>
 
-        <div className={'hs-main' + (tab === 'students' ? ' hs-fixed' : '')}>
+        <div className={'hs-main' + (tab === 'students' || tab === 'staff' ? ' hs-fixed' : '')}>
           <div className="hs-in">
             {/* More (phone): the other tools, your hostels and sign out */}
             {tab === 'more' && (
@@ -253,7 +268,7 @@ function Dash() {
                 </button>
                 <small className="hs-mgh">Hostel tools</small>
                 <div className="hs-mlist">
-                  {NAV.slice(4).map(([k, label, ic, desc]) => (
+                  {tools.slice(4).map(([k, label, ic, desc]) => (
                     <button key={k} className="hs-mrow" onClick={() => go(k)}>
                       <span className="hs-more-ic">
                         <Icon name={ic} />
@@ -313,43 +328,55 @@ function Dash() {
                 <div className="hs-kpis">
                   {[
                     ['Beds filled', 'door', h.students.length + ' / ' + beds, plural(h.rooms.length, 'room'), pct(h.students.length, beds), () => go('rooms')],
-                    ['Fees collected', 'cash', money(fees.collected), 'of ' + money(fees.expected), pct(fees.collected, fees.expected), () => go('fees')],
+                    // porters only see the money collected when the manager allows it
+                    can.totals && [
+                      'Fees collected',
+                      'cash',
+                      money(fees.collected),
+                      'of ' + money(fees.expected),
+                      pct(fees.collected, fees.expected),
+                      () => can.fees && go('fees'),
+                    ],
                     [
                       'Students owing',
                       'users',
                       String(fees.owing.length),
                       money(fees.owed) + ' in all',
                       pct(fees.owing.length, h.students.length),
-                      () => go('fees'),
+                      () => can.fees && go('fees'),
                     ],
-                  ].map(([k, ic, v, sub, bar, fn]) => (
-                    <button key={k} className="hs-kpi" onClick={fn}>
-                      <span className="hs-kpi-ic">
-                        <Icon name={ic} size={16} />
-                      </span>
-                      <small>{k}</small>
-                      <b className="hs-cnt">{v}</b>
-                      <small>{sub}</small>
-                      <span className="hs-bar2">
-                        <span style={{ width: bar }} />
-                      </span>
-                    </button>
-                  ))}
+                  ]
+                    .filter(Boolean)
+                    .map(([k, ic, v, sub, bar, fn]) => (
+                      <button key={k} className="hs-kpi" onClick={fn}>
+                        <span className="hs-kpi-ic">
+                          <Icon name={ic} size={16} />
+                        </span>
+                        <small>{k}</small>
+                        <b className="hs-cnt">{v}</b>
+                        <small>{sub}</small>
+                        <span className="hs-bar2">
+                          <span style={{ width: bar }} />
+                        </span>
+                      </button>
+                    ))}
                 </div>
                 <div className="hs-quick">
                   {[
                     ['Send a notice', 'bell', 'notices'],
-                    ['Add a student', 'plus', 'students'],
-                    ['Record a payment', 'cash', 'fees'],
+                    can.add && ['Add a student', 'plus', 'students'],
+                    can.fees && ['Record a payment', 'cash', 'fees'],
                     ['Log a visitor', 'user', 'staff'],
-                  ].map(([label, ic, k]) => (
-                    <button key={label} onClick={() => (k === 'students' ? addStudent() : go(k))}>
-                      <span className="hs-qi">
-                        <Icon name={ic} />
-                      </span>
-                      <span className="hs-ql">{label}</span>
-                    </button>
-                  ))}
+                  ]
+                    .filter(Boolean)
+                    .map(([label, ic, k]) => (
+                      <button key={label} onClick={() => (k === 'students' ? addStudent() : k === 'staff' ? (go(k), setSfOpen('visitors')) : go(k))}>
+                        <span className="hs-qi">
+                          <Icon name={ic} />
+                        </span>
+                        <span className="hs-ql">{label}</span>
+                      </button>
+                    ))}
                 </div>
                 <h3 className="h3">Bed requests</h3>
                 <p className="hs-empty">No bed requests yet. Students ask for a bed from your hostel&apos;s page.</p>
@@ -403,16 +430,18 @@ function Dash() {
                       <div className="hs-room-h">
                         <span className="hs-room-n">
                           <b>{r.name}</b>
-                          {h.role === 'manager' && (
+                          {
                             <button
                               className="ib gh hs-room-ed"
-                              onClick={() => (setModal(String(r.id)), setRename({ value: r.name, err: '', busy: false }))}
+                              onClick={() =>
+                                can.rooms ? (setModal(String(r.id)), setRename({ value: r.name, err: '', busy: false })) : blocked('editing room names')
+                              }
                               aria-label={'Edit the name of room ' + r.name}
                               title="Edit room name"
                             >
                               <Icon name="edit" size={16} />
                             </button>
-                          )}
+                          }
                         </span>
                         <small>
                           {q && blocks.length > 1 ? 'Block ' + r.block + ' · ' : ''}
@@ -449,6 +478,8 @@ function Dash() {
             {tab === 'fees' && <FeesTab h={h} run={run} say={say} onOpen={openStudent} />}
             {tab === 'rules' && <RulesTab h={h} run={run} say={say} />}
             {tab === 'photos' && <PhotosTab h={h} run={run} say={say} />}
+            {tab === 'staff' && <StaffTab key={sfOpen} h={h} run={run} say={say} start={sfOpen} />}
+            {tab === 'me' && <MeTab h={h} run={run} say={say} onEdit={() => setModal('me')} />}
 
             {/* the other tools come in the next part */}
             {!BUILT.includes(tab) && (
@@ -479,7 +510,7 @@ function Dash() {
               </button>
             ))}
             <button
-              className={'hs-bn' + (tab === 'more' || NAV.slice(4).some((n) => n[0] === tab) ? ' on' : '')}
+              className={'hs-bn' + (tab === 'more' || tools.slice(4).some((n) => n[0] === tab) ? ' on' : '')}
               onClick={() => go('more')}
               aria-label="More hostel tools"
             >
@@ -591,6 +622,9 @@ function Dash() {
       {/* add a student, or a student's card */}
       {stu?.add && <AddStudent h={h} run={run} say={say} bed0={stu.bed} onClose={() => setStu(null)} />}
       {stu?.sid && <StudentCard h={h} run={run} say={say} sid={stu.sid} onClose={() => setStu(null)} />}
+
+      {/* Edit my details */}
+      {modal === 'me' && <EditMe h={h} run={run} say={say} onClose={() => setModal('')} />}
 
       {/* ask before signing out */}
       {modal === 'out' && (

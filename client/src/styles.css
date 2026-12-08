@@ -230,3 +230,8 @@ button.chip {
   border-color: #0e6e8c;
   color: #083f52;
 }
+
+/* Large text (My profile > Appearance): everything a little bigger on this device */
+html[data-text='large'] body {
+  zoom: 1.12;
+}
