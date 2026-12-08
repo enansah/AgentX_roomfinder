@@ -14,7 +14,8 @@ import { savedIds } from '../../lib/find.js';
 import { useToast } from '../../lib/toast.jsx';
 import { uploadFile } from '../../lib/upload.js';
 import { typePhone } from '../../lib/phone.js';
-import { NETWORKS, BANKS, markFor, networkFor, payoutLine } from '../../lib/payout.js';
+import { networkFor, payoutLine } from '../../lib/payout.js';
+import PayoutFields, { payoutBody, payoutStart } from '../../components/PayoutFields.jsx';
 import PaySheet from '../../components/PaySheet.jsx';
 import { setSide } from '../../lib/hostels.js';
 
@@ -201,7 +202,12 @@ export default function Account() {
               sub={data.counts.reports ? data.counts.reports + (data.counts.reports === 1 ? ' report' : ' reports') : 'Rooms you reported'}
               onClick={() => setSheet('reports')}
             />
-            <SetRow icon="school" title="Switch to Hostels" sub="Run a student hostel with the same account" onClick={() => (setSide('hostels'), nav('/hostels'))} />
+            <SetRow
+              icon="school"
+              title="Switch to Hostels"
+              sub="Run a student hostel with the same account"
+              onClick={() => (setSide('hostels'), nav('/hostels'))}
+            />
             <SetRow icon="file" title="Terms & privacy" sub="What you agree to and how we use your data" onClick={() => setSheet('terms')} />
             <SetRow icon="trash" title="Delete account" red onClick={() => setSheet('delete')} />
           </div>
@@ -488,7 +494,9 @@ function PhoneSheet({ u, onClose, onSaved }) {
     <Sheet
       title={TITLES.phone}
       onClose={onClose}
-      foot={<Foot error={error} busy={busy} label={step === 1 ? 'Change number' : 'Send code'} onCancel={step === 1 ? () => setStep(0) : onClose} onSave={next} />}
+      foot={
+        <Foot error={error} busy={busy} label={step === 1 ? 'Change number' : 'Send code'} onCancel={step === 1 ? () => setStep(0) : onClose} onSave={next} />
+      }
     >
       {step === 0 ? (
         <>
@@ -509,23 +517,18 @@ function PhoneSheet({ u, onClose, onSaved }) {
 
 // Where rent is paid to: MoMo (network + number) or bank (bank + account number)
 function PayoutSheet({ u, payout, onClose, onSaved }) {
-  const [kind, setKind] = useState(payout?.kind || 'momo');
-  const [network, setNetwork] = useState(payout?.network || networkFor(u.phone) || 'mtn');
-  const [phone, setPhone] = useState(typePhone(payout?.kind === 'momo' ? payout.number : u.phone));
-  const [bank, setBank] = useState(payout?.bank || '');
-  const [acct, setAcct] = useState(payout?.kind === 'bank' ? payout.number : '');
-  const [open, setOpen] = useState(''); // 'net' or 'bank' list
-  const [note, setNote] = useState(false);
+  const [v, setV] = useState(() => payoutStart(payout, u.phone, networkFor));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const netLabel = (NETWORKS.find(([k]) => k === network) || NETWORKS[0])[1];
 
   const save = async () => {
     setBusy(true);
     setError('');
     try {
-      const body = kind === 'bank' ? { kind, bank, number: acct } : { kind, network, number: phone };
-      onSaved(await api('/account/payout', { method: 'PUT', body }), kind === 'bank' ? 'Saved. Rent paid in the app now goes to your bank account.' : 'Saved. Rent paid in the app now goes to this number.');
+      onSaved(
+        await api('/account/payout', { method: 'PUT', body: payoutBody(v) }),
+        v.kind === 'bank' ? 'Saved. Rent paid in the app now goes to your bank account.' : 'Saved. Rent paid in the app now goes to this number.',
+      );
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -534,119 +537,9 @@ function PayoutSheet({ u, payout, onClose, onSaved }) {
 
   return (
     <Sheet title={TITLES.payout} onClose={onClose} foot={<Foot error={error} busy={busy} onCancel={onClose} onSave={save} />}>
-      <p className="muted">
-        When a tenant pays rent in the app, the money goes to this MoMo number or bank account. The name on it should be {u.name}.
-      </p>
-      <div className="po">
-        <div className="segs">
-          {[
-            ['momo', 'Mobile money', 'phone'],
-            ['bank', 'Bank account', 'bank'],
-          ].map(([k, label, icon]) => (
-            <button key={k} className={'seg' + (kind === k ? ' on' : '')} aria-pressed={kind === k} onClick={() => setKind(k)}>
-              <Icon name={icon} size={18} />
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {kind === 'momo' ? (
-          <>
-            <div className="po-col">
-              <span className="field-label">Network</span>
-              <button className="po-pick" aria-expanded={open === 'net'} onClick={() => setOpen(open === 'net' ? '' : 'net')}>
-                <span className="po-net">
-                  <Mark k={network} />
-                  {netLabel}
-                </span>
-                <Icon name="down" className={open === 'net' ? 'po-ch on' : 'po-ch'} />
-              </button>
-              {open === 'net' && (
-                <div className="po-banks">
-                  {NETWORKS.map(([k, label]) => (
-                    <button
-                      key={k}
-                      className={'po-bank' + (network === k ? ' on' : '')}
-                      onClick={() => {
-                        setNetwork(k);
-                        setOpen('');
-                      }}
-                    >
-                      <span className="po-net">
-                        <Mark k={k} />
-                        {label}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-            <label className="po-col">
-              <span className="field-label">MoMo number</span>
-              <input className="in" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(typePhone(e.target.value))} placeholder="024 123 4567" />
-            </label>
-          </>
-        ) : (
-          <>
-            <div className="po-col">
-              <span className="field-label">Bank</span>
-              <button className="po-pick" aria-expanded={open === 'bank'} onClick={() => setOpen(open === 'bank' ? '' : 'bank')}>
-                <span className="po-net">
-                  {bank && <Mark k={bank} />}
-                  {bank || 'Choose your bank'}
-                </span>
-                <Icon name="down" className={open === 'bank' ? 'po-ch on' : 'po-ch'} />
-              </button>
-              {open === 'bank' && (
-                <div className="po-banks">
-                  {BANKS.map((b) => (
-                    <button
-                      key={b}
-                      className={'po-bank' + (bank === b ? ' on' : '')}
-                      onClick={() => {
-                        setBank(b);
-                        setOpen('');
-                      }}
-                    >
-                      <span className="po-net">
-                        <Mark k={b} />
-                        {b}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-            <label className="po-col">
-              <span className="field-label">Account number</span>
-              <input className="in" inputMode="numeric" value={acct} onChange={(e) => setAcct(e.target.value.replace(/\D/g, '').slice(0, 16))} placeholder="1234567890123" />
-            </label>
-          </>
-        )}
-
-        {note ? (
-          <div className="po-wait">
-            <Icon name="info" size={18} />
-            <span>The name check comes when payments are connected. You can save your details now.</span>
-          </div>
-        ) : (
-          <button className="btn sec sm po-chk" onClick={() => setNote(true)}>
-            <Icon name="check" size={16} /> Check the account name
-          </button>
-        )}
-        <small className="po-n">The payment provider checks the name with the bank or network. Money is paid out the next working day.</small>
-      </div>
+      <p className="muted">When a tenant pays rent in the app, the money goes to this MoMo number or bank account. The name on it should be {u.name}.</p>
+      <PayoutFields v={v} set={(o) => setV((x) => ({ ...x, ...o }))} />
     </Sheet>
-  );
-}
-
-// coloured letters for a network or bank
-function Mark({ k }) {
-  const [t, bg, fg] = markFor(k);
-  return (
-    <b className="po-logo" style={{ background: bg, color: fg }}>
-      {t}
-    </b>
   );
 }
 
@@ -721,7 +614,9 @@ function NotifsSheet({ notifs, onClose, onSaved, onTest }) {
         </div>
         {n.rent && (
           <>
-            <small className="np-sms">{n.sms ? 'No data? You get these by SMS too.' : 'These only arrive when your phone has data. Turn on SMS above for phones without data.'}</small>
+            <small className="np-sms">
+              {n.sms ? 'No data? You get these by SMS too.' : 'These only arrive when your phone has data. Turn on SMS above for phones without data.'}
+            </small>
             <button className="btn sec sm np-test" onClick={onTest}>
               <Icon name="bell" size={16} /> Send me a test alert
             </button>
@@ -758,7 +653,9 @@ function DeleteSheet({ onClose }) {
 
   return (
     <Sheet title={TITLES.delete} onClose={onClose} foot={<Foot error={error} busy={busy} label="Delete my account" danger onCancel={onClose} onSave={del} />}>
-      <div className="acc-warn">This removes your account, your listed rooms and your saved rooms. It cannot be undone. Payment receipts are kept for 6 years, as the law asks.</div>
+      <div className="acc-warn">
+        This removes your account, your listed rooms and your saved rooms. It cannot be undone. Payment receipts are kept for 6 years, as the law asks.
+      </div>
       <label className="field">
         <span className="field-label">Type DELETE to confirm</span>
         <input className="in" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="DELETE" autoCapitalize="characters" />

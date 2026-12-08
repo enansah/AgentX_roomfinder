@@ -26,30 +26,12 @@ import {
   sizeName,
 } from '../../lib/hostels.js';
 import CampusPicker from './CampusPicker.jsx';
+import PhotoEditor, { roomPics } from './PhotoEditor.jsx';
 import './hostels.css';
 
 const STEPS = ['Hostel', 'Logo', 'Rooms', 'Photos', 'Rules', 'Fees', 'Plan'];
 const TITLES = ['Your hostel', 'Logo and colour', 'Blocks, floors, rooms and beds', 'Photos', 'House rules', 'Fees', 'Choose a plan'];
 const TITLE_ICON = ['home', 'sparkle', 'door', 'camera', 'file', 'cash', 'tag'];
-// a bedroom, kitchen and bathroom picture for each room size; kitchen and bathroom can be own, shared or none
-const SLOTS = [
-  ['bed', 'Bedroom', 'door'],
-  ['kitchen', 'Kitchen', 'kitchen'],
-  ['bath', 'Bathroom', 'bath'],
-];
-const USE = {
-  kitchen: [
-    ['own', 'Own kitchen'],
-    ['shared', 'Shared'],
-    ['none', 'No kitchen'],
-  ],
-  bath: [
-    ['own', 'Own bathroom'],
-    ['shared', 'Shared'],
-    ['none', 'None'],
-  ],
-};
-const USE_ICON = { own: 'user', shared: 'users', none: 'close' };
 const BL = (i) => String.fromCharCode(65 + i);
 const groups = (fl) => fl.types.map((g) => ({ rooms: Number(g.rooms) || 0, beds: Number(g.beds) || 1 }));
 const fRooms = (fl) => groups(fl).reduce((c, g) => c + g.rooms, 0);
@@ -88,7 +70,6 @@ export default function ListHostel() {
   }));
   const [picking, setPicking] = useState(false);
   const [loc, setLoc] = useState({ busy: false, err: '' });
-  const [menu, setMenu] = useState(''); // kitchen / bathroom drop-down that is open
   const [legal, setLegal] = useState('');
   const [codeBox, setCodeBox] = useState(null); // { code, devCode } while checking a new number
   const [busy, setBusy] = useState(false);
@@ -144,8 +125,6 @@ export default function ListHostel() {
     e.target.value = '';
     if (file) done({ file, src: URL.createObjectURL(file) });
   };
-  const roomPh = (n) => ({ bed: null, kitchen: null, bath: null, kitchenUse: 'shared', bathUse: 'shared', ...f.photos.rooms[n] });
-  const putRoom = (n, patch) => set({ photos: { ...f.photos, rooms: { ...f.photos.rooms, [n]: { ...roomPh(n), ...patch } } } });
   const hostelPics = f.photos.hostel;
 
   // ---- what's missing on each step, in the order it is asked ----
@@ -230,7 +209,7 @@ export default function ListHostel() {
     const photos = [];
     for (const p of hostelPics) photos.push({ slot: 'hostel', url: await up(p) });
     for (const n of usedSizes) {
-      const R = roomPh(n);
+      const R = roomPics(f.photos, n);
       photos.push({ slot: 'bed', beds: n, url: await up(R.bed) });
       photos.push({ slot: 'kitchen', beds: n, use: R.kitchenUse, url: R.kitchenUse === 'none' ? null : await up(R.kitchen) });
       photos.push({ slot: 'bath', beds: n, use: R.bathUse, url: R.bathUse === 'none' ? null : await up(R.bath) });
@@ -579,115 +558,7 @@ export default function ListHostel() {
                 <p className="hs-lead">
                   Students choose with their eyes. Add pictures of the hostel and of each room type you set up. You can add or change them later in Photos.
                 </p>
-                <div className="hs-f hs-phcard">
-                  <span className="lbl">Pictures of the hostel · {hostelPics.length} of 6</span>
-                  <small className="hs-note">The building, gate, compound and common areas. Students see these first.</small>
-                  <div className="hs-pics">
-                    {hostelPics.map((p, i) => (
-                      <span key={p.src} className="hs-pic">
-                        <img src={p.src} alt="Hostel picture" />
-                        <button
-                          className="hs-pic-x"
-                          onClick={() => set({ photos: { ...f.photos, hostel: hostelPics.filter((_, j) => j !== i) } })}
-                          aria-label="Remove picture"
-                        >
-                          <Icon name="close" />
-                        </button>
-                      </span>
-                    ))}
-                    {hostelPics.length < 6 && (
-                      <label className="hs-pic add">
-                        <Icon name="camera" />
-                        <span>Add picture</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={(e) => readPic(e, (p) => set({ photos: { ...f.photos, hostel: [...hostelPics, p].slice(0, 6) } }))}
-                          style={{ display: 'none' }}
-                        />
-                      </label>
-                    )}
-                  </div>
-                </div>
-                <span className="lbl hs-phsep">Pictures of each room type</span>
-                {usedSizes.map((n) => {
-                  const R = roomPh(n);
-                  const need = SLOTS.filter(([k]) => k === 'bed' || R[k + 'Use'] !== 'none');
-                  const done = need.filter(([k]) => R[k]).length;
-                  return (
-                    <div key={n} className="hs-phroom">
-                      <div className="hs-phroom-h">
-                        <b>{sizeName(n)}</b>
-                        <span className={'hs-chip' + (done === need.length ? ' ok' : '')}>
-                          {done} of {need.length} pictures
-                        </span>
-                      </div>
-                      <div className="hs-slots">
-                        {SLOTS.map(([k, label, ic]) => {
-                          const off = k !== 'bed' && R[k + 'Use'] === 'none';
-                          const use = R[k + 'Use'];
-                          const id = n + k;
-                          return (
-                            <div key={k} className="hs-slot">
-                              {off ? (
-                                <span className="hs-pic off">
-                                  <Icon name={ic} />
-                                  <span>{k === 'kitchen' ? 'No kitchen' : 'No bathroom'}</span>
-                                </span>
-                              ) : R[k] ? (
-                                <span className="hs-pic">
-                                  <img src={R[k].src} alt={label} />
-                                  <button className="hs-pic-x" onClick={() => putRoom(n, { [k]: null })} aria-label="Remove picture">
-                                    <Icon name="close" />
-                                  </button>
-                                </span>
-                              ) : (
-                                <label className="hs-pic add">
-                                  <Icon name={ic} />
-                                  <span>Add</span>
-                                  <input type="file" accept="image/*" onChange={(e) => readPic(e, (p) => putRoom(n, { [k]: p }))} style={{ display: 'none' }} />
-                                </label>
-                              )}
-                              <b className="hs-slot-t">{label}</b>
-                              {/* kitchen and bathroom: own, shared or none */}
-                              {k !== 'bed' && (
-                                <div className="hs-dd">
-                                  <button
-                                    className="hs-dd-b"
-                                    onClick={() => setMenu(menu === id ? '' : id)}
-                                    aria-label={label + ': ' + (USE[k].find((u) => u[0] === use) || USE[k][1])[1]}
-                                  >
-                                    <Icon name={USE_ICON[use]} size={16} />
-                                    <span>{(USE[k].find((u) => u[0] === use) || USE[k][1])[1]}</span>
-                                    <Icon name="next" size={16} />
-                                  </button>
-                                  {menu === id && (
-                                    <>
-                                      <div className="hs-dd-bg" onClick={() => setMenu('')} />
-                                      <div className="hs-dd-m" role="menu">
-                                        {USE[k].map(([v, t]) => (
-                                          <button
-                                            key={v}
-                                            className={'hs-dd-o' + (use === v ? ' on' : '')}
-                                            onClick={() => (putRoom(n, { [k + 'Use']: v }), setMenu(''))}
-                                            role="menuitem"
-                                          >
-                                            <Icon name={USE_ICON[v]} size={16} />
-                                            <span>{t}</span>
-                                          </button>
-                                        ))}
-                                      </div>
-                                    </>
-                                  )}
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
+                <PhotoEditor photos={f.photos} sizes={usedSizes} onChange={(photos) => set({ photos })} />
               </>
             )}
 

@@ -6,7 +6,12 @@ import { api } from '../../lib/api.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../lib/toast.jsx';
 import { money } from '../../lib/rooms.js';
-import { curHostel, hsFloorName, hsInitials, hsLook, rememberManager, setCurHostel, setSide, sizeName } from '../../lib/hostels.js';
+import { curHostel, hsFloorName, hsInBed, hsInitials, hsLook, hsOwed, rememberManager, setCurHostel, setSide, sizeName } from '../../lib/hostels.js';
+import { AddStudent, StudentCard, StudentsTab } from './HsStudents.jsx';
+import { NoticeCard, NoticesTab } from './HsNotices.jsx';
+import { FeesTab, feeTotals } from './HsFees.jsx';
+import { RulesTab } from './HsRules.jsx';
+import { PhotosTab } from './HsPhotos.jsx';
 import './hostels.css';
 
 // the 12 hostel tools; the first four sit in the phone's bottom bar, the rest under More
@@ -25,6 +30,8 @@ const NAV = [
   ['plan', 'Plan', 'tag', 'Your AGENTX plan'],
 ];
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0) + '%';
+// the tools built so far; the rest say they come in the next part
+const BUILT = ['home', 'rooms', 'students', 'notices', 'fees', 'rules', 'photos', 'more'];
 const RAIL = 'agx-hsrail-pc';
 
 // screen size: phone (bottom bar), tablet (icon rail that slides open) or PC (side menu that folds)
@@ -39,7 +46,7 @@ function useSize() {
   return size;
 }
 
-// Hostel dashboard (part 1): header, the 12 tools, Overview and Rooms and beds
+// Hostel dashboard: header, the 12 tools, Overview, Rooms and beds, Students, Notices, Fees, House rules and Photos
 export default function HostelDash() {
   const { user, loading } = useAuth();
   if (loading) return null;
@@ -57,6 +64,7 @@ function Dash() {
   const [h, setH] = useState(null);
   const [tab, setTab] = useState('home');
   const [modal, setModal] = useState(''); // 'switch', 'out' or a room id to rename
+  const [stu, setStu] = useState(null); // { add: true, bed } or { sid } while a student pop-up is open
   const [block, setBlock] = useState('');
   const [rq, setRq] = useState('');
   const [rename, setRename] = useState({ value: '', err: '', busy: false });
@@ -107,6 +115,14 @@ function Dash() {
     nav('/', { replace: true });
   };
   const later = (what) => say(what + ' comes in the next part.');
+  // every change goes through here: call the server, then show the hostel it sends back
+  const run = async (path, method = 'GET', body) => {
+    const d = await api('/hostels/' + h.id + path, { method, body });
+    if (d.hostel) setH(d.hostel);
+    return d;
+  };
+  const addStudent = (bed) => setStu({ add: true, bed });
+  const openStudent = (sid) => setStu({ sid });
 
   // rail: PC folds it (remembered), tablet slides it open over the page
   const toggleRail = () => {
@@ -119,7 +135,8 @@ function Dash() {
 
   const role = h.role === 'manager' ? 'Manager' : 'Porter';
   const beds = h.rooms.reduce((a, r) => a + r.beds, 0);
-  const full = h.rooms.reduce((a, r) => a + r.beds * r.fee, 0);
+  const fees = feeTotals(h);
+  const inRoom = (r) => h.students.filter((s) => String(s.room_id) === String(r.id)).length;
   const logo = (cls = '') =>
     h.logo_url ? <img className={'hs-logo ' + cls} src={h.logo_url} alt="" /> : <span className={'hs-logo ' + cls}>{hsInitials(h.name)}</span>;
   const ava = <span className="hs-ava">{hsInitials(user.name)}</span>;
@@ -128,9 +145,15 @@ function Dash() {
   // rooms and beds: one block at a time, or search every block
   const blocks = [...new Set(h.rooms.map((r) => r.block))];
   const q = rq.trim().toLowerCase().replace(/[\s-]/g, '');
-  const rooms = h.rooms.filter((r) => (q ? r.name.toLowerCase().replace(/[\s-]/g, '').includes(q) : r.block === block));
+  const rooms = h.rooms.filter((r) =>
+    q
+      ? r.name.toLowerCase().replace(/[\s-]/g, '').includes(q) ||
+        h.students.some((s) => String(s.room_id) === String(r.id) && s.name.toLowerCase().replace(/[\s-]/g, '').includes(q))
+      : r.block === block,
+  );
   const floors = [...new Set(h.rooms.filter((r) => r.block === block).map((r) => r.floor))];
   const editing = h.rooms.find((r) => String(r.id) === modal);
+  const editingN = editing ? inRoom(editing) : 0;
 
   const saveName = async () => {
     const name = rename.value.trim().replace(/\s+/g, ' ');
@@ -206,7 +229,7 @@ function Dash() {
           </div>
         </nav>
 
-        <div className="hs-main">
+        <div className={'hs-main' + (tab === 'students' ? ' hs-fixed' : '')}>
           <div className="hs-in">
             {/* More (phone): the other tools, your hostels and sign out */}
             {tab === 'more' && (
@@ -289,10 +312,17 @@ function Dash() {
                 </h2>
                 <div className="hs-kpis">
                   {[
-                    ['Beds filled', 'door', '0 / ' + beds, plural(h.rooms.length, 'room'), () => go('rooms')],
-                    ['Students', 'users', '0', 'None added yet', () => go('students')],
-                    ['Fees collected', 'cash', money(0), 'Up to ' + money(full) + ' when full', () => go('fees')],
-                  ].map(([k, ic, v, sub, fn]) => (
+                    ['Beds filled', 'door', h.students.length + ' / ' + beds, plural(h.rooms.length, 'room'), pct(h.students.length, beds), () => go('rooms')],
+                    ['Fees collected', 'cash', money(fees.collected), 'of ' + money(fees.expected), pct(fees.collected, fees.expected), () => go('fees')],
+                    [
+                      'Students owing',
+                      'users',
+                      String(fees.owing.length),
+                      money(fees.owed) + ' in all',
+                      pct(fees.owing.length, h.students.length),
+                      () => go('fees'),
+                    ],
+                  ].map(([k, ic, v, sub, bar, fn]) => (
                     <button key={k} className="hs-kpi" onClick={fn}>
                       <span className="hs-kpi-ic">
                         <Icon name={ic} size={16} />
@@ -301,7 +331,7 @@ function Dash() {
                       <b className="hs-cnt">{v}</b>
                       <small>{sub}</small>
                       <span className="hs-bar2">
-                        <span style={{ width: pct(0, 1) }} />
+                        <span style={{ width: bar }} />
                       </span>
                     </button>
                   ))}
@@ -313,7 +343,7 @@ function Dash() {
                     ['Record a payment', 'cash', 'fees'],
                     ['Log a visitor', 'user', 'staff'],
                   ].map(([label, ic, k]) => (
-                    <button key={label} onClick={() => go(k)}>
+                    <button key={label} onClick={() => (k === 'students' ? addStudent() : go(k))}>
                       <span className="hs-qi">
                         <Icon name={ic} />
                       </span>
@@ -324,8 +354,11 @@ function Dash() {
                 <h3 className="h3">Bed requests</h3>
                 <p className="hs-empty">No bed requests yet. Students ask for a bed from your hostel&apos;s page.</p>
                 <h3 className="h3">Latest notices</h3>
-                <div className="hs-ovnotes">
-                  <p className="hs-empty">No notices yet. Your first one goes to every student.</p>
+                <div className={'hs-ovnotes' + (h.notices.length > 3 ? ' scroll' : '')}>
+                  {h.notices.map((n) => (
+                    <NoticeCard key={n.id} h={h} n={n} />
+                  ))}
+                  {!h.notices.length && <p className="hs-empty">No notices yet. Your first one goes to every student.</p>}
                 </div>
               </>
             )}
@@ -349,7 +382,8 @@ function Dash() {
                   <div className="segs">
                     {blocks.map((b) => (
                       <button key={b} className={'seg' + (block === b ? ' on' : '')} onClick={() => setBlock(b)}>
-                        Block {b} · 0/{h.rooms.filter((r) => r.block === b).reduce((a, r) => a + r.beds, 0)}
+                        Block {b} · {h.rooms.filter((r) => r.block === b).reduce((a, r) => a + inRoom(r), 0)}/
+                        {h.rooms.filter((r) => r.block === b).reduce((a, r) => a + r.beds, 0)}
                       </button>
                     ))}
                   </div>
@@ -382,19 +416,27 @@ function Dash() {
                         </span>
                         <small>
                           {q && blocks.length > 1 ? 'Block ' + r.block + ' · ' : ''}
-                          {hsFloorName(r.floor)} · 0 of {r.beds}
+                          {hsFloorName(r.floor)} · {inRoom(r)} of {r.beds}
                         </small>
                       </div>
                       <small className="hs-meta">
                         {sizeName(r.beds)} · {money(r.fee)} a bed
                       </small>
                       <div className="hs-beds">
-                        {Array.from({ length: r.beds }, (_, i) => (
-                          <button key={i} className="hs-bed free" onClick={() => later('Giving a bed to a student')} aria-label={'Bed ' + (i + 1)}>
-                            <i>+</i>
-                            <small>Free</small>
-                          </button>
-                        ))}
+                        {Array.from({ length: r.beds }, (_, i) => {
+                          const s = hsInBed(h, r.id, i + 1);
+                          return (
+                            <button
+                              key={i}
+                              className={'hs-bed' + (s ? (hsOwed(s) > 0 ? ' owe' : ' ok') : ' free')}
+                              onClick={() => (s ? openStudent(s.id) : addStudent({ roomId: r.id, bed: i + 1 }))}
+                              aria-label={'Bed ' + (i + 1)}
+                            >
+                              <i>{s ? hsInitials(s.name) : '+'}</i>
+                              <small>{s ? s.name.split(' ')[0] : 'Free'}</small>
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
                   ))}
@@ -402,8 +444,14 @@ function Dash() {
               </>
             )}
 
+            {tab === 'students' && <StudentsTab h={h} run={run} say={say} onAdd={addStudent} onOpen={openStudent} />}
+            {tab === 'notices' && <NoticesTab h={h} run={run} say={say} />}
+            {tab === 'fees' && <FeesTab h={h} run={run} say={say} onOpen={openStudent} />}
+            {tab === 'rules' && <RulesTab h={h} run={run} say={say} />}
+            {tab === 'photos' && <PhotosTab h={h} run={run} say={say} />}
+
             {/* the other tools come in the next part */}
-            {tab !== 'home' && tab !== 'rooms' && tab !== 'more' && (
+            {!BUILT.includes(tab) && (
               <>
                 <h2 className="hs-h2 hs-h2i hs-h2d">
                   <span className="hs-h2-ic">
@@ -505,7 +553,7 @@ function Dash() {
                 <b>{editing.name}</b>
                 <small>
                   {blocks.length > 1 ? 'Block ' + editing.block + ' · ' : ''}
-                  {hsFloorName(editing.floor)} · 0 of {editing.beds} beds taken
+                  {hsFloorName(editing.floor)} · {editingN} of {editing.beds} beds taken
                 </small>
               </span>
             </div>
@@ -522,7 +570,11 @@ function Dash() {
                 autoFocus
               />
             </div>
-            <small className="hs-note">Nobody is in {editing.name} yet. Its beds and fee stay the same.</small>
+            <small className="hs-note">
+              {editingN
+                ? 'The ' + plural(editingN, 'student') + ' in ' + editing.name + ' will see the new name. Their beds and fees stay the same.'
+                : 'Nobody is in ' + editing.name + ' yet. Its beds and fee stay the same.'}
+            </small>
             {rename.err && <span className="err">{rename.err}</span>}
             <div className="hs-so-f">
               <button className="btn ghost grow" onClick={() => setModal('')}>
@@ -535,6 +587,10 @@ function Dash() {
           </div>
         </div>
       )}
+
+      {/* add a student, or a student's card */}
+      {stu?.add && <AddStudent h={h} run={run} say={say} bed0={stu.bed} onClose={() => setStu(null)} />}
+      {stu?.sid && <StudentCard h={h} run={run} say={say} sid={stu.sid} onClose={() => setStu(null)} />}
 
       {/* ask before signing out */}
       {modal === 'out' && (
