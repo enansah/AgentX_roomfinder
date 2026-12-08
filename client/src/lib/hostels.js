@@ -173,3 +173,37 @@ export const HS_DIR = [
   ['Ho Nursing and Midwifery College', 'Ho NMTC', 'nmtc', 6.605, 0.475],
   ['Cape Coast Nursing and Midwifery College', 'Cape Coast NMTC', 'nmtc', 5.105, -1.245],
 ].map(([name, short, type, lat, lng]) => ({ name, short, type, lat, lng }));
+
+// ---- part 2: students, fees and notices ----
+
+// how a payment made outside the app was paid: [key, label, icon]
+export const HS_HOW = [
+  ['cash', 'Cash', 'cash'],
+  ['bank', 'Bank deposit', 'bank'],
+  ['momo', 'MoMo to the hostel', 'phone'],
+];
+export const hsHowName = (k) => (k === 'app' ? 'MoMo in the app' : (HS_HOW.find((o) => o[0] === k) || HS_HOW[0])[1]);
+// what a student still owes this semester
+export const hsOwed = (s) => Math.max(0, (s.fee || 0) - (s.paid || 0));
+// "just now", "5 min ago", "3 h ago", "2 days ago"
+export const hsAgo = (t) => {
+  const m = Math.round((Date.now() - new Date(t).getTime()) / 60000);
+  return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + (m < 2880 ? ' day ago' : ' days ago');
+};
+// the room a student is in, and "Block A · Room A101 · Bed 2"
+export const hsRoomOf = (h, s) => h.rooms.find((r) => String(r.id) === String(s.room_id));
+export const hsWhere = (h, s) => {
+  const r = hsRoomOf(h, s);
+  return r ? 'Block ' + r.block + ' · Room ' + r.name + ' · Bed ' + s.bed : 'No room yet';
+};
+// the student in a bed, if any
+export const hsInBed = (h, roomId, bed) => h.students.find((s) => String(s.room_id) === String(roomId) && s.bed === bed);
+// every free bed: { room, bed }
+export const hsFreeBeds = (h) =>
+  h.rooms.flatMap((r) =>
+    Array.from({ length: r.beds }, (_, i) => i + 1)
+      .filter((b) => !hsInBed(h, r.id, b))
+      .map((bed) => ({ room: r, bed })),
+  );
+// students a notice goes to: everyone or one block
+export const hsRecipients = (h, to) => h.students.filter((s) => to === 'all' || hsRoomOf(h, s)?.block === to);
