@@ -71,18 +71,21 @@ export function FeesTab({ h, run, say, onOpen }) {
         </span>
         Fees
       </h2>
-      <div className="hs-card hs-fees">
-        <div>
-          <small>Collected this semester</small>
-          <b className="hs-cnt">{money(collected)}</b>
-          <small>
-            of {money(expected)} · {money(owed)} still owed
-          </small>
+      {/* porters only see the money collected when the manager allows it */}
+      {h.can.totals && (
+        <div className="hs-card hs-fees">
+          <div>
+            <small>Collected this semester</small>
+            <b className="hs-cnt">{money(collected)}</b>
+            <small>
+              of {money(expected)} · {money(owed)} still owed
+            </small>
+          </div>
+          <span className="hs-bar2 lg">
+            <span style={{ width: pct(collected, expected) }} />
+          </span>
         </div>
-        <span className="hs-bar2 lg">
-          <span style={{ width: pct(collected, expected) }} />
-        </span>
-      </div>
+      )}
 
       {/* where fees paid in the app go */}
       <div className="hs-card hs-compose">
@@ -154,7 +157,7 @@ export function FeesTab({ h, run, say, onOpen }) {
             </span>
             <Icon name="down" />
           </button>
-          {isMgr && owing.length > 0 && (
+          {h.can.fees && owing.length > 0 && (
             <button className="btn sec sm" onClick={() => remind(null)} disabled={busy}>
               <Icon name="bell" size={16} /> Remind all
             </button>
@@ -172,7 +175,7 @@ export function FeesTab({ h, run, say, onOpen }) {
                   </small>
                 </span>
                 <b className="hs-owe">{money(hsOwed(s))}</b>
-                {isMgr && (
+                {h.can.fees && (
                   <button className="btn ghost sm" onClick={() => remind(s)} disabled={busy}>
                     Remind
                   </button>

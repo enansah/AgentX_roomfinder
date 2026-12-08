@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 
 const KEY = 'agx-theme';
+const TEXT = 'agx-text';
 const Ctx = createContext(null);
 
 // saved choice on this device: 'auto' (follows the phone), 'light' or 'dark'
@@ -35,6 +36,25 @@ export function ThemeProvider({ children }) {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   }, [dark]);
 
+  // text size on this device: normal, or large (bigger text and buttons)
+  const [textLg, setTextLgState] = useState(() => {
+    try {
+      return localStorage.getItem(TEXT) === 'large';
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    document.documentElement.dataset.text = textLg ? 'large' : 'normal';
+  }, [textLg]);
+  const setTextLg = (on) => {
+    try {
+      if (on) localStorage.setItem(TEXT, 'large');
+      else localStorage.removeItem(TEXT);
+    } catch {}
+    setTextLgState(!!on);
+  };
+
   const setPref = (v) => {
     try {
       if (v === 'auto') localStorage.removeItem(KEY);
@@ -43,7 +63,7 @@ export function ThemeProvider({ children }) {
     setPrefState(v);
   };
 
-  return <Ctx.Provider value={{ pref, dark, setPref }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ pref, dark, setPref, textLg, setTextLg }}>{children}</Ctx.Provider>;
 }
 
 export const useTheme = () => useContext(Ctx);

@@ -68,9 +68,11 @@ export function StudentsTab({ h, run, say, onAdd, onOpen }) {
           </span>
           Students
         </h2>
-        <button className="btn sm hs-btn" onClick={() => onAdd()}>
-          <Icon name="plus" size={16} /> Add a student
-        </button>
+        {h.can.add && (
+          <button className="btn sm hs-btn" onClick={() => onAdd()}>
+            <Icon name="plus" size={16} /> Add a student
+          </button>
+        )}
       </div>
       {canBulk && (
         <div className="hs-card hs-bulk">
@@ -506,7 +508,7 @@ export function StudentCard({ h, run, say, sid, onClose }) {
               </div>
             </>
           )}
-          {isMgr && (
+          {h.can.fees && (
             <>
               <span className="lbl">Record a payment made outside the app</span>
               <div className="segs">
