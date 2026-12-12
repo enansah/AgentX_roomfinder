@@ -33,7 +33,7 @@
 }
 .mp2-logo {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 4px;
   font-size: 21px;
   font-weight: 800;
@@ -41,7 +41,7 @@
   color: #fff;
 }
 .mp2-logo .logo {
-  padding-left: 0;
+  padding: 0;
   color: #fff;
 }
 .mp2-tagname {

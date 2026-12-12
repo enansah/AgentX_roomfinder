@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import Logo from '../components/Logo.jsx';
-import { useAuth, hasRole, lastTenant } from '../lib/auth.jsx';
+import { useAuth, hasRole, hasSide, lastTenant } from '../lib/auth.jsx';
 import { api } from '../lib/api.js';
 import JoinSheet from './tenant/JoinSheet.jsx';
 import { getSide, setSide, sidePicked } from '../lib/hostels.js';
 import Choose from './Choose.jsx';
+import { toHostels } from '../lib/sides.js';
 import ghana from '../assets/ghana.svg';
 import roomPic from '../assets/welcome-room.svg';
+import { useBack } from '../lib/back.js';
 
 // Front page for people who are not signed in: what AGENTX is, then Find a room or the landlord side.
 // Signed-in landlords go straight to their home page.
@@ -17,6 +19,7 @@ export default function Welcome({ join = false }) {
   const { user, loading } = useAuth();
   const nav = useNavigate();
   const [menu, setMenu] = useState(false); // Homes / Hostels menu
+  useBack(() => setMenu(false), menu);
   const [joining, setJoining] = useState(join);
   const [house, setHouse] = useState('');
   const [picked, setPicked] = useState(sidePicked);
@@ -30,10 +33,10 @@ export default function Welcome({ join = false }) {
         .catch(() => {});
   }, [tenant]);
 
-  if (loading) return null;
   // this phone last used the Hostels side
   if (!join && getSide() === 'hostels') return <Navigate to="/hostels" replace />;
-  if (user?.role === 'landlord' && !join) return <Navigate to="/landlord" replace />;
+  // a landlord who entered the code on this side goes to their pages (signed in on Hostels only: the cover, until they sign in)
+  if (!loading && user?.role === 'landlord' && hasSide(user, 'homes') && !join) return <Navigate to="/landlord" replace />;
   // first visit, signed out: Homes or Hostels
   if (!join && !user && !picked)
     return (
@@ -83,7 +86,7 @@ export default function Welcome({ join = false }) {
                     </span>
                     <Icon name="check" size={16} className="wsm-on" />
                   </button>
-                  <button className="wsm-o hs" onClick={() => (setSide('hostels'), nav('/hostels', { replace: true }))}>
+                  <button className="wsm-o hs" onClick={() => toHostels(user, nav)}>
                     <span className="wsm-ic">
                       <Icon name="school" />
                     </span>
@@ -97,7 +100,7 @@ export default function Welcome({ join = false }) {
             )}
           </span>
           <Link className="wsignin" to="/sign-in">
-            <Icon name="login" size={16} />
+            <Icon name="login" size={12} />
             Sign in
           </Link>
         </div>
@@ -131,12 +134,13 @@ export default function Welcome({ join = false }) {
         </div>
       </div>
 
-      {/* white panel: the promise, who it's for, and the buttons */}
+      {/* white panel: the promise, who it's for (bigger screens) and the buttons, laid out like the Hostels cover */}
       <div className="wpanel">
         <h1 className="wh1">
           Find a room. Add a room. Collect <span>your rent</span>.
         </h1>
         <p className="wsub">One app for tenants and landlords in all 16 regions.</p>
+        {/* who it's for: tablets and PCs only (phones keep the card short) */}
         <div className="wfor">
           <div className="wfor-t">
             <span className="wfor-h">
@@ -158,18 +162,42 @@ export default function Welcome({ join = false }) {
           </div>
         </div>
         <div className="wbtns">
-          <button className="btn block wfind" onClick={() => nav('/rooms')}>
-            <Icon name="search" /> Find a room
+          {/* while the sign-in check runs, the page shows at once and the buttons wait */}
+          <button className="btn block wfind" onClick={() => nav('/rooms')} disabled={loading}>
+            {loading ? (
+              'Please wait…'
+            ) : (
+              <>
+                <Icon name="search" /> Find a room
+              </>
+            )}
           </button>
           <div className="wland">
-            <button className="btn block" onClick={() => nav('/landlord/join')}>
-              <Icon name="plus" /> Rent out a room
+            <button className="btn block" onClick={() => nav('/landlord/join')} disabled={loading}>
+              {loading ? (
+                'Please wait…'
+              ) : (
+                <>
+                  <Icon name="plus" /> Rent out a room
+                </>
+              )}
             </button>
-            <button className="btn block" onClick={() => nav('/sign-in?next=/landlord')}>
-              <Icon name="cash" /> Manage my rent
+            <button className="btn block" onClick={() => nav('/sign-in?next=/landlord')} disabled={loading}>
+              {loading ? (
+                'Please wait…'
+              ) : (
+                <>
+                  <Icon name="cash" /> Manage my rent
+                </>
+              )}
             </button>
           </div>
-          {tenant ? (
+          {loading ? (
+            <span className="winv wwait" aria-hidden="true">
+              <Icon name="mail" size={16} />
+              <span>Got an invite from your landlord? Join here</span>
+            </span>
+          ) : tenant ? (
             <div className="hsw-me">
               <button className="winv wj-cont" onClick={() => nav('/rent')}>
                 <span className="wj-ava">

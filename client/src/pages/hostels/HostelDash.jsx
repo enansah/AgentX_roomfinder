@@ -3,10 +3,11 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import Dialog from '../../components/Dialog.jsx';
 import { api } from '../../lib/api.js';
-import { useAuth } from '../../lib/auth.jsx';
+import { useAuth, hasSide } from '../../lib/auth.jsx';
+import { toHomes as switchHomes } from '../../lib/sides.js';
 import { useToast } from '../../lib/toast.jsx';
 import { money } from '../../lib/rooms.js';
-import { curHostel, hsFloorName, hsInBed, hsInitials, hsLook, hsOwed, rememberManager, setCurHostel, setSide, sizeName } from '../../lib/hostels.js';
+import { curHostel, hsFloorName, hsInBed, hsInitials, hsLook, hsOwed, rememberManager, setCurHostel, sizeName } from '../../lib/hostels.js';
 import { AddStudent, BedRequest, StudentCard, StudentsTab } from './HsStudents.jsx';
 import { PageTab } from './HsPage.jsx';
 import { NoticeCard, NoticesTab } from './HsNotices.jsx';
@@ -19,8 +20,10 @@ import { RecordCard, SemesterTab } from './HsSemester.jsx';
 import { EditMe, MeAva, MeTab } from './HsProfile.jsx';
 import { HsBuySheet, PlanTab } from './HsPlan.jsx';
 import { HostelHelpSheet } from '../help/HelpSheets.jsx';
+import { useFabDrag } from '../../lib/fabDrag.js';
 import '../../layouts/landlord.css';
 import './hostels.css';
+import { useBack, useBackTab } from '../../lib/back.js';
 
 // the 12 hostel tools; the first four sit in the phone's bottom bar, the rest under More
 const NAV = [
@@ -60,6 +63,8 @@ export default function HostelDash() {
   if (loading) return null;
   // signed out: the manager sign-in
   if (!user) return <Navigate to="/hostels/sign-in" replace />;
+  // signed in on the Homes side only: enter the code sent to this number first
+  if (!hasSide(user, 'hostels')) return <Navigate to="/hostels/sign-in" state={{ phone: user.phone }} replace />;
   return <Dash />;
 }
 
@@ -70,8 +75,9 @@ function Dash() {
   const size = useSize();
   const [mine, setMine] = useState(null);
   const [h, setH] = useState(null);
-  const [tab, setTab] = useState('home');
+  const [tab, setTab] = useBackTab('home'); // phone Back goes to the tab before
   const [modal, setModal] = useState(''); // 'switch', 'out', 'me' or a room id to rename
+  const fab = useFabDrag('hs');
   const [sfOpen, setSfOpen] = useState(''); // which list Staff and visitors opens with
   const [rec, setRec] = useState(null); // the saved semester open from Records by year
   const [stu, setStu] = useState(null); // { add: true, bed } or { sid } while a student pop-up is open
@@ -80,6 +86,7 @@ function Dash() {
   const [rename, setRename] = useState({ value: '', err: '', busy: false });
   const [railOpen, setRailOpen] = useState(() => localStorage.getItem(RAIL) !== '0');
   const [drawer, setDrawer] = useState(false);
+  useBack(() => setDrawer(false), drawer);
   const [buy, setBuy] = useState(''); // the plan pay sheet: 'sms', 'bill' or 'pro'
 
   // the hostels this account runs, then the one this phone last opened
@@ -99,6 +106,9 @@ function Dash() {
       })
       .catch((e) => say(e.message));
   }, [id, say]);
+
+  // phone Back closes the hostel switcher or the rename box (the other pop-ups close themselves)
+  useBack(() => setModal(''), !!modal && !['out', 'me', 'help'].includes(modal));
 
   if (mine && !mine.length) return <Navigate to="/hostels" replace />;
   if (!h) return <div className="hs-root" />;
@@ -122,10 +132,8 @@ function Dash() {
     nav('/hostels', { replace: true });
     await signOut();
   };
-  const toHomes = () => {
-    setSide('homes');
-    nav('/', { replace: true });
-  };
+  // Switch to Homes: the same number's landlord or tenant account asks for its code first
+  const toHomes = () => switchHomes(user, nav);
   // every change goes through here: call the server, then show the hostel it sends back (and keep your own details in step)
   const run = async (path, method = 'GET', body) => {
     const d = await api('/hostels/' + h.id + path, { method, body });
@@ -700,8 +708,8 @@ function Dash() {
       {/* Edit my details */}
       {modal === 'me' && <EditMe h={h} run={run} say={say} onClose={() => setModal('')} />}
 
-      {/* help button: live chat with the AGENTX team, Rate AGENTX, email (same round button as the rest of the app) */}
-      <button className="ll-fab hs-fab" onClick={() => setModal('help')} aria-label="Help" title="Help">
+      {/* help button (drag it anywhere): live chat with the AGENTX team, Rate AGENTX, email (same round button as the rest of the app) */}
+      <button className="ll-fab hs-fab" {...fab} onClick={() => setModal('help')} aria-label="Help" title="Help">
         <Icon name="chat" size={22} />
       </button>
       {modal === 'help' && <HostelHelpSheet onClose={() => setModal('')} />}

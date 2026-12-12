@@ -33,8 +33,17 @@ export function RequireUser({ role, children }) {
   if (loading) return null;
   if (!user) return <Navigate to={'/sign-in?next=' + encodeURIComponent(here.pathname)} replace />;
   if (!hasRole(user, role)) return <Navigate to="/" replace />;
+  // signed in on the Hostels side only: enter the code sent to this number first
+  if (!hasSide(user, 'homes')) return <Navigate to="/sign-in" state={{ phone: user.phone, next: here.pathname }} replace />;
   return children;
 }
+
+// has this device entered the code for this side ('homes' or 'hostels')? One account works on both sides,
+// but crossing to the other side asks for a code once
+export const hasSide = (user, side) => !!user && (!user.sides || user.sides.includes(side));
+
+// does this account have a Homes side at all (landlord, tenant or both)?
+export const hasHomes = (user) => ['landlord', 'tenant', 'both'].includes(user?.role);
 
 // does this account have the landlord or tenant side? ('both' has the two)
 export const hasRole = (user, role) => !role || user?.role === role || user?.role === 'both';

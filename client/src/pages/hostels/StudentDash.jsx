@@ -13,11 +13,14 @@ import { money2, chargeOf } from '../../lib/plan.js';
 import { hsAgo, hsHowName, hsInitials, hsLook, savedStudent, saveStudent } from '../../lib/hostels.js';
 import { RateSheet } from '../help/HelpSheets.jsx';
 import HelpChat from '../../components/HelpChat.jsx';
+import { useFabDrag } from '../../lib/fabDrag.js';
 import { EditMe } from './HsProfile.jsx';
 import HsPaySheet, { payoutAcct } from './HsPay.jsx';
+import '../../layouts/landlord.css';
 import '../landlord/account.css';
 import '../help/help.css';
 import './hostels.css';
+import { useBack, useBackTab } from '../../lib/back.js';
 
 // the student's tabs; My profile opens from their card
 const TABS = [
@@ -32,7 +35,6 @@ const ALERTS = [
   ['fees', 'Fees', 'Reminders before fees are due, and receipts'],
   ['issues', 'Complaints', 'When the hostel reads or fixes your complaint'],
 ];
-const FB_STU = ['Paying fees', 'My room', 'Notices', 'Complaints', 'Chat with us', 'Speed', 'Other'];
 const RAIL = 'agx-hsrail-pc';
 // complaint kinds and their icons
 const KINDS = [
@@ -238,14 +240,16 @@ function Dash({ d, reload }) {
   const size = useSize();
   const { dark } = useTheme();
   const { hostel: h, me } = d;
-  const [tab, setTab] = useState('home');
-  const [modal, setModal] = useState(''); // 'out', 'me', 'look', 'rate' or 'pay'
+  const [tab, setTab] = useBackTab('home'); // phone Back goes to the tab before
+  const [modal, setModal] = useState(''); // 'out', 'me', 'look', 'chat', 'rate' or 'pay'
+  const fab = useFabDrag('stu');
   // the bank deposit form and the complaint form
   const [bk, setBk] = useState({ amt: '', ref: '', slip: null, err: '' });
   const [rep, setRep] = useState({ kind: 'Water', text: '', err: '' });
   const [busy, setBusy] = useState(false);
   const [railOpen, setRailOpen] = useState(() => localStorage.getItem(RAIL) !== '0');
   const [drawer, setDrawer] = useState(false);
+  useBack(() => setDrawer(false), drawer);
   const [push, setPush] = useState(null);
   const pushN = useRef(0);
   const pushT = useRef(0);
@@ -943,7 +947,7 @@ function Dash({ d, reload }) {
                   )}
                 </div>
                 <button className="hs-card hs-rate" onClick={() => setModal('chat')}>
-                  <span className="hs-rate-ic">
+                  <span className="hs-rate-ic hs-chat-ic">
                     <Icon name="chat" />
                   </span>
                   <span className="hs-grow">
@@ -1003,10 +1007,15 @@ function Dash({ d, reload }) {
         </nav>
       </div>
 
+      {/* chat button (drag it anywhere): live chat with the AGENTX team, in the hostel's colour */}
+      <button className="ll-fab hs-fab" {...fab} onClick={() => setModal('chat')} aria-label="Live chat" title="Live chat">
+        <Icon name="chat" size={22} />
+      </button>
+
       {modal === 'me' && <EditMe h={{ me, role: 'student', name: h.name }} run={run} say={say} onClose={() => setModal('')} />}
       {modal === 'look' && <AppearanceBox onClose={() => setModal('')} />}
       {modal === 'chat' && <HelpChat as="student" onClose={() => setModal('')} />}
-      {modal === 'rate' && <RateSheet path="/student/feedback" tags={FB_STU} onClose={() => setModal('')} />}
+      {modal === 'rate' && <RateSheet path="/student/feedback" onClose={() => setModal('')} />}
       {modal === 'pay' && <HsPaySheet h={h} me={me} amount={nextPay} waiting={waiting} onClose={() => setModal('')} onDone={reload} />}
       {modal === 'out' && (
         <Dialog title={'Sign out of ' + h.name + '?'} cancelLabel="Stay signed in" okLabel="Sign out" onCancel={() => setModal('')} onOk={out} danger>

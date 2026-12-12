@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react';
 import Icon from '../../components/Icon.jsx';
 import { REGIONS } from '../../lib/roomForm.js';
 import { HS_DIR, HS_TYPES, hsTypeName } from '../../lib/hostels.js';
+import { useBack } from '../../lib/back.js';
 
 // Pick the school a hostel is near: search, filter by kind, or add a school that isn't listed
 // onPick({ name, type, lat, lng, added }). With counts (Find a hostel) it is "Pick a campus", shows hostels per school and has no Add.
 export default function CampusPicker({ value, onPick, onClose, counts }) {
+  // phone Back closes it
+  useBack(onClose);
   const [q, setQ] = useState('');
   const [type, setType] = useState('');
   const [adding, setAdding] = useState(false);

@@ -71,9 +71,8 @@ export function visibleRooms(rooms, place) {
 export const filterCount = (f) => Object.entries(f).filter(([k, v]) => k !== 'budget' && v !== '').length;
 
 // the filter groups in the Budget and Filters pop-ups
-export const BUDGETS = [300, 500, 800, 1200, 2000];
 export const FILTER_GROUPS = [
-  { key: 'budget', title: 'Budget per month', icon: 'cash', opts: BUDGETS.map((n) => ({ v: String(n), label: 'Up to ₵' + n.toLocaleString('en-GB') })) },
+  { key: 'budget', title: 'Budget per month', icon: 'cash', opts: [] },
   { key: 'type', title: 'Room type', icon: 'home', opts: TYPES.map((t) => ({ v: t.v, label: t.v })) },
   { key: 'water', title: 'Water', icon: 'water', opts: [{ v: 'any', label: 'Has running water' }, { v: 'inside', label: 'Tap in the room' }] },
   { key: 'meter', title: 'Electricity meter', icon: 'bolt', opts: [{ v: 'own', label: 'Own meter' }, { v: 'shared', label: 'Shared meter' }] },

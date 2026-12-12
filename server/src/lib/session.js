@@ -14,11 +14,26 @@ function readCookie(req, name) {
   return found ? decodeURIComponent(found[1] || '') : null;
 }
 
-// sign the user in on this device: new random token in a cookie, its hash in the database
-export async function startSession(res, userId) {
+// sign the user in on this device for one side ('homes' or 'hostels'); returns the sides this device now has.
+// Already signed in as the same person: the side is added. Anyone else: a new random token in a cookie, its hash in the database
+export async function startSession(res, userId, side = 'homes', req = null) {
+  const old = req && readCookie(req, COOKIE);
+  if (old) {
+    const { rows } = await query(
+      'update sessions set sides = array(select distinct unnest(sides || $3::text)) where token_hash = $1 and user_id = $2 and expires_at > now() returning sides',
+      [hash(old), userId, side],
+    );
+    if (rows.length) return rows[0].sides;
+  }
   const token = crypto.randomBytes(32).toString('base64url');
-  await query("insert into sessions (token_hash, user_id, expires_at) values ($1, $2, now() + make_interval(days => $3))", [hash(token), userId, DAYS]);
+  await query('insert into sessions (token_hash, user_id, expires_at, sides) values ($1, $2, now() + make_interval(days => $3), $4)', [
+    hash(token),
+    userId,
+    DAYS,
+    [side],
+  ]);
   res.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: isProd, maxAge: DAYS * 864e5, path: '/' });
+  return [side];
 }
 
 // sign out on this device
@@ -33,7 +48,7 @@ export async function currentUser(req) {
   const token = readCookie(req, COOKIE);
   if (!token) return null;
   const { rows } = await query(
-    `select u.id, u.phone, u.name, u.role, u.photo_url, u.verified
+    `select u.id, u.phone, u.name, u.role, u.photo_url, u.verified, s.sides
        from sessions s join users u on u.id = s.user_id
       where s.token_hash = $1 and s.expires_at > now()`,
     [hash(token)],

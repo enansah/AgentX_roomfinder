@@ -8,6 +8,7 @@ import { NETWORKS, markFor, networkFor } from '../../lib/payout.js';
 import { money2, chargeOf } from '../../lib/plan.js';
 import { money } from '../../lib/rooms.js';
 import '../landlord/plan.css';
+import { useBack } from '../../lib/back.js';
 
 const netName = (k) => (k === 'bank' ? 'Bank' : (NETWORKS.find(([v]) => v === k) || [0, 'MoMo'])[1]);
 const digits = (x) => String(x || '').replace(/\D/g, '');
@@ -127,6 +128,9 @@ export default function HsPaySheet({ h, me, amount, waiting, onClose, onDone }) 
     if (step === 3) cancel();
     onClose();
   };
+  // phone Back closes it, or goes back from Review
+  useBack(close);
+  useBack(() => setView('pick'), view === 'review');
   const copyNo = () => {
     try {
       navigator.clipboard.writeText(digits(bkNo));

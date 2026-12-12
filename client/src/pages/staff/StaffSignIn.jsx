@@ -87,7 +87,7 @@ function PwMeter({ pw }) {
 }
 
 // Staff site front: sign in (email, password, phone code), forgot password, and setting up an account from an invite
-export default function StaffSignIn({ onIn }) {
+export default function StaffSignIn({ onIn, wait }) {
   const say = useToast();
   const linkToken = new URLSearchParams(window.location.search).get('reset') || '';
   const [mode, setMode] = useState(linkToken ? 'reset' : 'in');
@@ -397,8 +397,8 @@ export default function StaffSignIn({ onIn }) {
               Back
             </button>
           )}
-          <button className="btn pri grow" onClick={next} disabled={busy}>
-            {busy ? 'Please wait…' : NEXT[mode][step]}
+          <button className="btn pri grow" onClick={next} disabled={busy || wait}>
+            {busy || wait ? 'Please wait…' : NEXT[mode][step]}
             {!busy && <Icon name="next" size={18} />}
           </button>
         </div>

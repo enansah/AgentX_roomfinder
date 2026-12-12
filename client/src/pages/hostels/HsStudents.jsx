@@ -3,6 +3,7 @@ import Icon from '../../components/Icon.jsx';
 import { phoneOk, typePhone } from '../../lib/phone.js';
 import { money } from '../../lib/rooms.js';
 import { HS_HOW, hsAgo, hsFloorName, hsFreeBeds, hsHowName, hsInBed, hsInitials, hsOwed, hsRoomOf, hsWhere } from '../../lib/hostels.js';
+import { useBack } from '../../lib/back.js';
 
 const clean = (p) => String(p || '').replace(/\s/g, '');
 const first = (n) => n.split(' ')[0];
@@ -230,6 +231,9 @@ export function AddStudent({ h, run, say, bed0, mover, onClose }) {
             : 'Add a student';
   const choose = () => set(blocks.length > 1 ? { pick: 'blocks' } : { pick: 'floors', block: blocks[0] });
   const back = () => set({ pick: f.pick === 'rooms' ? 'floors' : f.pick === 'floors' && blocks.length > 1 ? 'blocks' : '' });
+  // phone Back closes it, or goes back one level of the bed picker
+  useBack(onClose);
+  useBack(back, f.pick || false);
   const floorRooms = h.rooms.filter((r) => r.block + '|' + r.floor === f.floor);
   const one = floorRooms.slice(0, 3);
   const pairs = [0, 2, 4]
@@ -436,11 +440,14 @@ export function AddStudent({ h, run, say, bed0, mover, onClose }) {
 
 // A student's card: details, join SMS, fees and payments, reminder, remove; Edit details opens on top
 export function StudentCard({ h, run, say, sid, onClose, onBed }) {
+  // phone Back closes it, or the edit box on top of it
+  useBack(onClose);
   const s = h.students.find((x) => String(x.id) === String(sid));
   const [amount, setAmount] = useState('');
   const [how, setHow] = useState('cash');
   const [ask, setAsk] = useState(false);
   const [ed, setEd] = useState(null); // { name, phone } while editing
+  useBack(() => setEd(null), !!ed);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   if (!s) return null;

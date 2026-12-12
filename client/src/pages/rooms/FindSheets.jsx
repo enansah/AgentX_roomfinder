@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Icon from '../../components/Icon.jsx';
 import Sheet from '../../components/Sheet.jsx';
 import { AI_EXAMPLES, FILTER_GROUPS, countText, parseAi, visibleRooms } from '../../lib/find.js';
+import { useBack } from '../../lib/back.js';
 
 // the regions in the order the prototype lists them
 const REGION_ORDER = ['Western North', 'Ahafo', 'Bono East', 'Savannah', 'North East', 'Oti', 'Western', 'Eastern', 'Northern', 'Central', 'Ashanti', 'Bono', 'Volta', 'Upper West', 'Upper East', 'Greater Accra'];
@@ -61,6 +62,8 @@ export function RegionSheet({ rooms, place, count, onPick, onClose }) {
 
 // Budget and Filters: teal band on top, a card per group, Clear all and Show N rooms
 export function FilterSheet({ budget, f, setFilter, count, onClear, onClose }) {
+  // phone Back closes it
+  useBack(onClose);
   useEsc(onClose);
   const groups = budget ? FILTER_GROUPS.slice(0, 1) : FILTER_GROUPS.slice(1);
   return (
@@ -81,7 +84,7 @@ export function FilterSheet({ budget, f, setFilter, count, onClear, onClose }) {
         <div className="sheet-body">
           {groups.map((g) => {
             const cur = f[g.key];
-            const sel = g.opts.find((o) => o.v === cur);
+            const sel = g.key === 'budget' ? cur && { label: 'Up to ₵' + Number(cur).toLocaleString('en-GB') } : g.opts.find((o) => o.v === cur);
             return (
               <div key={g.key} className={'fgrp' + (g.key === 'budget' ? ' fbud' : g.key === 'near' ? ' fwide' : '')}>
                 <div className="fgrp-h">
@@ -89,15 +92,37 @@ export function FilterSheet({ budget, f, setFilter, count, onClear, onClose }) {
                     <Icon name={g.icon} size={16} />
                   </span>
                   <b>{g.title}</b>
-                  <span className={'fsel' + (cur ? ' on' : '')}>{sel ? sel.label : 'Any'}</span>
+                  <span className={'fsel' + (cur ? ' on' : '')}>{sel ? sel.label : g.key === 'budget' ? 'All' : 'Any'}</span>
                 </div>
-                <div className="segs">
-                  {[{ v: '', label: 'Any' }, ...g.opts].map((o) => (
-                    <button key={o.v || 'any'} className={'seg' + (cur === o.v ? ' on' : '')} onClick={() => setFilter(g.key, o.v)}>
-                      {o.label}
+                {/* budget: All, or type the most you'll pay a month */}
+                {g.key === 'budget' ? (
+                  <div className="fbud-row">
+                    <button className={'seg' + (!cur ? ' on' : '')} onClick={() => setFilter('budget', '')}>
+                      All
                     </button>
-                  ))}
-                </div>
+                    <label className="fbud-up">
+                      <span>Up to</span>
+                      <span className={'fbud-in' + (cur ? ' on' : '')}>
+                        <i>₵</i>
+                        <input
+                          inputMode="numeric"
+                          placeholder="1200"
+                          value={cur}
+                          onChange={(e) => setFilter('budget', e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 6))}
+                          aria-label="Most you will pay a month, in cedis"
+                        />
+                      </span>
+                    </label>
+                  </div>
+                ) : (
+                  <div className="segs">
+                    {[{ v: '', label: 'Any' }, ...g.opts].map((o) => (
+                      <button key={o.v || 'any'} className={'seg' + (cur === o.v ? ' on' : '')} onClick={() => setFilter(g.key, o.v)}>
+                        {o.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             );
           })}
@@ -117,6 +142,8 @@ export function FilterSheet({ budget, f, setFilter, count, onClear, onClose }) {
 
 // List · N rooms: every matching room as a card, with Map to go back
 export function ListSheet({ shown, all, count, placeText, row, onClear, onClose }) {
+  // phone Back closes it
+  useBack(onClose);
   useEsc(onClose);
   return (
     <div className="sheet-bg lst-bg" onClick={onClose}>

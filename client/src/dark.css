@@ -23,6 +23,19 @@
 :root[data-theme='dark'] select {
   color: inherit;
 }
+:root[data-theme='dark'] ::-webkit-scrollbar-track {
+  background: transparent;
+}
+:root[data-theme='dark'] ::-webkit-scrollbar-thumb {
+  background: var(--sc, #0e6e8c);
+  border: 2px solid transparent;
+}
+:root[data-theme='dark'] .wsm-bg,
+:root[data-theme='dark'] .rg-bg,
+:root[data-theme='dark'] .hs-dd-bg,
+:root[data-theme='dark'] .hs-na-bg {
+  background: rgba(8, 20, 28, 0.4) !important;
+}
 :root[data-theme='dark'] a {
   color: #5cadc6;
 }
@@ -32,9 +45,9 @@
 :root[data-theme='dark'] .logo {
   color: inherit;
 }
-:root[data-theme='dark'] .logo svg {
-  stroke: #b45f14;
+:root[data-theme='dark'] .logo .lg-x {
   fill: none;
+  stroke: #b45f14;
 }
 :root[data-theme='dark'] .btn {
   border: 1px solid transparent;
@@ -67,11 +80,13 @@
 :root[data-theme='dark'] .field-hint {
   color: #8f9da5;
 }
-:root[data-theme='dark'] .field input {
+:root[data-theme='dark'] .field input,
+:root[data-theme='dark'] .phone-in input {
   border: 1.5px solid #21292c;
   background: #141414;
 }
-:root[data-theme='dark'] .field input:focus {
+:root[data-theme='dark'] .field input:focus,
+:root[data-theme='dark'] .phone-in input:focus {
   outline: none;
   border-color: #5cadc6;
 }
@@ -121,10 +136,14 @@
 }
 /* ---------- pages/auth/auth.css ---------- */
 :root[data-theme='dark'] .auth-page {
-  background: linear-gradient(180deg, #083f52 0, #0e6e8c 280px, #1a1f22 280px);
+  background: linear-gradient(135deg, #083f52 0%, #0e6e8c 30%, #1592b8 50%, #0e6e8c 70%, #0b5870 85%, #083f52 100%);
+}
+:root[data-theme='dark'] .auth-page::before {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1.2px, transparent 1.2px);
 }
 :root[data-theme='dark'] .auth-card {
   background: #141414;
+  border: 1px solid rgba(255, 255, 255, 0.18);
 }
 :root[data-theme='dark'] .auth-band {
   color: #fff;
@@ -182,6 +201,17 @@
 }
 :root[data-theme='dark'] .auth-switch {
   color: #8f9da5;
+}
+@media (max-width: 767px) {
+  :root[data-theme='dark'] .auth-page {
+    background: #141414;
+  }
+  :root[data-theme='dark'] .auth-card {
+    border: 0;
+  }
+  :root[data-theme='dark'] .auth-body {
+    background: #141414;
+  }
 }
 @media (min-width: 820px) {
   :root[data-theme='dark'] .auth-side {
@@ -1707,11 +1737,11 @@
   color: #99c7d7;
 }
 :root[data-theme='dark'] .wpaid {
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: #000;
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 :root[data-theme='dark'] .wpaid > span:last-child {
-  color: #c8d2da;
+  color: #fff;
 }
 :root[data-theme='dark'] .wpaid-ic {
   background: #f08a24;
@@ -1727,7 +1757,7 @@
   color: #b45f14;
 }
 :root[data-theme='dark'] .wsub {
-  color: #8f9da5;
+  color: #88959d;
 }
 :root[data-theme='dark'] .wfor > div {
   background: #1a1d1f;
@@ -1751,12 +1781,13 @@
 }
 :root[data-theme='dark'] .btn.wfind {
   background: #f08a24;
+  border-color: #f08a24;
   color: #2b1600;
 }
 :root[data-theme='dark'] .wland .btn {
-  background: #141414;
-  border: 1.5px solid #5cadc6;
-  color: #5cadc6;
+  background: #172327;
+  border: 1px solid #1e3d46;
+  color: #99c7d7;
 }
 :root[data-theme='dark'] .winv {
   border: 1.5px dashed #244c58;
@@ -2057,6 +2088,26 @@
 :root[data-theme='dark'] .fpbud .fbud {
   border: 0;
   background: none;
+}
+:root[data-theme='dark'] .fbud-up {
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .fbud-in {
+  border: 1.5px solid #282e32;
+  background: #141414;
+}
+:root[data-theme='dark'] .fbud-in.on,
+:root[data-theme='dark'] .fbud-in:focus-within {
+  border-color: #b45f14;
+}
+:root[data-theme='dark'] .fbud-in i {
+  color: #d59156;
+}
+:root[data-theme='dark'] .fbud-in input {
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
 }
 :root[data-theme='dark'] .ai-sub {
   color: #8f9da5;
@@ -4011,7 +4062,7 @@
 }
 :root[data-theme='dark'] .hs-na-bg {
   border: 0;
-  background: rgba(200, 210, 218, 0.06);
+  background: rgba(20, 33, 42, 0.06);
 }
 :root[data-theme='dark'] .hs-na-pop {
   border: 1px solid #2e2a35;
@@ -5033,6 +5084,13 @@
 }
 :root[data-theme='dark'] .hs-rcpt span small {
   color: #7a888f;
+}
+:root[data-theme='dark'] .ll-fab.hs-fab {
+  background: var(--hg, var(--hc));
+}
+:root[data-theme='dark'] .hs-rate-ic.hs-chat-ic {
+  background: color-mix(in srgb, var(--hc) 14%, #141414);
+  color: var(--hc);
 }
 :root[data-theme='dark'] .hs-mk-h small {
   color: #7c878e;

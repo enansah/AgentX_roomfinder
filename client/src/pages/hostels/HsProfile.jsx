@@ -4,6 +4,7 @@ import { useTheme } from '../../lib/theme.jsx';
 import { uploadFile } from '../../lib/upload.js';
 import { phoneOk, typePhone } from '../../lib/phone.js';
 import { hsFreeBeds, hsInitials } from '../../lib/hostels.js';
+import { useBack } from '../../lib/back.js';
 
 const THEMES = [
   ['auto', 'Automatic', 'Follows your phone'],
@@ -255,6 +256,9 @@ export function EditMe({ h, run, say, onClose }) {
     });
   };
   const back = () => (step === 1 ? (setStep(0), setCode(''), setErr('')) : onClose());
+  // phone Back closes it, or goes back from the code step
+  useBack(onClose);
+  useBack(back, step === 1);
 
   return (
     <div className="hs-modal-bg" onClick={onClose}>

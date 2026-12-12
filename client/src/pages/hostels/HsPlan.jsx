@@ -8,6 +8,7 @@ import { money2, chargeOf, SMS_PRICE } from '../../lib/plan.js';
 import { money } from '../../lib/rooms.js';
 import { HS_PLANS, hsFeats, hsSave } from '../../lib/hostels.js';
 import '../landlord/plan.css';
+import { useBack } from '../../lib/back.js';
 
 const SMS_PER = { basic: 2, pro: 6 };
 const bedsOf = (h) => h.rooms.reduce((a, r) => a + r.beds, 0);
@@ -290,6 +291,8 @@ export function HsBuySheet({ h, kind, me, onClose, onPaid, say }) {
     if (step === 1) cancel();
     onClose();
   };
+  // phone Back closes it
+  useBack(close);
   const F = FAILS[fail] || FAILS.declined;
 
   return (

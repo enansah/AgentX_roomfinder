@@ -37,8 +37,9 @@ router.post('/verify', async (req, res) => {
   if (purpose === 'signin') {
     const { rows: u } = await query('select id from users where phone = $1', [phone]);
     if (!u.length) return res.status(404).json({ error: 'No AGENTX account uses this number.' });
-    await startSession(res, u[0].id);
-    return res.json({ user: await userById(u[0].id) });
+    // the side the code was entered on: the Homes sign-in, or the hostel manager sign-in
+    const sides = await startSession(res, u[0].id, req.body.side === 'hostels' ? 'hostels' : 'homes', req);
+    return res.json({ user: { ...(await userById(u[0].id)), sides } });
   }
 
   // creating an account: name and terms are needed
@@ -53,8 +54,8 @@ router.post('/verify', async (req, res) => {
     [phone, name, role, marketer, role === 'landlord' ? marketerId : null],
   );
   if (!created.length) return res.status(409).json({ error: 'This number already has an AGENTX account. Sign in instead.' });
-  await startSession(res, created[0].id);
-  res.status(201).json({ user: await userById(created[0].id) });
+  const sides = await startSession(res, created[0].id, 'homes', req);
+  res.status(201).json({ user: { ...(await userById(created[0].id)), sides } });
 });
 
 // GET /api/auth/marketer-code?code=MK-YAW24: does a marketer use this code (checked on the sign-up form's first step)

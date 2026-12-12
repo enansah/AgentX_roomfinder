@@ -5,6 +5,7 @@ import PhotoSlider from './PhotoSlider.jsx';
 import RoomArt from './RoomArt.jsx';
 import { TYPE_COLOR, money, roomAvail } from '../lib/rooms.js';
 import { SIZE_LONG, labelOf, months } from '../lib/roomForm.js';
+import { useBack } from '../lib/back.js';
 
 // photo labels, in the order the slider shows them
 const PHOTO_LABEL = { room: 'Room', kitchen: 'Kitchen', washroom: 'Washroom', compound: 'Compound' };
@@ -207,6 +208,8 @@ export function RoomBody({ r, mine = false, copied, copyGps, openAgreement, help
 
 // Tenancy agreement pop-up: the landlord's own copy if they added one, otherwise a sample made from the room's terms
 export function AgreementSheet({ r, mine = false, onClose }) {
+  // phone Back closes it
+  useBack(onClose);
   const own = r.agreement || (r.agreement_url ? { url: r.agreement_url } : null);
   const isPdf = own && (own.mime === 'application/pdf' || /\.pdf$/i.test(own.url));
 

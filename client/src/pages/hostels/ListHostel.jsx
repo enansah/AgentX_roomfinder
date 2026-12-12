@@ -29,6 +29,7 @@ import {
 import CampusPicker from './CampusPicker.jsx';
 import PhotoEditor, { roomPics } from './PhotoEditor.jsx';
 import './hostels.css';
+import { useBack } from '../../lib/back.js';
 
 const STEPS = ['Hostel', 'Logo', 'Rooms', 'Photos', 'Rules', 'Fees', 'Plan'];
 const TITLES = ['Your hostel', 'Logo and colour', 'Blocks, floors, rooms and beds', 'Photos', 'House rules', 'Fees', 'Choose a plan'];
@@ -52,6 +53,8 @@ export default function ListHostel() {
   const mkLink = (useSearchParams()[0].get('mk') || '').toUpperCase().slice(0, 8);
   const [step, setStep] = useState(0);
   const [err, setErr] = useState('');
+  // phone Back goes to the step before
+  useBack(() => (setStep((s) => s - 1), setErr('')), step > 0 && 'step' + step);
   const [f, setF] = useState(() => ({
     name: claim?.name || '',
     campus: (claim && HS_DIR.find((c) => c.name === claim.campus)) || null,
@@ -78,6 +81,7 @@ export default function ListHostel() {
   const [loc, setLoc] = useState({ busy: false, err: '' });
   const [legal, setLegal] = useState('');
   const [codeBox, setCodeBox] = useState(null); // { code, devCode } while checking a new number
+  useBack(() => setCodeBox(null), !!codeBox);
   const [busy, setBusy] = useState(false);
   const set = (o) => setF((x) => ({ ...x, ...o }));
 
@@ -237,7 +241,7 @@ export default function ListHostel() {
     );
   };
 
-  const looks = { '--hc': f.color, '--hg': f.grad || f.color };
+  const looks = { '--hc': f.color, '--hg': f.grad || f.color, '--sc': f.color };
   const partText = fee
     ? f.parts > 1
       ? f.parts + ' parts, from ' + money(Math.ceil(fee / f.parts)) + ' per bed'

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Icon from '../../components/Icon.jsx';
 import { hsInitials, hsRoomOf } from '../../lib/hostels.js';
+import { useBack } from '../../lib/back.js';
 
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0) + '%';
 
@@ -8,6 +9,7 @@ const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0) + '%';
 export function RulesTab({ h, run, say }) {
   const [text, setText] = useState('');
   const [na, setNa] = useState(false);
+  useBack(() => setNa(false), na); // phone Back closes the list
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const isMgr = h.role === 'manager';

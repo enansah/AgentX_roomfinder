@@ -10,6 +10,7 @@ import { NETWORKS, markFor, networkFor } from '../../lib/payout.js';
 import { money2, chargeOf } from '../../lib/plan.js';
 import { money } from '../../lib/rooms.js';
 import { fromYmd, coverText } from '../../lib/tenants.js';
+import { useBack } from '../../lib/back.js';
 
 const MONTHS = [1, 2, 3, 6];
 const MAX_AHEAD = 6; // the Rent Act limits rent advance to 6 months
@@ -31,6 +32,8 @@ export default function RentPaySheet({ t, onClose, onPaid }) {
   const [net, setNet] = useState(networkFor(user.phone) || 'mtn');
   const [phone, setPhone] = useState(typePhone(user.phone || ''));
   const [view, setView] = useState('pick'); // pick, review
+  // phone Back on Review goes back to choosing the amount
+  useBack(() => setView('pick'), view === 'review');
   const [step, setStep] = useState(0); // 0 choose, 1 waiting for the PIN, 2 did not go through
   const [fail, setFail] = useState('');
   const [error, setError] = useState('');

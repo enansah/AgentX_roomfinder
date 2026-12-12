@@ -1,9 +1,13 @@
 import { useEffect } from 'react';
 import Icon from './Icon.jsx';
 import Logo from './Logo.jsx';
+import { useBack } from '../lib/back.js';
 
 // Steps pop-up with a teal band, step count and progress bar (Book this room, Join here). Esc closes it.
 export default function StepSheet({ label, stepText, pct, onClose, children, error, canBack, onBack, nextLabel, onNext, busy }) {
+  // phone Back closes it, or goes to the step before
+  useBack(onClose);
+  useBack(() => onBack(), canBack ? 'step-' + pct : false);
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);

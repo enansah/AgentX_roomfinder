@@ -559,7 +559,7 @@
 }
 .rc-top {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   padding-bottom: 10px;
   border-bottom: 1px solid #e1e8ec;

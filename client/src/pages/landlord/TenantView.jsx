@@ -10,6 +10,7 @@ import { typePhone } from '../../lib/phone.js';
 import { tStat, initialsOf, firstOf, fromYmd, coverText, fmtD } from '../../lib/tenants.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../lib/toast.jsx';
+import { useBack } from '../../lib/back.js';
 
 const METHODS = ['Cash', 'MoMo outside the app', 'Bank transfer'];
 
@@ -23,6 +24,8 @@ export default function TenantView() {
   const [d, setD] = useState(null);
   const [error, setError] = useState('');
   const [view, setView] = useState('tenant'); // tenant | record | receipt | remind
+  // phone Back from Record, a receipt or Remind goes back to the tenant
+  useBack(() => setView('tenant'), view !== 'tenant' && view);
   const [rec, setRec] = useState({ months: 1, method: 'Cash' });
   const [receipt, setReceipt] = useState('');
   const [askOut, setAskOut] = useState(false);

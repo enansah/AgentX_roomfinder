@@ -7,6 +7,7 @@ import Sheet from '../components/Sheet.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { useLive } from '../lib/realtime.jsx';
 import MessagesSheet from '../components/MessagesSheet.jsx';
+import { useFabDrag } from '../lib/fabDrag.js';
 
 // menu items, in prototype order. "on" says which paths light up each item.
 // rail: only on the tablet and PC side menu (the phone bar has five places)
@@ -44,6 +45,7 @@ export default function LandlordLayout() {
   const [askOut, setAskOut] = useState(false);
   const [addMenu, setAddMenu] = useState(false);
   const [msgs, setMsgs] = useState(false);
+  const fab = useFabDrag('app');
   const { unread } = useLive();
 
   // Add: a tenant (verified landlords) or an empty room
@@ -133,10 +135,10 @@ export default function LandlordLayout() {
         <Outlet context={{ askSignOut: () => setAskOut(true) }} />
       </main>
 
-      {/* chat button: opens Messages & help, with a dot for unread chats (hidden on the Add and Edit room forms,
+      {/* chat button (drag it anywhere): opens Messages & help, with a dot for unread chats (hidden on the Add and Edit room forms,
           where it would cover the Next button, on a room's own page, on the map and in a chat) */}
       {path !== '/landlord/rooms/new' && !/^\/landlord\/rooms\/\d+(\/edit)?$/.test(path) && !path.startsWith('/rooms') && !path.startsWith('/chats') && (
-        <button className="ll-fab" onClick={() => setMsgs(true)} aria-label="Messages and help" title="Messages and help">
+        <button className="ll-fab" {...fab} onClick={() => setMsgs(true)} aria-label="Messages and help" title="Messages and help">
           <Icon name="chat" size={22} />
           {unread > 0 && <i className="dot" />}
         </button>

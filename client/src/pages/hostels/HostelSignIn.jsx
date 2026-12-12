@@ -1,12 +1,14 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import AuthCard from '../../components/AuthCard.jsx';
 import Icon from '../../components/Icon.jsx';
+import PhoneField from '../../components/PhoneField.jsx';
 import CodeField from '../../components/CodeField.jsx';
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../lib/toast.jsx';
 import { phoneOk, typePhone } from '../../lib/phone.js';
-import { hsInitials, hsLook, rememberManager, setCurHostel } from '../../lib/hostels.js';
+import { hsInitials, rememberManager, setCurHostel } from '../../lib/hostels.js';
 import './hostels.css';
 
 // Manager sign-in: phone, then the SMS code, then which hostel when the number runs more than one
@@ -14,8 +16,10 @@ export default function HostelSignIn() {
   const { setUser } = useAuth();
   const nav = useNavigate();
   const say = useToast();
-  const [step, setStep] = useState(1);
-  const [phone, setPhone] = useState('');
+  // coming from the Homes side with the same number: start at the code, sent straight away
+  const from = useLocation().state;
+  const [step, setStep] = useState(from?.phone ? 2 : 1);
+  const [phone, setPhone] = useState(from?.phone ? typePhone(from.phone) : '');
   const [code, setCode] = useState('');
   const [devCode, setDevCode] = useState('');
   const [mine, setMine] = useState([]);
@@ -27,6 +31,13 @@ export default function HostelSignIn() {
     const d = await api('/hostels/code', { method: 'POST', body: { phone, for: 'signin' } });
     setDevCode(d.devCode || '');
   };
+
+  const sent = useRef(false);
+  useEffect(() => {
+    if (!from?.phone || sent.current) return;
+    sent.current = true;
+    sendCode().catch((e) => setErr(e.message));
+  }, []);
 
   // open one hostel's dashboard
   const enter = (h) => {
@@ -45,7 +56,7 @@ export default function HostelSignIn() {
         await sendCode();
         setStep(2);
       } else {
-        const d = await api('/auth/verify', { method: 'POST', body: { phone, code, purpose: 'signin' } });
+        const d = await api('/auth/verify', { method: 'POST', body: { phone, code, purpose: 'signin', side: 'hostels' } });
         setUser(d.user);
         const { hostels } = await api('/hostels/mine');
         if (hostels.length > 1) {
@@ -62,79 +73,59 @@ export default function HostelSignIn() {
     }
   };
 
-  const title = step === 3 ? 'Choose a hostel' : step === 2 ? 'Enter the code we sent' : 'Sign in to your hostel';
-  const lead =
-    step === 1 ? 'Use the phone number of the hostel manager or a staff member.' : step === 2 ? 'We sent it by SMS. It takes a few seconds to arrive.' : '';
-
+  // same frame as the Homes sign-in, in AGENTX teal; a hostel's own colour starts on its dashboard
   return (
-    <div className="hs-root">
-      <div className="hs-page hs-mspage">
-        <div className="hs-bar">
-          <button className="hs-back" onClick={() => (step === 2 ? (setStep(1), setCode(''), setErr('')) : nav('/hostels'))} aria-label="Back">
-            <Icon name="back" />
-          </button>
-          <b>Manage my hostel</b>
-        </div>
-        <div className="hs-scroll hs-flow-wrap">
-          <div className="hs-in hs-narrow hs-flow">
-            <span className="hs-hero">
-              <Icon name="users" />
-            </span>
-            <h2 className="hs-h2">{title}</h2>
-            {lead && <p className="hs-lead">{lead}</p>}
-
-            {step === 1 && (
-              <>
-                <label className="hs-f">
-                  <span className="lbl">Manager or staff phone number</span>
-                  <input
-                    className="in"
-                    type="tel"
-                    inputMode="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(typePhone(e.target.value))}
-                    onKeyDown={(e) => e.key === 'Enter' && next()}
-                    placeholder="027 700 0000"
-                    autoFocus
-                  />
-                </label>
-                <small className="hs-note">Porters sign in here with their own number.</small>
-              </>
-            )}
-            {step === 2 && (
-              <CodeField phone={phone} value={code} onChange={setCode} onResend={() => sendCode().catch((e) => setErr(e.message))} devCode={devCode} />
-            )}
-
-            {err && <span className="err">{err}</span>}
-
-            {/* this number runs more than one hostel */}
-            {step === 3 && (
-              <>
-                <p className="hs-lead">This number runs more than one hostel. Which one do you want to open?</p>
-                <div className="hs-cplist">
-                  {mine.map((h) => (
-                    <button key={h.id} className="hs-cprow" onClick={() => enter(h)} style={hsLook(h)}>
-                      {h.logo_url ? <img className="hs-logo" src={h.logo_url} alt="" /> : <span className="hs-logo">{hsInitials(h.name)}</span>}
-                      <span className="hs-grow">
-                        <b>{h.name}</b>
-                        <small>
-                          {h.campus} · {h.role === 'manager' ? 'Manager' : 'Porter'}
-                        </small>
-                      </span>
-                      <Icon name="next" size={16} />
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-            {step !== 3 && (
-              <button className="btn block hs-btn" onClick={next} disabled={busy}>
-                {step === 2 ? 'Sign in' : 'Send code'}
-              </button>
-            )}
+    <AuthCard
+      title={step === 3 ? 'Choose a hostel' : 'Sign in to your hostel'}
+      stepLabel={step === 3 ? 'Signed in' : `Step ${step} of 2`}
+      progress={step === 1 ? 50 : 100}
+      icon={step === 2 ? 'lock' : 'users'}
+      error={err}
+      busy={busy}
+      onBack={step === 2 ? () => (from?.phone ? nav('/hostels', { replace: true }) : (setStep(1), setCode(''), setErr(''))) : null}
+      nextLabel={step === 2 ? 'Sign in' : 'Send code'}
+      onNext={next}
+      noNext={step === 3}
+      closeTo="/hostels"
+      footer={
+        step === 1 && (
+          <p className="auth-switch">
+            Hostel not on AGENTX yet? <Link to="/hostels/list">List my hostel</Link>
+          </p>
+        )
+      }
+    >
+      {step === 1 && (
+        <>
+          <div className="auth-hello">
+            <b>Manage my hostel</b>
+            <span>Use the phone number of the hostel manager or a staff member. Porters sign in here with their own number.</span>
           </div>
-        </div>
-      </div>
-    </div>
+          <PhoneField value={phone} onChange={setPhone} autoFocus label="Manager or staff phone number" />
+        </>
+      )}
+      {step === 2 && <CodeField phone={phone} value={code} onChange={setCode} onResend={() => sendCode().catch((e) => setErr(e.message))} devCode={devCode} />}
+
+      {/* this number runs more than one hostel */}
+      {step === 3 && (
+        <>
+          <p className="auth-lead">This number runs more than one hostel. Which one do you want to open?</p>
+          <div className="hs-cplist" style={{ '--hc': '#0e6e8c' }}>
+            {mine.map((h) => (
+              <button type="button" key={h.id} className="hs-cprow" onClick={() => enter(h)}>
+                {h.logo_url ? <img className="hs-logo" src={h.logo_url} alt="" /> : <span className="hs-logo">{hsInitials(h.name)}</span>}
+                <span className="hs-grow">
+                  <b>{h.name}</b>
+                  <small>
+                    {h.campus} · {h.role === 'manager' ? 'Manager' : 'Porter'}
+                  </small>
+                </span>
+                <Icon name="next" size={16} />
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </AuthCard>
   );
 }

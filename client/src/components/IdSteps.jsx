@@ -43,7 +43,20 @@ export function CardStep({ reason, card, onCard, photo, onPhoto }) {
       )}
       <label className="field">
         <span className="field-label">Ghana Card number</span>
-        <input value={card} onChange={(e) => onCard(typeCard(e.target.value))} placeholder="GHA-123456789-0" maxLength={15} autoCapitalize="characters" autoComplete="off" />
+        {/* GHA is fixed in front, so only the numbers are typed (number keypad on phones) */}
+        <span className="phone-in">
+          <span className="phone-flag" aria-hidden="true">
+            GHA
+          </span>
+          <input
+            value={card.replace(/^GHA-/, '')}
+            onChange={(e) => onCard(typeCard(e.target.value))}
+            inputMode="numeric"
+            placeholder="123456789-0"
+            autoComplete="off"
+            aria-label="Ghana Card number"
+          />
+        </span>
       </label>
       <span className="field-label">Photo of the front of the card</span>
       {src && <img className="id-card" src={src} alt="The front of your Ghana Card" />}

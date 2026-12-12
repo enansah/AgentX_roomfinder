@@ -7,7 +7,6 @@ import HelpChat from '../../components/HelpChat.jsx';
 
 export const SUPPORT_EMAIL = 'support@agentx.com.gh';
 const FB_WORDS = ['Tap a star to rate', 'Poor', 'Okay', 'Good', 'Very good', 'Excellent'];
-const FB_TAGS = ['Finding rooms', 'Listing a room', 'Paying rent', 'Map', 'Chat with us', 'Speed', 'Other'];
 
 // Help & contact: email AGENTX, live chat with the AGENTX team, rent help
 export function HelpSheet({ onClose, helpPath }) {
@@ -20,7 +19,7 @@ export function HelpSheet({ onClose, helpPath }) {
         <a className="srow" href={'mailto:' + SUPPORT_EMAIL}>
           <Icon name="mail" />
           <span className="grow">
-            Email AGENTX<small>{SUPPORT_EMAIL} · we reply within a day</small>
+            Email AGENTX<small>{SUPPORT_EMAIL}</small>
           </span>
         </a>
         <button className="srow" onClick={() => setChat(true)}>
@@ -65,7 +64,7 @@ export function HostelHelpSheet({ onClose }) {
         <a className="srow" href={'mailto:' + SUPPORT_EMAIL}>
           <Icon name="mail" />
           <span className="grow">
-            Email AGENTX<small>{SUPPORT_EMAIL} · we reply within a day</small>
+            Email AGENTX<small>{SUPPORT_EMAIL}</small>
           </span>
         </a>
       </div>
@@ -73,10 +72,9 @@ export function HostelHelpSheet({ onClose }) {
   );
 }
 
-// Rate AGENTX: stars, what it is about, a note; saved for the AGENTX team (students send theirs to their own path and tags)
-export function RateSheet({ onClose, path = '/account/feedback', tags: tagList = FB_TAGS }) {
+// Rate AGENTX: stars and a note; saved for the AGENTX team (students send theirs to their own path)
+export function RateSheet({ onClose, path = '/account/feedback' }) {
   const [stars, setStars] = useState(0);
-  const [tags, setTags] = useState([]);
   const [note, setNote] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -86,10 +84,9 @@ export function RateSheet({ onClose, path = '/account/feedback', tags: tagList =
     if (!stars) return setErr('Tap a star to rate first');
     setBusy(true);
     try {
-      await api(path, { method: 'POST', body: { stars, tags, note: note.trim() } });
+      await api(path, { method: 'POST', body: { stars, note: note.trim() } });
       setSent(stars);
       setStars(0);
-      setTags([]);
       setNote('');
       setErr('');
     } catch (e) {
@@ -98,7 +95,6 @@ export function RateSheet({ onClose, path = '/account/feedback', tags: tagList =
       setBusy(false);
     }
   };
-  const tag = (t) => setTags((x) => (x.includes(t) ? x.filter((y) => y !== t) : [...x, t]));
 
   return (
     <Sheet title="Rate AGENTX" onClose={onClose}>
@@ -137,16 +133,6 @@ export function RateSheet({ onClose, path = '/account/feedback', tags: tagList =
             </div>
             <b className={'fb-word' + (stars ? ' on' : '')}>{FB_WORDS[stars]}</b>
           </div>
-          <div className="fb-sec">
-            <span className="fb-lab">What is it about? (optional)</span>
-            <div className="fb-tags">
-              {tagList.map((t) => (
-                <button key={t} className={'fb-tag' + (tags.includes(t) ? ' on' : '')} onClick={() => tag(t)} aria-pressed={tags.includes(t)}>
-                  {t}
-                </button>
-              ))}
-            </div>
-          </div>
           <label className="fb-sec">
             <span className="fb-lab">{stars && stars <= 3 ? 'What went wrong? What should we fix first?' : 'What would make AGENTX even better?'}</span>
             <textarea
@@ -163,7 +149,6 @@ export function RateSheet({ onClose, path = '/account/feedback', tags: tagList =
           <button className="btn pri block" onClick={send} disabled={busy}>
             {busy ? 'Please wait…' : 'Send feedback'}
           </button>
-          <small className="fb-small">The AGENTX team reads every rating. Your name goes with it so we can reply if needed.</small>
         </>
       )}
     </Sheet>
