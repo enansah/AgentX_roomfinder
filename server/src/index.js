@@ -24,6 +24,7 @@ import staffReports from './routes/staffReports.js';
 import staffChat from './routes/staffChat.js';
 import staffMoney from './routes/staffMoney.js';
 import staffMarketers from './routes/staffMarketers.js';
+import partners from './routes/partners.js';
 import help from './routes/help.js';
 import { startRealtime } from './lib/realtime.js';
 import { startJobs } from './lib/hostelPlan.js';
@@ -62,6 +63,7 @@ app.use('/api/staff', staffReports);
 app.use('/api/staff', staffChat);
 app.use('/api/staff', staffMoney);
 app.use('/api/staff', staffMarketers);
+app.use('/api/partners', partners);
 app.use('/api/help', help);
 
 // uploaded photos and agreements (moves to cloud storage before going live)

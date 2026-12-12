@@ -4,55 +4,11 @@ import { query, pool } from '../db.js';
 import { logStaff, requireStaff } from '../lib/staffSession.js';
 import { cleanPhone } from '../lib/phone.js';
 import { sendMomo } from '../lib/payments.js';
-import { EARN_SQL, networkOf, newCode } from '../lib/marketers.js';
+import { marketersNow, networkOf, newCode } from '../lib/marketers.js';
 
 const router = Router();
 const n2 = (v) => Math.round(Number(v || 0) * 100) / 100;
 const cedis2 = (n) => 'GH₵' + Number(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-// what each marketer earned, was paid (or is being paid) and is owed; with the accounts they brought
-async function marketersNow(onlyId) {
-  const { rows: ms } = await query(
-    `select m.id, m.name, m.phone, m.network, m.code, m.rate, m.asked_at, m.created_at,
-            coalesce((select sum(amount) from marketer_payouts x where x.marketer_id = m.id and x.status in ('success', 'pending')), 0) as paid
-       from marketers m ${onlyId ? 'where m.id = $1' : ''} order by m.created_at desc`,
-    onlyId ? [onlyId] : [],
-  );
-  const { rows: accts } = await query(
-    `select 'homes' as side, id, name, created_at, marketer_id from users where marketer_id is not null
-     union all
-     select 'hostels', id, name, created_at, marketer_id from hostels where marketer_id is not null
-     order by created_at desc`,
-  );
-  const { rows: earns } = await query(EARN_SQL);
-  const earnOf = (mid, side, id) =>
-    n2(
-      earns
-        .filter((e) => String(e.marketer_id) === String(mid) && (!side || (e.side === side && String(e.acct_id) === String(id))))
-        .reduce((a, e) => a + Number(e.earn), 0),
-    );
-  return ms.map((m) => {
-    const earned = earnOf(m.id);
-    const paid = n2(m.paid);
-    const owed = Math.max(0, n2(earned - paid));
-    return {
-      id: m.id,
-      name: m.name,
-      phone: m.phone,
-      network: m.network,
-      code: m.code,
-      rate: Number(m.rate),
-      at: m.created_at,
-      asked: !!m.asked_at && owed > 0,
-      earned,
-      paid,
-      owed,
-      accts: accts
-        .filter((a) => String(a.marketer_id) === String(m.id))
-        .map((a) => ({ side: a.side, id: a.id, name: a.name, at: a.created_at, earned: earnOf(m.id, a.side, a.id) })),
-    };
-  });
-}
 
 // GET /api/staff/marketers: totals and every marketer (whole team)
 router.get('/marketers', requireStaff(), async (req, res) => {

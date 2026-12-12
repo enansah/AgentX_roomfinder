@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import AuthCard from '../../components/AuthCard.jsx';
 import PhoneField from '../../components/PhoneField.jsx';
 import CodeField from '../../components/CodeField.jsx';
@@ -16,7 +16,9 @@ export default function JoinLandlord() {
   const { user, setUser } = useAuth();
   const say = useToast();
   const [step, setStep] = useState(0);
-  const [f, setF] = useState({ name: '', marketerCode: '', agreed: false, phone: '', code: '', card: '', photo: null });
+  // a marketer's link (/join/MK-YAW24) fills in their code
+  const mk = (useSearchParams()[0].get('mk') || '').toUpperCase().slice(0, 12);
+  const [f, setF] = useState({ name: '', marketerCode: mk, agreed: false, phone: '', code: '', card: '', photo: null });
   const [face, setFace] = useState(0);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -112,6 +114,11 @@ export default function JoinLandlord() {
             <span className="field-label">Marketer code (optional)</span>
             <input value={f.marketerCode} onChange={(e) => set('marketerCode')(e.target.value.toUpperCase())} placeholder="MK-YAW24" />
           </label>
+          {mk && (
+            <p className="auth-switch">
+              Run a hostel? <Link to={'/hostels/list?mk=' + encodeURIComponent(mk)}>List your hostel instead</Link>
+            </p>
+          )}
           <label className="agree">
             <input type="checkbox" checked={f.agreed} onChange={(e) => set('agreed')(e.target.checked)} />
             <span>
