@@ -183,8 +183,9 @@ export const HS_HOW = [
   ['momo', 'MoMo to the hostel', 'phone'],
 ];
 export const hsHowName = (k) => (k === 'app' ? 'MoMo in the app' : (HS_HOW.find((o) => o[0] === k) || HS_HOW[0])[1]);
-// what a student still owes this semester
-export const hsOwed = (s) => Math.max(0, (s.fee || 0) - (s.paid || 0));
+// what a student must pay this semester (fee plus anything left from last semester), and what they still owe
+export const hsDue = (s) => (s.fee || 0) + (s.debt || 0);
+export const hsOwed = (s) => Math.max(0, hsDue(s) - (s.paid || 0));
 // "just now", "5 min ago", "3 h ago", "2 days ago"
 export const hsAgo = (t) => {
   const m = Math.round((Date.now() - new Date(t).getTime()) / 60000);
@@ -194,7 +195,7 @@ export const hsAgo = (t) => {
 export const hsRoomOf = (h, s) => h.rooms.find((r) => String(r.id) === String(s.room_id));
 export const hsWhere = (h, s) => {
   const r = hsRoomOf(h, s);
-  return r ? 'Block ' + r.block + ' · Room ' + r.name + ' · Bed ' + s.bed : 'No room yet';
+  return r ? 'Block ' + r.block + ' · Room ' + r.name + ' · Bed ' + s.bed : 'No bed yet';
 };
 // the student in a bed, if any
 export const hsInBed = (h, roomId, bed) => h.students.find((s) => String(s.room_id) === String(roomId) && s.bed === bed);

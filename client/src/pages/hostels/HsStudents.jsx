@@ -135,8 +135,9 @@ const roomHeight = (r) => {
   return 49 + n * 48 + (n - 1) * 6;
 };
 
-// Add a student: name, phone, a free bed (block, floor, room and bed) and the join SMS
-export function AddStudent({ h, run, say, bed0, onClose }) {
+// Add a student: name, phone, a free bed (block, floor, room and bed) and the join SMS.
+// With mover, it only picks a free bed for a student who has none.
+export function AddStudent({ h, run, say, bed0, mover, onClose }) {
   const free = hsFreeBeds(h);
   const blocks = [...new Set(h.rooms.map((r) => r.block))];
   const start = bed0 || (free[0] ? { roomId: free[0].room.id, bed: free[0].bed } : null);
@@ -159,7 +160,9 @@ export function AddStudent({ h, run, say, bed0, onClose }) {
           : 'Choose a floor'
         : f.pick === 'rooms'
           ? flName({ block: fb, floor: Number(ff) })
-          : 'Add a student';
+          : mover
+            ? 'Give ' + first(mover.name) + ' a bed'
+            : 'Add a student';
   const choose = () => set(blocks.length > 1 ? { pick: 'blocks' } : { pick: 'floors', block: blocks[0] });
   const back = () => set({ pick: f.pick === 'rooms' ? 'floors' : f.pick === 'floors' && blocks.length > 1 ? 'blocks' : '' });
   const floorRooms = h.rooms.filter((r) => r.block + '|' + r.floor === f.floor);
@@ -175,6 +178,20 @@ export function AddStudent({ h, run, say, bed0, onClose }) {
     : {};
 
   const save = async () => {
+    if (mover) {
+      if (!f.bed) return setErr('Pick a free bed');
+      setBusy(true);
+      setErr('');
+      try {
+        await run('/students/' + mover.id + '/bed', 'PATCH', { roomId: f.bed.roomId, bed: f.bed.bed });
+        say(first(mover.name) + ' now has bed ' + f.bed.bed + ' in ' + room.name + '.');
+        onClose();
+      } catch (e) {
+        setErr(e.message);
+        setBusy(false);
+      }
+      return;
+    }
     if (!f.name.trim()) return setErr("Enter the student's full name");
     if (!phoneOk(f.phone)) return setErr('Enter a 10-digit phone number starting with 0');
     if (h.students.some((s) => s.phone === clean(f.phone))) return setErr('This number is already in the hostel');
@@ -208,24 +225,26 @@ export function AddStudent({ h, run, say, bed0, onClose }) {
 
         {!f.pick && (
           <>
-            <div className="hs-row">
-              <input
-                className="in"
-                value={f.name}
-                onChange={(e) => set({ name: e.target.value })}
-                placeholder="Student's full name"
-                aria-label="Student's full name"
-              />
-              <input
-                className="in"
-                type="tel"
-                inputMode="tel"
-                value={f.phone}
-                onChange={(e) => set({ phone: typePhone(e.target.value) })}
-                placeholder="Phone number"
-                aria-label="Phone number"
-              />
-            </div>
+            {!mover && (
+              <div className="hs-row">
+                <input
+                  className="in"
+                  value={f.name}
+                  onChange={(e) => set({ name: e.target.value })}
+                  placeholder="Student's full name"
+                  aria-label="Student's full name"
+                />
+                <input
+                  className="in"
+                  type="tel"
+                  inputMode="tel"
+                  value={f.phone}
+                  onChange={(e) => set({ phone: typePhone(e.target.value) })}
+                  placeholder="Phone number"
+                  aria-label="Phone number"
+                />
+              </div>
+            )}
             <div className="hs-f">
               <span className="lbl">Bed</span>
               <button className="hs-bp-cur" onClick={choose} disabled={!free.length && !f.bed}>
@@ -241,15 +260,17 @@ export function AddStudent({ h, run, say, bed0, onClose }) {
                 <span className="hs-bp-chg">{room ? 'Change' : 'Choose'}</span>
               </button>
             </div>
-            <button className={'pm' + (f.invite ? ' on' : '')} onClick={() => set({ invite: !f.invite })} aria-pressed={f.invite}>
-              <span style={{ flex: 1 }}>Send them the hostel code by SMS</span>
-              <span className="hs-tick">
-                <Icon name="check" />
-              </span>
-            </button>
+            {!mover && (
+              <button className={'pm' + (f.invite ? ' on' : '')} onClick={() => set({ invite: !f.invite })} aria-pressed={f.invite}>
+                <span style={{ flex: 1 }}>Send them the hostel code by SMS</span>
+                <span className="hs-tick">
+                  <Icon name="check" />
+                </span>
+              </button>
+            )}
             {err && <span className="err">{err}</span>}
             <button className="btn block hs-btn" onClick={save} disabled={busy}>
-              Add student
+              {mover ? 'Give this bed' : 'Add student'}
             </button>
           </>
         )}
@@ -349,7 +370,7 @@ export function AddStudent({ h, run, say, bed0, onClose }) {
 }
 
 // A student's card: details, join SMS, fees and payments, reminder, remove; Edit details opens on top
-export function StudentCard({ h, run, say, sid, onClose }) {
+export function StudentCard({ h, run, say, sid, onClose, onBed }) {
   const s = h.students.find((x) => String(x.id) === String(sid));
   const [amount, setAmount] = useState('');
   const [how, setHow] = useState('cash');
@@ -453,6 +474,17 @@ export function StudentCard({ h, run, say, sid, onClose }) {
             <span className={'hs-chip ' + (owes ? 'warn' : 'ok')}>{owes ? 'Owes ' + money(hsOwed(s)) : 'Paid up'}</span>
             {s.coming_back && <span className="hs-chip info">{s.coming_back === 'yes' ? 'Coming back' : 'Leaving'}</span>}
           </div>
+          {/* back from a reopened semester, but someone else has their bed now */}
+          {!s.room_id && (
+            <div className="hs-row hs-between">
+              <small className="hs-note">{first(s.name)} has no bed. Theirs was taken while they were away.</small>
+              {h.can.add && (
+                <button className="btn sm hs-btn" onClick={onBed}>
+                  <Icon name="door" size={16} /> Give a bed
+                </button>
+              )}
+            </div>
+          )}
           <div className="hs-stu-acts">
             <button className="btn sec sm" onClick={() => (setErr(''), setEd({ name: s.name, phone: typePhone(s.phone) }))}>
               <Icon name="edit" size={16} /> Edit details
@@ -478,6 +510,12 @@ export function StudentCard({ h, run, say, sid, onClose }) {
             <span>Semester fee</span>
             <b>{money(s.fee)}</b>
           </div>
+          {s.debt > 0 && (
+            <div className="hs-kv warn">
+              <span>Owed from last semester</span>
+              <b>{money(s.debt)}</b>
+            </div>
+          )}
           <div className="hs-kv">
             <span>Paid</span>
             <b>{money(s.paid)}</b>

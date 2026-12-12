@@ -13,6 +13,7 @@ import { FeesTab, feeTotals } from './HsFees.jsx';
 import { RulesTab } from './HsRules.jsx';
 import { PhotosTab } from './HsPhotos.jsx';
 import { StaffTab } from './HsStaff.jsx';
+import { RecordCard, SemesterTab } from './HsSemester.jsx';
 import { EditMe, MeAva, MeTab } from './HsProfile.jsx';
 import './hostels.css';
 
@@ -33,7 +34,7 @@ const NAV = [
 ];
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0) + '%';
 // the tools built so far; the rest say they come in the next part
-const BUILT = ['home', 'rooms', 'students', 'notices', 'fees', 'rules', 'staff', 'photos', 'more', 'me'];
+const BUILT = ['home', 'rooms', 'students', 'notices', 'fees', 'rules', 'semester', 'staff', 'photos', 'more', 'me'];
 const RAIL = 'agx-hsrail-pc';
 
 // screen size: phone (bottom bar), tablet (icon rail that slides open) or PC (side menu that folds)
@@ -67,6 +68,7 @@ function Dash() {
   const [tab, setTab] = useState('home');
   const [modal, setModal] = useState(''); // 'switch', 'out', 'me' or a room id to rename
   const [sfOpen, setSfOpen] = useState(''); // which list Staff and visitors opens with
+  const [rec, setRec] = useState(null); // the saved semester open from Records by year
   const [stu, setStu] = useState(null); // { add: true, bed } or { sid } while a student pop-up is open
   const [block, setBlock] = useState('');
   const [rq, setRq] = useState('');
@@ -475,7 +477,8 @@ function Dash() {
 
             {tab === 'students' && <StudentsTab h={h} run={run} say={say} onAdd={addStudent} onOpen={openStudent} />}
             {tab === 'notices' && <NoticesTab h={h} run={run} say={say} />}
-            {tab === 'fees' && <FeesTab h={h} run={run} say={say} onOpen={openStudent} />}
+            {tab === 'fees' && <FeesTab h={h} run={run} say={say} onOpen={openStudent} onRecord={setRec} />}
+            {tab === 'semester' && <SemesterTab h={h} run={run} say={say} onRecord={setRec} />}
             {tab === 'rules' && <RulesTab h={h} run={run} say={say} />}
             {tab === 'photos' && <PhotosTab h={h} run={run} say={say} />}
             {tab === 'staff' && <StaffTab key={sfOpen} h={h} run={run} say={say} start={sfOpen} />}
@@ -620,8 +623,19 @@ function Dash() {
       )}
 
       {/* add a student, or a student's card */}
-      {stu?.add && <AddStudent h={h} run={run} say={say} bed0={stu.bed} onClose={() => setStu(null)} />}
-      {stu?.sid && <StudentCard h={h} run={run} say={say} sid={stu.sid} onClose={() => setStu(null)} />}
+      {stu?.add && <AddStudent h={h} run={run} say={say} bed0={stu.bed} mover={stu.mover} onClose={() => setStu(null)} />}
+      {stu?.sid && (
+        <StudentCard
+          h={h}
+          run={run}
+          say={say}
+          sid={stu.sid}
+          onClose={() => setStu(null)}
+          onBed={() => setStu({ add: true, mover: h.students.find((x) => String(x.id) === String(stu.sid)) })}
+        />
+      )}
+      {/* a saved semester from Records by year */}
+      {rec && <RecordCard h={h} run={run} say={say} rid={rec} onClose={() => setRec(null)} />}
 
       {/* Edit my details */}
       {modal === 'me' && <EditMe h={h} run={run} say={say} onClose={() => setModal('')} />}

@@ -4,23 +4,25 @@ import PayoutFields, { payoutBody, payoutStart } from '../../components/PayoutFi
 import { useAuth } from '../../lib/auth.jsx';
 import { networkFor, payoutLine } from '../../lib/payout.js';
 import { money } from '../../lib/rooms.js';
-import { hsInitials, hsOwed, hsRoomOf } from '../../lib/hostels.js';
+import { hsDue, hsInitials, hsOwed, hsRoomOf } from '../../lib/hostels.js';
+import { RecordsByYear } from './HsSemester.jsx';
 
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0) + '%';
 
 // fee totals for the hostel: what's expected, collected and owed
 export function feeTotals(h) {
-  const expected = h.students.reduce((a, s) => a + s.fee, 0);
-  const collected = h.students.reduce((a, s) => a + Math.min(s.paid, s.fee), 0);
+  const expected = h.students.reduce((a, s) => a + hsDue(s), 0);
+  const collected = h.students.reduce((a, s) => a + Math.min(s.paid, hsDue(s)), 0);
   const owing = h.students.filter((s) => hsOwed(s) > 0);
   return { expected, collected, owing, owed: owing.reduce((a, s) => a + hsOwed(s), 0) };
 }
 
 // Fees tab: totals, where fees are paid to, how students pay, and who owes
-export function FeesTab({ h, run, say, onOpen }) {
+export function FeesTab({ h, run, say, onOpen, onRecord }) {
   const { user } = useAuth();
   const isMgr = h.role === 'manager';
   const { expected, collected, owing, owed } = feeTotals(h);
+  const debt = h.students.reduce((a, s) => a + (s.debt || 0), 0);
   const [open, setOpen] = useState(false);
   const [po, setPo] = useState(null); // payout form while changing it
   const [err, setErr] = useState('');
@@ -80,6 +82,7 @@ export function FeesTab({ h, run, say, onOpen }) {
             <small>
               of {money(expected)} · {money(owed)} still owed
             </small>
+            {debt > 0 && <small className="hs-debt">Includes {money(debt)} carried from last semester</small>}
           </div>
           <span className="hs-bar2 lg">
             <span style={{ width: pct(collected, expected) }} />
@@ -171,7 +174,8 @@ export function FeesTab({ h, run, say, onOpen }) {
                 <span className="hs-grow">
                   <b>{s.name}</b>
                   <small>
-                    {hsRoomOf(h, s)?.name} · bed {s.bed} · Paid {money(s.paid)} of {money(s.fee)}
+                    {hsRoomOf(h, s) ? hsRoomOf(h, s).name + ' · bed ' + s.bed : 'No bed yet'} · Paid {money(s.paid)} of {money(hsDue(s))}
+                    {s.debt > 0 ? ' · ' + money(s.debt) + ' from last semester' : ''}
                   </small>
                 </span>
                 <b className="hs-owe">{money(hsOwed(s))}</b>
@@ -191,6 +195,7 @@ export function FeesTab({ h, run, say, onOpen }) {
       {!owing.length && (
         <p className="hs-empty">{h.students.length ? 'Everyone has paid. Well done.' : 'No students yet. Fees show here once you add students.'}</p>
       )}
+      {h.records.length > 0 && <RecordsByYear h={h} onOpen={onRecord} />}
     </>
   );
 }

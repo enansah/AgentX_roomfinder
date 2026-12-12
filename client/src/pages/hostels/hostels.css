@@ -2625,6 +2625,17 @@ button.hs-srow:hover {
   gap: 6px;
   flex-wrap: wrap;
 }
+.hs-kpi-i {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--ht);
+  color: var(--hc);
+  margin-bottom: 4px;
+}
 .hs-owes-tg {
   flex: 1 1 200px;
   min-width: 0;
@@ -2676,6 +2687,10 @@ button.hs-srow:hover {
   border-radius: 10px;
   background: var(--ht);
   color: var(--hc);
+}
+.hs-paidok {
+  color: #1e8449;
+  font-size: 13px;
 }
 .hs-kv.warn b {
   color: #b9770e;
@@ -2821,6 +2836,50 @@ button.hs-srow:hover {
 }
 .hs-lhere {
   align-self: flex-start;
+}
+@media (min-width: 768px) {
+  .hs-modal.hs-apv {
+    width: 480px;
+  }
+}
+.hs-apv-h {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.hs-apv-h small {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #6d7b83;
+  font-size: 12px;
+}
+.hs-apv-h h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.hs-apv-h p {
+  margin: 0;
+  font-size: 14px;
+  color: #52626c;
+}
+.hs-apv-sum {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f5f7f8;
+  font-size: 13px;
+}
+.hs-apv-sum span {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: right;
+}
+.hs-apv-sum b {
+  text-align: left;
 }
 .hs-h2i {
   display: flex;
@@ -3796,6 +3855,17 @@ button.hs-navme:hover {
   text-decoration: underline;
   cursor: pointer;
 }
+.hs-keep-t {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+.hs-keep-t small {
+  font-size: 12px;
+  font-weight: 500;
+  color: #687780;
+}
 .hs-scroll.hs-flow-wrap {
   padding: 18px 14px 28px;
   box-sizing: border-box;
@@ -4024,6 +4094,21 @@ button.hs-navme:hover {
   cursor: default;
   background: #fff;
   border-color: #d8d1e3;
+}
+.hs-semwarn {
+  border-color: #f0b27a;
+  background: #fff4e8;
+}
+.hs-semwarn-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #a4500f;
+  font-size: 15px;
+}
+.hs-semwarn .mo-yes:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 .hs-sitem {
   display: flex;
@@ -4917,7 +5002,7 @@ button.hs-navme:hover {
 }
 /* app-only: on phones the third Overview card takes the full row */
 @media (max-width: 767px) {
-  .hs-kpis > .hs-kpi:last-child:nth-child(odd) {
+  .hs-kpis:not(.three) > .hs-kpi:last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
 }
@@ -5023,4 +5108,9 @@ button.hs-navme:hover {
   object-fit: cover;
   border-radius: inherit;
   display: block;
+}
+/* app-only: the "Left" tag sits beside a name in a semester record */
+.hs-chip.hs-left {
+  margin-left: 6px;
+  vertical-align: 1px;
 }

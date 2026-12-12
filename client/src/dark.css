@@ -3392,6 +3392,10 @@
   border: 0;
   color: inherit;
 }
+:root[data-theme='dark'] .hs-kpi-i {
+  background: var(--ht);
+  color: var(--hc);
+}
 :root[data-theme='dark'] .hs-yr-tg {
   border: 0;
   background: transparent;
@@ -3410,6 +3414,9 @@
 :root[data-theme='dark'] .hs-yr-ic {
   background: var(--ht);
   color: var(--hc);
+}
+:root[data-theme='dark'] .hs-paidok {
+  color: #52a776;
 }
 :root[data-theme='dark'] .hs-kv.warn b {
   color: #b37c24;
@@ -3461,6 +3468,15 @@
 :root[data-theme='dark'] .hs-lmap .hs-lsch {
   background: #1592b8;
   border: 3px solid #fff;
+}
+:root[data-theme='dark'] .hs-apv-h small {
+  color: #7c878e;
+}
+:root[data-theme='dark'] .hs-apv-h p {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .hs-apv-sum {
+  background: #1a1c1d;
 }
 :root[data-theme='dark'] .hs-h2-ic {
   background: #172327;
@@ -3709,6 +3725,9 @@
   background: none;
   color: #5cadc6;
 }
+:root[data-theme='dark'] .hs-keep-t small {
+  color: #7e8b92;
+}
 :root[data-theme='dark'] .hs-scroll.hs-flow-wrap {
   background-color: #f4f6f9;
   background-image: radial-gradient(circle, color-mix(in srgb, var(--hc, #0e6e8c) 26%, transparent) 1.3px, transparent 1.8px);
@@ -3784,6 +3803,13 @@
 :root[data-theme='dark'] .hs-bstep button:disabled {
   background: #141414;
   border-color: #3c3645;
+}
+:root[data-theme='dark'] .hs-semwarn {
+  border-color: #7a4617;
+  background: #241b14;
+}
+:root[data-theme='dark'] .hs-semwarn-h {
+  color: #d8915b;
 }
 :root[data-theme='dark'] .hs-sdd {
   border: 0;
