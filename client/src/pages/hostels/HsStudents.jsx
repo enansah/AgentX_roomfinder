@@ -489,7 +489,9 @@ export function StudentCard({ h, run, say, sid, onClose, onBed }) {
       say(
         d.sms
           ? 'Fee reminder sent to ' + first(s.name) + ' by SMS. ' + d.left + ' SMS left.'
-          : 'Not enough SMS left, so the fee reminder went to ' + first(s.name) + ' in the app only. Buy more SMS on the Plan page.',
+          : h.plan_info.paused
+            ? 'Your plan is unpaid, so the fee reminder went to ' + first(s.name) + ' in the app only.'
+            : 'Not enough SMS left, so the fee reminder went to ' + first(s.name) + ' in the app only. Buy more SMS on the Plan page.',
       );
     });
   const remove = () =>

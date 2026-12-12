@@ -31,7 +31,7 @@ export const NoticeCard = ({ h, n }) => {
 };
 
 // Notices tab: write a notice to everyone or one block, in the app or by SMS too, and the list
-export function NoticesTab({ h, run, say }) {
+export function NoticesTab({ h, run, say, onBuy }) {
   const [text, setText] = useState('');
   const [to, setTo] = useState('all');
   const n = hsRecipients(h, to).length;
@@ -126,7 +126,7 @@ export function NoticesTab({ h, run, say }) {
                 </span>
               </span>
               {isMgr && (
-                <button className="btn ghost sm" onClick={() => say('Buying more SMS comes with the Plan page in the next part.')}>
+                <button className="btn ghost sm" onClick={onBuy}>
                   Buy SMS
                 </button>
               )}

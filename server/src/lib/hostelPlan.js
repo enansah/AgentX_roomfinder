@@ -1,0 +1,80 @@
+import { PgBoss } from 'pg-boss';
+import { query } from '../db.js';
+import { sendSms } from './sms.js';
+import { cedis } from './rent.js';
+
+// Hostel plans: a price per bed each semester. The semester a hostel joins in is free.
+export const HS_PRICE = { basic: 4, pro: 8 };
+export const HS_NAME = { basic: 'Basic', pro: 'Pro' };
+export const billFor = (plan, beds) => (HS_PRICE[plan] || HS_PRICE.basic) * beds;
+// one number per semester ("2026/27 · Semester 2" is 20262), kept on its payments
+export const semKey = (h) => h.sem_year * 10 + h.sem_no;
+// a semester ends around mid-December (Semester 1) or the end of May the next year (Semester 2)
+export const semEnd = (h) => (h.sem_no === 2 ? new Date(Date.UTC(h.sem_year + 1, 4, 31)) : new Date(Date.UTC(h.sem_year, 11, 15)));
+// paid tools pause while this semester's bill is unpaid
+export const paused = (h) => h.bill != null;
+
+const DAY = 864e5;
+const daysTo = (d) => Math.ceil((d.getTime() - Date.now()) / DAY);
+const endText = (h) => semEnd(h).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+// which reminder is due now: 17 days (2 weeks and 3 days) before the free semester ends, 3 days before a bill
+export function reminderDue(h) {
+  const left = daysTo(semEnd(h));
+  const at = h.trial ? 17 : 3;
+  if (left > at || left < 0) return null;
+  return { key: semKey(h) + '-' + at, left };
+}
+
+// the plan as the dashboard shows it: the bill, what pauses, and the reminder banner
+export function planState(h, beds) {
+  const due = reminderDue(h);
+  const next = h.plan_next || h.plan;
+  return {
+    bill: h.bill == null ? null : Number(h.bill),
+    paused: paused(h),
+    plan_next: h.plan_next,
+    // moving up to Pro now costs the difference for this semester, unless nothing is paid yet
+    pro_now: h.trial || h.bill != null ? 0 : billFor('pro', beds) - billFor('basic', beds),
+    ends: endText(h),
+    remind: due
+      ? h.trial
+        ? 'Your free semester ends on ' + endText(h) + '. Your first bill, about ' + cedis(billFor(next, beds)) + ', comes when you start the next semester.'
+        : 'Your next bill, about ' + cedis(billFor(next, beds)) + ', comes when you start the next semester, around ' + endText(h) + '.'
+      : '',
+  };
+}
+
+// the daily job: text each manager whose reminder is due, once
+export async function sendPlanReminders() {
+  const { rows } = await query(
+    `select h.*, (select coalesce(sum(beds), 0)::int from hostel_rooms r where r.hostel_id = h.id) as beds,
+            (select u.phone from hostel_staff s join users u on u.id = s.user_id where s.hostel_id = h.id and s.role = 'manager' limit 1) as mphone
+       from hostels h`,
+  );
+  let n = 0;
+  for (const h of rows) {
+    const due = reminderDue(h);
+    if (!due || h.reminded === due.key || !h.mphone) continue;
+    const st = planState(h, h.beds);
+    await sendSms(h.mphone, 'AGENTX: ' + h.name + '. ' + st.remind + ' See Plan in your dashboard.');
+    await query('update hostels set reminded = $2 where id = $1', [h.id, due.key]);
+    n++;
+  }
+  return n;
+}
+
+// the job queue: starts with the server; the reminders run every morning at 8 (Ghana time is UTC)
+let boss = null;
+export async function startJobs() {
+  if (!process.env.DATABASE_URL || boss) return;
+  boss = new PgBoss(process.env.DATABASE_URL);
+  boss.on('error', (e) => console.error('job queue:', e.message));
+  await boss.start();
+  await boss.createQueue('plan-reminders');
+  await boss.schedule('plan-reminders', '0 8 * * *', null, { tz: 'UTC' });
+  await boss.work('plan-reminders', async () => {
+    const n = await sendPlanReminders();
+    if (n) console.log(`plan reminders sent: ${n}`);
+  });
+}
