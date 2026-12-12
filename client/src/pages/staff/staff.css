@@ -2142,3 +2142,264 @@
     padding: 0 6px;
   }
 }
+
+/* ---------- Money ---------- */
+.mx-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.mx-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #e1e8ec;
+  border-radius: 16px;
+  background: #fff;
+}
+.mx-ic {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+}
+.mx-kpi b {
+  font-size: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mx-kpi small {
+  font-size: 11.5px;
+  color: #52626c;
+}
+.mx-bar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.mx-sides button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mx-dd {
+  position: relative;
+}
+.mx-ddb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1.5px solid #d3dde2;
+  border-radius: 12px;
+  background: #fff;
+  color: #14212a;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mx-ddb .nchev {
+  transition: transform 0.2s;
+}
+.mx-dd.open .nchev {
+  transform: rotate(90deg);
+}
+.mx-ddm {
+  position: absolute;
+  top: 46px;
+  left: 0;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 14px 36px rgba(8, 20, 28, 0.2);
+  animation: nsubDown 0.2s ease;
+}
+.mx-ddm button {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: #33434c;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.mx-ddm button.on {
+  background: #e4f3f7;
+  color: #0e6e8c;
+  font-weight: 800;
+}
+.mx-search {
+  flex: 1 1 200px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1.5px solid #d3dde2;
+  border-radius: 12px;
+  background: #fff;
+  color: #687780;
+  box-sizing: border-box;
+}
+.mx-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: #14212a;
+}
+.mx-count {
+  font-size: 12px;
+  color: #52626c;
+}
+.mx-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #e1e8ec;
+  border-radius: 18px;
+  background: #fff;
+}
+.mx-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-bottom: 1px solid #eef2f4;
+  background: none;
+  color: #14212a;
+  text-align: left;
+  cursor: pointer;
+}
+.mx-row:hover,
+.mx-row.open {
+  background: #f6f9fa;
+}
+.mx-bub {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+}
+.mx-mid {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mx-mid b {
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mx-mid small {
+  font-size: 12px;
+  color: #687780;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mx-amt {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+.mx-amt b {
+  font-size: 14px;
+}
+.mx-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.mx-tag.earn {
+  background: #e9f7ef;
+  color: #1e7a48;
+}
+.mx-tag.none {
+  background: #eef2f4;
+  color: #52626c;
+}
+.mx-det {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 16px 14px 64px;
+  border-bottom: 1px solid #eef2f4;
+  background: #f6f9fa;
+  font-size: 13px;
+  animation: nsubDown 0.2s ease;
+}
+.mx-det div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mx-det span {
+  color: #52626c;
+}
+.mx-det b {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.mx-empty {
+  margin: 0;
+  padding: 22px;
+  text-align: center;
+  font-size: 14px;
+  color: #52626c;
+}
+.mx-foot {
+  font-size: 12px;
+  color: #52626c;
+}
+@media (min-width: 768px) {
+  .mx-kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+@media (max-width: 767px) {
+  .mx-det {
+    padding-left: 16px;
+  }
+}
+@keyframes nsubDown {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

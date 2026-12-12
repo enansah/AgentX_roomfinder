@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import Logo from '../../components/Logo.jsx';
 import Dialog from '../../components/Dialog.jsx';
@@ -14,6 +14,7 @@ import StaffLog from './StaffLog.jsx';
 import StaffReports from './StaffReports.jsx';
 import StaffRatings from './StaffRatings.jsx';
 import StaffChat from './StaffChat.jsx';
+import StaffMoney from './StaffMoney.jsx';
 import { staffInitials } from './staffUtil.js';
 import '../../layouts/landlord.css';
 import '../landlord/roomform.css';
@@ -86,6 +87,7 @@ function StaffShell({ me, setMe }) {
   const say = useToast();
   const wide = useWide();
   const isMgr = me.role === 'manager';
+  const loc = useLocation();
   const param = useParams().view || 'home';
   const view = VIEWS[param] && (isMgr || !MGR_ONLY.includes(param)) ? param : 'home';
   const [menu, setMenu] = useState('');
@@ -166,8 +168,8 @@ function StaffShell({ me, setMe }) {
     ic: 'cash',
     kids: [
       ['money', 'All payments', 'list'],
-      ['money', 'Homes rent', 'home'],
-      ['money', 'Hostel fees and plans', 'door'],
+      ['money?side=homes', 'Homes rent', 'home'],
+      ['money?side=hostels', 'Hostel fees and plans', 'door'],
     ],
   };
   const more = (kids) => ({ v: 'more', label: 'More', ic: 'list', kids });
@@ -229,7 +231,7 @@ function StaffShell({ me, setMe }) {
       </div>
 
       {/* the page */}
-      <div className={'sx-scroll' + (view === 'log' ? ' fit' : '')}>
+      <div className={'sx-scroll' + (view === 'log' || (view === 'money' && wide) ? ' fit' : '')}>
         {view === 'home' && <StaffOverview me={me} go={go} />}
         {view === 'team' && <StaffTeam me={me} />}
         {view === 'profile' && <StaffProfile me={me} setMe={setMe} toggleAway={toggleAway} askOut={() => setAskOut(true)} />}
@@ -237,7 +239,8 @@ function StaffShell({ me, setMe }) {
         {view === 'reports' && <StaffReports onChange={countReps} go={go} />}
         {view === 'chat' && <StaffChat me={me} socket={socket} wide={wide} onChange={countChats} />}
         {view === 'ratings' && <StaffRatings />}
-        {['money', 'marketers'].includes(view) && <Later title={title} />}
+        {view === 'money' && <StaffMoney />}
+        {view === 'marketers' && <Later title={title} />}
       </div>
 
       {/* the menu */}
@@ -248,7 +251,7 @@ function StaffShell({ me, setMe }) {
         </div>
         {items.map((x) => {
           const kids = x.kids || null;
-          const on = kids ? kids.some(([k]) => k === view) : view === x.v;
+          const on = kids ? kids.some(([k]) => k.split('?')[0] === view) : view === x.v;
           const open = !!kids && menu === x.v;
           return (
             <div key={x.v} className="snav-it">
@@ -269,7 +272,7 @@ function StaffShell({ me, setMe }) {
               {open && (
                 <div className="nsub">
                   {kids.map(([k, label, ic]) => (
-                    <button key={label} className={k === view ? 'on' : ''} onClick={() => go(k)}>
+                    <button key={label} className={k === view + loc.search ? 'on' : ''} onClick={() => go(k)}>
                       <Icon name={ic} size={18} />
                       <span className="nt">{label}</span>
                     </button>
