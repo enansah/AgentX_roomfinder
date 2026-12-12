@@ -4,7 +4,7 @@ import PayoutFields, { payoutBody, payoutStart } from '../../components/PayoutFi
 import { useAuth } from '../../lib/auth.jsx';
 import { networkFor, payoutLine } from '../../lib/payout.js';
 import { money } from '../../lib/rooms.js';
-import { hsDue, hsInitials, hsOwed, hsRoomOf } from '../../lib/hostels.js';
+import { hsAgo, hsDue, hsInitials, hsOwed, hsRoomOf } from '../../lib/hostels.js';
 import { RecordsByYear } from './HsSemester.jsx';
 
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0) + '%';
@@ -53,6 +53,16 @@ export function FeesTab({ h, run, say, onOpen, onRecord }) {
     act(async () => {
       await run('/parts', 'PUT', { parts: n });
       say(n === 1 ? 'Students now pay in full.' : 'Students now pay in ' + n + ' parts.');
+    });
+  // a bank payment a student told us about: confirm it, or say it was not received
+  const check = (c, ok) =>
+    act(async () => {
+      const d = await run('/claims/' + c.id, 'POST', { ok });
+      say(
+        ok
+          ? money(d.amount) + ' from ' + d.first + ' confirmed and marked paid. Receipt sent by SMS.'
+          : d.first + ' was told the payment was not found in your account.',
+      );
     });
   const remind = (s) =>
     act(async () => {
@@ -142,6 +152,47 @@ export function FeesTab({ h, run, say, onOpen, onRecord }) {
           ))}
         </div>
       </div>
+
+      {/* bank payments students say they made: check the statement, then confirm */}
+      {h.claims.length > 0 && (
+        <>
+          <h3 className="h3">Bank payments to confirm</h3>
+          <small className="hs-note">Students say they paid into your bank account. Check your statement, then confirm.</small>
+          <div className="hs-list">
+            {h.claims.map((c) => (
+              <div key={c.id} className="hs-srow">
+                <span className="hs-ava">
+                  {hsInitials(c.name)}
+                  {c.photo_url && <img className="av-img" src={c.photo_url} alt="" />}
+                </span>
+                <span className="hs-grow">
+                  <b>
+                    {c.name} · {money(c.amount)}
+                  </b>
+                  <small>
+                    Ref {c.ref} · {hsAgo(c.created_at)}
+                    {c.via === 'transfer' ? ' · bank app transfer' : ''}
+                    {c.slip_url && (
+                      <>
+                        {' · '}
+                        <a href={c.slip_url} target="_blank" rel="noreferrer">
+                          slip photo
+                        </a>
+                      </>
+                    )}
+                  </small>
+                </span>
+                <button className="btn ghost sm" onClick={() => check(c, false)} disabled={busy}>
+                  Not received
+                </button>
+                <button className="btn sm hs-btn" onClick={() => check(c, true)} disabled={busy}>
+                  <Icon name="check" size={16} /> Confirm
+                </button>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
 
       {/* who owes: folds open; more than 5 scroll inside */}
       <div className={'hs-yr' + (open ? ' open' : '')}>

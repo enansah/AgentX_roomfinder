@@ -81,7 +81,7 @@ export function reportRows(h) {
     ['Beds filled', S.length + ' of ' + beds],
     ['Fees collected', money(fees.collected) + ' of ' + money(fees.expected)],
     ['Students owing', String(S.filter((s) => hsOwed(s) > 0).length)],
-    ['Complaints fixed', '0 of 0'],
+    ['Complaints fixed', (h.issues_sem?.fixed || 0) + ' of ' + (h.issues_sem?.n || 0)],
     ['Rules accepted', S.filter((s) => s.rules_at).length + ' of ' + S.length],
   ];
 }

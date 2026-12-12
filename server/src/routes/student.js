@@ -3,6 +3,7 @@ import { query } from '../db.js';
 import { cleanPhone } from '../lib/phone.js';
 import { sendCode, checkCode } from '../lib/codes.js';
 import { currentStudent, endStudent, requireStudent, startStudent } from '../lib/studentSession.js';
+import { hostelSubaccount, momoOf, refresh, startPayment } from '../lib/payments.js';
 
 // The student side of a hostel: join with the hostel code, sign in with a number, and the student's own dashboard.
 const router = Router();
@@ -132,15 +133,17 @@ async function leftView(s) {
 router.get('/me', requireStudent(true), async (req, res) => {
   const s = req.student;
   if (s.left_at) return res.json({ left: await leftView(s) });
-  const { rows: hr } = await query('select id, name, campus, color, grad, logo_url, semester, pay_parts, cur_sem, code from hostels where id = $1', [
-    s.hostel_id,
-  ]);
+  const { rows: hr } = await query(
+    `select id, name, campus, color, grad, logo_url, semester, pay_parts, cur_sem, code, payout_kind, payout_network, payout_bank, payout_number
+       from hostels where id = $1`,
+    [s.hostel_id],
+  );
   const h = hr[0];
   const { rows: rules } = await query('select text from hostel_rules where hostel_id = $1 order by position, id', [h.id]);
   if (!s.joined) return res.json({ needRules: true, hostel: { name: h.name }, rules: rules.map((r) => r.text), me: known(s, h) });
   const { rows: room } = s.room_id ? await query('select name, block from hostel_rooms where id = $1', [s.room_id]) : { rows: [] };
   const block = room[0]?.block || '';
-  const [{ rows: pays }, { rows: notices }] = await Promise.all([
+  const [{ rows: pays }, { rows: notices }, { rows: claims }, { rows: issues }] = await Promise.all([
     query('select id, amount, how, by_name, created_at from hostel_payments where student_id = $1 and sem_id = $2 order by created_at desc, id desc', [
       s.id,
       h.cur_sem,
@@ -151,9 +154,23 @@ router.get('/me', requireStudent(true), async (req, res) => {
          from hostel_notices n where n.hostel_id = $1 and (n.to_block = 'all' or n.to_block = $2) order by n.created_at desc, n.id desc limit 50`,
       [h.id, block, s.id],
     ),
+    // bank payments they told the hostel about, and the problems they reported
+    query('select id, amount, ref, via, status, created_at from hostel_bank_claims where student_id = $1 order by created_at desc, id desc limit 30', [s.id]),
+    query('select id, kind, text, status, created_at, fixed_at from hostel_issues where student_id = $1 order by created_at desc, id desc limit 50', [s.id]),
   ]);
   res.json({
-    hostel: { id: h.id, name: h.name, campus: h.campus, color: h.color, grad: h.grad, logo_url: h.logo_url, semester: h.semester, pay_parts: h.pay_parts },
+    hostel: {
+      id: h.id,
+      name: h.name,
+      campus: h.campus,
+      color: h.color,
+      grad: h.grad,
+      logo_url: h.logo_url,
+      semester: h.semester,
+      pay_parts: h.pay_parts,
+      // where fees paid in the app go (the full number, so students can send from a bank app)
+      payout: h.payout_kind ? { kind: h.payout_kind, network: h.payout_network, bank: h.payout_bank, number: h.payout_number } : null,
+    },
     me: {
       id: s.id,
       name: s.name,
@@ -170,6 +187,8 @@ router.get('/me', requireStudent(true), async (req, res) => {
       rules_at: s.rules_at,
       coming_back: s.coming_back,
       alerts: s.alerts,
+      claims: claims.map((c) => ({ ...c, amount: num(c.amount) })),
+      issues,
     },
     rules: rules.map((r) => r.text),
     notices,
@@ -285,6 +304,115 @@ router.post('/feedback', requireStudent(), async (req, res) => {
   const tags = (Array.isArray(req.body?.tags) ? req.body.tags : []).filter((t) => FB_TAGS.includes(t));
   const note = clean(req.body?.note, 500) || null;
   await query('insert into feedback (student_id, stars, tags, note) values ($1, $2, $3, $4)', [req.student.id, stars, tags, note]);
+  res.status(201).json({ ok: true });
+});
+
+// ---------- fees: pay in the app, and bank payments to confirm ----------
+
+// what the student pays next: one part (or the rest, if less), and how much is left this semester
+async function feeNow(s) {
+  const { rows } = await query(
+    `select h.pay_parts, (select coalesce(sum(amount), 0) from hostel_payments p where p.student_id = $1 and p.sem_id is not distinct from h.cur_sem) as paid
+       from hostels h where h.id = $2`,
+    [s.id, s.hostel_id],
+  );
+  const left = Math.max(0, num(s.fee) + num(s.debt) - num(rows[0].paid));
+  const part = Math.ceil(num(s.fee) / (rows[0].pay_parts || 1));
+  return { left, next: Math.min(left, part) };
+}
+
+// POST /api/student/pay: send a MoMo prompt for the next part of the fee; the money goes to the hostel's account
+router.post('/pay', requireStudent(), async (req, res) => {
+  const s = req.student;
+  const { next } = await feeNow(s);
+  if (!(next > 0)) return res.status(400).json({ error: 'You have paid this semester in full.' });
+  const momo = momoOf(req.body || {}, res);
+  if (!momo) return;
+  const sub = await hostelSubaccount(s.hostel_id);
+  if (sub === null)
+    return res.status(409).json({ error: "Your hostel hasn't set up MoMo fees yet. Pay at the hostel office or into their bank account.", code: 'no_payout' });
+  const p = await startPayment({
+    purpose: 'fee',
+    qty: 1,
+    amount: next,
+    ...momo,
+    sim: req.body.sim,
+    subaccount: sub || null,
+    hostelId: s.hostel_id,
+    studentId: s.id,
+  });
+  res.status(201).json({ payment: { ref: p.ref, status: p.status, total: Number(p.total) } });
+});
+
+// the student's own fee payment
+const myPay = async (req) =>
+  (await query("select * from payments where ref = $1 and student_id = $2 and purpose = 'fee'", [req.params.ref, req.student.id])).rows[0];
+
+// GET /api/student/pay/:ref: how the payment is going
+router.get('/pay/:ref', requireStudent(), async (req, res) => {
+  let p = await myPay(req);
+  if (!p) return res.status(404).json({ error: 'Payment not found.' });
+  p = await refresh(p);
+  // still waiting long after the prompt: say we are checking with the network
+  const late = p.status === 'pending' && (p.sim === 'check' || Date.now() - new Date(p.created_at).getTime() > 3 * 60 * 1000);
+  res.json({ payment: { ref: p.ref, total: Number(p.total), status: late ? 'checking' : p.status, reason: p.fail_reason, paid_at: p.paid_at } });
+});
+
+// POST /api/student/pay/:ref/cancel: the student stopped waiting; if they approve later the payment still counts
+router.post('/pay/:ref/cancel', requireStudent(), async (req, res) => {
+  const p = await myPay(req);
+  if (!p) return res.status(404).json({ error: 'Payment not found.' });
+  await query("update payments set status = 'failed', fail_reason = 'cancelled' where id = $1 and status = 'pending'", [p.id]);
+  res.json({ ok: true });
+});
+
+// POST /api/student/claims: "I paid at the bank" (deposit) or "I've sent the money" (transfer from a bank app)
+router.post('/claims', requireStudent(), async (req, res) => {
+  const s = req.student;
+  const b = req.body || {};
+  const via = b.via === 'transfer' ? 'transfer' : 'deposit';
+  const amount = Math.round(Number(b.amount) * 100) / 100;
+  if (!(amount > 0) || amount > 1000000) return res.status(400).json({ error: 'Enter the amount you paid' });
+  const ref = clean(b.ref, 30);
+  if (!ref) return res.status(400).json({ error: via === 'transfer' ? 'Enter the transaction ID from your bank app' : 'Enter the reference or slip number' });
+  let slip = null;
+  if (b.slip) {
+    const { rows } = await query("select url from uploads where id::text = $1 and student_id = $2 and kind = 'photo'", [String(b.slip), s.id]);
+    if (!rows.length) return res.status(400).json({ error: 'Add the slip photo again.' });
+    slip = rows[0].url;
+  }
+  const { rows: h } = await query('select cur_sem from hostels where id = $1', [s.hostel_id]);
+  await query('insert into hostel_bank_claims (hostel_id, student_id, amount, ref, slip_url, via, sem_id) values ($1, $2, $3, $4, $5, $6, $7)', [
+    s.hostel_id,
+    s.id,
+    amount,
+    ref,
+    slip,
+    via,
+    h[0].cur_sem,
+  ]);
+  res.status(201).json({ ok: true });
+});
+
+// ---------- complaints ----------
+const KINDS = ['Water', 'Light', 'Plumbing', 'Furniture', 'Security', 'Other'];
+
+// POST /api/student/issues: report a problem; the manager and porters see it on their Complaints tab
+router.post('/issues', requireStudent(), async (req, res) => {
+  const s = req.student;
+  const kind = KINDS.includes(req.body?.kind) ? req.body.kind : 'Other';
+  const text = String(req.body?.text || '')
+    .trim()
+    .slice(0, 1000);
+  if (!text) return res.status(400).json({ error: 'Say what the problem is' });
+  const { rows: h } = await query('select cur_sem from hostels where id = $1', [s.hostel_id]);
+  await query('insert into hostel_issues (hostel_id, student_id, kind, text, sem_id) values ($1, $2, $3, $4, $5)', [
+    s.hostel_id,
+    s.id,
+    kind,
+    text,
+    h[0].cur_sem,
+  ]);
   res.status(201).json({ ok: true });
 });
 

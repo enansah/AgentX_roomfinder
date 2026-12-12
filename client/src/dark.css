@@ -4188,6 +4188,115 @@
     border-top: 0;
   }
 }
+:root[data-theme='dark'] .hs-pp-ic {
+  color: #fff;
+  background: var(--hg, var(--hc, #0e6e8c));
+}
+:root[data-theme='dark'] .hs-pnet {
+  border: 1.5px solid #25292c;
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .hs-pnet-dot {
+  border: 2px solid #40494f;
+}
+:root[data-theme='dark'] .hs-pnet-tick {
+  color: var(--hc, #5cadc6);
+}
+:root[data-theme='dark'] .hs-pnet.on {
+  border-color: var(--hc, #5cadc6);
+  background: color-mix(in srgb, var(--hc, #5cadc6) 7%, #141414);
+}
+:root[data-theme='dark'] .hs-pnet.on .hs-pnet-dot {
+  border: 5px solid var(--hc, #5cadc6);
+}
+:root[data-theme='dark'] .hs-tx {
+  border: 1px solid #25292c;
+  background: #18191a;
+}
+:root[data-theme='dark'] .hs-tx-to {
+  background: #141414;
+  border-bottom: 1px dashed #2c3237;
+}
+:root[data-theme='dark'] .hs-tx-to small {
+  color: #88959c;
+}
+:root[data-theme='dark'] .hs-tx-to b {
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .hs-tx-av {
+  color: var(--hc, #5cadc6);
+  background: color-mix(in srgb, var(--hc, #5cadc6) 12%, #141414);
+}
+:root[data-theme='dark'] .hs-tx-tag {
+  background: #15211a;
+  color: #78b895;
+}
+:root[data-theme='dark'] .hs-tx-row {
+  color: #88959c;
+}
+:root[data-theme='dark'] .hs-tx-row small {
+  color: #657075;
+}
+:root[data-theme='dark'] .hs-tx-row b {
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .hs-tx-total {
+  border-top: 1px solid #25292c;
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .hs-tx-total b {
+  color: var(--hc, #5cadc6);
+}
+:root[data-theme='dark'] .hs-tx-note {
+  background: #141414;
+  color: #88959c;
+}
+:root[data-theme='dark'] .hs-tx-safe {
+  color: #88959c;
+}
+:root[data-theme='dark'] .hs-tx-safe svg {
+  color: #339d60;
+}
+:root[data-theme='dark'] .hs-tx-done b {
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .hs-tx-done small {
+  color: #88959c;
+}
+:root[data-theme='dark'] .hs-tx-check {
+  color: #fff;
+  background: #1f9d55;
+}
+:root[data-theme='dark'] .hs-pp-name {
+  color: #78b895;
+}
+:root[data-theme='dark'] .hs-pp-name svg {
+  color: #339d60;
+}
+:root[data-theme='dark'] .hs-pp-name b {
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .hs-pp-hint {
+  color: #657075;
+}
+:root[data-theme='dark'] .hs-tx-done.wait .hs-tx-check {
+  background: #d08a12;
+}
+:root[data-theme='dark'] .hs-pp-wait {
+  background: #251d14;
+  color: #c8a267;
+}
+:root[data-theme='dark'] .hs-pp-mis {
+  background: #2d1e1e;
+  color: #eb9f99;
+}
+:root[data-theme='dark'] .hs-pp-switch {
+  border: 0;
+  background: #141414;
+  color: #eb9f99;
+}
 :root[data-theme='dark'] .hs-stu .hs-main:has(.hs-gatex) {
   background-color: color-mix(in srgb, var(--hc, #0e6e8c) 7%, #fff);
   background-image: radial-gradient(circle at 12% 8%, color-mix(in srgb, var(--hc, #0e6e8c) 16%, transparent), transparent 42%),
@@ -4591,6 +4700,10 @@
   :root[data-theme='dark'] .hs-snfoot .nav-sep {
     background: #2e2a35;
   }
+}
+:root[data-theme='dark'] .hs-root .po-logo.po-bank {
+  background: #1f2427;
+  color: #9aafb9;
 }
 
 /* ---------- hand fixes ---------- */

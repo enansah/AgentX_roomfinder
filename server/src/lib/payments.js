@@ -26,9 +26,9 @@ export const paymentsOn = () => !!KEY || !LIVE;
 // check the MoMo number and network sent with a payment; answers the request and returns null when wrong
 export function momoOf(b, res) {
   const phone = cleanPhone(b.phone);
-  if (!phone) return res.status(400).json({ error: 'Enter a 10-digit MoMo number starting with 0' }), null;
-  if (!['mtn', 'telecel', 'at'].includes(b.network)) return res.status(400).json({ error: 'Pick a network' }), null;
-  if (!paymentsOn()) return res.status(503).json({ error: 'Payments are not switched on yet. Try again later.' }), null;
+  if (!phone) return (res.status(400).json({ error: 'Enter a 10-digit MoMo number starting with 0' }), null);
+  if (!['mtn', 'telecel', 'at'].includes(b.network)) return (res.status(400).json({ error: 'Pick a network' }), null);
+  if (!paymentsOn()) return (res.status(503).json({ error: 'Payments are not switched on yet. Try again later.' }), null);
   return { phone, network: b.network };
 }
 
@@ -52,19 +52,50 @@ function reasonOf(text) {
 
 // start a payment: save it, then send the MoMo prompt
 // Rent (purpose 'rent') goes to the landlord's own account at the provider (a subaccount); AGENTX keeps the charge plus its fee.
-export async function startPayment({ user, purpose, qty, amount, network, phone, sim, roomId = null, tenantId = null, fee = 0, subaccount = null }) {
+// Hostel fees (purpose 'fee') come from a student (no AGENTX account) and go to the hostel's account; AGENTX keeps only the charge.
+export async function startPayment({
+  user = null,
+  purpose,
+  qty,
+  amount,
+  network,
+  phone,
+  sim,
+  roomId = null,
+  tenantId = null,
+  fee = 0,
+  subaccount = null,
+  hostelId = null,
+  studentId = null,
+}) {
   const ref = 'AGXP-' + crypto.randomBytes(6).toString('hex').toUpperCase();
   const charge = chargeOf(amount);
   const total = r2(amount + charge);
   const { rows } = await query(
-    `insert into payments (ref, user_id, purpose, qty, amount, charge, total, network, phone, sim, room_id, tenant_id, fee)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) returning *`,
-    [ref, user.id, purpose, qty, amount, charge, total, network, phone, !KEY && SIMS.includes(sim) ? sim : null, roomId, tenantId, fee],
+    `insert into payments (ref, user_id, purpose, qty, amount, charge, total, network, phone, sim, room_id, tenant_id, fee, hostel_id, student_id)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) returning *`,
+    [
+      ref,
+      user?.id || null,
+      purpose,
+      qty,
+      amount,
+      charge,
+      total,
+      network,
+      phone,
+      !KEY && SIMS.includes(sim) ? sim : null,
+      roomId,
+      tenantId,
+      fee,
+      hostelId,
+      studentId,
+    ],
   );
   if (KEY) {
     // the email is only for the provider's records; set PAY_EMAIL_DOMAIN to AGENTX's own domain before going live
     const out = await provider('/charge', {
-      email: `user-${user.id}@${process.env.PAY_EMAIL_DOMAIN || 'example.com'}`,
+      email: `${user ? 'user-' + user.id : 'student-' + studentId}@${process.env.PAY_EMAIL_DOMAIN || 'example.com'}`,
       amount: Math.round(total * 100),
       currency: 'GHS',
       reference: ref,
@@ -87,11 +118,21 @@ async function failPayment(ref, reason) {
 export async function settle(ref) {
   const db = await pool.connect();
   let tell = null;
+  let fee = null;
   try {
     await db.query('begin');
     const { rows } = await db.query("update payments set status = 'success', paid_at = coalesce(paid_at, now()) where ref = $1 returning *", [ref]);
     const p = rows[0];
-    if (p && !p.applied_at && p.user_id) {
+    if (p && !p.applied_at && p.purpose === 'fee' && p.student_id) {
+      // a hostel fee: it goes on the student's payments for this semester, with the payment's reference
+      const { rows: h } = await db.query('select cur_sem from hostels where id = $1', [p.hostel_id]);
+      await db.query(
+        "insert into hostel_payments (hostel_id, student_id, amount, how, by_name, sem_id, ref) values ($1, $2, $3, 'app', 'Paid in the app', $4, $5)",
+        [p.hostel_id, p.student_id, Number(p.amount), h[0]?.cur_sem || null, p.ref],
+      );
+      await db.query('update payments set applied_at = now() where id = $1', [p.id]);
+      fee = p;
+    } else if (p && !p.applied_at && p.user_id) {
       if (p.purpose === 'plan') {
         // new months start when the current paid time (or the free month) ends, or today if that has passed
         await db.query(
@@ -101,10 +142,10 @@ export async function settle(ref) {
         );
       } else if (p.purpose === 'boost') {
         // added days start when the current boost ends, or now
-        await db.query(
-          'update rooms set boosted_until = greatest(coalesce(boosted_until, now()), now()) + make_interval(days => $2) where id = $1',
-          [p.room_id, p.qty],
-        );
+        await db.query('update rooms set boosted_until = greatest(coalesce(boosted_until, now()), now()) + make_interval(days => $2) where id = $1', [
+          p.room_id,
+          p.qty,
+        ]);
       } else if (p.purpose === 'rent') {
         // the months go onto the tenancy, with a receipt the tenant and landlord both see
         const { rows: t } = await db.query('select paid_months from tenants where id = $1 for update', [p.tenant_id]);
@@ -138,18 +179,45 @@ export async function settle(ref) {
     db.release();
   }
   if (tell) await tellLandlord(tell).catch((e) => console.error(e));
+  if (fee) await feeReceipt(fee).catch((e) => console.error(e));
+}
+
+// SMS receipt to the student for a fee paid in the app
+async function feeReceipt(p) {
+  const { rows } = await query(
+    `select s.phone, s.fee + s.debt as due, h.name,
+            (select coalesce(sum(amount), 0) from hostel_payments x where x.student_id = s.id and x.sem_id is not distinct from h.cur_sem) as paid
+       from hostel_students s join hostels h on h.id = s.hostel_id where s.id = $1`,
+    [p.student_id],
+  );
+  const r = rows[0];
+  if (r)
+    await sendSms(
+      r.phone,
+      `AGENTX: You paid ${cedis(Number(p.amount))} to ${r.name} by MoMo. Ref ${p.ref}. You have paid ${cedis(Number(r.paid))} of ${cedis(Number(r.due))}.`,
+    );
 }
 
 // SMS the landlord that rent came in (inline for now; goes on the pg-boss queue later)
 async function tellLandlord(p) {
   const { rows } = await query('select t.name, u.phone from tenants t join users u on u.id = t.landlord_id where t.id = $1', [p.tenant_id]);
-  if (rows.length) await sendSms(rows[0].phone, `${rows[0].name} paid ${cedis(Number(p.amount))} rent (${p.qty === 1 ? '1 month' : p.qty + ' months'}) by MoMo on AGENTX. It goes to your payout account.`);
+  if (rows.length)
+    await sendSms(
+      rows[0].phone,
+      `${rows[0].name} paid ${cedis(Number(p.amount))} rent (${p.qty === 1 ? '1 month' : p.qty + ' months'}) by MoMo on AGENTX. It goes to your payout account.`,
+    );
 }
 
 // the landlord's account at the provider that rent goes into, made from their payout MoMo or bank (made again if that changes).
 // Returns the code, '' while developing without keys, or null when the landlord has no payout yet.
-export async function subaccountFor(landlordId) {
-  const { rows } = await query('select name, payout_kind, payout_network, payout_bank, payout_number, pay_subaccount, pay_subaccount_for from users where id = $1', [landlordId]);
+export const subaccountFor = (landlordId) => subaccountOf('users', landlordId);
+// the same for a hostel: its fees go to the hostel's payout MoMo or bank
+export const hostelSubaccount = (hostelId) => subaccountOf('hostels', hostelId);
+async function subaccountOf(table, id) {
+  const { rows } = await query(
+    `select name, payout_kind, payout_network, payout_bank, payout_number, pay_subaccount, pay_subaccount_for from ${table} where id = $1`,
+    [id],
+  );
   const u = rows[0];
   if (!u?.payout_kind || !u.payout_number) return null;
   if (!KEY) return '';
@@ -159,14 +227,16 @@ export async function subaccountFor(landlordId) {
   let code = u.payout_kind === 'momo' ? { mtn: 'MTN', telecel: 'VOD', at: 'ATL' }[u.payout_network] : null;
   if (!code) {
     const banks = await provider('/bank?currency=GHS');
-    const want = String(u.payout_bank || '').toLowerCase().split(/[\s(]/)[0];
+    const want = String(u.payout_bank || '')
+      .toLowerCase()
+      .split(/[\s(]/)[0];
     code = (banks.data || []).find((b) => b.name.toLowerCase().includes(want))?.code;
   }
   if (!code) return null;
   const out = await provider('/subaccount', { business_name: u.name, settlement_bank: code, account_number: u.payout_number, percentage_charge: 0 });
   const sub = out.data?.subaccount_code;
   if (!sub) return null;
-  await query('update users set pay_subaccount = $2, pay_subaccount_for = $3 where id = $1', [landlordId, sub, forWhat]);
+  await query(`update ${table} set pay_subaccount = $2, pay_subaccount_for = $3 where id = $1`, [id, sub, forWhat]);
   return sub;
 }
 

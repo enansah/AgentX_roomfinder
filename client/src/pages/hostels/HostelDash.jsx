@@ -11,6 +11,7 @@ import { AddStudent, BedRequest, StudentCard, StudentsTab } from './HsStudents.j
 import { PageTab } from './HsPage.jsx';
 import { NoticeCard, NoticesTab } from './HsNotices.jsx';
 import { FeesTab, feeTotals } from './HsFees.jsx';
+import { IssuesTab } from './HsIssues.jsx';
 import { RulesTab } from './HsRules.jsx';
 import { PhotosTab } from './HsPhotos.jsx';
 import { StaffTab } from './HsStaff.jsx';
@@ -35,7 +36,7 @@ const NAV = [
 ];
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0) + '%';
 // the tools built so far; the rest say they come in the next part
-const BUILT = ['home', 'rooms', 'students', 'notices', 'fees', 'rules', 'semester', 'staff', 'photos', 'page', 'more', 'me'];
+const BUILT = ['home', 'rooms', 'students', 'notices', 'fees', 'rules', 'issues', 'semester', 'staff', 'photos', 'page', 'more', 'me'];
 const RAIL = 'agx-hsrail-pc';
 
 // screen size: phone (bottom bar), tablet (icon rail that slides open) or PC (side menu that folds)
@@ -188,10 +189,16 @@ function Dash() {
     }
   };
 
+  // badges: open complaints, bed requests, bank payments to confirm
+  const badgeOf = (k) =>
+    k === 'issues' ? h.issues.filter((i) => i.status !== 'fixed').length : k === 'students' ? h.requests.length : k === 'fees' ? h.claims.length : 0;
+  const badge = (k) => (badgeOf(k) ? <em>{badgeOf(k)}</em> : null);
+  const moreBadge = tools.slice(4).reduce((a, n) => a + badgeOf(n[0]), 0);
   const navBtn = ([k, label, ic]) => (
     <button key={k} className={'hs-nav' + (tab === k ? ' on' : '')} onClick={() => go(k)} title={label}>
       <Icon name={ic} />
       <span>{label}</span>
+      {badge(k)}
     </button>
   );
 
@@ -280,6 +287,7 @@ function Dash() {
                         <b>{label}</b>
                         <small>{desc}</small>
                       </span>
+                      {badge(k)}
                       <Icon name="next" />
                     </button>
                   ))}
@@ -484,6 +492,7 @@ function Dash() {
             {tab === 'fees' && <FeesTab h={h} run={run} say={say} onOpen={openStudent} onRecord={setRec} />}
             {tab === 'semester' && <SemesterTab h={h} run={run} say={say} onRecord={setRec} />}
             {tab === 'rules' && <RulesTab h={h} run={run} say={say} />}
+            {tab === 'issues' && <IssuesTab h={h} run={run} say={say} />}
             {tab === 'photos' && <PhotosTab h={h} run={run} say={say} />}
             {tab === 'page' && <PageTab h={h} run={run} say={say} />}
             {tab === 'staff' && <StaffTab key={sfOpen} h={h} run={run} say={say} start={sfOpen} />}
@@ -515,6 +524,7 @@ function Dash() {
               <button key={k} className={'hs-bn' + (tab === k ? ' on' : '')} onClick={() => go(k)}>
                 <Icon name={ic} />
                 <span>{k === 'rooms' ? 'Rooms' : label}</span>
+                {badge(k)}
               </button>
             ))}
             <button
@@ -524,6 +534,7 @@ function Dash() {
             >
               <Icon name="list" />
               <span>More</span>
+              {moreBadge > 0 && <em>{moreBadge}</em>}
             </button>
           </nav>
         )}
