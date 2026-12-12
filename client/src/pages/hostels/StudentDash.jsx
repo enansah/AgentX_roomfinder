@@ -9,9 +9,11 @@ import { useToast } from '../../lib/toast.jsx';
 import { uploadFile } from '../../lib/upload.js';
 import { typePhone } from '../../lib/phone.js';
 import { money } from '../../lib/rooms.js';
+import { money2, chargeOf } from '../../lib/plan.js';
 import { hsAgo, hsHowName, hsInitials, hsLook, savedStudent, saveStudent } from '../../lib/hostels.js';
 import { RateSheet } from '../help/HelpSheets.jsx';
 import { EditMe } from './HsProfile.jsx';
+import HsPaySheet, { payoutAcct } from './HsPay.jsx';
 import '../landlord/account.css';
 import '../help/help.css';
 import './hostels.css';
@@ -31,6 +33,18 @@ const ALERTS = [
 ];
 const FB_STU = ['Paying fees', 'My room', 'Notices', 'Complaints', 'Chat with us', 'Speed', 'Other'];
 const RAIL = 'agx-hsrail-pc';
+// complaint kinds and their icons
+const KINDS = [
+  ['Water', 'water'],
+  ['Light', 'bolt'],
+  ['Plumbing', 'bath'],
+  ['Furniture', 'sofa'],
+  ['Security', 'shield'],
+  ['Other', 'chat'],
+];
+const kindIc = (k) => (KINDS.find((x) => x[0] === k) || KINDS[5])[1];
+const CLAIM = { waiting: ['Waiting for the hostel', 'info'], ok: ['Confirmed', 'ok'], no: ['Not found', 'warn'] };
+const ISSUE = { sent: ['Sent', 'info'], seen: ['Seen by the hostel', 'warn'], fixed: ['Fixed', 'ok'] };
 const DAY = { day: 'numeric', month: 'short', year: 'numeric' };
 const pct = (a, b) => (b ? Math.round((Math.min(a, b) / b) * 100) : 0) + '%';
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -224,7 +238,10 @@ function Dash({ d, reload }) {
   const { dark } = useTheme();
   const { hostel: h, me } = d;
   const [tab, setTab] = useState('home');
-  const [modal, setModal] = useState(''); // 'out', 'me', 'look' or 'rate'
+  const [modal, setModal] = useState(''); // 'out', 'me', 'look', 'rate' or 'pay'
+  // the bank deposit form and the complaint form
+  const [bk, setBk] = useState({ amt: '', ref: '', slip: null, err: '' });
+  const [rep, setRep] = useState({ kind: 'Water', text: '', err: '' });
   const [busy, setBusy] = useState(false);
   const [railOpen, setRailOpen] = useState(() => localStorage.getItem(RAIL) !== '0');
   const [drawer, setDrawer] = useState(false);
@@ -287,6 +304,40 @@ function Dash({ d, reload }) {
   const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   const rulesDay = me.rules_at ? new Date(me.rules_at).toLocaleDateString('en-GB', DAY) : '';
   const debtText = 'Includes ' + money(me.debt) + ' you still owe from last semester';
+  // the next part to pay (or what is left, if less), and bank transfers still waiting
+  const nextPay = Math.min(left, Math.ceil(me.fee / parts));
+  const waiting = me.claims.filter((c) => c.status === 'waiting').reduce((a, c) => a + c.amount, 0);
+  const po = h.payout;
+
+  // bank deposit: add or remove the slip photo, then send it to the hostel
+  const slipPick = (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    act(async () => {
+      const up = await uploadFile(f, 'photo');
+      setBk((b) => ({ ...b, slip: up.id, err: '' }));
+    });
+  };
+  const claim = () => {
+    const a = Number(bk.amt);
+    if (!(a > 0)) return setBk((v) => ({ ...v, err: 'Enter the amount you paid' }));
+    if (!bk.ref.trim()) return setBk((v) => ({ ...v, err: 'Enter the reference or slip number' }));
+    act(async () => {
+      await run('/claims', 'POST', { via: 'deposit', amount: a, ref: bk.ref, slip: bk.slip });
+      setBk({ amt: '', ref: '', slip: null, err: '' });
+      say('Sent. The hostel will check its bank account and confirm.');
+    });
+  };
+  // complaints: send one to the hostel
+  const report = () => {
+    if (!rep.text.trim()) return setRep((v) => ({ ...v, err: 'Say what the problem is' }));
+    act(async () => {
+      await run('/issues', 'POST', { kind: rep.kind, text: rep.text });
+      setRep((v) => ({ ...v, text: '', err: '' }));
+      say('Sent to the hostel. You will see when they read it.');
+    });
+  };
   const latest = d.notices[0];
   const ava = (cls = 'hs-ava') => (
     <span className={cls}>
@@ -538,6 +589,25 @@ function Dash({ d, reload }) {
                     </div>
                     {me.debt > 0 && <small className="hs-fhero-debt">{debtText}</small>}
                   </div>
+                  {left > 0 &&
+                    (po ? (
+                      <>
+                        <button className="btn block hs-btn hs-rep-send" onClick={() => setModal('pay')}>
+                          <Icon name="cash" size={18} /> Pay {money2(nextPay + chargeOf(nextPay))} with MoMo
+                        </button>
+                        <span className="hs-payto">
+                          <Icon name="shield" size={14} />
+                          <span>
+                            Paid to {h.name} · {payoutAcct(po)}
+                          </span>
+                        </span>
+                      </>
+                    ) : (
+                      <span className="hs-payto">
+                        <Icon name="info" size={14} />
+                        <span>Paying in the app opens once the hostel adds where fees go. Pay at the hostel office for now.</span>
+                      </span>
+                    ))}
                   {left <= 0 && (
                     <div className="hs-free">
                       <Icon name="check" />
@@ -577,10 +647,86 @@ function Dash({ d, reload }) {
                     </span>
                   </div>
                 </div>
+                {/* paid at the bank: tell the hostel, and the bank payments you sent */}
+                <div className="hs-fcol">
+                  <div className="hs-card hs-compose hs-rep">
+                    <div className="hs-gate-h">
+                      <span className="hs-gate-ic">
+                        <Icon name="bank" />
+                      </span>
+                      <span className="hs-gate-t">
+                        <small>Bank deposit</small>
+                        <b>Paid at the bank?</b>
+                        <p>If you paid into the hostel's bank account, tell the hostel here. It counts once they check their statement and confirm it.</p>
+                      </span>
+                    </div>
+                    {po?.kind === 'bank' && (
+                      <div className="hs-kv">
+                        <span>Hostel account</span>
+                        <b>
+                          {po.bank} · {po.number} · {h.name}
+                        </b>
+                      </div>
+                    )}
+                    <label className="hs-f">
+                      <span className="lbl">Amount you paid</span>
+                      <span className="hs-money">
+                        GH₵
+                        <input
+                          inputMode="numeric"
+                          value={bk.amt}
+                          onChange={(e) => setBk((v) => ({ ...v, amt: e.target.value.replace(/\D/g, '').slice(0, 6), err: '' }))}
+                          placeholder="0"
+                        />
+                      </span>
+                    </label>
+                    <label className="hs-f">
+                      <span className="lbl">Reference or teller slip number</span>
+                      <input
+                        className="in"
+                        value={bk.ref}
+                        onChange={(e) => setBk((v) => ({ ...v, ref: e.target.value.slice(0, 30), err: '' }))}
+                        placeholder="e.g. TT2611304452"
+                      />
+                    </label>
+                    {bk.slip ? (
+                      <button className="btn ghost block on" onClick={() => setBk((v) => ({ ...v, slip: null }))}>
+                        <Icon name="camera" size={18} /> Slip photo added · tap to remove
+                      </button>
+                    ) : (
+                      <label className="btn ghost block">
+                        <Icon name="camera" size={18} /> Add a photo of the bank slip (optional)
+                        <input type="file" accept="image/*" hidden onChange={slipPick} />
+                      </label>
+                    )}
+                    {bk.err && <span className="err">{bk.err}</span>}
+                    <button className="btn sec block" onClick={claim} disabled={busy}>
+                      <Icon name="arrow" size={18} /> Send to the hostel
+                    </button>
+                  </div>
+                  {me.claims.length > 0 && (
+                    <>
+                      <h3 className="h3">Bank payments you sent</h3>
+                      <div className="hs-list">
+                        {me.claims.map((c) => (
+                          <div className="hs-srow" key={c.id}>
+                            <span className="hs-grow">
+                              <b>{money(c.amount)}</b>
+                              <small>
+                                Ref {c.ref} · {hsAgo(c.created_at)}
+                              </small>
+                            </span>
+                            <span className={'hs-chip ' + CLAIM[c.status][1]}>{CLAIM[c.status][0]}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </div>
               </div>
             )}
 
-            {/* Complaints come in the next part */}
+            {/* Complaints: report a problem, and what the hostel did about yours */}
             {tab === 'issues' && (
               <>
                 <h2 className="hs-h2 hs-h2i hs-h2d">
@@ -589,10 +735,79 @@ function Dash({ d, reload }) {
                   </span>
                   Complaints
                 </h2>
-                <div className="hs-card">
-                  <p>
-                    <b>Report a problem to your hostel.</b> This comes in the next part of AGENTX Hostels.
-                  </p>
+                <div className="hs-igrid">
+                  <div className="hs-card hs-compose hs-rep">
+                    <div className="hs-gate-h">
+                      <span className="hs-gate-ic">
+                        <Icon name="flag" />
+                      </span>
+                      <span className="hs-gate-t">
+                        <small>Something not working?</small>
+                        <b>Report a problem</b>
+                        <p>The manager and porters see it straight away.</p>
+                      </span>
+                    </div>
+                    <span className="hs-rep-l">What is it about?</span>
+                    <div className="hs-kinds">
+                      {KINDS.map(([k, ic]) => (
+                        <button
+                          key={k}
+                          className={'hs-kind' + (rep.kind === k ? ' on' : '')}
+                          onClick={() => setRep((v) => ({ ...v, kind: k }))}
+                          aria-pressed={rep.kind === k}
+                        >
+                          <span className="hs-kind-ic">
+                            <Icon name={ic} />
+                          </span>
+                          {k}
+                        </button>
+                      ))}
+                    </div>
+                    <span className="hs-rep-l">Tell them more</span>
+                    <textarea
+                      className="in hs-rep-t"
+                      rows="3"
+                      value={rep.text}
+                      onChange={(e) => setRep((v) => ({ ...v, text: e.target.value.slice(0, 1000), err: '' }))}
+                      placeholder="What is wrong and where? e.g. No water in the Block A washroom since morning"
+                      style={{ resize: 'none' }}
+                    />
+                    {rep.err && <span className="err">{rep.err}</span>}
+                    <button className="btn hs-btn hs-rep-send" onClick={report} disabled={busy}>
+                      <Icon name="arrow" size={18} />
+                      Send to the hostel
+                    </button>
+                  </div>
+                  <div className="hs-ilist">
+                    <h3 className="hs-ilist-h">
+                      <Icon name="list" size={16} />
+                      Your reports
+                    </h3>
+                    {me.issues.map((i) => (
+                      <div className="hs-card hs-issue hs-issue2" key={i.id}>
+                        <span className="hs-kind-ic">
+                          <Icon name={kindIc(i.kind)} />
+                        </span>
+                        <div className="hs-issue-b">
+                          <div className="hs-room-h">
+                            <b>{i.kind}</b>
+                            <span className={'hs-chip ' + ISSUE[i.status][1]}>{ISSUE[i.status][0]}</span>
+                          </div>
+                          <p>{i.text}</p>
+                          <span className="hs-meta">{hsAgo(i.created_at)}</span>
+                        </div>
+                      </div>
+                    ))}
+                    {!me.issues.length && (
+                      <div className="hs-iempty">
+                        <span className="hs-kind-ic">
+                          <Icon name="check" />
+                        </span>
+                        <b>Nothing reported yet</b>
+                        <small>Problems you report show here, with what the hostel did about them.</small>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </>
             )}
@@ -780,6 +995,7 @@ function Dash({ d, reload }) {
       {modal === 'me' && <EditMe h={{ me, role: 'student', name: h.name }} run={run} say={say} onClose={() => setModal('')} />}
       {modal === 'look' && <AppearanceBox onClose={() => setModal('')} />}
       {modal === 'rate' && <RateSheet path="/student/feedback" tags={FB_STU} onClose={() => setModal('')} />}
+      {modal === 'pay' && <HsPaySheet h={h} me={me} amount={nextPay} waiting={waiting} onClose={() => setModal('')} onDone={reload} />}
       {modal === 'out' && (
         <Dialog title={'Sign out of ' + h.name + '?'} cancelLabel="Stay signed in" okLabel="Sign out" onCancel={() => setModal('')} onOk={out} danger>
           You will need your phone number and a code to sign back in.

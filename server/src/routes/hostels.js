@@ -271,6 +271,8 @@ async function load(id, req) {
     { rows: changes },
     { rows: sems },
     { rows: requests },
+    { rows: claims },
+    { rows: issues },
   ] = await Promise.all([
     query(
       `select id, code, name, campus, lat, lng, gps, color, grad, logo_url, plan, pay_parts, semester, trial, sms_used, sms_extra, join_bulk_at, join_bulk_n,
@@ -315,6 +317,23 @@ async function load(id, req) {
       : { rows: [] },
     // bed requests from the hostel's page, oldest first
     query('select id, name, phone, beds, created_at from hostel_requests where hostel_id = $1 order by created_at, id', [id]),
+    // bank payments students say they made, waiting to be checked (staff who record payments)
+    isMgr || req.can.fees
+      ? query(
+          `select c.id, c.student_id, c.amount, c.ref, c.slip_url, c.via, c.created_at, s.name, s.photo_url
+             from hostel_bank_claims c join hostel_students s on s.id = c.student_id
+            where c.hostel_id = $1 and c.status = 'waiting' order by c.created_at, c.id`,
+          [id],
+        )
+      : { rows: [] },
+    // complaints: everything open, and the last 100 fixed
+    query(
+      `(select i.id, i.student_id, i.kind, i.text, i.status, i.sem_id, i.created_at, i.fixed_at from hostel_issues i where i.hostel_id = $1 and i.status <> 'fixed')
+       union all (select i.id, i.student_id, i.kind, i.text, i.status, i.sem_id, i.created_at, i.fixed_at from hostel_issues i
+                   where i.hostel_id = $1 and i.status = 'fixed' order by i.fixed_at desc limit 100)
+       order by created_at desc`,
+      [id],
+    ),
   ]);
   const x = h[0];
   const beds = rooms.reduce((a, r) => a + r.beds, 0);
@@ -372,6 +391,15 @@ async function load(id, req) {
     notices,
     payout,
     requests,
+    claims: claims.map((c) => ({ ...c, amount: num(c.amount) })),
+    issues,
+    // this semester's complaints, for the semester report (all of them, not only the ones listed)
+    issues_sem: (
+      await query(
+        "select count(*)::int as n, count(*) filter (where status = 'fixed')::int as fixed from hostel_issues where hostel_id = $1 and sem_id is not distinct from $2",
+        [id, x.cur_sem],
+      )
+    ).rows[0],
     sms: smsOf(x, beds),
   };
 }
@@ -542,6 +570,66 @@ router.post('/:id/students/:sid/payments', requireUser(), idOk, staffOnly, allow
     `AGENTX: ${h.name} received GH₵${amount.toLocaleString('en-GB')} (${HOW[how]}). You have paid GH₵${num(t[0].paid).toLocaleString('en-GB')} of GH₵${(num(s.fee) + num(s.debt)).toLocaleString('en-GB')}.`,
   );
   res.status(201).json({ hostel: await load(req.params.id, req) });
+});
+
+// POST /api/hostels/:id/claims/:cid: a bank payment a student told us about; ok confirms it (a payment with a receipt), otherwise not received
+router.post('/:id/claims/:cid', requireUser(), idOk, staffOnly, allow('fees'), async (req, res) => {
+  const { rows } = await query(
+    `select c.*, s.name, s.phone, s.fee, s.debt from hostel_bank_claims c join hostel_students s on s.id = c.student_id
+      where c.id::text = $1 and c.hostel_id = $2 and c.status = 'waiting'`,
+    [req.params.cid, req.params.id],
+  );
+  const c = rows[0];
+  if (!c) return res.status(404).json({ error: 'That bank payment was already checked.' });
+  const h = await hostelRow(req.params.id);
+  const ok = req.body.ok === true;
+  await query('update hostel_bank_claims set status = $2, done_by = $3, done_at = now() where id = $1', [c.id, ok ? 'ok' : 'no', who(req)]);
+  const first = c.name.split(' ')[0];
+  if (ok) {
+    await query("insert into hostel_payments (hostel_id, student_id, amount, how, by_name, sem_id, ref) values ($1, $2, $3, 'bank', $4, $5, $6)", [
+      h.id,
+      c.student_id,
+      c.amount,
+      who(req),
+      h.cur_sem,
+      c.ref,
+    ]);
+    const { rows: t } = await query('select coalesce(sum(amount), 0) as paid from hostel_payments where student_id = $1 and sem_id is not distinct from $2', [
+      c.student_id,
+      h.cur_sem,
+    ]);
+    await sendSms(
+      c.phone,
+      `AGENTX: ${h.name} confirmed your bank payment of GH₵${num(c.amount).toLocaleString('en-GB')} (ref ${c.ref}). You have paid GH₵${num(t[0].paid).toLocaleString('en-GB')} of GH₵${(num(c.fee) + num(c.debt)).toLocaleString('en-GB')}.`,
+    );
+  } else
+    await sendSms(
+      c.phone,
+      `AGENTX: ${h.name} could not find your bank payment of GH₵${num(c.amount).toLocaleString('en-GB')} (ref ${c.ref}) in their account. Check the reference, or talk to the hostel.`,
+    );
+  res.json({ hostel: await load(h.id, req), ok, first, amount: num(c.amount) });
+});
+
+// POST /api/hostels/:id/issues/:iid: mark a complaint as seen or fixed; the student is told by SMS (if they want complaint alerts)
+router.post('/:id/issues/:iid', requireUser(), idOk, staffOnly, async (req, res) => {
+  const to = req.body.status === 'fixed' ? 'fixed' : 'seen';
+  const { rows } = await query(
+    `update hostel_issues set status = $3, seen_at = coalesce(seen_at, now()), fixed_at = case when $3 = 'fixed' then now() else fixed_at end
+      where id::text = $1 and hostel_id = $2 and status <> 'fixed' and ($3 = 'fixed' or status = 'sent') returning *`,
+    [req.params.iid, req.params.id, to],
+  );
+  const i = rows[0];
+  if (!i) return res.status(404).json({ error: 'That complaint was already updated.' });
+  const { rows: st } = await query('select name, phone, alerts from hostel_students where id = $1 and left_at is null', [i.student_id]);
+  const h = await hostelRow(req.params.id);
+  if (st[0] && st[0].alerts?.issues !== false)
+    await sendSms(
+      st[0].phone,
+      to === 'fixed'
+        ? `${h.name}: your complaint (${i.kind}) was marked as fixed. Tell the hostel in the app if it is still a problem.`
+        : `${h.name}: the hostel has seen your complaint (${i.kind}) and is working on it.`,
+    );
+  res.json({ hostel: await load(h.id, req) });
 });
 
 // POST /api/hostels/:id/remind: fee reminder to one student (sid) or everyone who owes; by SMS while there are enough

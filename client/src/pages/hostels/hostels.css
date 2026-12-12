@@ -5817,8 +5817,303 @@ button.hs-navme:hover {
 .hs-phist .hs-pays:has(> :nth-child(6)) {
   padding-right: 6px;
 }
+.hs-paypop {
+  gap: 14px;
+}
+@media (min-width: 768px) {
+  .hs-paypop {
+    width: 480px;
+  }
+}
+.hs-pp-ic {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: var(--hg, var(--hc, #0e6e8c));
+}
+.hs-pnets {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hs-pnet {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1.5px solid #e3e8ec;
+  border-radius: 14px;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  color: #14212a;
+  cursor: pointer;
+  text-align: left;
+}
+.hs-pnet b {
+  flex: 1;
+}
+.hs-pnet-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #b9c4cb;
+  box-sizing: border-box;
+  flex: 0 0 auto;
+}
+.hs-pnet-tick {
+  display: none;
+  color: var(--hc, #0e6e8c);
+}
+.hs-pnet.on {
+  border-color: var(--hc, #0e6e8c);
+  background: color-mix(in srgb, var(--hc, #0e6e8c) 7%, #fff);
+}
+.hs-pnet.on .hs-pnet-dot {
+  border: 5px solid var(--hc, #0e6e8c);
+}
+.hs-pnet.on .hs-pnet-tick {
+  display: inline-flex;
+}
+.hs-tx {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  border: 1px solid #e3e8ec;
+  border-radius: 16px;
+  background: #f8fafb;
+  overflow: hidden;
+}
+.hs-tx-to {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  background: #fff;
+  border-bottom: 1px dashed #d6dee3;
+}
+.hs-tx-to .hs-grow {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.hs-tx-to small {
+  font-size: 12px;
+  color: #5b6b73;
+}
+.hs-tx-to b {
+  font-size: 15px;
+  color: #14212a;
+}
+.hs-tx-av {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--hc, #0e6e8c);
+  background: color-mix(in srgb, var(--hc, #0e6e8c) 12%, #fff);
+}
+.hs-tx-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #e9f7ef;
+  color: #17633a;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.hs-tx-tag svg {
+  width: 12px;
+  height: 12px;
+}
+.hs-tx-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: #5b6b73;
+}
+.hs-tx-row > span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.hs-tx-row small {
+  font-size: 11px;
+  color: #8a979e;
+}
+.hs-tx-row b {
+  color: #14212a;
+  text-align: right;
+}
+.hs-tx-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+  padding: 14px 14px 6px;
+  border-top: 1px solid #e3e8ec;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  color: #14212a;
+}
+.hs-tx-total b {
+  font-size: 22px;
+  color: var(--hc, #0e6e8c);
+}
+.hs-tx-note {
+  display: block;
+  padding: 0 14px 12px;
+  background: #fff;
+  font-size: 11px;
+  color: #5b6b73;
+}
+.hs-tx-safe {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #5b6b73;
+  text-align: center;
+}
+.hs-tx-safe svg {
+  color: #1f9d55;
+}
+.hs-tx-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0 4px;
+  text-align: center;
+}
+.hs-tx-done b {
+  font-size: 20px;
+  color: #14212a;
+}
+.hs-tx-done small {
+  font-size: 13px;
+  color: #5b6b73;
+}
+.hs-tx-check {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: #1f9d55;
+  box-shadow: 0 0 0 8px #e9f7ef;
+  margin-bottom: 6px;
+}
 .hs-cnt {
   font-variant-numeric: tabular-nums;
+}
+.hs-pp-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: -6px;
+  font-size: 13px;
+  color: #17633a;
+}
+.hs-pp-name svg {
+  flex: 0 0 auto;
+  color: #1f9d55;
+}
+.hs-pp-name b {
+  color: #14212a;
+}
+.hs-pp-hint {
+  margin-top: -6px;
+  font-size: 12px;
+  color: #8a979e;
+}
+.hs-tx-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.hs-tx-copy .ib {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+}
+.hs-tx-done.wait .hs-tx-check {
+  background: #d08a12;
+  box-shadow: 0 0 0 8px #fdf3e1;
+}
+.hs-pp-wait {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fdf3e1;
+  color: #7a4d06;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.hs-pp-wait svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+.hs-pp-btns {
+  display: flex;
+  gap: 10px;
+}
+.hs-pp-btns .btn.sec {
+  flex: 0 0 auto;
+  padding: 0 18px;
+}
+.hs-pp-btns .hs-pp-go {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+.hs-pp-mis {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: -6px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #fdecec;
+  color: #a3261f;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.hs-pp-mis svg {
+  flex: 0 0 auto;
+}
+.hs-pp-switch {
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 10px;
+  background: #fff;
+  color: #a3261f;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 0 0 1px #f2c4c1;
 }
 .hs-btn.off {
   opacity: 0.45;
@@ -7419,4 +7714,18 @@ button.hs-navme:hover {
   .hs-stu:has(.hs-stabs) .hs-headme {
     display: none;
   }
+}
+
+/* pay sheet: the Bank transfer choice uses a bank icon in place of a network logo */
+.hs-root .po-logo.po-bank {
+  background: #e8eef1;
+  color: #38505c;
+}
+/* bank deposit: the slip photo button is a label holding a hidden file input */
+.hs-root label.btn.block {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
 }
