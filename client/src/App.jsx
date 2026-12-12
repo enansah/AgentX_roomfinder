@@ -28,6 +28,7 @@ import ChatPage from './pages/chat/ChatPage.jsx';
 import HostelWelcome from './pages/hostels/HostelWelcome.jsx';
 import ListHostel from './pages/hostels/ListHostel.jsx';
 import HostelSignIn from './pages/hostels/HostelSignIn.jsx';
+import HostelPage from './pages/hostels/HostelPage.jsx';
 import HostelDash from './pages/hostels/HostelDash.jsx';
 
 // the map and Saved: inside the menu for signed-in tenants, full screen for everyone else
@@ -56,6 +57,7 @@ export default function App() {
                 <Route path="/hostels/list" element={<ListHostel />} />
                 <Route path="/hostels/sign-in" element={<HostelSignIn />} />
                 <Route path="/hostel" element={<HostelDash />} />
+                <Route path="/h/:slug" element={<HostelPage />} />
 
                 {/* Find a room and Saved (open to everyone); a room's page opens over the map */}
                 <Route element={<MenuIfTenant />}>

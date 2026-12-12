@@ -7,7 +7,8 @@ import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../lib/toast.jsx';
 import { money } from '../../lib/rooms.js';
 import { curHostel, hsFloorName, hsInBed, hsInitials, hsLook, hsOwed, rememberManager, setCurHostel, setSide, sizeName } from '../../lib/hostels.js';
-import { AddStudent, StudentCard, StudentsTab } from './HsStudents.jsx';
+import { AddStudent, BedRequest, StudentCard, StudentsTab } from './HsStudents.jsx';
+import { PageTab } from './HsPage.jsx';
 import { NoticeCard, NoticesTab } from './HsNotices.jsx';
 import { FeesTab, feeTotals } from './HsFees.jsx';
 import { RulesTab } from './HsRules.jsx';
@@ -34,7 +35,7 @@ const NAV = [
 ];
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0) + '%';
 // the tools built so far; the rest say they come in the next part
-const BUILT = ['home', 'rooms', 'students', 'notices', 'fees', 'rules', 'semester', 'staff', 'photos', 'more', 'me'];
+const BUILT = ['home', 'rooms', 'students', 'notices', 'fees', 'rules', 'semester', 'staff', 'photos', 'page', 'more', 'me'];
 const RAIL = 'agx-hsrail-pc';
 
 // screen size: phone (bottom bar), tablet (icon rail that slides open) or PC (side menu that folds)
@@ -381,7 +382,10 @@ function Dash() {
                     ))}
                 </div>
                 <h3 className="h3">Bed requests</h3>
-                <p className="hs-empty">No bed requests yet. Students ask for a bed from your hostel&apos;s page.</p>
+                {h.requests.map((q) => (
+                  <BedRequest key={q.id} h={h} q={q} run={run} say={say} />
+                ))}
+                {!h.requests.length && <p className="hs-empty">No bed requests yet. Students ask for a bed from your hostel&apos;s page.</p>}
                 <h3 className="h3">Latest notices</h3>
                 <div className={'hs-ovnotes' + (h.notices.length > 3 ? ' scroll' : '')}>
                   {h.notices.map((n) => (
@@ -481,6 +485,7 @@ function Dash() {
             {tab === 'semester' && <SemesterTab h={h} run={run} say={say} onRecord={setRec} />}
             {tab === 'rules' && <RulesTab h={h} run={run} say={say} />}
             {tab === 'photos' && <PhotosTab h={h} run={run} say={say} />}
+            {tab === 'page' && <PageTab h={h} run={run} say={say} />}
             {tab === 'staff' && <StaffTab key={sfOpen} h={h} run={run} say={say} start={sfOpen} />}
             {tab === 'me' && <MeTab h={h} run={run} say={say} onEdit={() => setModal('me')} />}
 

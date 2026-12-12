@@ -25,6 +25,62 @@ function Chips({ s }) {
 }
 
 // Students tab: add, the join SMS to everyone, search, filters and the list
+// A bed request from the hostel's page: Decline, or Give bed (a free bed of the type asked for, else any free bed).
+// On Overview the name stands alone; on Students it reads "… wants a bed".
+export function BedRequest({ h, q, run, say, wide }) {
+  const [busy, setBusy] = useState(false);
+  const free = hsFreeBeds(h);
+  const fb = free.find((b) => b.room.beds === q.beds) || free[0];
+  const want = q.beds === 1 ? '1 in a room' : q.beds + ' in a room';
+  const bedText = fb ? 'Room ' + fb.room.name + ', bed ' + fb.bed : 'No free bed';
+  const first = q.name.split(' ')[0];
+  const act = async (what) => {
+    setBusy(true);
+    try {
+      const d = await run('/requests/' + q.id + '/' + what, 'POST');
+      say(
+        what === 'accept'
+          ? first + ' gets room ' + d.room + ', bed ' + d.bed + '. SMS with the hostel code sent.'
+          : 'Request declined. ' + first + ' gets an SMS.',
+      );
+    } catch (e) {
+      say(e.message);
+    }
+    setBusy(false);
+  };
+  return (
+    <div className="hs-card hs-req">
+      <span className="hs-ava">?</span>
+      <span className="hs-grow">
+        {wide ? (
+          <>
+            <b>{q.name} wants a bed</b>
+            <small>
+              {typePhone(q.phone)} · {want} · Free: {bedText}
+            </small>
+          </>
+        ) : (
+          <>
+            <b>{q.name}</b>
+            <small>
+              {typePhone(q.phone)} · wants {want} · {hsAgo(q.created_at)}
+            </small>
+            <small>Free: {bedText}</small>
+          </>
+        )}
+      </span>
+      <button className="btn ghost sm" onClick={() => act('decline')} disabled={busy}>
+        Decline
+      </button>
+      {fb && h.can.add && (
+        <button className="btn sm hs-btn" onClick={() => act('accept')} disabled={busy}>
+          Give bed
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function StudentsTab({ h, run, say, onAdd, onOpen }) {
   const [q, setQ] = useState('');
   const [flt, setFlt] = useState('all');
@@ -74,6 +130,9 @@ export function StudentsTab({ h, run, say, onAdd, onOpen }) {
           </button>
         )}
       </div>
+      {h.requests.map((q) => (
+        <BedRequest key={q.id} h={h} q={q} run={run} say={say} wide />
+      ))}
       {canBulk && (
         <div className="hs-card hs-bulk">
           <span className="hs-bulk-ic">
