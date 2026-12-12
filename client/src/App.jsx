@@ -31,6 +31,7 @@ import HostelSignIn from './pages/hostels/HostelSignIn.jsx';
 import HostelJoin from './pages/hostels/HostelJoin.jsx';
 import StudentDash from './pages/hostels/StudentDash.jsx';
 import HostelPage from './pages/hostels/HostelPage.jsx';
+import HostelFind from './pages/hostels/HostelFind.jsx';
 import HostelDash from './pages/hostels/HostelDash.jsx';
 
 // the map and Saved: inside the menu for signed-in tenants, full screen for everyone else
@@ -57,6 +58,7 @@ export default function App() {
                 {/* AGENTX Hostels: its front page, List my hostel, manager sign-in and the dashboard */}
                 <Route path="/hostels" element={<HostelWelcome />} />
                 <Route path="/hostels/list" element={<ListHostel />} />
+                <Route path="/hostels/find" element={<HostelFind />} />
                 <Route path="/hostels/sign-in" element={<HostelSignIn />} />
                 <Route path="/hostels/join" element={<HostelJoin />} />
                 <Route path="/hostels/student" element={<StudentDash />} />

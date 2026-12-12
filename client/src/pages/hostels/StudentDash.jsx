@@ -214,7 +214,7 @@ function LeftPage({ L }) {
               )}
             </div>
             <small className="hs-note hs-lf-note">Moving back to {L.hostel}? Ask the manager to add you again, then sign in with this number.</small>
-            <button className="btn block hs-btn" onClick={() => say('Find a hostel opens soon.')}>
+            <button className="btn block hs-btn" onClick={() => nav('/hostels/find', { state: { back: '/hostels/student' } })}>
               <Icon name="search" /> Find a new hostel
             </button>
             <button className="btn block ghost" onClick={() => nav('/hostels/join')}>

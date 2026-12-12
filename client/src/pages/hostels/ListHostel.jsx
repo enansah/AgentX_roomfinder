@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import LocationMap from '../../components/LocationMap.jsx';
 import CodeField from '../../components/CodeField.jsx';
@@ -24,6 +24,7 @@ import {
   setCurHostel,
   setSide,
   sizeName,
+  HS_DIR,
 } from '../../lib/hostels.js';
 import CampusPicker from './CampusPicker.jsx';
 import PhotoEditor, { roomPics } from './PhotoEditor.jsx';
@@ -45,12 +46,15 @@ export default function ListHostel() {
   const { user, setUser } = useAuth();
   const nav = useNavigate();
   const say = useToast();
+  // "Claim it" on a grey hostel in Find a hostel: its name, school and map pin come filled in
+  const claim = useLocation().state?.claim;
   const [step, setStep] = useState(0);
   const [err, setErr] = useState('');
   const [f, setF] = useState(() => ({
-    name: '',
-    campus: null,
-    pin: null,
+    name: claim?.name || '',
+    campus: (claim && HS_DIR.find((c) => c.name === claim.campus)) || null,
+    pin: claim ? { lat: claim.lat, lng: claim.lng, claimed: true } : null,
+    place: claim?.place || null,
     gps: '',
     mgr: user?.name || '',
     phone: user ? typePhone(user.phone) : '',
@@ -74,6 +78,11 @@ export default function ListHostel() {
   const [codeBox, setCodeBox] = useState(null); // { code, devCode } while checking a new number
   const [busy, setBusy] = useState(false);
   const set = (o) => setF((x) => ({ ...x, ...o }));
+
+  // say what a claim does, once
+  useEffect(() => {
+    if (claim) say('Claiming ' + claim.name + '. Check the details, then finish setting up.');
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // start each step at the top
   useEffect(() => {
@@ -174,6 +183,7 @@ export default function ListHostel() {
         lat: f.pin.lat,
         lng: f.pin.lng,
         gps: f.gps,
+        place: f.place,
         mgr: f.mgr.trim(),
         phone,
         mk: f.mk,
@@ -298,9 +308,11 @@ export default function ListHostel() {
                       {loc.err ||
                         (f.pin?.here
                           ? 'Pin placed where you are now. Now type the Ghana Post GPS address.'
-                          : !f.campus
-                            ? 'Pick the school first and the map zooms to it.'
-                            : 'The school is the blue dot. Stand at the hostel and tap Use my current location.')}
+                          : f.pin?.claimed
+                            ? 'Pin from the map, not checked yet. Stand at the hostel and tap Use my current location to fix it.'
+                            : !f.campus
+                              ? 'Pick the school first and the map zooms to it.'
+                              : 'The school is the blue dot. Stand at the hostel and tap Use my current location.')}
                     </span>
                   </div>
                   <label className="hs-f">

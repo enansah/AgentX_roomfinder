@@ -222,7 +222,7 @@ export default function HostelWelcome() {
           </h1>
           <p>Student hostels near every campus, and one place for managers to run them.</p>
           <div className="hsw-btns">
-            <button className="btn block hsw-pri" onClick={() => say('Find a hostel opens soon.')}>
+            <button className="btn block hsw-pri" onClick={() => nav('/hostels/find')}>
               <Icon name="search" /> Find a hostel
             </button>
             <div className="hsw-two">
