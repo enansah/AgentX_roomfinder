@@ -3,6 +3,7 @@ import { query } from '../db.js';
 import { cleanPhone } from '../lib/phone.js';
 import { sendCode, checkCode } from '../lib/codes.js';
 import { startSession, endSession, currentUser } from '../lib/session.js';
+import { BAD_CODE, marketerFor } from '../lib/marketers.js';
 
 const router = Router();
 
@@ -26,6 +27,9 @@ router.post('/verify', async (req, res) => {
   const phone = cleanPhone(req.body.phone);
   const purpose = req.body.purpose === 'signup' ? 'signup' : 'signin';
   if (!phone) return res.status(400).json({ error: 'Enter a 10-digit phone number starting with 0.' });
+  // a marketer code that no marketer uses is caught before the code is used up
+  const marketerId = purpose === 'signup' ? await marketerFor(req.body.marketerCode) : null;
+  if (marketerId === false) return res.status(400).json({ error: BAD_CODE });
   const bad = await checkCode(phone, purpose, String(req.body.code || '').trim());
   if (bad) return res.status(400).json({ error: bad });
 
@@ -45,12 +49,18 @@ router.post('/verify', async (req, res) => {
   if (req.body.agreed !== true) return res.status(400).json({ error: 'Agree to the terms to create your account.' });
 
   const { rows: created } = await query(
-    'insert into users (phone, name, role, marketer_code) values ($1, $2, $3, $4) on conflict (phone) do nothing returning id',
-    [phone, name, role, marketer],
+    'insert into users (phone, name, role, marketer_code, marketer_id) values ($1, $2, $3, $4, $5) on conflict (phone) do nothing returning id',
+    [phone, name, role, marketer, role === 'landlord' ? marketerId : null],
   );
   if (!created.length) return res.status(409).json({ error: 'This number already has an AGENTX account. Sign in instead.' });
   await startSession(res, created[0].id);
   res.status(201).json({ user: await userById(created[0].id) });
+});
+
+// GET /api/auth/marketer-code?code=MK-YAW24: does a marketer use this code (checked on the sign-up form's first step)
+router.get('/marketer-code', async (req, res) => {
+  const id = await marketerFor(req.query.code);
+  res.json({ ok: id !== false });
 });
 
 // GET /api/auth/me: who is signed in on this device

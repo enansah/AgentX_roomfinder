@@ -7,6 +7,7 @@ import { sendSms } from '../lib/sms.js';
 import { readPayout } from '../lib/payout.js';
 import { startPayment, momoOf, SMS_PRICE } from '../lib/payments.js';
 import { HS_NAME, billFor, semKey, planState } from '../lib/hostelPlan.js';
+import { BAD_CODE, marketerFor } from '../lib/marketers.js';
 
 const router = Router();
 
@@ -120,6 +121,8 @@ router.post('/', async (req, res) => {
   const rooms = buildRooms(b.layout, b.fees);
   const bad = problem(b, rooms);
   if (bad) return res.status(400).json({ error: bad });
+  const marketerId = await marketerFor(clean(b.mk, 12));
+  if (marketerId === false) return res.status(400).json({ error: BAD_CODE });
   if (rooms.length > 1000) return res.status(400).json({ error: 'That is more than 1,000 rooms. Check the numbers of rooms.' });
   const phone = cleanPhone(b.phone);
 
@@ -150,8 +153,8 @@ router.post('/', async (req, res) => {
     let hostel;
     for (let i = 0; !hostel && i < 5; i++) {
       const { rows } = await db.query(
-        `insert into hostels (code, name, campus, lat, lng, gps, color, grad, plan, pay_parts, semester, marketer_code, created_by, slug)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) on conflict (code) do nothing returning id, name, code`,
+        `insert into hostels (code, name, campus, lat, lng, gps, color, grad, plan, pay_parts, semester, marketer_code, created_by, slug, marketer_id)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) on conflict (code) do nothing returning id, name, code`,
         [
           makeCode(clean(b.name, 60)),
           clean(b.name, 60),
@@ -167,6 +170,7 @@ router.post('/', async (req, res) => {
           clean(b.mk, 12).toUpperCase() || null,
           userId,
           await freeSlug(db, clean(b.name, 60)),
+          marketerId,
         ],
       );
       hostel = rows[0];

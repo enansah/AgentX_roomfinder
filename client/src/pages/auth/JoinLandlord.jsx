@@ -36,6 +36,11 @@ export default function JoinLandlord() {
     if (step === 0) {
       if (f.name.trim().length < 3) return setError('Enter your full name as it is on your Ghana Card.');
       if (!f.agreed) return setError('Tick the box to agree to the terms.');
+      // a marketer code must be one a marketer uses
+      if (f.marketerCode.trim()) {
+        const d = await api('/auth/marketer-code?code=' + encodeURIComponent(f.marketerCode.trim())).catch(() => ({ ok: true }));
+        if (!d.ok) return setError('No marketer uses that code. Check it, or leave it empty.');
+      }
       return setStep(1);
     }
     if (step === 4) {

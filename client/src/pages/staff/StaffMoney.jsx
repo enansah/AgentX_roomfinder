@@ -32,6 +32,12 @@ function split(t) {
     ['Reference', t.ref],
     ['Date', dt],
   ];
+  // the marketer who brought the account, when there is one
+  const mk = t.mk
+    ? [['Marketer', t.mk.ended ? t.mk.name + ' · 12 months ended, earns nothing' : t.mk.name + ' earns ' + money2(t.mk.earn) + ' (' + t.mk.rate + '%)']]
+    : [];
+  if (t.kind === 'payout')
+    return [...top, ['Paid to', t.to], ['Amount', money2(t.amount)], ['For', 'Marketer earnings (' + t.rate + '%)'], ['Paid with', t.method]];
   if (t.kind === 'rent')
     return [
       ...top,
@@ -41,6 +47,7 @@ function split(t) {
       ['AGENTX fee (2%)', t.agx > 0 ? money2(t.agx) : 'None · landlord plan is paid'],
       ['Landlord received', money2(t.net)],
       ['Paid with', t.method],
+      ...mk,
     ];
   if (t.kind === 'fee')
     return [
@@ -58,6 +65,7 @@ function split(t) {
     ["Provider's 1.95%", money2(t.charge) + ' · ' + t.payer + ' paid it'],
     ['AGENTX received', money2(t.net)],
     ['Paid with', t.method],
+    ...mk,
   ];
 }
 
@@ -201,7 +209,9 @@ export default function StaffMoney() {
                 </span>
                 <span className="mx-amt">
                   <b>{money2(t.total)}</b>
-                  <span className={'mx-tag ' + (t.agx > 0 ? 'earn' : 'none')}>{t.agx > 0 ? 'AGENTX +' + money2(t.agx) : 'No AGENTX cut'}</span>
+                  <span className={'mx-tag ' + (t.kind === 'payout' ? 'out' : t.agx > 0 ? 'earn' : 'none')}>
+                    {t.kind === 'payout' ? 'Paid out' : t.agx > 0 ? 'AGENTX +' + money2(t.agx) : 'No AGENTX cut'}
+                  </span>
                 </span>
               </button>
               {isOpen && (

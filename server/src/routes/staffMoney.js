@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { query } from '../db.js';
 import { requireStaff } from '../lib/staffSession.js';
+import { earnByPayment } from '../lib/marketers.js';
 
 const router = Router();
 
@@ -93,8 +94,39 @@ router.get('/money', requireStaff(true), async (req, res) => {
       limit 2000`,
     [purposes],
   );
-  const all = rows.map(shape);
-  const sum = (f) => n2(all.reduce((a, t) => a + f(t), 0));
+  // which marketer earns from each payment, and how much
+  const mk = await earnByPayment();
+  const paidIn = rows.map((p) => ({ ...shape(p), mk: mk.get(String(p.id)) || null }));
+
+  // money sent to marketers (shown with All, not with Homes or Hostels)
+  const { rows: outs } =
+    side === 'all'
+      ? await query(
+          `select x.id, x.ref, x.amount, x.network, x.phone, x.paid_at, x.created_at, m.name, m.rate
+             from marketer_payouts x join marketers m on m.id = x.marketer_id
+            where x.status = 'success' order by x.paid_at desc limit 2000`,
+        )
+      : { rows: [] };
+  const payouts = outs.map((x) => ({
+    id: 'mk' + x.id,
+    ref: x.ref,
+    at: x.paid_at || x.created_at,
+    purpose: 'payout',
+    kind: 'payout',
+    side: 'all',
+    amount: n2(x.amount),
+    charge: 0,
+    total: n2(x.amount),
+    method: (NET[x.network] || 'MoMo') + ' ••' + String(x.phone).slice(-4),
+    from: 'AGENTX',
+    to: x.name,
+    place: 'Marketer earnings',
+    agx: 0,
+    net: n2(x.amount),
+    rate: Number(x.rate),
+  }));
+  const all = [...paidIn, ...payouts].sort((a, b) => new Date(b.at) - new Date(a.at));
+  const sum = (L, f) => n2(L.reduce((a, t) => a + f(t), 0));
 
   // the type list only offers types that have payments on this side
   const kinds = KINDS.filter(([k]) => k === 'all' || all.some((t) => t.kind === k)).map(([k, l]) => [k, k === 'extra' && side === 'hostels' ? 'SMS' : l]);
@@ -108,7 +140,7 @@ router.get('/money', requireStaff(true), async (req, res) => {
     side,
     kind,
     kinds,
-    kpis: { paid: sum((t) => t.total), agx: sum((t) => t.agx), charge: sum((t) => t.charge), marketers: 0 },
+    kpis: { paid: sum(paidIn, (t) => t.total), agx: sum(paidIn, (t) => t.agx), charge: sum(paidIn, (t) => t.charge), marketers: sum(payouts, (t) => t.amount) },
     count: shown.length,
     rows: shown.slice(0, 300),
   });
