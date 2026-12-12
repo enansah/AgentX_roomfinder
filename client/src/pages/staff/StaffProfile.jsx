@@ -88,7 +88,7 @@ export default function StaffProfile({ me, setMe, toggleAway, askOut }) {
         ))}
       </div>
 
-      {!isMgr && <PorterShare />}
+      {!isMgr && <YourPay />}
 
       {/* change password */}
       <div className="card spf-pw">
@@ -164,40 +164,92 @@ export default function StaffProfile({ me, setMe, toggleAway, askOut }) {
   );
 }
 
-const money2 = (n) => 'GH₵' + Number(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const KIND_NAME = { monthly: 'Monthly pay', bonus: 'Support bonus', share: 'Share' };
+const PAY_LOOK = { success: ['Paid', 'earn'], pending: ['On its way', 'none'], failed: ["Didn't go through", 'fail'] };
 
-// Support only: the fixed 5% from porters they added as marketers (paid with staff pay, later)
-function PorterShare() {
+// Support only: monthly pay, this month's bonus, shares from marketers and porters, and past payments
+function YourPay() {
   const [d, setD] = useState(null);
   useEffect(() => {
-    api('/staff/my-share')
+    api('/staff/my-pay')
       .then(setD)
       .catch(() => {});
   }, []);
-  if (!d) return null;
+  if (!d || d.none) return null;
+  const m = d.monthly;
+  const b = d.bonus;
+  const sh = d.share;
+  const paid = (last) => last && last.status !== 'failed';
   return (
     <div className="card spf-det spf-share">
-      <h3 className="h3">Your share from porters</h3>
-      <small className="spf-sub">
-        You earn {d.pct}% of what AGENTX earns from the accounts of each porter you add as a marketer, for each account's first 12 months.
-      </small>
-      {d.porters.map((p) => (
-        <div key={p.id} className="spf-row">
-          <Icon name="user" size={18} />
-          <span>
-            {p.name} · {p.code}
-          </span>
-          <b>{money2(p.earned)}</b>
-        </div>
-      ))}
-      {d.porters.length === 0 && <p className="mx-empty">No porters yet. Add one from Porters asking to join on the Marketers page.</p>}
-      {d.porters.length > 0 && (
-        <div className="spf-row spf-tot">
-          <Icon name="sparkle" size={18} />
-          <span>Earned so far</span>
-          <b>{money2(d.total)}</b>
+      <h3 className="h3">Your pay</h3>
+      <div className="spf-row">
+        <Icon name="cash" size={18} />
+        <span>
+          Monthly pay
+          <small>{m.amount > 0 && m.on ? (paid(m.last) ? d.month + ' paid' : d.month + ' not paid yet') : 'Not set'}</small>
+        </span>
+        <b>{m.amount > 0 && m.on ? money2(m.amount) : '—'}</b>
+      </div>
+      <div className="spf-row">
+        <Icon name="star" size={18} />
+        <span>
+          {d.month} bonus
+          <small>
+            {paid(b.last) || d.rule.amount > 0
+              ? paid(b.last)
+                ? 'Paid'
+                : (b.meets ? 'You qualify · ' : '') + b.why + ` (needs ${d.rule.stars}★ and a ${d.rule.reply} min reply)`
+              : 'No bonus this month'}
+          </small>
+        </span>
+        <b>{paid(b.last) ? money2(b.last.amount) : d.rule.amount > 0 ? money2(d.rule.amount) : '—'}</b>
+      </div>
+      <div className="spf-row">
+        <Icon name="sparkle" size={18} />
+        <span>
+          Share · {sh.pct}% from your marketers, {sh.porterPct}% from porters
+          <small>
+            Earned {money2(sh.earned)} · paid {money2(sh.paid)} · paid every Monday once you have {money2(d.autoMin)} or more
+          </small>
+        </span>
+        <b>{money2(sh.owed)}</b>
+      </div>
+      {sh.from.length > 0 && (
+        <div className="spf-from">
+          {sh.from.map((f) => (
+            <span key={f.id}>
+              {f.name} · {f.code}
+              {f.porter ? ' · porter' : ''}
+              <b>{money2(f.earned)}</b>
+            </span>
+          ))}
         </div>
       )}
+      <h3 className="h3 spf-h">Payments to you</h3>
+      {d.pays.length === 0 && <p className="mx-empty">No payments yet.</p>}
+      {d.pays.map((p) => {
+        const [label, cls] = PAY_LOOK[p.status];
+        return (
+          <div key={p.id} className="spf-row">
+            <Icon name="bank" size={18} />
+            <span>
+              {KIND_NAME[p.kind]}
+              {p.monthName ? ' · ' + p.monthName : ''}
+              <small>
+                {new Date(p.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                {p.status === 'failed' && p.fail_reason ? ' · ' + p.fail_reason : ''}
+              </small>
+            </span>
+            <span className="spf-pa">
+              <b>{money2(p.amount)}</b>
+              <span className={'mx-tag ' + cls}>{label}</span>
+            </span>
+          </div>
+        );
+      })}
     </div>
   );
 }
+
+const money2 = (n) => 'GH₵' + Number(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

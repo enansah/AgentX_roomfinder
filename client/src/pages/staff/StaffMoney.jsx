@@ -22,6 +22,7 @@ const LOOK = {
   plan: ['tag', '#fff1e3', '#a3520b', 'Plan'],
   extra: ['sparkle', '#eef2f4', '#33434c', 'Extra'],
   payout: ['speaker', '#e9f7ef', '#1e7a48', 'Marketer payout'],
+  staff: ['users', '#e4f3f7', '#0e6e8c', 'Staff payout'],
 };
 const TITLE = { plan: 'Landlord plan', sms: 'SMS', boost: 'Boost', credit: 'Call credit', hbill: 'Hostel plan', hpro: 'Hostel plan', hsms: 'Hostel SMS' };
 
@@ -36,8 +37,20 @@ function split(t) {
   const mk = t.mk
     ? [['Marketer', t.mk.ended ? t.mk.name + ' · 12 months ended, earns nothing' : t.mk.name + ' earns ' + money2(t.mk.earn) + ' (' + t.mk.rate + '%)']]
     : [];
+  const how = t.auto ? [['Sent by', 'Monday payout run']] : [];
   if (t.kind === 'payout')
-    return [...top, ['Paid to', t.to], ['Amount', money2(t.amount)], ['For', 'Marketer earnings (' + t.rate + '%)'], ['Paid with', t.method]];
+    return [...top, ['Paid to', t.to], ['Amount', money2(t.amount)], ['For', 'Marketer earnings (' + t.rate + '%)'], ['Paid with', t.method], ...how];
+  // staff payouts: monthly pay, the support bonus or a share
+  if (t.kind === 'staff')
+    return [
+      ...top,
+      ['Paid to', t.to],
+      ['Monthly pay', money2(t.pay === 'monthly' ? t.amount : 0)],
+      ['Bonus', money2(t.pay === 'bonus' ? t.amount : 0)],
+      ['Share', money2(t.pay === 'share' ? t.amount : 0)],
+      ['Paid with', t.method],
+      ...how,
+    ];
   if (t.kind === 'rent')
     return [
       ...top,
@@ -120,6 +133,7 @@ export default function StaffMoney() {
     ['AGENTX earned', money2(d.kpis.agx), 'sparkle', '#e9f7ef', '#1e7a48'],
     ["Provider's 1.95%", money2(d.kpis.charge), 'shield', '#eef2f4', '#52626c'],
     ['Paid to marketers', money2(d.kpis.marketers), 'speaker', '#fff1e3', '#a3520b'],
+    ['Paid to staff', money2(d.kpis.staff), 'users', '#e4f3f7', '#0e6e8c'],
   ];
 
   return (
@@ -209,8 +223,8 @@ export default function StaffMoney() {
                 </span>
                 <span className="mx-amt">
                   <b>{money2(t.total)}</b>
-                  <span className={'mx-tag ' + (t.kind === 'payout' ? 'out' : t.agx > 0 ? 'earn' : 'none')}>
-                    {t.kind === 'payout' ? 'Paid out' : t.agx > 0 ? 'AGENTX +' + money2(t.agx) : 'No AGENTX cut'}
+                  <span className={'mx-tag ' + (t.kind === 'payout' || t.kind === 'staff' ? 'out' : t.agx > 0 ? 'earn' : 'none')}>
+                    {t.kind === 'payout' || t.kind === 'staff' ? 'Paid out' : t.agx > 0 ? 'AGENTX +' + money2(t.agx) : 'No AGENTX cut'}
                   </span>
                 </span>
               </button>

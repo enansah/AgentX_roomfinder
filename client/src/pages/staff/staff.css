@@ -2358,10 +2358,33 @@
   font-size: 12px;
   color: #52626c;
 }
+/* five totals: two a row on phones (the last one full width), three on tablets, five on PC */
+@media (max-width: 767px) {
+  .mx-kpi:last-child:nth-child(odd) {
+    grid-column: span 2;
+  }
+}
 @media (min-width: 768px) {
   .mx-kpis {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 12px;
+  }
+  .mx-kpi {
+    grid-column: span 2;
+  }
+  .mx-kpi:nth-child(4),
+  .mx-kpi:nth-child(5) {
+    grid-column: span 3;
+  }
+}
+@media (min-width: 1200px) {
+  .mx-kpis {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .mx-kpi,
+  .mx-kpi:nth-child(4),
+  .mx-kpi:nth-child(5) {
+    grid-column: auto;
   }
 }
 @media (max-width: 767px) {
@@ -2426,10 +2449,6 @@
   color: #a3520b;
   font-weight: 800;
   font-size: 13px;
-}
-.mk-bell {
-  background: #fff1e3;
-  color: #a3520b;
 }
 .mk-meta {
   display: flex;
@@ -2632,4 +2651,146 @@
 }
 .mk-ask .mx-mid small {
   white-space: normal;
+}
+/* Team: pay and chat access (bonus rule, one card per Support member) */
+.pay-rule {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.pay-rule .mx-mid small {
+  white-space: normal;
+}
+.pay-ic {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: #fff6dc;
+  color: #a37200;
+}
+.pay-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.pay-card {
+  display: flex;
+  flex-direction: column;
+}
+.pay-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 8px;
+}
+.pay-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid #e8edf0;
+}
+.pay-k {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pay-k b {
+  font-size: 13.5px;
+}
+.pay-k small {
+  font-size: 12px;
+  color: #687780;
+  line-height: 1.35;
+}
+.pay-pay {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+.pay-fail {
+  font-size: 11px;
+  font-weight: 800;
+  color: #c0392b;
+  text-align: right;
+  max-width: 180px;
+}
+.pay-line .sx-chatsw {
+  margin-top: 0;
+}
+.pay-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+}
+.pay-form .hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #687780;
+}
+.pay-form .err {
+  color: #c0392b;
+  font-size: 13px;
+  font-weight: 700;
+}
+.pay-on {
+  align-self: flex-start;
+}
+@media (max-width: 480px) {
+  .pay-list {
+    grid-template-columns: 1fr;
+  }
+}
+/* Profile: your pay */
+.spf-share .spf-row > span:not(.spf-pa) {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.spf-share .spf-row small {
+  font-size: 12px;
+  color: #687780;
+  font-weight: 500;
+}
+.spf-pa {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+.spf-from {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 6px 28px;
+  font-size: 12px;
+  color: #52626c;
+}
+.spf-from span {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.spf-h {
+  margin-top: 12px;
+}
+.mx-tag.fail {
+  background: #fdecea;
+  color: #c0392b;
+}
+.mk-failw {
+  color: #c0392b;
+  font-weight: 700;
 }

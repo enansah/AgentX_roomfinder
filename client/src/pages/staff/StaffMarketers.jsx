@@ -156,11 +156,7 @@ export default function StaffMarketers({ me }) {
                       <b>{m.name}</b>
                       <small>{typePhone(m.phone) + ' · added ' + ago(m.at)}</small>
                     </span>
-                    {m.asked && (
-                      <span className="mx-tag mk-bell">
-                        <Icon name="bell" size={12} /> Asked to be paid
-                      </span>
-                    )}
+                    {m.failed && <span className="mx-tag fail">Didn't go through</span>}
                     <span className="mx-amt">
                       <b>{money2(m.owed)}</b>
                       <small>to pay</small>
@@ -171,11 +167,12 @@ export default function StaffMarketers({ me }) {
                     {m.porter && <span className="mx-tag mk-porter">Porter{m.shareBy ? ' · added by ' + first(m.shareBy) : ''}</span>}
                     <span>{acctText}</span>
                     <span>Earned {money2(m.earned)}</span>
+                    {m.failed && <span className="mk-failw">{m.failed.reason || 'The MoMo payment did not go through.'}</span>}
                   </div>
                   <div className="mk-acts">
                     {isMgr && m.owed > 0 && (
                       <button className="btn pri sm" onClick={() => setAsk(m)}>
-                        <Icon name="cash" size={16} /> Pay {money2(m.owed)} by MoMo
+                        <Icon name="cash" size={16} /> {m.failed ? 'Try again' : 'Pay ' + money2(m.owed) + ' by MoMo'}
                       </button>
                     )}
                     <button className="btn ghost sm" onClick={() => setOpen(isOpen ? null : m.id)} aria-expanded={isOpen}>
@@ -274,7 +271,10 @@ export default function StaffMarketers({ me }) {
               <li>Each marketer gets a code. Landlords and hostel owners type it when they sign up, and the account is tied to that marketer.</li>
               <li>The marketer earns 16% of what AGENTX earns from that account in its first 12 months: the 2% rent fee and hostel plan payments.</li>
               <li>Hostel fees and free first semesters earn nothing, because AGENTX takes no money from them.</li>
-              <li>Anyone on the team can add a marketer. Only the manager pays them, by MoMo, and every payment is saved in the Activity log.</li>
+              <li>
+                Anyone on the team can add a marketer. Everyone owed GH₵10 or more is paid by MoMo every Monday; the manager can also pay now. Every payment is
+                saved in the Activity log.
+              </li>
               <li>
                 Hostel porters can ask to join from their profile. A Support member who adds a porter earns 5% of what AGENTX earns from that porter's accounts;
                 the manager earns none.

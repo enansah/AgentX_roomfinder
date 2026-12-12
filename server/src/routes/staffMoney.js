@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { query } from '../db.js';
 import { requireStaff } from '../lib/staffSession.js';
 import { earnByPayment } from '../lib/marketers.js';
+import { monthName } from '../lib/staffPay.js';
 
 const router = Router();
 
@@ -16,6 +17,7 @@ const KINDS = [
   ['plan', 'Plans'],
   ['extra', 'SMS, boosts and call credit'],
   ['payout', 'Marketer payouts'],
+  ['staff', 'Staff payouts'],
 ];
 const NET = { mtn: 'MTN MoMo', telecel: 'Telecel Cash', at: 'AirtelTigo Money' };
 // hostel plan payments store the semester as year × 10 + number (20261 = Semester 1, 2026)
@@ -102,7 +104,7 @@ router.get('/money', requireStaff(true), async (req, res) => {
   const { rows: outs } =
     side === 'all'
       ? await query(
-          `select x.id, x.ref, x.amount, x.network, x.phone, x.paid_at, x.created_at, m.name, m.rate
+          `select x.id, x.ref, x.amount, x.network, x.phone, x.paid_at, x.created_at, x.auto, m.name, m.rate
              from marketer_payouts x join marketers m on m.id = x.marketer_id
             where x.status = 'success' order by x.paid_at desc limit 2000`,
         )
@@ -124,8 +126,38 @@ router.get('/money', requireStaff(true), async (req, res) => {
     agx: 0,
     net: n2(x.amount),
     rate: Number(x.rate),
+    auto: x.auto,
   }));
-  const all = [...paidIn, ...payouts].sort((a, b) => new Date(b.at) - new Date(a.at));
+  // money sent to Support members: monthly pay, the bonus and shares (also only with All)
+  const { rows: souts } =
+    side === 'all'
+      ? await query(
+          `select x.id, x.ref, x.kind, x.month, x.amount, x.network, x.phone, x.paid_at, x.created_at, x.by_staff, s.name
+             from staff_payouts x join staff s on s.id = x.staff_id
+            where x.status = 'success' order by x.paid_at desc limit 2000`,
+        )
+      : { rows: [] };
+  const STAFF_FOR = { monthly: 'Monthly pay', bonus: 'Support bonus', share: 'Share from marketers' };
+  const staffOuts = souts.map((x) => ({
+    id: 'st' + x.id,
+    ref: x.ref,
+    at: x.paid_at || x.created_at,
+    purpose: 'staff',
+    kind: 'staff',
+    side: 'all',
+    amount: n2(x.amount),
+    charge: 0,
+    total: n2(x.amount),
+    method: (NET[x.network] || 'MoMo') + ' ••' + String(x.phone).slice(-4),
+    from: 'AGENTX',
+    to: x.name,
+    place: STAFF_FOR[x.kind] + (x.month ? ' · ' + monthName(x.month) : ''),
+    pay: x.kind,
+    auto: !x.by_staff,
+    agx: 0,
+    net: n2(x.amount),
+  }));
+  const all = [...paidIn, ...payouts, ...staffOuts].sort((a, b) => new Date(b.at) - new Date(a.at));
   const sum = (L, f) => n2(L.reduce((a, t) => a + f(t), 0));
 
   // the type list only offers types that have payments on this side
@@ -140,7 +172,13 @@ router.get('/money', requireStaff(true), async (req, res) => {
     side,
     kind,
     kinds,
-    kpis: { paid: sum(paidIn, (t) => t.total), agx: sum(paidIn, (t) => t.agx), charge: sum(paidIn, (t) => t.charge), marketers: sum(payouts, (t) => t.amount) },
+    kpis: {
+      paid: sum(paidIn, (t) => t.total),
+      agx: sum(paidIn, (t) => t.agx),
+      charge: sum(paidIn, (t) => t.charge),
+      marketers: sum(payouts, (t) => t.amount),
+      staff: sum(staffOuts, (t) => t.amount),
+    },
     count: shown.length,
     rows: shown.slice(0, 300),
   });

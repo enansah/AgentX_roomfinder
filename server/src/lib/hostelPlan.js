@@ -2,6 +2,7 @@ import { PgBoss } from 'pg-boss';
 import { query } from '../db.js';
 import { sendSms } from './sms.js';
 import { cedis } from './rent.js';
+import { runMondayPayouts } from './staffPay.js';
 
 // Hostel plans: a price per bed each semester. The semester a hostel joins in is free.
 export const HS_PRICE = { basic: 4, pro: 8 };
@@ -64,7 +65,7 @@ export async function sendPlanReminders() {
   return n;
 }
 
-// the job queue: starts with the server; the reminders run every morning at 8 (Ghana time is UTC)
+// the job queue: starts with the server; reminders every morning at 8, payouts every Monday at 9 (Ghana time is UTC)
 let boss = null;
 export async function startJobs() {
   if (!process.env.DATABASE_URL || boss) return;
@@ -76,5 +77,12 @@ export async function startJobs() {
   await boss.work('plan-reminders', async () => {
     const n = await sendPlanReminders();
     if (n) console.log(`plan reminders sent: ${n}`);
+  });
+  // every Monday at 9: pay marketers and Support members' shares owed GH₵10 or more
+  await boss.createQueue('monday-payouts');
+  await boss.schedule('monday-payouts', '0 9 * * 1', null, { tz: 'UTC' });
+  await boss.work('monday-payouts', async () => {
+    const done = await runMondayPayouts();
+    if (done.length) console.log(`monday payouts: ${done.length} sent, ${done.filter((d) => d.status === 'failed').length} failed`);
   });
 }
