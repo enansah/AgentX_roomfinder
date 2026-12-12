@@ -28,6 +28,8 @@ import ChatPage from './pages/chat/ChatPage.jsx';
 import HostelWelcome from './pages/hostels/HostelWelcome.jsx';
 import ListHostel from './pages/hostels/ListHostel.jsx';
 import HostelSignIn from './pages/hostels/HostelSignIn.jsx';
+import HostelJoin from './pages/hostels/HostelJoin.jsx';
+import StudentDash from './pages/hostels/StudentDash.jsx';
 import HostelPage from './pages/hostels/HostelPage.jsx';
 import HostelDash from './pages/hostels/HostelDash.jsx';
 
@@ -56,6 +58,8 @@ export default function App() {
                 <Route path="/hostels" element={<HostelWelcome />} />
                 <Route path="/hostels/list" element={<ListHostel />} />
                 <Route path="/hostels/sign-in" element={<HostelSignIn />} />
+                <Route path="/hostels/join" element={<HostelJoin />} />
+                <Route path="/hostels/student" element={<StudentDash />} />
                 <Route path="/hostel" element={<HostelDash />} />
                 <Route path="/h/:slug" element={<HostelPage />} />
 

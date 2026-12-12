@@ -201,7 +201,7 @@ export function MeTab({ h, run, say, onEdit }) {
   );
 }
 
-// Edit my details: name and phone; a new number gets a code first
+// Edit my details (staff and students): name and phone; a new number gets a code first. A student's new name waits for the manager.
 export function EditMe({ h, run, say, onClose }) {
   const me = h.me;
   const [step, setStep] = useState(0);
@@ -240,15 +240,15 @@ export function EditMe({ h, run, say, onClose }) {
           setStep(1);
         });
       return act(async () => {
-        await run('/me', 'PUT', { name: n });
-        say('Your details are saved.');
+        const d = await run('/me', 'PUT', { name: n });
+        say(d?.nameReq ? 'Saved. Your new name shows once the manager approves it.' : 'Your details are saved.');
         onClose();
       });
     }
     if (code.length !== 6) return setErr('Type the 6-digit code');
     act(async () => {
-      await run('/me/phone', 'POST', { phone: p, code, name: n });
-      say('Your details are saved. Sign in with ' + typePhone(p) + ' from now on.');
+      const d = await run('/me/phone', 'POST', { phone: p, code, name: n });
+      say(d?.nameReq ? 'Saved. Your new name shows once the manager approves it.' : 'Your details are saved. Sign in with ' + typePhone(p) + ' from now on.');
       onClose();
     });
   };
@@ -262,7 +262,7 @@ export function EditMe({ h, run, say, onClose }) {
           <span className="hs-grow">
             <b>Edit my details</b>
             <small>
-              {h.role === 'manager' ? 'Manager' : 'Porter'} · {h.name}
+              {h.role === 'manager' ? 'Manager' : h.role === 'student' ? 'Student' : 'Porter'} · {h.name}
             </small>
           </span>
           <button className="ib gh" onClick={onClose} aria-label="Close">
@@ -274,7 +274,9 @@ export function EditMe({ h, run, say, onClose }) {
             <label className="hs-f">
               <span className="lbl">Full name</span>
               <input className="in" value={name} onChange={(e) => (setName(e.target.value), setErr(''))} autoComplete="name" />
-              <small className="hs-ed-hint">Students and staff see this name.</small>
+              <small className="hs-ed-hint">
+                {h.role === 'student' ? 'Your manager checks a new name before it shows on your card.' : 'Students and staff see this name.'}
+              </small>
             </label>
             <label className="hs-f">
               <span className="lbl">Phone number</span>

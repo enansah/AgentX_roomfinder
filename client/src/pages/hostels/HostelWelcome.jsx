@@ -5,7 +5,8 @@ import Logo from '../../components/Logo.jsx';
 import { useAuth } from '../../lib/auth.jsx';
 import { api } from '../../lib/api.js';
 import { useToast } from '../../lib/toast.jsx';
-import { curHostel, hsInitials, lastManager, rememberManager, setCurHostel, setSide } from '../../lib/hostels.js';
+import { typePhone } from '../../lib/phone.js';
+import { curHostel, hsInitials, lastManager, rememberManager, savedStudent, saveStudent, setCurHostel, setSide } from '../../lib/hostels.js';
 import '../welcome.css';
 import './hostels.css';
 
@@ -64,6 +65,26 @@ export default function HostelWelcome() {
     await signOut();
   };
   const first = user?.name.split(' ')[0] || '';
+
+  // a student who used this phone: kept signed in → Continue as (or Your stay at, after leaving); not kept → Log in here
+  const stu = known ? null : savedStudent();
+  const contStudent = async () => {
+    try {
+      const d = await api('/student/code', { method: 'POST', body: { mode: 'signin', phone: stu.phone } });
+      say('We sent a 6-digit code to ' + typePhone(stu.phone) + '.');
+      nav('/hostels/join', { state: { mode: 'signin', step: 2, cont: true, phone: stu.phone, devCode: d.devCode, terms: d.terms } });
+    } catch (e) {
+      say(e.message);
+    }
+  };
+  // forget the student on this phone
+  const notYouStudent = (toSignIn) => {
+    saveStudent(null);
+    api('/student/logout', { method: 'POST' }).catch(() => {});
+    if (toSignIn) nav('/hostels/join', { state: { mode: 'signin' } });
+    else setMenu(false);
+  };
+  const [, redraw] = useState(0);
 
   return (
     <div className="hs-root">
@@ -212,7 +233,7 @@ export default function HostelWelcome() {
                 <Icon name="users" /> Manage my hostel
               </button>
             </div>
-            {/* a manager signed in here: Continue as; one who signed out: Log in here; anyone else: a student's Join here */}
+            {/* a manager signed in here: Continue as; then a student who used this phone; a manager who signed out: Log in here; anyone else: Join here */}
             {known ? (
               <div className="hsw-me">
                 <button className="winv hsw-cont" onClick={open}>
@@ -227,6 +248,41 @@ export default function HostelWelcome() {
                   Not you?
                 </button>
               </div>
+            ) : stu?.keep && !stu.left ? (
+              <div className="hsw-me">
+                <button className="winv hsw-cont" onClick={contStudent}>
+                  <span className="hs-ava">{hsInitials(stu.name)}</span>
+                  <span className="hs-grow">
+                    Continue as <b>{stu.name.split(' ')[0]}</b>
+                    <small>{stu.hostel}</small>
+                  </span>
+                  <Icon name="next" size={16} />
+                </button>
+                <button className="hsw-notyou" onClick={() => notYouStudent(true)}>
+                  Not you?
+                </button>
+              </div>
+            ) : stu?.keep && stu.left ? (
+              <div className="hsw-me">
+                <button className="winv hsw-cont" onClick={() => nav('/hostels/student')}>
+                  <span className="hs-ava">{hsInitials(stu.name)}</span>
+                  <span className="hs-grow">
+                    Your stay at <b>{stu.hostel}</b>
+                    <small>You left at the end of {stu.sem || 'the semester'} · tap for your receipts</small>
+                  </span>
+                  <Icon name="next" size={16} />
+                </button>
+                <button className="hsw-notyou" onClick={() => (notYouStudent(false), redraw((n) => n + 1))}>
+                  Not you?
+                </button>
+              </div>
+            ) : stu ? (
+              <button className="winv" onClick={() => nav('/hostels/join', { state: { mode: 'signin' } })}>
+                <Icon name="login" size={16} />
+                <span>
+                  Have a hostel? <b>Log in here</b>
+                </span>
+              </button>
             ) : !user && lastManager() ? (
               <button className="winv" onClick={() => nav('/hostels/sign-in')}>
                 <Icon name="login" size={16} />
@@ -235,7 +291,7 @@ export default function HostelWelcome() {
                 </span>
               </button>
             ) : (
-              <button className="winv" onClick={() => say('Joining a hostel with its code opens soon.')}>
+              <button className="winv" onClick={() => nav('/hostels/join')}>
                 <Icon name="mail" size={16} />
                 <span>
                   Received an invite from your hostel? <b>Join here</b>

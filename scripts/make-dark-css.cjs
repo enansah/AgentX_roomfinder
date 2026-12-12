@@ -97,11 +97,16 @@ const VARS = {};
 const resolve = (v) => v.replace(/var\((--[\w-]+)\)/g, (m, k) => (VARS[k] !== undefined ? resolve(VARS[k]) : m));
 
 // what kind of background a rule paints (prototype's tone())
+// a colour-mix is judged by its main colour: "the hostel colour 10% into white" is a light surface
+const mainOfMix = (v) =>
+  v.replace(/color-mix\(in srgb,\s*((?:var\([^()]*\)|[^,()]+(?:\([^()]*\))?))\s+(\d+)%,\s*((?:var\([^()]*\)|[^,()]+(?:\([^()]*\))?))\)/g, (m, a, n, b) => (Number(n) < 50 ? b : a));
 function tone(decls) {
   let bg = null;
-  for (const d of decls) if (/^background(-color|-image)?$/.test(d.prop)) bg = resolve(d.val);
+  for (const d of decls) if (/^background(-color|-image)?$/.test(d.prop)) bg = mainOfMix(resolve(d.val));
   if (!bg) return null;
   if (/url\(/.test(bg)) return 'pic';
+  // the hostel colour (var(--hg) or var(--hc)), alone or as a gradient layer, is a strong colour panel
+  if (/(^|,)\s*var\(--h[cg]\b/.test(bg)) return 'vivid';
   const cols = (bg.match(COL) || []).map(toRgba);
   if (!cols.length) return null;
   if (/gradient/.test(bg)) {
