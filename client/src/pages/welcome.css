@@ -51,9 +51,6 @@
   font-weight: 800;
   letter-spacing: 2px;
 }
-.wlogo .logo {
-  font-size: inherit;
-}
 .wside {
   display: inline-flex;
   align-items: center;
@@ -674,9 +671,6 @@
   opacity: 0;
   transform-origin: center;
   animation: wcshow 0s 1.2s both;
-}
-.wc-logo .logo {
-  font-size: inherit;
 }
 .wc-logo.go {
   opacity: 1;

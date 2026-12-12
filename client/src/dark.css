@@ -32,9 +32,9 @@
 :root[data-theme='dark'] .logo {
   color: inherit;
 }
-:root[data-theme='dark'] .logo svg {
-  stroke: #b45f14;
+:root[data-theme='dark'] .logo .lg-x {
   fill: none;
+  stroke: #b45f14;
 }
 :root[data-theme='dark'] .btn {
   border: 1px solid transparent;
