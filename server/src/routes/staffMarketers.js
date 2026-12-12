@@ -1,15 +1,13 @@
 import { Router } from 'express';
-import crypto from 'node:crypto';
 import { query, pool } from '../db.js';
 import { logStaff, requireStaff } from '../lib/staffSession.js';
 import { cleanPhone } from '../lib/phone.js';
-import { sendMomo } from '../lib/payments.js';
-import { marketersNow, networkOf, newCode, porterShare } from '../lib/marketers.js';
+import { marketersNow, networkOf, newCode } from '../lib/marketers.js';
+import { payMarketer } from '../lib/staffPay.js';
 import { sendSms } from '../lib/sms.js';
 
 const router = Router();
 const n2 = (v) => Math.round(Number(v || 0) * 100) / 100;
-const cedis2 = (n) => 'GH₵' + Number(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 // GET /api/staff/marketers: totals and every marketer (whole team)
 router.get('/marketers', requireStaff(), async (req, res) => {
@@ -96,11 +94,6 @@ router.post('/marketer-asks/:id/:act', requireStaff(), async (req, res) => {
   res.status(201).json({ ok: true, name: out.name, code: out.code });
 });
 
-// GET /api/staff/my-share: what a Support member earned from the porters they added
-router.get('/my-share', requireStaff(), async (req, res) => {
-  res.json(await porterShare(req.staff.id));
-});
-
 // POST /api/staff/marketers {name, phone}: anyone on the team adds a marketer; they get a code
 router.post('/marketers', requireStaff(), async (req, res) => {
   const name = String(req.body.name || '')
@@ -126,49 +119,16 @@ router.post('/marketers', requireStaff(), async (req, res) => {
   res.status(201).json({ id: rows[0].id, code, name });
 });
 
-// POST /api/staff/marketers/:id/pay (manager): send what they are owed to their MoMo
+// POST /api/staff/marketers/:id/pay (manager): send what they are owed now (the Monday run does it on its own)
 router.post('/marketers/:id/pay', requireStaff(true), async (req, res) => {
-  // one payout at a time per marketer: lock the row while the amount is worked out and saved
-  const db = await pool.connect();
-  let m, payout;
   try {
-    await db.query('begin');
-    const { rows: locked } = await db.query('select id from marketers where id = $1 for update', [req.params.id]);
-    if (!locked.length) {
-      await db.query('rollback');
-      return res.status(404).json({ error: 'Marketer not found.' });
-    }
-    [m] = await marketersNow(req.params.id);
-    if (!(m.owed > 0)) {
-      await db.query('rollback');
-      return res.status(400).json({ error: 'Nothing to pay right now.' });
-    }
-    const ref = 'MKP-' + crypto.randomBytes(6).toString('hex').toUpperCase();
-    const { rows } = await db.query(
-      'insert into marketer_payouts (marketer_id, ref, amount, network, phone, staff_id) values ($1, $2, $3, $4, $5, $6) returning id, ref',
-      [m.id, ref, m.owed, m.network, m.phone, req.staff.id],
-    );
-    payout = rows[0];
-    await db.query('commit');
+    const r = await payMarketer(req.params.id, req.staff.id);
+    if (r.status === 'failed') return res.status(502).json({ error: 'The MoMo payment did not go through. ' + (r.reason || '') });
+    res.json({ status: r.status, amount: r.amount });
   } catch (e) {
-    await db.query('rollback').catch(() => {});
+    if (e.status) return res.status(e.status).json({ error: e.message });
     throw e;
-  } finally {
-    db.release();
   }
-
-  // send it, then save how it went
-  const out = await sendMomo({ name: m.name, phone: m.phone, network: m.network, amount: m.owed, ref: payout.ref, reason: 'AGENTX marketer earnings' });
-  await query(`update marketer_payouts set status = $2, transfer = $3, fail_reason = $4, paid_at = case when $2 = 'success' then now() end where id = $1`, [
-    payout.id,
-    out.status,
-    out.transfer || null,
-    out.reason || null,
-  ]);
-  if (out.status === 'failed') return res.status(502).json({ error: 'The MoMo payment did not go through. ' + (out.reason || '') });
-  await query('update marketers set asked_at = null where id = $1', [m.id]);
-  await logStaff(req.staff.id, `Paid ${m.name} ${cedis2(m.owed)} by MoMo (marketer earnings)`);
-  res.json({ status: out.status, amount: m.owed });
 });
 
 export default router;

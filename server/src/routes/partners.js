@@ -3,9 +3,10 @@ import { query } from '../db.js';
 import { cleanPhone } from '../lib/phone.js';
 import { sendCode, checkCode } from '../lib/codes.js';
 import { marketersNow } from '../lib/marketers.js';
+import { AUTO_MIN } from '../lib/staffPay.js';
 import { endMarketer, requireMarketer, startMarketer } from '../lib/marketerSession.js';
 
-// Partners site (later partners.agentx.com.gh): marketers sign in, see their accounts and money, and ask to be paid
+// Partners site (later partners.agentx.com.gh): marketers sign in and see their accounts and money (paid every Monday)
 const router = Router();
 const NO_MK = 'No marketer with that number. Ask the AGENTX team to add you.';
 
@@ -40,20 +41,11 @@ router.post('/verify', async (req, res) => {
 router.get('/me', requireMarketer, async (req, res) => {
   const [me] = await marketersNow(req.marketer.id);
   const { rows: pays } = await query(
-    `select id, amount, network, phone, status, coalesce(paid_at, created_at) as at from marketer_payouts
-      where marketer_id = $1 and status in ('success', 'pending') order by created_at desc`,
+    `select id, amount, network, phone, status, fail_reason, coalesce(paid_at, created_at) as at from marketer_payouts
+      where marketer_id = $1 order by created_at desc limit 50`,
     [req.marketer.id],
   );
-  // "asked" stays on until the manager pays, even if more money comes in meanwhile
-  res.json({ me: { ...me, asked: !!req.marketer.asked_at && me.owed > 0 }, pays });
-});
-
-// POST /api/partners/ask: ask the AGENTX team to send what is owed
-router.post('/ask', requireMarketer, async (req, res) => {
-  const [me] = await marketersNow(req.marketer.id);
-  if (!(me.owed > 0)) return res.status(400).json({ error: 'Nothing to pay yet.' });
-  await query('update marketers set asked_at = coalesce(asked_at, now()) where id = $1', [req.marketer.id]);
-  res.json({ ok: true });
+  res.json({ me, pays, autoMin: AUTO_MIN });
 });
 
 // POST /api/partners/sign-out

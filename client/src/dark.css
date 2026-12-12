@@ -5795,10 +5795,6 @@
   background: #291d14;
   color: #d59156;
 }
-:root[data-theme='dark'] .mk-bell {
-  background: #291d14;
-  color: #d59156;
-}
 :root[data-theme='dark'] .mk-meta {
   color: #8f9da5;
 }
@@ -5838,6 +5834,38 @@
 }
 :root[data-theme='dark'] .spf-sub {
   color: #8f9da5;
+}
+:root[data-theme='dark'] .pay-ic {
+  background: #231c14;
+  color: #b08727;
+}
+:root[data-theme='dark'] .pay-line {
+  border-top: 1px solid #212527;
+}
+:root[data-theme='dark'] .pay-k small {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .pay-fail {
+  color: #eb8c80;
+}
+:root[data-theme='dark'] .pay-form .hint {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .pay-form .err {
+  color: #eb8c80;
+}
+:root[data-theme='dark'] .spf-share .spf-row small {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .spf-from {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .mx-tag.fail {
+  background: #2d1f1d;
+  color: #eb8c80;
+}
+:root[data-theme='dark'] .mk-failw {
+  color: #eb8c80;
 }
 /* ---------- pages/partners/partners.css ---------- */
 :root[data-theme='dark'] .mp2-page {

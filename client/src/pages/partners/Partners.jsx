@@ -98,7 +98,7 @@ export default function Partners() {
           </span>
         </div>
         {d === false && <Gate onIn={() => load().then(() => say('Signed in.'))} />}
-        {d && <Pages d={d} tab={tab} go={(t) => nav(t === 'home' ? '/partners' : '/partners/' + t)} reload={load} />}
+        {d && <Pages d={d} tab={tab} go={(t) => nav(t === 'home' ? '/partners' : '/partners/' + t)} />}
       </div>
       {look && <AppearanceBox onClose={() => setLook(false)} />}
     </div>
@@ -224,11 +224,10 @@ function Kpi({ label, value, sub, icon, tone }) {
 }
 
 // the signed-in pages: Home, Landlords and hostels, Money, Tips
-function Pages({ d, tab, go, reload }) {
+function Pages({ d, tab, go }) {
   const say = useToast();
   const [flt, setFlt] = useState('all');
-  const [busy, setBusy] = useState(false);
-  const { me, pays } = d;
+  const { me, pays, autoMin } = d;
   const phone = typePhone(me.phone);
   const link = SITE + '/join/' + me.code;
   const rows = me.accts.map((a) => {
@@ -249,19 +248,6 @@ function Pages({ d, tab, go, reload }) {
     const text = `Rent out your rooms or hostel on AGENTX. Sign up with my code ${me.code}: ${link}`;
     window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
   };
-  const ask = async () => {
-    setBusy(true);
-    try {
-      await api('/partners/ask', { method: 'POST' });
-      await reload();
-      say('Sent. The AGENTX team will pay you by MoMo.');
-    } catch (e) {
-      say(e.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <>
       <div className="mp2-hello">
@@ -312,26 +298,16 @@ function Pages({ d, tab, go, reload }) {
                   <Icon name="cash" />
                 </span>
                 <span className="mp2-grow">
-                  <b>{me.owed > 0 ? money2(me.owed) + ' ready to be paid' : 'Nothing to pay yet'}</b>
+                  <b>{me.owed > 0 ? money2(me.owed) + ' waiting to be paid' : 'Nothing to pay yet'}</b>
                   <small>
-                    {me.asked
-                      ? 'You asked to be paid. The AGENTX team will send it to ' + phone + '.'
-                      : me.owed > 0
-                        ? 'Ask the AGENTX team to send it to your MoMo, ' + phone + '.'
-                        : 'You earn when your landlords and hostels pay AGENTX.'}
+                    {me.owed > 0
+                      ? me.owed >= autoMin
+                        ? 'Paid to your MoMo, ' + phone + ', on Monday.'
+                        : 'Paid every Monday once you have ' + money2(autoMin) + ' or more.'
+                      : 'You earn when your landlords and hostels pay AGENTX.'}
                   </small>
                 </span>
               </div>
-              {me.owed > 0 && !me.asked && (
-                <button className="btn pri sm" onClick={ask} disabled={busy}>
-                  <Icon name="bell" /> Ask to be paid
-                </button>
-              )}
-              {me.asked && (
-                <span className="mx-tag earn">
-                  <Icon name="check" /> Asked
-                </span>
-              )}
             </section>
           </div>
         </div>
@@ -395,7 +371,7 @@ function Pages({ d, tab, go, reload }) {
           <div className="mp2-kpis three">
             <Kpi label="Earned so far" value={money2(me.earned)} sub={'From ' + rows.length + (rows.length === 1 ? ' account' : ' accounts')} icon="sparkle" tone="green" />
             <Kpi label="Paid to you" value={money2(me.paid)} sub={'Sent to ' + phone} icon="check" tone="grey" />
-            <Kpi label="To be paid to you" value={money2(me.owed)} sub="Ask for it on Home" icon="cash" tone="amber" />
+            <Kpi label="To be paid to you" value={money2(me.owed)} sub="Paid every Monday" icon="cash" tone="amber" />
           </div>
           <div className="mp2-two">
             <section className="card mp2-card">
@@ -430,13 +406,13 @@ function Pages({ d, tab, go, reload }) {
                   <div key={p.id} className="mp2-line">
                     <span className="mp2-grow">
                       <b>{when(p.at)}</b>
-                      <small>{(p.status === 'pending' ? 'On its way · ' : '') + 'MoMo to ' + typePhone(p.phone)}</small>
+                      <small>{(p.status === 'pending' ? 'On its way · ' : p.status === 'failed' ? "Didn't go through · " : '') + 'MoMo to ' + typePhone(p.phone)}</small>
                     </span>
                     <b>{money2(p.amount)}</b>
                   </div>
                 ))}
               </div>
-              {!pays.length && <p className="mp2-sub">No payments yet. Ask to be paid on Home once you have money waiting.</p>}
+              {!pays.length && <p className="mp2-sub">No payments yet. You are paid every Monday once you have {money2(autoMin)} or more.</p>}
             </section>
           </div>
           <p className="mp2-foot">You keep earning from each landlord or hostel while they pay AGENTX, for their first 12 months.</p>
@@ -456,7 +432,7 @@ function Pages({ d, tab, go, reload }) {
               <ul className="mp2-ul">
                 <li>You earn {me.rate}% of what AGENTX earns from each landlord or hostel you bring in, for their first 12 months.</li>
                 <li>Hostel fees and free first semesters earn nothing, because AGENTX takes no money from them.</li>
-                <li>The AGENTX team sends what you earn to your MoMo number.</li>
+                <li>What you earn goes to your MoMo number every Monday, once you have {money2(autoMin)} or more.</li>
               </ul>
             </section>
             <section className="card mp2-card">
