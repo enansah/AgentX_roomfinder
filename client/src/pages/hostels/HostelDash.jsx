@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import Dialog from '../../components/Dialog.jsx';
 import { api } from '../../lib/api.js';
@@ -23,6 +23,7 @@ import { HostelHelpSheet } from '../help/HelpSheets.jsx';
 import { useFabDrag } from '../../lib/fabDrag.js';
 import '../../layouts/landlord.css';
 import './hostels.css';
+import { typePhone } from '../../lib/phone.js';
 import { useBack, useBackTab } from '../../lib/back.js';
 
 // the 12 hostel tools; the first four sit in the phone's bottom bar, the rest under More
@@ -74,6 +75,7 @@ function Dash() {
   const say = useToast();
   const size = useSize();
   const [mine, setMine] = useState(null);
+  const [approve, setApprove] = useState([]); // hostels staff listed for this number, waiting for this owner
   const [h, setH] = useState(null);
   const [tab, setTab] = useBackTab('home'); // phone Back goes to the tab before
   const [modal, setModal] = useState(''); // 'switch', 'out', 'me' or a room id to rename
@@ -92,7 +94,7 @@ function Dash() {
   // the hostels this account runs, then the one this phone last opened
   useEffect(() => {
     api('/hostels/mine')
-      .then((d) => setMine(d.hostels))
+      .then((d) => (setApprove(d.approve || []), setMine(d.hostels)))
       .catch(() => setMine([]));
   }, []);
   const id = mine && (mine.find((x) => String(x.id) === curHostel()) || mine[0])?.id;
@@ -110,7 +112,8 @@ function Dash() {
   // phone Back closes the hostel switcher or the rename box (the other pop-ups close themselves)
   useBack(() => setModal(''), !!modal && !['out', 'me', 'help'].includes(modal));
 
-  if (mine && !mine.length) return <Navigate to="/hostels" replace />;
+  // no hostel yet, but one is waiting for this owner: straight to its approve page
+  if (mine && !mine.length) return <Navigate to={approve.length ? '/hostels/approve/' + approve[0].token : '/hostels'} replace />;
   if (!h) return <div className="hs-root" />;
 
   const go = (k) => {
@@ -146,6 +149,11 @@ function Dash() {
     return d;
   };
   const can = h.can;
+  // listed by staff and waiting for the owner: send the owner's SMS link again (once a minute)
+  const resendOwner = () =>
+    run('/owner-sms', 'POST')
+      .then(() => say('SMS sent again to ' + typePhone(h.pending.phone) + '.'))
+      .catch((e) => say(e.message));
   const blocked = (what) => say('Your manager has turned off ' + what + ' for you');
   const addStudent = (bed) =>
     h.plan_info.paused
@@ -273,6 +281,36 @@ function Dash() {
 
         <div className={'hs-main' + (tab === 'students' || tab === 'staff' ? ' hs-fixed' : '')}>
           <div className="hs-in">
+            {/* waiting for the owner to approve this hostel */}
+            {h.pending && (
+              <div className="hs-pend">
+                <Icon name="shield" size={16} />
+                <span className="hs-grow">
+                  <b>Waiting for {h.pending.owner} to approve</b>
+                  <small>They got an SMS with a link. Students can see the hostel but can&apos;t request a bed until it is approved.</small>
+                </span>
+                <span className="hs-pend-b">
+                  <button className="btn sec sm" onClick={resendOwner}>
+                    Send the SMS again
+                  </button>
+                </span>
+              </div>
+            )}
+            {/* staff listed another hostel for this owner */}
+            {approve.map((a) => (
+              <div key={a.token} className="hs-pend">
+                <Icon name="shield" size={16} />
+                <span className="hs-grow">
+                  <b>{a.name} is waiting for you to approve</b>
+                  <small>Your staff listed it for you. Check the details and fees, then approve it so students can request beds.</small>
+                </span>
+                <span className="hs-pend-b">
+                  <Link className="btn sm hs-btn" to={'/hostels/approve/' + a.token}>
+                    Review and approve
+                  </Link>
+                </span>
+              </div>
+            ))}
             {/* More (phone): the other tools, your hostels and sign out */}
             {tab === 'more' && (
               <>

@@ -31,6 +31,7 @@ import HostelSignIn from './pages/hostels/HostelSignIn.jsx';
 import HostelJoin from './pages/hostels/HostelJoin.jsx';
 import StudentDash from './pages/hostels/StudentDash.jsx';
 import HostelPage from './pages/hostels/HostelPage.jsx';
+import HostelApprove from './pages/hostels/HostelApprove.jsx';
 import HostelFind from './pages/hostels/HostelFind.jsx';
 import HostelDash from './pages/hostels/HostelDash.jsx';
 import StaffSite from './pages/staff/StaffSite.jsx';
@@ -64,6 +65,7 @@ export default function App() {
                 <Route path="/hostels/find" element={<HostelFind />} />
                 <Route path="/hostels/sign-in" element={<HostelSignIn />} />
                 <Route path="/hostels/join" element={<HostelJoin />} />
+                <Route path="/hostels/approve/:token" element={<HostelApprove />} />
                 <Route path="/hostels/student" element={<StudentDash />} />
                 <Route path="/hostel" element={<HostelDash />} />
                 <Route path="/h/:slug" element={<HostelPage />} />

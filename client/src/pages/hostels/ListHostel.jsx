@@ -61,6 +61,9 @@ export default function ListHostel() {
     pin: claim ? { lat: claim.lat, lng: claim.lng, claimed: true } : null,
     place: claim?.place || null,
     gps: '',
+    by: 'owner', // 'owner', or 'staff' when a porter lists it for the owner
+    ownName: '',
+    ownPhone: '',
     mgr: user?.name || '',
     phone: user ? typePhone(user.phone) : '',
     mk: mkLink,
@@ -142,6 +145,10 @@ export default function ListHostel() {
   };
   const hostelPics = f.photos.hostel;
 
+  // listed by staff: the owner approves it from an SMS link and picks the plan
+  const staff = f.by === 'staff';
+  const ownFirst = f.ownName.trim().split(/\s+/)[0] || 'The owner';
+
   // ---- what's missing on each step, in the order it is asked ----
   const problem = () => {
     if (step === 0) {
@@ -149,8 +156,11 @@ export default function ListHostel() {
       if (!f.campus) return 'Pick the school your hostel is near';
       if (!f.pin) return 'Stand at the hostel and tap Use my current location';
       if (!gpsOk(f.gps)) return 'Enter the GPS address like AK-039-5028';
-      if (!f.mgr.trim()) return "Enter the manager's name";
+      if (!f.mgr.trim()) return staff ? 'Enter your name' : "Enter the manager's name";
       if (!phoneOk(f.phone)) return 'Enter a 10-digit phone number starting with 0';
+      if (staff && !f.ownName.trim()) return "Enter the owner's name";
+      if (staff && !phoneOk(f.ownPhone)) return "Enter the owner's phone number";
+      if (staff && f.ownPhone.replace(/\s/g, '') === f.phone.replace(/\s/g, '')) return "The owner's number must be different from yours";
     }
     if (step === 2) {
       if (!totalRooms) return 'Add at least one room';
@@ -207,6 +217,7 @@ export default function ListHostel() {
         plan: f.plan,
         agreed: true,
         code,
+        ...(staff ? { by: 'staff', ownName: f.ownName.trim(), ownPhone: f.ownPhone.replace(/\s/g, '') } : {}),
       };
       const { hostel } = await api('/hostels', { method: 'POST', body });
       setCodeBox(null);
@@ -215,7 +226,7 @@ export default function ListHostel() {
       setCurHostel(hostel.id);
       rememberManager(true);
       setSide('hostels');
-      say(hostel.name + ' is ready. Your first semester is free.');
+      say(staff ? 'Sent to ' + ownFirst + '. Students can request beds once they approve.' : hostel.name + ' is ready. Your first semester is free.');
       nav('/hostel', { replace: true });
     } catch (e) {
       if (codeBox) setCodeBox((b) => ({ ...b, code: '' }));
@@ -285,7 +296,7 @@ export default function ListHostel() {
               <span className="hs-h2-ic">
                 <Icon name={TITLE_ICON[step]} />
               </span>
-              {TITLES[step]}
+              {step === 6 && staff ? 'Send to the owner' : TITLES[step]}
             </h2>
 
             {/* 1. name, school, place and the manager */}
@@ -345,12 +356,26 @@ export default function ListHostel() {
                   </label>
                 </div>
                 <div className="hs-col">
+                  <div className="hs-f">
+                    <span className="lbl">Who is listing the hostel?</span>
+                    <div className="hs-by">
+                      {[
+                        ['owner', 'Owner', 'user'],
+                        ['staff', 'I work here', 'users'],
+                      ].map(([k, label, ic]) => (
+                        <button key={k} className={'seg' + (f.by === k ? ' on' : '')} onClick={() => set({ by: k })}>
+                          <Icon name={ic} size={16} />
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   <label className="hs-f">
-                    <span className="lbl">Manager&apos;s full name</span>
+                    <span className="lbl">{staff ? 'Your full name' : <>Manager&apos;s full name</>}</span>
                     <input className="in" value={f.mgr} onChange={(e) => set({ mgr: e.target.value })} placeholder="Grace Asante" />
                   </label>
                   <label className="hs-f">
-                    <span className="lbl">Manager&apos;s phone number</span>
+                    <span className="lbl">{staff ? 'Your phone number' : <>Manager&apos;s phone number</>}</span>
                     <span className="phone-in">
                       <span className="phone-flag" aria-hidden="true">
                         <i className="gh-flag" />
@@ -376,6 +401,38 @@ export default function ListHostel() {
                     />
                     <span className="hint">Did an AGENTX marketer help you? Type their code.</span>
                   </label>
+                  {/* a porter lists it for the owner, who approves it from an SMS */}
+                  {staff && (
+                    <>
+                      <label className="hs-f">
+                        <span className="lbl">Owner&apos;s full name</span>
+                        <input className="in" value={f.ownName} onChange={(e) => set({ ownName: e.target.value })} placeholder="Kwame Owusu" />
+                      </label>
+                      <label className="hs-f">
+                        <span className="lbl">Owner&apos;s phone number</span>
+                        <span className="phone-in">
+                          <span className="phone-flag" aria-hidden="true">
+                            <i className="gh-flag" />
+                            GH
+                          </span>
+                          <input
+                            type="tel"
+                            inputMode="tel"
+                            value={f.ownPhone}
+                            onChange={(e) => set({ ownPhone: typePhone(e.target.value) })}
+                            placeholder="024 000 0000"
+                          />
+                        </span>
+                      </label>
+                      <div className="hs-pend">
+                        <Icon name="shield" size={16} />
+                        <span className="hs-grow">
+                          The owner gets an SMS with a link to check the hostel, change the fees if needed and approve it. No app or account needed first. You
+                          become its porter once they approve.
+                        </span>
+                      </div>
+                    </>
+                  )}
                 </div>
               </>
             )}
@@ -646,46 +703,62 @@ export default function ListHostel() {
             )}
 
             {/* 7. first semester free, then Basic or Pro */}
+            {step === 6 && staff && (
+              <div className="hs-pend">
+                <Icon name="phone" size={16} />
+                <span className="hs-grow">
+                  <b>Last step: {ownFirst} approves</b>
+                  <small>
+                    We text {f.ownPhone} a link. They check the hostel and the fees you entered, can change the fees, pick a plan and approve. Students can see
+                    the hostel now but can&apos;t request a bed until then.
+                  </small>
+                </span>
+              </div>
+            )}
             {step === 6 && (
               <>
-                <div className="hs-free">
-                  <Icon name="sparkle" />
-                  <span>
-                    <b>Your first semester is free.</b> Your first bill comes when you start the next semester. Launch prices below.
-                  </span>
-                </div>
-                <div className="hs-plans">
-                  {['basic', 'pro'].map((k) => {
-                    const P = HS_PLANS[k];
-                    return (
-                      <button key={k} className={'hs-plan' + (k === 'pro' ? ' pop' : '') + (f.plan === k ? ' on' : '')} onClick={() => set({ plan: k })}>
-                        <span className="hs-plan-top">
-                          <b>{P.name}</b>
-                          {P.tag && <span className="hs-plan-tag">{P.tag}</span>}
-                        </span>
-                        <span className="hs-pricerow">
-                          <s className="hs-was">GH₵{P.was}</s>
-                          <span className="hs-price">GH₵{P.per}</span>
-                          <span className="hs-save">{hsSave(k)}</span>
-                        </span>
-                        <small className="hs-per">per bed, each semester</small>
-                        {totalBeds > 0 && (
-                          <small>
-                            About {money(P.per * totalBeds)} a semester for {totalBeds} beds
-                          </small>
-                        )}
-                        <span className="hs-feats">
-                          {hsFeats(k, f.parts).map((t) => (
-                            <span key={t}>
-                              <Icon name="check" size={14} />
-                              {t}
-                            </span>
-                          ))}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                {!staff && (
+                  <div className="hs-free">
+                    <Icon name="sparkle" />
+                    <span>
+                      <b>Your first semester is free.</b> Your first bill comes when you start the next semester. Launch prices below.
+                    </span>
+                  </div>
+                )}
+                {!staff && (
+                  <div className="hs-plans">
+                    {['basic', 'pro'].map((k) => {
+                      const P = HS_PLANS[k];
+                      return (
+                        <button key={k} className={'hs-plan' + (k === 'pro' ? ' pop' : '') + (f.plan === k ? ' on' : '')} onClick={() => set({ plan: k })}>
+                          <span className="hs-plan-top">
+                            <b>{P.name}</b>
+                            {P.tag && <span className="hs-plan-tag">{P.tag}</span>}
+                          </span>
+                          <span className="hs-pricerow">
+                            <s className="hs-was">GH₵{P.was}</s>
+                            <span className="hs-price">GH₵{P.per}</span>
+                            <span className="hs-save">{hsSave(k)}</span>
+                          </span>
+                          <small className="hs-per">per bed, each semester</small>
+                          {totalBeds > 0 && (
+                            <small>
+                              About {money(P.per * totalBeds)} a semester for {totalBeds} beds
+                            </small>
+                          )}
+                          <span className="hs-feats">
+                            {hsFeats(k, f.parts).map((t) => (
+                              <span key={t}>
+                                <Icon name="check" size={14} />
+                                {t}
+                              </span>
+                            ))}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
                 <button className={'hs-agree' + (f.terms ? ' on' : '')} onClick={() => set({ terms: !f.terms })} role="checkbox" aria-checked={f.terms}>
                   <span className="hs-tick">
                     <Icon name="check" size={14} />
@@ -713,7 +786,7 @@ export default function ListHostel() {
                 </button>
               )}
               <button className="btn grow hs-btn" onClick={next} disabled={busy}>
-                {step === 6 ? (busy ? 'Creating…' : 'Create my hostel') : 'Next'}
+                {step === 6 ? (busy ? 'Creating…' : staff ? 'Send to the owner' : 'Create my hostel') : 'Next'}
               </button>
             </div>
           </div>
@@ -751,7 +824,7 @@ export default function ListHostel() {
             />
             {err && <span className="err">{err}</span>}
             <button className="btn block hs-btn" onClick={() => create(codeBox.code)} disabled={busy}>
-              {busy ? 'Creating…' : 'Create my hostel'}
+              {busy ? 'Creating…' : staff ? 'Send to the owner' : 'Create my hostel'}
             </button>
           </div>
         </div>

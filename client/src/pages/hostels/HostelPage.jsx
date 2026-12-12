@@ -166,23 +166,37 @@ export default function HostelPage() {
             </ul>
           </div>
 
+          {/* listed by staff and not approved yet: no bed requests */}
+          {h.pending && (
+            <div className="hs-pend">
+              <Icon name="shield" size={16} />
+              <span className="hs-grow">
+                <b>Waiting for the owner to approve</b>
+                <small>This hostel was listed by its staff. You can request a bed once the owner approves it.</small>
+              </span>
+            </div>
+          )}
           {/* ask for a bed */}
-          <div className="hs-row">
-            <input className="in" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Your full name" />
-            <input
-              className="in"
-              type="tel"
-              inputMode="tel"
-              value={f.phone}
-              onChange={(e) => setF({ ...f, phone: typePhone(e.target.value) })}
-              placeholder="Phone number"
-            />
-          </div>
-          {err && <span className="err">{err}</span>}
-          <button className="btn block hs-btn" onClick={request} disabled={busy}>
-            Request a bed
-          </button>
-          <small className="hs-note">The hostel texts you to confirm. Pay only in the app or at the hostel office.</small>
+          {!h.pending && (
+            <>
+              <div className="hs-row">
+                <input className="in" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Your full name" />
+                <input
+                  className="in"
+                  type="tel"
+                  inputMode="tel"
+                  value={f.phone}
+                  onChange={(e) => setF({ ...f, phone: typePhone(e.target.value) })}
+                  placeholder="Phone number"
+                />
+              </div>
+              {err && <span className="err">{err}</span>}
+              <button className="btn block hs-btn" onClick={request} disabled={busy}>
+                Request a bed
+              </button>
+              <small className="hs-note">The hostel texts you to confirm. Pay only in the app or at the hostel office.</small>
+            </>
+          )}
         </div>
       </div>
       {share && (

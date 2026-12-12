@@ -5111,6 +5111,33 @@
   background: #14212a;
   color: #fff;
 }
+:root[data-theme='dark'] .hs-pend {
+  background: #221a14;
+  border: 1px solid #4f3114;
+  color: #d8af84;
+}
+:root[data-theme='dark'] .hs-pend > .icon {
+  background: #3c2614;
+  color: #c77d31;
+}
+:root[data-theme='dark'] .hs-pend small {
+  color: #b39878;
+}
+:root[data-theme='dark'] .hs-root.hs-apv-page {
+  background: #1a1f22;
+}
+:root[data-theme='dark'] .hs-apv {
+  background: #141414;
+}
+:root[data-theme='dark'] .hs-apv-h small {
+  color: #7c878e;
+}
+:root[data-theme='dark'] .hs-apv-h p {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .hs-apv-sum {
+  background: #1a1c1d;
+}
 /* ---------- pages/staff/staff.css ---------- */
 :root[data-theme='dark'] .sx-root {
   background: #1a1f22;

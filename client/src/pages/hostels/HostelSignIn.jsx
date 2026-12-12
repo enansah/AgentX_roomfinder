@@ -58,7 +58,9 @@ export default function HostelSignIn() {
       } else {
         const d = await api('/auth/verify', { method: 'POST', body: { phone, code, purpose: 'signin', side: 'hostels' } });
         setUser(d.user);
-        const { hostels } = await api('/hostels/mine');
+        const { hostels, approve = [] } = await api('/hostels/mine');
+        // an owner whose only hostel is waiting for them: its approve page
+        if (!hostels.length && approve.length) return nav('/hostels/approve/' + approve[0].token, { replace: true });
         if (hostels.length > 1) {
           setMine(hostels);
           setStep(3);
