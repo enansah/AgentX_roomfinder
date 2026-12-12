@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Icon from '../../components/Icon.jsx';
 import { useTheme } from '../../lib/theme.jsx';
 import { uploadFile } from '../../lib/upload.js';
@@ -138,6 +138,8 @@ export function MeTab({ h, run, say, onEdit }) {
           </div>
         </div>
       )}
+
+      {!isMgr && <MarketerCard run={run} say={say} />}
 
       {/* phone alerts need the app on the home screen, which comes later */}
       <div className="hs-card np-hs">
@@ -322,6 +324,68 @@ export function EditMe({ h, run, say, onClose }) {
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+// porter: ask to earn as an AGENTX marketer; the staff team adds them (then their code shows here) or declines
+function MarketerCard({ run, say }) {
+  const [m, setM] = useState(null); // { state: none | asked | added | declined, code, again }
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    run('/marketer')
+      .then(setM)
+      .catch(() => {});
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!m) return null;
+
+  const ask = async () => {
+    setBusy(true);
+    try {
+      setM(await run('/marketer', 'POST'));
+      say('Sent. The AGENTX team will add you.');
+    } catch (e) {
+      say(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const again = m.again && new Date(m.again).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
+  return (
+    <div className="hs-card hs-mk">
+      <div className="hs-mk-h">
+        <span className="hs-mk-ic">
+          <Icon name="tag" />
+        </span>
+        <span>
+          <b>Earn as an AGENTX marketer</b>
+          <small>
+            {m.state === 'added'
+              ? 'Landlords and hostel owners type your code when they sign up.'
+              : 'Bring landlords and hostels to AGENTX and earn 16% of what AGENTX earns from each, for their first year.'}
+          </small>
+        </span>
+      </div>
+      {m.state === 'none' && (
+        <button className="btn hs-btn" onClick={ask} disabled={busy}>
+          {busy ? 'Sending…' : 'Ask to join'}
+        </button>
+      )}
+      {m.state === 'asked' && (
+        <span className="hs-mk-note">
+          <Icon name="check" size={16} /> Asked · the AGENTX team will add you
+        </span>
+      )}
+      {m.state === 'declined' && <span className="hs-mk-note off">Not this time. You can ask again from {again}.</span>}
+      {m.state === 'added' && (
+        <>
+          <span className="hs-mk-code">{m.code}</span>
+          <a className="btn hs-btn" href="/partners" target="_blank" rel="noopener">
+            Open your Partners page
+          </a>
+        </>
+      )}
     </div>
   );
 }

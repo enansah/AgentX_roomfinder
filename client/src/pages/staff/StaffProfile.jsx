@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Icon from '../../components/Icon.jsx';
 import AppearanceCard from '../../components/AppearanceCard.jsx';
 import { api } from '../../lib/api.js';
@@ -88,6 +88,8 @@ export default function StaffProfile({ me, setMe, toggleAway, askOut }) {
         ))}
       </div>
 
+      {!isMgr && <PorterShare />}
+
       {/* change password */}
       <div className="card spf-pw">
         <div className="ap-in-h">
@@ -158,6 +160,44 @@ export default function StaffProfile({ me, setMe, toggleAway, askOut }) {
         <Icon name="logout" size={18} />
         Sign out
       </button>
+    </div>
+  );
+}
+
+const money2 = (n) => 'GH₵' + Number(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// Support only: the fixed 5% from porters they added as marketers (paid with staff pay, later)
+function PorterShare() {
+  const [d, setD] = useState(null);
+  useEffect(() => {
+    api('/staff/my-share')
+      .then(setD)
+      .catch(() => {});
+  }, []);
+  if (!d) return null;
+  return (
+    <div className="card spf-det spf-share">
+      <h3 className="h3">Your share from porters</h3>
+      <small className="spf-sub">
+        You earn {d.pct}% of what AGENTX earns from the accounts of each porter you add as a marketer, for each account's first 12 months.
+      </small>
+      {d.porters.map((p) => (
+        <div key={p.id} className="spf-row">
+          <Icon name="user" size={18} />
+          <span>
+            {p.name} · {p.code}
+          </span>
+          <b>{money2(p.earned)}</b>
+        </div>
+      ))}
+      {d.porters.length === 0 && <p className="mx-empty">No porters yet. Add one from Porters asking to join on the Marketers page.</p>}
+      {d.porters.length > 0 && (
+        <div className="spf-row spf-tot">
+          <Icon name="sparkle" size={18} />
+          <span>Earned so far</span>
+          <b>{money2(d.total)}</b>
+        </div>
+      )}
     </div>
   );
 }

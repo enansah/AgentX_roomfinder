@@ -80,9 +80,15 @@ export default function StaffOverview({ me, go }) {
       )}
 
       <h3 className="h3">Needs attention</h3>
-      {d.attention.length === 0 ? (
-        <div className="card sx-none">All caught up. Nothing waiting.</div>
-      ) : (
+      {d.porters > 0 && (
+        <button className="sx-pend sx-por" onClick={() => go('marketers')}>
+          <Icon name="speaker" size={18} />
+          <span>{d.porters === 1 ? '1 porter is asking to be a marketer' : d.porters + ' porters are asking to be marketers'}</span>
+          <b>View</b>
+        </button>
+      )}
+      {d.attention.length === 0 && !d.porters && <div className="card sx-none">All caught up. Nothing waiting.</div>}
+      {d.attention.length > 0 && (
         <div className="card sx-att">
           {d.attention.map((a) => (
             <button key={a.id} onClick={() => go('reports')}>
