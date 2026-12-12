@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import Icon from './Icon.jsx';
 import { useTheme } from '../lib/theme.jsx';
+import { useBack } from '../lib/back.js';
 
 const THEMES = [
   ['auto', 'Automatic', 'Follows your phone'],
@@ -10,6 +11,8 @@ const THEMES = [
 
 // Appearance pop-up: pick Automatic, Light or Dark; the change shows straight away
 export default function AppearanceBox({ onClose }) {
+  // phone Back closes it
+  useBack(onClose);
   const { pref, dark, setPref } = useTheme();
 
   // close with the Esc key

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Icon from '../../components/Icon.jsx';
 import { money } from '../../lib/rooms.js';
 import { hsInitials, hsOwed, hsRoomOf } from '../../lib/hostels.js';
+import { useBack } from '../../lib/back.js';
 
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0) + '%';
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
@@ -68,6 +69,8 @@ export function RecordsByYear({ h, onOpen }) {
 
 // a saved semester: totals, every student, and Reopen for the most recent one
 export function RecordCard({ h, run, say, rid, onClose }) {
+  // phone Back closes it
+  useBack(onClose);
   const rec = h.records.find((r) => String(r.id) === String(rid));
   const [ask, setAsk] = useState(false);
   const [busy, setBusy] = useState(false);

@@ -78,7 +78,7 @@ export default function Partners() {
   return (
     <div className="mp2-page">
       <div className="mp2-frame">
-        <div className="mp2-top">
+        <div className={'mp2-top' + (d ? '' : ' cover')}>
           <span className="mp2-brand">
             <span className="mp2-logo">
               <Logo />
@@ -97,7 +97,8 @@ export default function Partners() {
             )}
           </span>
         </div>
-        {d === false && <Gate onIn={() => load().then(() => say('Signed in.'))} />}
+        {/* the sign-in shows at once; its button waits while we check who is signed in */}
+        {!d && <Gate wait={d === null} onIn={() => load().then(() => say('Signed in.'))} />}
         {d && <Pages d={d} tab={tab} go={(t) => nav(t === 'home' ? '/partners' : '/partners/' + t)} />}
       </div>
       {look && <AppearanceBox onClose={() => setLook(false)} />}
@@ -106,7 +107,7 @@ export default function Partners() {
 }
 
 // sign in: the MoMo number the team added, then the SMS code (and the terms the first time)
-function Gate({ onIn }) {
+function Gate({ onIn, wait }) {
   const [g, setG] = useState({ step: 'phone', phone: '', code: '', terms: false, needTerms: false, devCode: '', err: '' });
   const [legal, setLegal] = useState('');
   const [busy, setBusy] = useState(false);
@@ -193,8 +194,8 @@ function Gate({ onIn }) {
           </label>
         )}
         {g.err && <span className="err">{g.err}</span>}
-        <button className="btn pri block" disabled={busy}>
-          {busy ? 'Please wait…' : isCode ? 'Sign in' : 'Send code'}
+        <button className="btn pri block" disabled={busy || wait}>
+          {busy || wait ? 'Please wait…' : isCode ? 'Sign in' : 'Send code'}
         </button>
         {isCode && (
           <button type="button" className="sx-forgot" onClick={() => set({ step: 'phone', code: '', err: '' })}>

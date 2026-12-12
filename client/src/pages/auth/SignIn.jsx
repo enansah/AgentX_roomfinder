@@ -1,32 +1,40 @@
-import { useState } from 'react';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import AuthCard from '../../components/AuthCard.jsx';
 import PhoneField from '../../components/PhoneField.jsx';
 import CodeField from '../../components/CodeField.jsx';
 import { api } from '../../lib/api.js';
-import { phoneOk } from '../../lib/phone.js';
-import { useAuth, homeFor, rememberTenant } from '../../lib/auth.jsx';
+import { phoneOk, typePhone } from '../../lib/phone.js';
+import { useAuth, homeFor, hasSide, rememberTenant } from '../../lib/auth.jsx';
 
 // Sign in with a phone number and an SMS code. No password.
 export default function SignIn() {
   const nav = useNavigate();
   const [params] = useSearchParams();
   const { user, setUser } = useAuth();
-  const [step, setStep] = useState(0);
-  const [phone, setPhone] = useState('');
+  // coming from the Hostels side with the same number: start at the code, sent straight away
+  const from = useLocation().state;
+  const [step, setStep] = useState(from?.phone ? 1 : 0);
+  const [phone, setPhone] = useState(from?.phone ? typePhone(from.phone) : '');
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [devCode, setDevCode] = useState('');
-
-  // already signed in: go straight to their pages
-  if (user && step === 0) return <Navigate to={homeFor(user)} replace />;
 
   // ask the server to text a code to the phone
   const sendCode = async () => {
     const d = await api('/auth/code', { method: 'POST', body: { phone, purpose: 'signin' } });
     setDevCode(d.devCode || '');
   };
+  const sent = useRef(false);
+  useEffect(() => {
+    if (!from?.phone || sent.current) return;
+    sent.current = true;
+    sendCode().catch((e) => setError(e.message));
+  }, []);
+
+  // already signed in on this side: go straight to their pages
+  if (user && hasSide(user, 'homes') && (step === 0 || from?.phone)) return <Navigate to={from?.next || homeFor(user)} replace />;
 
   // step 1 sends the code, step 2 checks it and signs in
   const next = async () => {
@@ -39,10 +47,10 @@ export default function SignIn() {
         setStep(1);
       } else {
         if (code.length !== 6) throw new Error('Enter the 6-digit code.');
-        const d = await api('/auth/verify', { method: 'POST', body: { phone, code, purpose: 'signin' } });
+        const d = await api('/auth/verify', { method: 'POST', body: { phone, code, purpose: 'signin', side: 'homes' } });
         setUser(d.user);
         rememberTenant(d.user);
-        nav(params.get('next') || homeFor(d.user), { replace: true });
+        nav(from?.next || params.get('next') || homeFor(d.user), { replace: true });
       }
     } catch (e) {
       setError(e.message);
@@ -60,7 +68,7 @@ export default function SignIn() {
       icon={step === 0 ? 'phone' : 'lock'}
       error={error}
       busy={busy}
-      onBack={step === 1 ? () => (setError(''), setCode(''), setStep(0)) : null}
+      onBack={step === 1 ? () => (from?.phone ? nav('/', { replace: true }) : (setError(''), setCode(''), setStep(0))) : null}
       nextLabel={step === 0 ? 'Send code' : 'Sign in'}
       onNext={next}
       footer={

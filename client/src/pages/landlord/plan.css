@@ -23,8 +23,7 @@
 }
 .lpl-bar b {
   flex: 1;
-  text-align: center;
-  margin-right: 44px;
+  font-size: 16px;
 }
 .lpl-body {
   flex: 1;

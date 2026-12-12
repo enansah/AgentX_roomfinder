@@ -8,6 +8,7 @@ import { useToast } from '../../lib/toast.jsx';
 import { phoneOk, typePhone } from '../../lib/phone.js';
 import { savedStudent, saveStudent } from '../../lib/hostels.js';
 import './hostels.css';
+import { useBack } from '../../lib/back.js';
 
 // Student join and sign-in.
 // Join here: hostel code + phone → 6-digit code, the AGENTX terms and "Keep me signed in" → the house rules → the dashboard.
@@ -93,6 +94,8 @@ export default function HostelJoin() {
       setBusy(false);
     }
   };
+  // phone Back on the code step goes back to the phone number
+  useBack(() => (setErr(''), setStep(1)), step === 2 && !cont);
   const back = () => {
     setErr('');
     if (step === 2 && !cont) return setStep(1);

@@ -1,9 +1,12 @@
 import { useEffect } from 'react';
 import Icon from './Icon.jsx';
 import { useToast } from '../lib/toast.jsx';
+import { useBack } from '../lib/back.js';
 
 // Share pop-up: the message and link, with WhatsApp, Copy link and (where the phone supports it) More
 export default function ShareBox({ title, text, url, onClose }) {
+  // phone Back closes it
+  useBack(onClose);
   const say = useToast();
 
   // close with the Esc key

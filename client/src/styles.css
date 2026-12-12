@@ -57,6 +57,52 @@ button {
   cursor: pointer;
 }
 
+/* scrollbars: AGENTX teal, or the colour the manager chose (--sc) inside their hostel */
+* {
+  scrollbar-color: var(--sc, #0e6e8c) transparent;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--sc, #0e6e8c);
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background-clip: padding-box;
+}
+
+/* any pop-up open: the screen behind is dimmed and stops scrolling */
+html:has(.sheet-bg, .shr-bg, .lg-bg, .dlg-bg, .hs-modal-bg, .hs-rscrim, .nscrim, .wsm-bg, .rg-bg, .hs-dd-bg, .hs-na-bg) {
+  overflow: hidden;
+}
+.wsm-bg,
+.rg-bg,
+.hs-dd-bg,
+.hs-na-bg {
+  background: rgba(8, 20, 28, 0.4) !important;
+}
+
+/* tap and click: no square phone highlight; the button itself presses in, keeping its own shape */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+button,
+a,
+summary,
+[role='button'] {
+  transition: scale 0.12s ease;
+}
+button:not(:disabled):active,
+a:active,
+summary:active,
+[role='button']:active {
+  scale: 0.97;
+}
+
 a {
   color: var(--teal);
 }
@@ -66,7 +112,7 @@ a {
   outline-offset: 2px;
 }
 
-/* logo: AGENT + orange X */
+/* logo: AGENT + orange X; 15% smaller than the prototype, except on the cover pages (see below) */
 .logo {
   display: inline-flex;
   align-items: center;
@@ -74,7 +120,7 @@ a {
   line-height: 1;
   vertical-align: middle;
   color: inherit;
-  font-size: 0.72em;
+  font-size: 0.612em;
   padding: 0 0.35em;
   box-sizing: content-box;
 }
@@ -95,6 +141,14 @@ a {
   stroke: var(--orange);
   stroke-width: 2.4;
   stroke-linecap: square;
+}
+
+/* cover pages keep the prototype size: Homes and Hostels covers, the Homes/Hostels picker, Partners and Staff sign-in */
+.wlogo .logo,
+.wc-logo .logo,
+.mp2-top.cover .logo,
+.sx-brand b .logo {
+  font-size: 0.72em;
 }
 
 /* buttons */
@@ -187,7 +241,9 @@ a {
   font-size: 12px;
   color: var(--muted);
 }
-.field input {
+/* plain fields, and the number box beside the GH flag or GHA tag (inside any form) */
+.field input,
+.phone-in input {
   width: 100%;
   height: 48px;
   padding: 0 14px;
@@ -196,10 +252,17 @@ a {
   background: #fff;
   font-size: 16px;
 }
-.field input:focus {
+.field input:focus,
+.phone-in input:focus {
   outline: none;
   border-color: var(--teal);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--teal) 12%, transparent);
+}
+
+.phone-in input {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 /* text button that looks like a link */

@@ -612,7 +612,15 @@
 /* ---------- Messages & help ---------- */
 .ll-fab {
   border: 0;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
+}
+/* while it is being dragged */
+.ll-fab.fab-drag,
+.ll-fab.fab-drag:active {
+  cursor: grabbing;
+  scale: 1.06;
+  transition: none;
 }
 .ll-fab .dot {
   position: absolute;

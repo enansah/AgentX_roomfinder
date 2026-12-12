@@ -98,9 +98,9 @@ router.post('/verify', async (req, res) => {
   } finally {
     db.release();
   }
-  await startSession(res, userId);
+  const sides = await startSession(res, userId, 'homes', req);
   const { rows } = await query('select id, phone, name, role, photo_url, verified from users where id = $1', [userId]);
-  res.json({ user: rows[0] });
+  res.json({ user: { ...rows[0], sides } });
 });
 
 export default router;

@@ -4,7 +4,7 @@ import Icon from './Icon.jsx';
 
 // Shared frame for the sign-in and create-account steps:
 // teal header with title and progress, a step list on big screens, the form, and the buttons
-export default function AuthCard({ title, stepLabel, progress, steps, current, icon, error, children, onBack, nextLabel, onNext, busy, nextDisabled, footer, closeTo = '/' }) {
+export default function AuthCard({ title, stepLabel, progress, steps, current, icon, error, children, onBack, nextLabel, onNext, busy, nextDisabled, footer, noNext, closeTo = '/' }) {
   return (
     <main className="auth-page">
       <form
@@ -65,16 +65,18 @@ export default function AuthCard({ title, stepLabel, progress, steps, current, i
           {/* buttons */}
           <footer className="auth-foot">
             {footer}
-            <div className="auth-btns">
-              {onBack && (
-                <button type="button" className="btn sec" onClick={onBack}>
-                  <Icon name="back" size={18} /> Back
+            {!noNext && (
+              <div className="auth-btns">
+                {onBack && (
+                  <button type="button" className="btn sec" onClick={onBack}>
+                    <Icon name="back" size={18} /> Back
+                  </button>
+                )}
+                <button type="submit" className="btn" disabled={busy || nextDisabled}>
+                  {busy ? 'Please wait…' : nextLabel}
                 </button>
-              )}
-              <button type="submit" className="btn" disabled={busy || nextDisabled}>
-                {busy ? 'Please wait…' : nextLabel}
-              </button>
-            </div>
+              </div>
+            )}
           </footer>
         </div>
       </form>

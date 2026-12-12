@@ -1,9 +1,12 @@
 import { useRef, useState } from 'react';
 import Icon from './Icon.jsx';
+import { useBack } from '../lib/back.js';
 
 // A pick-one drop-down: a button showing the choice, and a list that opens under it (or above it near the bottom of the screen).
 // Tapping outside closes it. The parent decides which one is open, so only one opens at a time.
 export default function Dropdown({ label, text, icon, open, onToggle, onClose, options, value, onPick }) {
+  // phone Back closes the list
+  useBack(onClose, open);
   const btn = useRef(null);
   const [up, setUp] = useState(false);
 

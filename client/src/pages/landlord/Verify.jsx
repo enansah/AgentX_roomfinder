@@ -4,6 +4,7 @@ import AuthCard from '../../components/AuthCard.jsx';
 import { ID_STEPS, CardStep, FaceStep, DoneStep, saveCard } from '../../components/IdSteps.jsx';
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../lib/toast.jsx';
+import { useBack } from '../../lib/back.js';
 
 // why the landlord was sent here, and where they go once verified
 const GATES = {
@@ -25,6 +26,8 @@ export default function Verify() {
   const [photo, setPhoto] = useState(null);
   const [face, setFace] = useState(0);
   const [error, setError] = useState('');
+  // phone Back from the selfie goes back to the card photo
+  useBack(() => (setError(''), setStep(3)), step === 4 && face < 100);
   const [busy, setBusy] = useState(false);
 
   // what the main button does on each step

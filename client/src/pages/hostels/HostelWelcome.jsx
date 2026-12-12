@@ -3,12 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import Logo from '../../components/Logo.jsx';
 import { useAuth } from '../../lib/auth.jsx';
+import { toHomes as switchHomes } from '../../lib/sides.js';
 import { api } from '../../lib/api.js';
 import { useToast } from '../../lib/toast.jsx';
 import { typePhone } from '../../lib/phone.js';
-import { curHostel, hsInitials, lastManager, rememberManager, savedStudent, saveStudent, setCurHostel, setSide } from '../../lib/hostels.js';
+import { curHostel, hsInitials, lastManager, rememberManager, savedStudent, saveStudent, setCurHostel } from '../../lib/hostels.js';
 import '../welcome.css';
 import './hostels.css';
+import { useBack } from '../../lib/back.js';
 
 // the beat ticks round the outer ring: angle and delay of each
 const TICKS = [
@@ -31,10 +33,11 @@ const INNER = [
 
 // Hostels front page: what AGENTX Hostels is, then Find a hostel, List my hostel or Manage my hostel
 export default function HostelWelcome() {
-  const { user, signOut } = useAuth();
+  const { user, signOut, loading } = useAuth();
   const nav = useNavigate();
   const say = useToast();
   const [menu, setMenu] = useState(false);
+  useBack(() => setMenu(false), menu); // phone Back closes the menu
   const [mine, setMine] = useState([]);
 
   // the hostels this account runs, for "Continue as"
@@ -49,10 +52,8 @@ export default function HostelWelcome() {
   }, [user]);
 
   // Homes / Hostels menu: the phone remembers the side
-  const toHomes = () => {
-    setSide('homes');
-    nav('/', { replace: true });
-  };
+  // the same number's landlord or tenant account asks for its code first
+  const toHomes = () => switchHomes(user, nav);
   // the hostel this phone last opened, for a signed-in manager
   const known = user && mine.length ? mine.find((x) => String(x.id) === curHostel()) || mine[0] : null;
   const manage = () => (known ? nav('/hostel') : nav('/hostels/sign-in'));
@@ -128,8 +129,8 @@ export default function HostelWelcome() {
               </>
             )}
           </span>
-          <button className="hsw-signin" onClick={manage}>
-            <Icon name="login" size={16} />
+          <button className="hsw-signin" onClick={manage} disabled={loading}>
+            <Icon name="login" size={12} />
             Manager sign in
           </button>
         </div>
@@ -222,19 +223,43 @@ export default function HostelWelcome() {
           </h1>
           <p>Student hostels near every campus, and one place for managers to run them.</p>
           <div className="hsw-btns">
-            <button className="btn block hsw-pri" onClick={() => nav('/hostels/find')}>
-              <Icon name="search" /> Find a hostel
+            {/* while the sign-in check runs, the page shows at once and the buttons wait */}
+            <button className="btn block hsw-pri" onClick={() => nav('/hostels/find')} disabled={loading}>
+              {loading ? (
+                'Please wait…'
+              ) : (
+                <>
+                  <Icon name="search" /> Find a hostel
+                </>
+              )}
             </button>
             <div className="hsw-two">
-              <button className="btn block hsw-sec" onClick={() => nav('/hostels/list')}>
-                <Icon name="plus" /> List my hostel
+              <button className="btn block hsw-sec" onClick={() => nav('/hostels/list')} disabled={loading}>
+                {loading ? (
+                  'Please wait…'
+                ) : (
+                  <>
+                    <Icon name="plus" /> List my hostel
+                  </>
+                )}
               </button>
-              <button className="btn block hsw-sec" onClick={manage}>
-                <Icon name="users" /> Manage my hostel
+              <button className="btn block hsw-sec" onClick={manage} disabled={loading}>
+                {loading ? (
+                  'Please wait…'
+                ) : (
+                  <>
+                    <Icon name="users" /> Manage my hostel
+                  </>
+                )}
               </button>
             </div>
             {/* a manager signed in here: Continue as; then a student who used this phone; a manager who signed out: Log in here; anyone else: Join here */}
-            {known ? (
+            {loading ? (
+              <span className="winv wwait" aria-hidden="true">
+                <Icon name="mail" size={16} />
+                <span>Received an invite from your hostel? Join here</span>
+              </span>
+            ) : known ? (
               <div className="hsw-me">
                 <button className="winv hsw-cont" onClick={open}>
                   <span className="hs-ava">{hsInitials(user.name)}</span>

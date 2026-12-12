@@ -22,6 +22,7 @@ import '../landlord/roomform.css';
 import '../auth/auth.css';
 import '../help/help.css';
 import './staff.css';
+import { useBack } from '../../lib/back.js';
 
 // each page's title and header icon
 const VIEWS = {
@@ -63,9 +64,11 @@ export default function StaffSite() {
 
   // a reset link from the manager always opens "a new password", even on a signed-in device
   const [resetLink, setResetLink] = useState(() => new URLSearchParams(window.location.search).has('reset'));
-  if (me === undefined) return <div className="sx-root" />;
+  // the sign-in shows at once; its button waits while we check who is signed in
   return (
-    <div className="sx-root">{me && !resetLink ? <StaffShell me={me} setMe={setMe} /> : <StaffSignIn onIn={(m) => (setResetLink(false), setMe(m))} />}</div>
+    <div className="sx-root">
+      {me && !resetLink ? <StaffShell me={me} setMe={setMe} /> : <StaffSignIn wait={me === undefined} onIn={(m) => (setResetLink(false), setMe(m))} />}
+    </div>
   );
 }
 
@@ -79,6 +82,7 @@ function StaffShell({ me, setMe }) {
   const param = useParams().view || 'home';
   const view = VIEWS[param] && (isMgr || !MGR_ONLY.includes(param)) ? param : 'home';
   const [menu, setMenu] = useState('');
+  useBack(() => setMenu(''), !!menu); // phone Back closes the menu
   const [askOut, setAskOut] = useState(false);
   const [openReps, setOpenReps] = useState(0);
   const [socket, setSocket] = useState(null);

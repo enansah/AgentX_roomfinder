@@ -5,6 +5,7 @@
   "workspaces": ["client", "server"],
   "scripts": {
     "dev": "concurrently -n server,client -c cyan,yellow \"npm run dev -w server\" \"npm run dev -w client\"",
+    "dev:phone": "concurrently -n server,client -c cyan,yellow \"npm run dev -w server\" \"npm run dev:phone -w client\"",
     "migrate": "npm run migrate -w server",
     "build": "npm run build -w client",
     "dark-css": "node scripts/make-dark-css.cjs"

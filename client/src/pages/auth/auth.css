@@ -1,19 +1,43 @@
 /* Sign-in and create-account pages */
 .auth-page {
-  min-height: 100%;
+  position: relative;
+  min-height: 100dvh;
+  box-sizing: border-box;
   display: grid;
   place-items: center;
   padding: 24px 16px;
-  background: linear-gradient(180deg, #083f52 0, #0e6e8c 280px, var(--bg) 280px);
+  background: linear-gradient(135deg, #083f52 0%, #0e6e8c 30%, #1592b8 50%, #0e6e8c 70%, #0b5870 85%, #083f52 100%);
+  background-size: 300% 300%;
+  animation: authflow 12s ease-in-out infinite;
+}
+/* the faint dot pattern from the covers */
+.auth-page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1.2px, transparent 1.2px);
+  background-size: 18px 18px;
+  pointer-events: none;
+}
+@keyframes authflow {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
 }
 .auth-card {
+  position: relative;
   width: 100%;
   max-width: 460px;
   display: flex;
   background: var(--card);
   border-radius: 24px;
   overflow: hidden;
-  box-shadow: 0 24px 60px rgba(8, 63, 82, 0.25);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.18);
 }
 .auth-main {
   flex: 1;
@@ -35,7 +59,7 @@
   margin-bottom: 14px;
 }
 .auth-band .logo {
-  font-size: 20px;
+  font-size: 17px;
 }
 .auth-x {
   width: 36px;
@@ -75,7 +99,7 @@
 .auth-body {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 24px;
   padding: 20px;
 }
 .auth-ic {
@@ -236,6 +260,36 @@
 .auth-side {
   display: none;
 }
+
+/* phones: no floating card; the teal band is the page header and the fields sit on a white panel that rises over it */
+@media (max-width: 767px) {
+  .auth-page {
+    display: block;
+    padding: 0;
+    background: var(--card);
+    animation: none;
+  }
+  .auth-page::before {
+    display: none;
+  }
+  .auth-card {
+    max-width: none;
+    min-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .auth-band {
+    padding: max(18px, env(safe-area-inset-top)) 20px 46px;
+  }
+  .auth-body {
+    position: relative;
+    margin-top: -28px;
+    padding-top: 24px;
+    border-radius: 26px 26px 0 0;
+    background: var(--card);
+  }
+}
 @media (min-width: 820px) {
   .auth-card:has(.auth-side) {
     max-width: 780px;
@@ -255,7 +309,7 @@
     animation: bgflow 12s ease-in-out infinite;
   }
   .auth-side .logo {
-    font-size: 22px;
+    font-size: 19px;
     margin-bottom: 14px;
     color: #fff;
   }
@@ -322,7 +376,8 @@
 
 /* no moving background for people who turn motion off */
 @media (prefers-reduced-motion: reduce) {
-  .auth-side {
+  .auth-side,
+  .auth-page {
     animation: none;
   }
 }

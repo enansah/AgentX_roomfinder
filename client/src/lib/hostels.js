@@ -69,7 +69,7 @@ export const hsInitials = (n) =>
     .join('')
     .toUpperCase() || 'H';
 // the hostel's colour, gradient and tint as CSS variables
-export const hsLook = (h) => ({ '--hc': h?.color || HS_COLORS[0], '--hg': h?.grad || h?.color || HS_COLORS[0] });
+export const hsLook = (h) => ({ '--hc': h?.color || HS_COLORS[0], '--hg': h?.grad || h?.color || HS_COLORS[0], '--sc': h?.color || HS_COLORS[0] });
 
 // which side of AGENTX this phone shows first: 'homes' or 'hostels'
 const SIDE = 'agx-side';

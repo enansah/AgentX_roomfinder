@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Icon from '../../components/Icon.jsx';
 import { sizeName } from '../../lib/hostels.js';
+import { useBack } from '../../lib/back.js';
 
 // a bedroom, kitchen and bathroom picture for each room size; kitchen and bathroom can be own, shared or none
 const SLOTS = [
@@ -45,6 +46,7 @@ export function photosFromRows(rows) {
 // Pictures are { src, file? }: a new one has its file, a saved one only its address.
 export default function PhotoEditor({ photos, sizes, onChange }) {
   const [menu, setMenu] = useState(''); // kitchen / bathroom drop-down that is open
+  useBack(() => setMenu(''), !!menu);
   const hostelPics = photos.hostel;
   const putRoom = (n, patch) => onChange({ ...photos, rooms: { ...photos.rooms, [n]: { ...roomPics(photos, n), ...patch } } });
   const readPic = (e, done) => {

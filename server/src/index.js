@@ -28,9 +28,12 @@ import partners from './routes/partners.js';
 import staffPay from './routes/staffPay.js';
 import help from './routes/help.js';
 import { startRealtime } from './lib/realtime.js';
+import { codeIpLimit } from './lib/codes.js';
 import { startJobs } from './lib/hostelPlan.js';
 
 const app = express();
+// the live app runs behind the host's proxy: read the real device address from it (for the code limits)
+if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
 // API_PORT while developing (PORT is often set by other tools). Hosting services set PORT in production.
 const PORT = Number(process.env.API_PORT || (process.env.NODE_ENV === 'production' && process.env.PORT)) || 5000;
 const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
@@ -42,6 +45,8 @@ app.use('/api/payments', payments);
 app.use(express.json({ limit: '1mb' }));
 
 // API routes (each page's routes get added here)
+// limit how many codes one phone or computer can ask for
+app.use('/api', codeIpLimit);
 app.use('/api/health', health);
 app.use('/api/auth', auth);
 app.use('/api/landlord/rooms', landlordRooms);

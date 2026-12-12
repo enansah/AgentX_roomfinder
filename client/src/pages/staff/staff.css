@@ -76,14 +76,14 @@
 }
 .sx-brand b {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 3px;
   font-size: 21px;
   letter-spacing: 1px;
   color: #fff;
 }
 .sx-brand b .logo {
-  padding-left: 0;
+  padding: 0;
   color: #fff;
 }
 .sx-brand b > span:last-child {
@@ -603,7 +603,7 @@
   /* the name only fits on the wide PC menu */
   .rail-logo .logo {
     display: none;
-    font-size: 22px;
+    font-size: 19px;
     color: #fff;
     white-space: nowrap;
   }

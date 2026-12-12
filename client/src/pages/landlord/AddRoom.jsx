@@ -11,6 +11,7 @@ import { typePhone } from '../../lib/phone.js';
 import { money } from '../../lib/rooms.js';
 import { uploadFile } from '../../lib/upload.js';
 import { STEP_NAMES, STEP_HERO, REGIONS, OPTIONS, SIZE_LONG, FORM0, months, labelOf, typeGps, gpsOk, photoCount, stepProblems } from '../../lib/roomForm.js';
+import { useBack } from '../../lib/back.js';
 
 // the drop-downs on the Room and Facilities steps: title, form key, icon
 const ROOM_GROUPS = [
@@ -115,6 +116,8 @@ export default function AddRoom() {
 
   const leave = () => nav('/landlord/rooms');
   const back = () => (step === 0 ? leave() : goTo(step - 1));
+  // phone Back goes to the step before
+  useBack(() => goTo(step - 1), step > 0 && 'step' + step);
   const goTo = (i) => {
     setTries(0);
     setServerErr([]);

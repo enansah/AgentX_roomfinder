@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
+import { useBack } from '../lib/back.js';
 import {
   LANDLORD_TERMS,
   LANDLORD_PRIVACY,
@@ -16,6 +17,8 @@ import {
 
 // Terms of use and Privacy policy pop-up, with a tab for each. start: 'terms' or 'privacy'; who: 'landlord', 'renter', 'manager', 'student' (hostels) or 'marketer'
 export default function LegalBox({ start = 'terms', who = 'landlord', onClose }) {
+  // phone Back closes it
+  useBack(onClose);
   const [tab, setTab] = useState(start);
   const SETS = {
     landlord: [LANDLORD_TERMS, LANDLORD_PRIVACY, 'For landlords'],

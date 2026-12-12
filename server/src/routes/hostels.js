@@ -143,7 +143,7 @@ router.post('/', async (req, res) => {
       ]);
       userId = rows[0].id;
     }
-    await startSession(res, userId);
+    await startSession(res, userId, 'hostels', req);
   }
 
   // hostel, manager, rooms and rules in one go
