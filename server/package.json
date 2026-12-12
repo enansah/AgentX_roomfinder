@@ -8,7 +8,8 @@
     "start": "node --env-file-if-exists=.env src/index.js",
     "migrate": "node --env-file-if-exists=.env db/migrate.js",
     "fill-near": "node --env-file-if-exists=.env db/fill-near.js",
-    "load-places": "node --env-file-if-exists=.env db/load-places.js"
+    "load-places": "node --env-file-if-exists=.env db/load-places.js",
+    "staff:manager": "node --env-file-if-exists=.env db/staff-manager.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

@@ -1,0 +1,272 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import Icon from '../../components/Icon.jsx';
+import Logo from '../../components/Logo.jsx';
+import Dialog from '../../components/Dialog.jsx';
+import { api } from '../../lib/api.js';
+import { useToast } from '../../lib/toast.jsx';
+import StaffSignIn from './StaffSignIn.jsx';
+import StaffOverview from './StaffOverview.jsx';
+import StaffTeam from './StaffTeam.jsx';
+import StaffProfile from './StaffProfile.jsx';
+import StaffLog from './StaffLog.jsx';
+import { staffInitials } from './staffUtil.js';
+import '../../layouts/landlord.css';
+import '../landlord/roomform.css';
+import '../auth/auth.css';
+import './staff.css';
+
+// each page's title and header icon
+const VIEWS = {
+  home: ['Overview', 'home'],
+  reports: ['Reports', 'flag'],
+  chat: ['Live chat', 'chat'],
+  money: ['Money', 'cash'],
+  marketers: ['Marketers', 'speaker'],
+  team: ['Team', 'users'],
+  ratings: ['Ratings', 'star'],
+  log: ['Activity log', 'file'],
+  profile: ['Your profile', 'user'],
+};
+const MGR_ONLY = ['money', 'team'];
+
+// true on tablets and PCs (the menu becomes a side menu)
+function useWide() {
+  const q = '(min-width: 768px)';
+  const [wide, setWide] = useState(() => window.matchMedia(q).matches);
+  useEffect(() => {
+    const m = window.matchMedia(q);
+    const on = () => setWide(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return wide;
+}
+
+// The AGENTX staff site (/staff): sign-in page, or the team's pages inside the staff frame
+export default function StaffSite() {
+  const [me, setMe] = useState(undefined);
+
+  // who is signed in to the staff site on this device
+  useEffect(() => {
+    api('/staff/me')
+      .then((d) => setMe(d.me))
+      .catch(() => setMe(null));
+  }, []);
+
+  // a reset link from the manager always opens "a new password", even on a signed-in device
+  const [resetLink, setResetLink] = useState(() => new URLSearchParams(window.location.search).has('reset'));
+  if (me === undefined) return <div className="sx-root" />;
+  return (
+    <div className="sx-root">{me && !resetLink ? <StaffShell me={me} setMe={setMe} /> : <StaffSignIn onIn={(m) => (setResetLink(false), setMe(m))} />}</div>
+  );
+}
+
+// a page that comes in a later part
+function Later({ title }) {
+  return (
+    <div className="card sx-later">
+      <span className="sx-later-ic">
+        <Icon name="sparkle" size={26} />
+      </span>
+      <b>{title} is coming soon</b>
+      <span>This page is being built. It will show here when it is ready.</span>
+    </div>
+  );
+}
+
+// Signed-in frame: header with the page title, Online/Away and the name card; bottom bar on phones, side menu on tablets and PCs
+function StaffShell({ me, setMe }) {
+  const nav = useNavigate();
+  const say = useToast();
+  const wide = useWide();
+  const isMgr = me.role === 'manager';
+  const param = useParams().view || 'home';
+  const view = VIEWS[param] && (isMgr || !MGR_ONLY.includes(param)) ? param : 'home';
+  const [menu, setMenu] = useState('');
+  const [askOut, setAskOut] = useState(false);
+  const [openReps, setOpenReps] = useState(0);
+  const [title, icon] = VIEWS[view];
+  // open a page; the phone's pop-up list closes, the side menu's stays open
+  const go = useCallback(
+    (v) => {
+      if (!wide) setMenu('');
+      nav(v === 'home' ? '/staff' : '/staff/' + v);
+    },
+    [nav, wide],
+  );
+
+  // a page this person can't open goes back to Overview
+  useEffect(() => {
+    if (param !== view) nav('/staff', { replace: true });
+  }, [param, view, nav]);
+
+  // the open reports count on the Reports button
+  useEffect(() => {
+    api('/staff/overview')
+      .then((d) => setOpenReps(d.kpis.reports))
+      .catch(() => {});
+  }, [view]);
+
+  // Online or Away
+  const toggleAway = async () => {
+    try {
+      const d = await api('/staff/away', { method: 'POST', body: { away: !me.away } });
+      setMe({ ...me, away: d.away });
+      say(d.away ? 'You are Away. New chats will not come to you.' : 'You are Online. New chats can come to you.');
+    } catch (e) {
+      say(e.message);
+    }
+  };
+
+  const signOut = async () => {
+    await api('/staff/sign-out', { method: 'POST' }).catch(() => {});
+    setAskOut(false);
+    say('Signed out of the staff site.');
+    nav('/staff', { replace: true });
+    setMe(null);
+  };
+
+  // menu items in prototype order; groups open a small list (on phones it slides up over the bar)
+  const it = (v, label, ic, n = 0) => ({ v, label, ic, n });
+  const MONEY = {
+    v: 'money',
+    label: 'Money',
+    ic: 'cash',
+    kids: [
+      ['money', 'All payments', 'list'],
+      ['money', 'Homes rent', 'home'],
+      ['money', 'Hostel fees and plans', 'door'],
+    ],
+  };
+  const more = (kids) => ({ v: 'more', label: 'More', ic: 'list', kids });
+  const items = [
+    it('home', 'Overview', 'home'),
+    it('reports', 'Reports', 'flag', openReps),
+    it('chat', 'Chat', 'chat'),
+    ...(isMgr
+      ? wide
+        ? [MONEY, it('marketers', 'Marketers', 'speaker'), it('team', 'Team', 'user'), it('ratings', 'Ratings', 'star'), it('log', 'Log', 'file')]
+        : [
+            MONEY,
+            more([
+              ['marketers', 'Marketers', 'speaker'],
+              ['team', 'Team', 'user'],
+              ['ratings', 'Ratings', 'star'],
+              ['log', 'Activity log', 'file'],
+            ]),
+          ]
+      : wide
+        ? [it('marketers', 'Marketers', 'speaker'), it('ratings', 'Ratings', 'star'), it('log', 'Log', 'file')]
+        : [
+            it('marketers', 'Marketers', 'speaker'),
+            more([
+              ['ratings', 'Ratings', 'star'],
+              ['log', 'Activity log', 'file'],
+            ]),
+          ]),
+  ];
+  const ini = staffInitials(me.name);
+  const av = <span className="sp-av">{me.photo ? <img className="av-img" src={me.photo} alt="" /> : ini}</span>;
+  const roleText = isMgr ? 'Manager' : 'Support team';
+
+  return (
+    <div className="sx-shell">
+      {/* header: page title, Online/Away, name card (and sign out on phones) */}
+      <div className="sx-hero sx-top">
+        <span className="sx-tic">
+          <Icon name={icon} size={18} />
+        </span>
+        <div className="sx-tt">
+          <small>{isMgr ? 'AGENTX MANAGER' : 'AGENTX STAFF'}</small>
+          <b>{title}</b>
+        </div>
+        <button className="sx-duty" onClick={toggleAway} title={me.away ? 'Set yourself to Online' : 'Set yourself to Away'}>
+          <i className={me.away ? '' : 'on'} />
+          {me.away ? 'Away' : 'Online'}
+        </button>
+        <button className="sp-card" onClick={() => go('profile')} title="Your profile" aria-label="Open your profile">
+          {av}
+          <span className="sp-card-t">
+            <b>{me.name}</b>
+            <small>{roleText}</small>
+          </span>
+        </button>
+        <button className="sp-out-m" onClick={() => setAskOut(true)} aria-label="Sign out" title="Sign out">
+          <Icon name="logout" size={18} />
+        </button>
+      </div>
+
+      {/* the page */}
+      <div className={'sx-scroll' + (view === 'log' ? ' fit' : '')}>
+        {view === 'home' && <StaffOverview me={me} go={go} />}
+        {view === 'team' && <StaffTeam me={me} />}
+        {view === 'profile' && <StaffProfile me={me} setMe={setMe} toggleAway={toggleAway} askOut={() => setAskOut(true)} />}
+        {view === 'log' && <StaffLog />}
+        {['reports', 'chat', 'money', 'marketers', 'ratings'].includes(view) && <Later title={title} />}
+      </div>
+
+      {/* the menu */}
+      {menu && !wide && <div className="nscrim" onClick={() => setMenu('')} />}
+      <nav className="snav" aria-label="Staff" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+        <div className="rail-logo">
+          <Logo />
+        </div>
+        {items.map((x) => {
+          const kids = x.kids || null;
+          const on = kids ? kids.some(([k]) => k === view) : view === x.v;
+          const open = !!kids && menu === x.v;
+          return (
+            <div key={x.v} className="snav-it">
+              <button
+                className={'nb' + (on ? ' on' : '') + (kids ? ' grp' : '') + (open ? ' open' : '')}
+                onClick={() => (kids ? setMenu(open ? '' : x.v) : go(x.v))}
+                aria-expanded={kids ? open : undefined}
+                aria-current={on && !kids ? 'page' : undefined}
+                title={x.label}
+              >
+                <span className="pill">
+                  <Icon name={x.ic} size={20} />
+                  {x.n > 0 && <span className="snav-n">{x.n}</span>}
+                </span>
+                <span className="nt">{x.label}</span>
+                {kids && <Icon name="next" size={16} className="nchev" />}
+              </button>
+              {open && (
+                <div className="nsub">
+                  {kids.map(([k, label, ic]) => (
+                    <button key={label} className={k === view ? 'on' : ''} onClick={() => go(k)}>
+                      <Icon name={ic} size={18} />
+                      <span className="nt">{label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+        <div className="snav-foot">
+          <button className={'snav-user' + (view === 'profile' ? ' on' : '')} onClick={() => go('profile')} title="Your profile" aria-label="Open your profile">
+            {av}
+            <span className="nt">
+              <b>{me.name}</b>
+              <small>{roleText}</small>
+            </span>
+          </button>
+          <i className="nav-sep" aria-hidden="true" />
+          <button className="snav-out" onClick={() => setAskOut(true)} title="Sign out">
+            <Icon name="logout" size={20} />
+            <span className="nt">Sign out</span>
+          </button>
+        </div>
+      </nav>
+
+      {/* ask before signing out */}
+      {askOut && (
+        <Dialog title="Sign out of the staff site?" cancelLabel="Stay signed in" okLabel="Sign out" onCancel={() => setAskOut(false)} onOk={signOut} danger>
+          Chats you are handling go back to the queue for the team.
+        </Dialog>
+      )}
+    </div>
+  );
+}

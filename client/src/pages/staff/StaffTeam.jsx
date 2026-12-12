@@ -1,0 +1,270 @@
+import { useCallback, useEffect, useState } from 'react';
+import Icon from '../../components/Icon.jsx';
+import Dialog from '../../components/Dialog.jsx';
+import { api } from '../../lib/api.js';
+import { useToast } from '../../lib/toast.jsx';
+import { staffInitials, staffWhen } from './staffUtil.js';
+
+const INV_LOOK = { sent: ['Sent', 'org'], joined: ['Joined', 'grn'], expired: ['Expired', 'grey'], cancelled: ['Cancelled', 'red'] };
+
+// Team (manager only): numbers, invite a teammate, team members and invites
+export default function StaffTeam({ me }) {
+  const say = useToast();
+  const [d, setD] = useState(null);
+  const [form, setForm] = useState(null);
+  const [just, setJust] = useState(null);
+  const [ask, setAsk] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(
+    () =>
+      api('/staff/team')
+        .then(setD)
+        .catch((e) => say(e.message)),
+    [say],
+  );
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  // send the invite (the code is emailed; while developing it shows here)
+  const send = async () => {
+    setBusy(true);
+    try {
+      const r = await api('/staff/invites', { method: 'POST', body: form });
+      setForm(null);
+      setJust(r);
+      say('Invite sent. Code ' + r.code);
+      load();
+    } catch (e) {
+      setForm({ ...form, error: e.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // resend or cancel an invite; remove, give back or reset a member
+  const act = async (path, msg, body) => {
+    try {
+      const r = await api(path, { method: 'POST', body: body || {} });
+      say(typeof msg === 'function' ? msg(r) : msg);
+      load();
+    } catch (e) {
+      say(e.message);
+    }
+  };
+
+  if (!d) return null;
+  const active = d.members.filter((m) => m.active);
+  const waiting = d.invites.filter((i) => i.status === 'sent').length;
+  const mgr = active.find((m) => m.role === 'manager');
+
+  return (
+    <>
+      <div className="sx-tk">
+        <div className="card">
+          <b className="c1">{active.length}</b>
+          <small>Members</small>
+        </div>
+        <div className="card">
+          <b className="c2">{active.filter((m) => m.online).length}</b>
+          <small>Online now</small>
+        </div>
+        <div className="card">
+          <b className="c3">{waiting}</b>
+          <small>Invites waiting</small>
+        </div>
+      </div>
+
+      {/* invite a teammate */}
+      {!form ? (
+        <button className="btn pri block" onClick={() => (setForm({ name: '', email: '', role: 'support', error: '' }), setJust(null))}>
+          <Icon name="plus" size={18} /> Invite a teammate
+        </button>
+      ) : (
+        <div className="card sx-inv">
+          <div className="sx-inv-h">
+            <b>Invite a teammate</b>
+            <button className="ib gh" onClick={() => setForm(null)} aria-label="Close">
+              <Icon name="close" size={18} />
+            </button>
+          </div>
+          <label className="sx-f">
+            <span className="lbl">Their name (optional)</span>
+            <input className="in" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Ama Kyei" />
+          </label>
+          <label className="sx-f">
+            <span className="lbl">Work email</span>
+            <input
+              className="in"
+              type="email"
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              onKeyDown={(e) => e.key === 'Enter' && send()}
+              placeholder="ama@agentx.com.gh"
+            />
+          </label>
+          <div className="sx-f">
+            <span className="lbl">Role</span>
+            <div className="segs">
+              <button className={'seg' + (form.role === 'support' ? ' on' : '')} onClick={() => setForm({ ...form, role: 'support', error: '' })}>
+                <Icon name="chat" size={16} />
+                Support team
+              </button>
+              <button
+                className={'seg off'}
+                onClick={() =>
+                  setForm({ ...form, role: 'support', error: 'AGENTX can have only one manager, and ' + (mgr ? mgr.name : 'someone') + ' is the manager.' })
+                }
+              >
+                <Icon name="shield" size={16} />
+                Manager
+              </button>
+            </div>
+            <span className="hint">Can check reports and use live chat. Cannot invite anyone.</span>
+          </div>
+          <span className="sx-onemgr">Only one manager is allowed. {mgr ? mgr.name : 'You'} is the manager, so new people join as Support team.</span>
+          {form.error && <span className="err">{form.error}</span>}
+          <button className="btn pri block" onClick={send} disabled={busy}>
+            {busy ? 'Please wait…' : 'Send invite by email'}
+          </button>
+          <span className="sx-fine">The code works once, only with this email, and expires in 7 days.</span>
+        </div>
+      )}
+
+      {/* the invite just sent */}
+      {just?.reset && (
+        <div className="sx-just">
+          <b>Reset link sent to {just.email}</b>
+          <small>It works for 30 minutes. They were signed out everywhere.</small>
+          {just.devLink && (
+            <small>
+              Development: no email is sent yet. The link is <a href={just.devLink}>{just.devLink}</a>
+            </small>
+          )}
+        </div>
+      )}
+      {just && !just.reset && (
+        <div className="sx-just">
+          <b>Invite sent to {just.email}</b>
+          <span>
+            Their code is <b>{just.code}</b>
+          </span>
+          <small>
+            {just.dev ? 'Development: no email is sent yet. ' : ''}They tap "Set up your staff account" on the sign-in page and use this code with that email.
+          </small>
+        </div>
+      )}
+
+      <h3 className="h3">Team members</h3>
+      <div className="card sx-mem">
+        {d.members.map((m) => {
+          const mine = String(m.id) === String(me.id);
+          return (
+            <div key={m.id} className={'sx-mrow' + (m.active ? '' : ' off')}>
+              <span className="sx-mav">
+                {m.photo ? <img className="av-img" src={m.photo} alt="" /> : staffInitials(m.name)}
+                <i className={!m.active ? 'gone' : m.online ? 'on' : ''} />
+              </span>
+              <span className="sx-mt">
+                <span>
+                  <b>
+                    {m.name}
+                    {mine ? ' (you)' : ''}
+                  </b>
+                  <span className={'sx-role ' + (m.role === 'manager' ? 'mgr' : 'sup')}>{m.role === 'manager' ? 'Manager' : 'Support'}</span>
+                </span>
+                <small>{!m.active ? 'Access removed' : (m.online ? 'Online' : 'Away') + ' · ' + m.done + ' done this week'}</small>
+              </span>
+              {!mine && (
+                <span className="sx-macts">
+                  {m.active && (
+                    <button className="btn ghost sm" onClick={() => setAsk({ kind: 'reset', m })}>
+                      Reset password
+                    </button>
+                  )}
+                  <button
+                    className="btn ghost sm"
+                    onClick={() =>
+                      m.active
+                        ? setAsk({ kind: 'remove', m })
+                        : act(`/staff/members/${m.id}/access`, m.name.split(' ')[0] + ' can sign in again.', { active: true })
+                    }
+                  >
+                    {m.active ? 'Remove' : 'Give back'}
+                  </button>
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {d.members.length > 3 && <span className="sx-more">Showing 3 of {d.members.length}. Scroll the list to see everyone.</span>}
+
+      <h3 className="h3">Invites</h3>
+      {d.invites.length === 0 && <div className="card sx-none">No invites yet.</div>}
+      {d.invites.map((iv) => {
+        const [label, cls] = INV_LOOK[iv.status];
+        const when =
+          iv.status === 'joined'
+            ? 'joined ' + staffWhen(iv.joined_at)
+            : iv.status === 'sent'
+              ? 'expires in ' + Math.max(1, Math.ceil((new Date(iv.expires_at) - Date.now()) / 864e5)) + ' days'
+              : iv.status;
+        return (
+          <div key={iv.id} className="card sx-ivc">
+            <div className="sx-ivc-h">
+              <span>
+                <b>{iv.email}</b>
+                <small>
+                  {iv.role === 'manager' ? 'Manager' : 'Support team'} · code {iv.code} · {when}
+                </small>
+              </span>
+              <span className={'sx-st ' + cls}>{label}</span>
+            </div>
+            {iv.status === 'sent' && (
+              <div className="sx-ivc-b">
+                <button
+                  className="btn sec sm"
+                  onClick={() => act(`/staff/invites/${iv.id}/resend`, 'Invite emailed again to ' + iv.email + '. It now expires in 7 days.')}
+                >
+                  Resend email
+                </button>
+                <button className="btn ghost sm" onClick={() => act(`/staff/invites/${iv.id}/cancel`, 'Invite cancelled. The code no longer works.')}>
+                  Cancel invite
+                </button>
+              </div>
+            )}
+          </div>
+        );
+      })}
+      <span className="sx-fine">Only managers see this page. Staff can't invite anyone.</span>
+
+      {/* ask before removing someone or resetting their password */}
+      {ask?.kind === 'remove' && (
+        <Dialog
+          title={'Remove ' + ask.m.name.split(' ')[0] + '?'}
+          okLabel="Remove"
+          danger
+          onCancel={() => setAsk(null)}
+          onOk={() => (setAsk(null), act(`/staff/members/${ask.m.id}/access`, ask.m.name.split(' ')[0] + ' can no longer sign in.', { active: false }))}
+        >
+          They are signed out straight away and can no longer sign in. You can give their access back later.
+        </Dialog>
+      )}
+      {ask?.kind === 'reset' && (
+        <Dialog
+          title={'Reset ' + ask.m.name.split(' ')[0] + "'s password?"}
+          okLabel="Send reset link"
+          onCancel={() => setAsk(null)}
+          onOk={() => (
+            setAsk(null),
+            act(`/staff/members/${ask.m.id}/reset`, (r) => (setJust({ reset: true, ...r }), 'Reset link sent to ' + r.email + '. It works for 30 minutes.'))
+          )}
+        >
+          We email them a link to set a new password. It works for 30 minutes, and they are signed out everywhere.
+        </Dialog>
+      )}
+    </>
+  );
+}

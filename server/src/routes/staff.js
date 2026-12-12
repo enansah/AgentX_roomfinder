@@ -1,0 +1,399 @@
+import { Router } from 'express';
+import crypto from 'node:crypto';
+import { query } from '../db.js';
+import { cleanPhone } from '../lib/phone.js';
+import { sendCode, checkCode } from '../lib/codes.js';
+import { hash } from '../lib/session.js';
+import { sendEmail } from '../lib/email.js';
+import { hashPw, checkPw, pwProblem, startStaff, endStaff, logStaff, requireStaff } from '../lib/staffSession.js';
+
+const router = Router();
+const isDev = process.env.NODE_ENV !== 'production';
+const SITE = (process.env.CLIENT_URL || 'http://localhost:5173') + '/staff';
+const MAX_FAILS = 5;
+const LOCK_MIN = 15;
+const INVITE_DAYS = 7;
+
+const cleanEmail = (e) =>
+  String(e || '')
+    .trim()
+    .toLowerCase();
+const emailOk = (e) => /^\S+@\S+\.\S+$/.test(e);
+const roleName = (r) => (r === 'manager' ? 'Manager' : 'Support team');
+const phoneEnd = (p) => String(p).slice(-2);
+const byEmail = async (email) => (await query('select * from staff where lower(email) = $1', [email])).rows[0];
+
+// what the staff site needs about the signed-in person
+const meOf = (s) => ({ id: s.id, name: s.name, email: s.email, phone: s.phone, role: s.role, photo: s.photo_url, away: s.away });
+
+// online: signed in on a device in the last 10 minutes and not set to Away
+const ONLINE = `(s.active and not s.away and s.last_seen > now() - interval '10 minutes'
+  and exists (select 1 from staff_sessions ss where ss.staff_id = s.id and ss.expires_at > now()))`;
+
+// an invite code like AGX-7K2Q (no 0/O or 1/I, so it reads clearly)
+const newInviteCode = () => {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return 'AGX-' + Array.from({ length: 4 }, () => A[crypto.randomInt(A.length)]).join('');
+};
+
+// email the invite (printed in the server terminal while developing)
+const mailInvite = (inv, from) =>
+  sendEmail(
+    inv.email,
+    'Your AGENTX staff invite',
+    `${from} invited you to the AGENTX staff site as ${roleName(inv.role)}.\nYour invite code is ${inv.code}. It works once, only with this email, for ${INVITE_DAYS} days.\nSet up your account at ${SITE} (tap "Set up your staff account").`,
+  );
+
+// ---------- sign in ----------
+// check email and password; too many wrong tries locks sign-in for a while. Returns the staff row or sends the error.
+async function passOk(email, pw, role, res) {
+  const { rows: f } = await query('select count(*)::int as n from staff_fails where lower(email) = $1 and at > now() - make_interval(mins => $2)', [
+    email,
+    LOCK_MIN,
+  ]);
+  if (f[0].n >= MAX_FAILS) return void res.status(429).json({ error: `Too many wrong tries. Try again in ${LOCK_MIN} minutes.` });
+  const s = await byEmail(email);
+  if (!s || !(await checkPw(pw, s.pw_hash))) {
+    await query('insert into staff_fails (email) values ($1)', [email]);
+    return void res.status(400).json({ error: 'The email or password is not right.' });
+  }
+  if (!s.active) return void res.status(403).json({ error: 'Your access was removed. Ask your manager.' });
+  if (role && role !== s.role)
+    return void res.status(400).json({ error: `This is a ${roleName(s.role)} account. Choose ${s.role === 'manager' ? 'Manager' : 'Staff'} above.` });
+  return s;
+}
+
+// POST /api/staff/sign-in: email and password, then a code goes to the staff phone
+router.post('/sign-in', async (req, res) => {
+  const email = cleanEmail(req.body.email);
+  const pw = String(req.body.pw || '');
+  if (!emailOk(email)) return res.status(400).json({ error: 'Enter your staff email' });
+  if (!pw) return res.status(400).json({ error: 'Enter your password' });
+  const s = await passOk(email, pw, req.body.role, res);
+  if (!s) return;
+  const out = await sendCode(s.phone, 'staff');
+  if (out.error) return res.status(out.status).json({ error: out.error });
+  res.json({ phoneEnd: phoneEnd(s.phone), devCode: out.devCode });
+});
+
+// POST /api/staff/sign-in/verify: the phone code, then signed in
+router.post('/sign-in/verify', async (req, res) => {
+  const s = await passOk(cleanEmail(req.body.email), String(req.body.pw || ''), req.body.role, res);
+  if (!s) return;
+  const bad = await checkCode(s.phone, 'staff', String(req.body.code || '').trim());
+  if (bad) return res.status(400).json({ error: bad });
+  await query('delete from staff_fails where lower(email) = $1', [s.email.toLowerCase()]);
+  await startStaff(res, s.id);
+  await logStaff(s.id, 'Signed in' + (s.role === 'manager' ? ' as manager' : ''));
+  res.json({ me: meOf(s) });
+});
+
+// ---------- forgot password ----------
+// POST /api/staff/reset/code: a code to the phone on the staff account
+router.post('/reset/code', async (req, res) => {
+  const email = cleanEmail(req.body.email);
+  if (!emailOk(email)) return res.status(400).json({ error: 'Enter your staff email' });
+  const s = await byEmail(email);
+  if (!s || !s.active) return res.status(404).json({ error: 'No staff account uses this email.' });
+  const out = await sendCode(s.phone, 'staff');
+  if (out.error) return res.status(out.status).json({ error: out.error });
+  res.json({ phoneEnd: phoneEnd(s.phone), devCode: out.devCode });
+});
+
+// make a one-time link to set a new password
+async function newReset(staffId, minutes) {
+  const token = crypto.randomBytes(24).toString('base64url');
+  await query('insert into staff_resets (token_hash, staff_id, expires_at) values ($1, $2, now() + make_interval(mins => $3))', [
+    hash(token),
+    staffId,
+    minutes,
+  ]);
+  return token;
+}
+
+// POST /api/staff/reset/check: the right code gives a short-lived link to set the new password
+router.post('/reset/check', async (req, res) => {
+  const s = await byEmail(cleanEmail(req.body.email));
+  if (!s || !s.active) return res.status(404).json({ error: 'No staff account uses this email.' });
+  const bad = await checkCode(s.phone, 'staff', String(req.body.code || '').trim());
+  if (bad) return res.status(400).json({ error: bad });
+  res.json({ token: await newReset(s.id, 15) });
+});
+
+// POST /api/staff/reset/save: the new password; signs them out on every device
+router.post('/reset/save', async (req, res) => {
+  const bad = pwProblem(req.body.pw, req.body.pw2);
+  if (bad) return res.status(400).json({ error: bad });
+  const { rows } = await query('update staff_resets set used_at = now() where token_hash = $1 and used_at is null and expires_at > now() returning staff_id', [
+    hash(String(req.body.token || '')),
+  ]);
+  if (!rows.length) return res.status(400).json({ error: 'This reset link has expired. Start again with Forgot password.' });
+  const id = rows[0].staff_id;
+  await query('update staff set pw_hash = $2 where id = $1', [id, await hashPw(req.body.pw)]);
+  await query('delete from staff_sessions where staff_id = $1', [id]);
+  await query('delete from staff_fails where lower(email) = (select lower(email) from staff where id = $1)', [id]);
+  await logStaff(id, 'Reset their password and was signed out on other devices');
+  res.json({ ok: true });
+});
+
+// ---------- joining with an invite ----------
+// find a usable invite for this code and email, or say what is wrong with it
+async function inviteFor(codeIn, emailIn) {
+  const code = String(codeIn || '')
+    .trim()
+    .toUpperCase();
+  const email = cleanEmail(emailIn);
+  if (!/^AGX-[A-Z0-9]{4}$/.test(code)) return { error: 'Enter the invite code from your email, like AGX-7K2Q' };
+  if (!emailOk(email)) return { error: 'Enter your work email' };
+  const { rows } = await query(
+    `select i.*, i.expires_at < now() as expired, coalesce(s.name, 'the manager') as by_name
+       from staff_invites i left join staff s on s.id = i.invited_by where i.code = $1`,
+    [code],
+  );
+  const inv = rows[0];
+  if (!inv) return { error: 'This invite code is not right. Check the email again.' };
+  if (inv.status === 'joined') return { error: 'This invite was already used. Sign in instead.' };
+  if (inv.status === 'cancelled') return { error: 'This invite was cancelled. Ask your manager.' };
+  if (inv.expired) return { error: 'This invite has expired. Ask your manager to send a new one.' };
+  if (inv.email.toLowerCase() !== email) return { error: 'This code was sent to a different email.' };
+  return { inv, email };
+}
+
+// check the name, phone and password typed on step 2
+async function detailsProblem(b) {
+  const name = String(b.name || '')
+    .trim()
+    .replace(/\s+/g, ' ');
+  if (name.split(' ').length < 2) return { error: 'Enter your first name and surname' };
+  const phone = cleanPhone(b.phone);
+  if (!phone) return { error: 'Enter a 10-digit phone number starting with 0' };
+  const bad = pwProblem(b.pw, b.pw2);
+  if (bad) return { error: bad };
+  const { rows } = await query('select 1 from staff where phone = $1', [phone]);
+  if (rows.length) return { error: 'Another staff account uses this phone number.' };
+  return { name, phone };
+}
+
+// POST /api/staff/join/check: step 1, the invite code and work email
+router.post('/join/check', async (req, res) => {
+  const r = await inviteFor(req.body.code, req.body.email);
+  if (r.error) return res.status(400).json({ error: r.error });
+  if (await byEmail(r.email)) return res.status(409).json({ error: 'This email already has a staff account. Sign in instead.' });
+  res.json({ role: r.inv.role, name: r.inv.name || '' });
+});
+
+// POST /api/staff/join/code: step 2, their details; a code goes to their phone
+router.post('/join/code', async (req, res) => {
+  const r = await inviteFor(req.body.code, req.body.email);
+  if (r.error) return res.status(400).json({ error: r.error });
+  const d = await detailsProblem(req.body);
+  if (d.error) return res.status(400).json({ error: d.error });
+  const out = await sendCode(d.phone, 'staff');
+  if (out.error) return res.status(out.status).json({ error: out.error });
+  res.json({ devCode: out.devCode });
+});
+
+// POST /api/staff/join: step 3, the phone code; the account is made with the invite's role
+router.post('/join', async (req, res) => {
+  const r = await inviteFor(req.body.code, req.body.email);
+  if (r.error) return res.status(400).json({ error: r.error });
+  const d = await detailsProblem(req.body);
+  if (d.error) return res.status(400).json({ error: d.error });
+  const bad = await checkCode(d.phone, 'staff', String(req.body.smsCode || '').trim());
+  if (bad) return res.status(400).json({ error: bad });
+  if (r.inv.role === 'manager') {
+    const { rows: m } = await query("select 1 from staff where role = 'manager' and active");
+    if (m.length) return res.status(409).json({ error: 'AGENTX already has a manager. Ask for a Support team invite.' });
+  }
+  const { rows } = await query(
+    'insert into staff (email, name, phone, role, pw_hash, invited_by) values ($1, $2, $3, $4, $5, $6) on conflict do nothing returning *',
+    [r.email, d.name, d.phone, r.inv.role, await hashPw(req.body.pw), r.inv.invited_by],
+  );
+  if (!rows.length) return res.status(409).json({ error: 'This email already has a staff account. Sign in instead.' });
+  const s = rows[0];
+  await query("update staff_invites set status = 'joined', joined_at = now(), staff_id = $2 where id = $1", [r.inv.id, s.id]);
+  await logStaff(s.id, `Joined the team as ${roleName(s.role)} (invited by ${r.inv.by_name})`);
+  await startStaff(res, s.id);
+  res.status(201).json({ me: meOf(s) });
+});
+
+// ---------- signed in ----------
+// GET /api/staff/me: who is signed in to the staff site on this device
+router.get('/me', requireStaff(), (req, res) => res.json({ me: meOf(req.staff) }));
+
+// POST /api/staff/sign-out
+router.post('/sign-out', requireStaff(), async (req, res) => {
+  await logStaff(req.staff.id, 'Signed out');
+  await endStaff(req, res);
+  res.json({ ok: true });
+});
+
+// POST /api/staff/away: Online or Away
+router.post('/away', requireStaff(), async (req, res) => {
+  const away = req.body.away === true;
+  await query('update staff set away = $2 where id = $1', [req.staff.id, away]);
+  await logStaff(req.staff.id, away ? 'Set to Away' : 'Set to Online');
+  res.json({ away });
+});
+
+// POST /api/staff/photo: their profile photo (uploaded first with /api/uploads)
+router.post('/photo', requireStaff(), async (req, res) => {
+  const { rows } = await query("select url from uploads where id = $1 and staff_id = $2 and kind = 'photo'", [req.body.uploadId, req.staff.id]);
+  if (!rows.length) return res.status(400).json({ error: 'Upload the photo again.' });
+  await query('update staff set photo_url = $2 where id = $1', [req.staff.id, rows[0].url]);
+  res.json({ photo: rows[0].url });
+});
+
+// POST /api/staff/password: change it while signed in; other devices are signed out
+router.post('/password', requireStaff(), async (req, res) => {
+  const { rows } = await query('select pw_hash from staff where id = $1', [req.staff.id]);
+  if (!(await checkPw(String(req.body.current || ''), rows[0].pw_hash))) return res.status(400).json({ error: 'Your current password is not right.' });
+  const bad = pwProblem(req.body.pw, req.body.pw2);
+  if (bad) return res.status(400).json({ error: bad });
+  await query('update staff set pw_hash = $2 where id = $1', [req.staff.id, await hashPw(req.body.pw)]);
+  const mine = (req.headers.cookie || '').match(/(?:^|;\s*)agx_staff=([^;]+)/);
+  await query('delete from staff_sessions where staff_id = $1 and token_hash <> $2', [req.staff.id, hash(decodeURIComponent(mine ? mine[1] : ''))]);
+  await logStaff(req.staff.id, 'Changed their password and signed out other devices');
+  res.json({ ok: true });
+});
+
+// GET /api/staff/overview: number tiles, the team this week (manager) and what needs attention
+router.get('/overview', requireStaff(), async (req, res) => {
+  const { rows: k } = await query("select count(*)::int as n from reports where status = 'open'");
+  const { rows: reps } = await query(
+    `select r.id, r.reason, r.created_at, rm.type, rm.area, u.name
+       from reports r left join rooms rm on rm.id = r.room_id left join users u on u.id = r.user_id
+      where r.status = 'open' order by r.created_at desc limit 20`,
+  );
+  const out = {
+    // chats and hidden rooms fill in with the Chat and Reports parts
+    kpis: { reports: k[0].n, chats: 0, hidden: 0, reply: '' },
+    attention: reps.map((r) => ({
+      id: r.id,
+      title: r.reason,
+      sub: (r.type ? r.type + ' in ' + r.area : 'A room') + ' · from ' + (r.name || 'someone without an account'),
+      at: r.created_at,
+    })),
+  };
+  if (req.staff.role === 'manager') {
+    // "done" counts their work in the activity log this week (not signing in or out)
+    const { rows: team } = await query(
+      `select s.id, s.name, ${ONLINE} as online,
+              (select count(*)::int from staff_log l where l.staff_id = s.id and l.at > now() - interval '7 days'
+                 and l.what !~ '^(Signed|Set to|Joined|Reset their|Changed their)') as done
+         from staff s where s.active order by s.role = 'manager' desc, s.name`,
+    );
+    const { rows: inv } = await query("select count(*)::int as n from staff_invites where status = 'sent' and expires_at > now()");
+    out.team = team;
+    out.pending = inv[0].n;
+  }
+  res.json(out);
+});
+
+// ---------- the team (manager only) ----------
+// GET /api/staff/team: members, invites and the three numbers
+router.get('/team', requireStaff(true), async (req, res) => {
+  const { rows: members } = await query(
+    `select s.id, s.name, s.email, s.role, s.photo_url as photo, s.active, ${ONLINE} as online,
+            (select count(*)::int from staff_log l where l.staff_id = s.id and l.at > now() - interval '7 days'
+               and l.what !~ '^(Signed|Set to|Joined|Reset their|Changed their)') as done
+       from staff s order by s.active desc, s.role = 'manager' desc, s.name`,
+  );
+  const { rows: invites } = await query(
+    `select id, code, email, name, role, sent_at, expires_at, joined_at,
+            case when status = 'sent' and expires_at < now() then 'expired' else status end as status
+       from staff_invites order by sent_at desc limit 100`,
+  );
+  res.json({ members, invites });
+});
+
+// POST /api/staff/invites: invite a teammate by email (only one manager is allowed)
+router.post('/invites', requireStaff(true), async (req, res) => {
+  const email = cleanEmail(req.body.email);
+  const role = req.body.role === 'manager' ? 'manager' : 'support';
+  const name = String(req.body.name || '').trim() || null;
+  if (!emailOk(email)) return res.status(400).json({ error: 'Enter their work email' });
+  const have = await byEmail(email);
+  if (have && have.active) return res.status(409).json({ error: 'This person is already on the team' });
+  if (have) return res.status(409).json({ error: 'This email had access before. Give it back from Team members.' });
+  if (role === 'manager') return res.status(409).json({ error: 'AGENTX can have only one manager, and you are the manager.' });
+  const { rows: w } = await query("select 1 from staff_invites where lower(email) = $1 and status = 'sent' and expires_at > now()", [email]);
+  if (w.length) return res.status(409).json({ error: 'An invite is already waiting for this email. Resend it below.' });
+  let inv;
+  for (let i = 0; !inv && i < 5; i++) {
+    const { rows } = await query(
+      `insert into staff_invites (code, email, name, role, invited_by, expires_at) values ($1, $2, $3, $4, $5, now() + make_interval(days => $6))
+       on conflict (code) do nothing returning *`,
+      [newInviteCode(), email, name, role, req.staff.id, INVITE_DAYS],
+    );
+    inv = rows[0];
+  }
+  await mailInvite(inv, req.staff.name);
+  await logStaff(req.staff.id, `Invited ${email} as ${roleName(role)}`);
+  res.status(201).json({ email, code: inv.code, dev: isDev });
+});
+
+// POST /api/staff/invites/:id/resend: email it again; it now lasts another 7 days
+router.post('/invites/:id/resend', requireStaff(true), async (req, res) => {
+  const { rows } = await query(
+    `update staff_invites set status = 'sent', sent_at = now(), expires_at = now() + make_interval(days => $2)
+      where id = $1 and status = 'sent' returning *`,
+    [req.params.id, INVITE_DAYS],
+  );
+  if (!rows.length) return res.status(404).json({ error: 'This invite can no longer be sent.' });
+  await mailInvite(rows[0], req.staff.name);
+  await logStaff(req.staff.id, 'Resent the invite to ' + rows[0].email);
+  res.json({ ok: true });
+});
+
+// POST /api/staff/invites/:id/cancel: the code stops working
+router.post('/invites/:id/cancel', requireStaff(true), async (req, res) => {
+  const { rows } = await query("update staff_invites set status = 'cancelled' where id = $1 and status = 'sent' returning email", [req.params.id]);
+  if (!rows.length) return res.status(404).json({ error: 'This invite was already used or cancelled.' });
+  await logStaff(req.staff.id, 'Cancelled the invite for ' + rows[0].email);
+  res.json({ ok: true });
+});
+
+// POST /api/staff/members/:id/access: remove someone's access, or give it back
+router.post('/members/:id/access', requireStaff(true), async (req, res) => {
+  const id = Number(req.params.id);
+  if (String(id) === String(req.staff.id)) return res.status(400).json({ error: 'You cannot change your own access.' });
+  const active = req.body.active === true;
+  const { rows } = await query('update staff set active = $2, away = false where id = $1 returning name', [id, active]).catch((e) => {
+    if (e.code === '23505') return { rows: null };
+    throw e;
+  });
+  if (rows === null) return res.status(409).json({ error: 'AGENTX can have only one manager.' });
+  if (!rows.length) return res.status(404).json({ error: 'Not found' });
+  if (!active) await query('delete from staff_sessions where staff_id = $1', [id]);
+  await logStaff(req.staff.id, (active ? 'Gave access back to ' : 'Removed access for ') + rows[0].name);
+  res.json({ ok: true });
+});
+
+// POST /api/staff/members/:id/reset: email them a link to set a new password (30 minutes); signs them out everywhere
+router.post('/members/:id/reset', requireStaff(true), async (req, res) => {
+  const id = Number(req.params.id);
+  const { rows } = await query('select id, name, email from staff where id = $1 and active and id <> $2', [id, req.staff.id]);
+  if (!rows.length) return res.status(404).json({ error: 'Not found' });
+  const token = await newReset(id, 30);
+  await query('delete from staff_sessions where staff_id = $1', [id]);
+  const link = SITE + '?reset=' + token;
+  await sendEmail(rows[0].email, 'Set a new AGENTX staff password', `Your manager sent you a link to set a new password. It works for 30 minutes:\n${link}`);
+  await logStaff(req.staff.id, 'Sent a password reset link to ' + rows[0].name);
+  res.json({ email: rows[0].email, ...(isDev ? { devLink: link } : {}) });
+});
+
+// GET /api/staff/log?who=ID: the activity log, newest first (everyone on the team can read it)
+router.get('/log', requireStaff(), async (req, res) => {
+  const who = Number(req.query.who) || null;
+  const { rows: log } = await query(
+    `select l.id, l.what, l.at, s.id as staff_id, s.name, s.role, s.photo_url as photo
+       from staff_log l left join staff s on s.id = l.staff_id
+      where ($1::bigint is null or l.staff_id = $1) order by l.at desc, l.id desc limit 300`,
+    [who],
+  );
+  const { rows: people } = await query('select id, name from staff order by name');
+  res.json({ log, people });
+});
+
+export default router;
