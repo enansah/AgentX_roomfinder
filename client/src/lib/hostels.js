@@ -80,6 +80,14 @@ export const getSide = () => {
     return 'homes';
   }
 };
+// true once this phone has picked Homes or Hostels (the first visit asks)
+export const sidePicked = () => {
+  try {
+    return localStorage.getItem(SIDE) != null;
+  } catch {
+    return true;
+  }
+};
 export const setSide = (s) => {
   try {
     localStorage.setItem(SIDE, s);

@@ -5,7 +5,8 @@ import Logo from '../components/Logo.jsx';
 import { useAuth, hasRole, lastTenant } from '../lib/auth.jsx';
 import { api } from '../lib/api.js';
 import JoinSheet from './tenant/JoinSheet.jsx';
-import { getSide, setSide } from '../lib/hostels.js';
+import { getSide, setSide, sidePicked } from '../lib/hostels.js';
+import Choose from './Choose.jsx';
 import ghana from '../assets/ghana.svg';
 import roomPic from '../assets/welcome-room.svg';
 
@@ -18,6 +19,7 @@ export default function Welcome({ join = false }) {
   const [menu, setMenu] = useState(false); // Homes / Hostels menu
   const [joining, setJoining] = useState(join);
   const [house, setHouse] = useState('');
+  const [picked, setPicked] = useState(sidePicked);
 
   // a signed-in tenant's room name, for "Continue as"
   const tenant = hasRole(user, 'tenant');
@@ -32,6 +34,17 @@ export default function Welcome({ join = false }) {
   // this phone last used the Hostels side
   if (!join && getSide() === 'hostels') return <Navigate to="/hostels" replace />;
   if (user?.role === 'landlord' && !join) return <Navigate to="/landlord" replace />;
+  // first visit, signed out: Homes or Hostels
+  if (!join && !user && !picked)
+    return (
+      <Choose
+        onPick={(s) => {
+          setSide(s);
+          if (s === 'hostels') nav('/hostels', { replace: true });
+          else setPicked(true);
+        }}
+      />
+    );
 
   // the invite button: signed in as a tenant -> "Continue as", this phone's last tenant signed out -> "Log in here", anyone else -> "Join here"
   const last = !user && lastTenant();

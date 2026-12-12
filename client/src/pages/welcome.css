@@ -622,3 +622,232 @@
     animation: none;
   }
 }
+
+/* First visit: "What are you looking for?" Homes or Hostels (from the prototype) */
+.wchoose {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  color: #fff;
+  background: linear-gradient(135deg, #083f52 0%, #0e6e8c 30%, #1592b8 50%, #0e6e8c 70%, #0b5870 85%, #083f52 100%);
+  background-size: 300% 300%;
+  animation: bgflow 12s ease-in-out infinite;
+}
+.wchoose::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #0e6e8c;
+  pointer-events: none;
+  animation: wcfade 1s ease both;
+}
+.wc-dots {
+  position: absolute;
+  inset: 0;
+  opacity: 0.5;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.18) 1px, transparent 1px);
+  background-size: 18px 18px;
+  pointer-events: none;
+}
+.wc-in {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 760px;
+  margin: auto;
+  padding: 28px 22px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+.wc-logo {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  align-self: center;
+  line-height: 1;
+  opacity: 0;
+  transform-origin: center;
+  animation: wcshow 0s 1.2s both;
+}
+.wc-logo .logo {
+  font-size: inherit;
+}
+.wc-logo.go {
+  opacity: 1;
+  animation: wcfly 1s cubic-bezier(0.65, 0, 0.2, 1) both;
+}
+.wc-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
+  animation: wcup 0.6s ease-out 0.6s both;
+}
+.wc-head h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  color: #fff;
+}
+.wc-head p {
+  margin: 0;
+  font-size: 15px;
+  opacity: 0.88;
+}
+.wc-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+.wc-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 18px;
+  border: 0;
+  border-radius: 22px;
+  background: #fff;
+  color: #14212a;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.28);
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+  animation: wcup 0.6s ease-out 0.75s both;
+}
+.wc-card.hs {
+  animation-delay: 0.88s;
+}
+.wc-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.32);
+}
+.wc-ic {
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: #e4f3f7;
+  color: #0e6e8c;
+  flex: 0 0 auto;
+}
+.wc-card.hs .wc-ic {
+  background: #f08a24;
+  color: #2b1600;
+}
+.wc-t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.wc-t small {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #687780;
+}
+.wc-t b {
+  font-size: 22px;
+  letter-spacing: 1px;
+  color: #083f52;
+}
+.wc-card.hs .wc-t b {
+  color: #a3520b;
+}
+.wc-t span {
+  font-size: 13px;
+  line-height: 1.35;
+  color: #52626c;
+}
+.wc-go {
+  color: #9aa8b0;
+  flex: 0 0 auto;
+}
+.wc-foot {
+  text-align: center;
+  font-size: 13px;
+  opacity: 0.85;
+  animation: wcup 0.6s ease-out 1s both;
+}
+@keyframes wcshow {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes wcfly {
+  from {
+    transform: translate(var(--lx, 0px), var(--ly, 0px)) scale(var(--ls, 1));
+  }
+}
+@keyframes wcfade {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes wcup {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+@media (min-width: 768px) {
+  .wc-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  .wc-card {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 26px;
+    min-height: 230px;
+  }
+  .wc-ic {
+    width: 68px;
+    height: 68px;
+    border-radius: 18px;
+  }
+  .wc-t b {
+    font-size: 28px;
+  }
+  .wc-t span {
+    font-size: 15px;
+  }
+  .wc-go {
+    position: absolute;
+    right: 22px;
+    bottom: 22px;
+  }
+  .wc-head h1 {
+    font-size: 40px;
+  }
+  .wc-logo {
+    font-size: 32px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wchoose,
+  .wchoose::before,
+  .wc-logo,
+  .wc-logo.go,
+  .wc-head,
+  .wc-card,
+  .wc-foot {
+    animation: none;
+    opacity: 1;
+  }
+}
