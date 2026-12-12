@@ -3,16 +3,17 @@ import { useNavigate } from 'react-router-dom';
 import Sheet from '../../components/Sheet.jsx';
 import Icon from '../../components/Icon.jsx';
 import { api } from '../../lib/api.js';
-import { useToast } from '../../lib/toast.jsx';
+import HelpChat from '../../components/HelpChat.jsx';
 
 export const SUPPORT_EMAIL = 'support@agentx.com.gh';
 const FB_WORDS = ['Tap a star to rate', 'Poor', 'Okay', 'Good', 'Very good', 'Excellent'];
 const FB_TAGS = ['Finding rooms', 'Listing a room', 'Paying rent', 'Map', 'Chat with us', 'Speed', 'Other'];
 
-// Help & contact: email AGENTX, live chat (comes with the AGENTX team pages), rent help
+// Help & contact: email AGENTX, live chat with the AGENTX team, rent help
 export function HelpSheet({ onClose, helpPath }) {
   const nav = useNavigate();
-  const say = useToast();
+  const [chat, setChat] = useState(false);
+  if (chat) return <HelpChat onClose={() => setChat(false)} />;
   return (
     <Sheet title="Help & contact" onClose={onClose}>
       <div className="card" style={{ overflow: 'hidden' }}>
@@ -22,18 +23,51 @@ export function HelpSheet({ onClose, helpPath }) {
             Email AGENTX<small>{SUPPORT_EMAIL} · we reply within a day</small>
           </span>
         </a>
-        <button className="srow" onClick={() => say('Live chat with AGENTX opens soon.')}>
+        <button className="srow" onClick={() => setChat(true)}>
           <Icon name="chat" />
           <span className="grow">
-            Live chat<small>Opens soon</small>
+            Live chat<small>Chat with the AGENTX team</small>
           </span>
         </button>
-        <button className="srow" onClick={() => (onClose(), nav(helpPath))}>
-          <Icon name="scale" />
+        {helpPath && (
+          <button className="srow" onClick={() => (onClose(), nav(helpPath))}>
+            <Icon name="scale" />
+            <span className="grow">
+              Rent help<small>Your rights as a tenant or landlord</small>
+            </span>
+          </button>
+        )}
+      </div>
+    </Sheet>
+  );
+}
+
+// Help for hostel staff: live chat with the AGENTX team, Rate AGENTX, email
+export function HostelHelpSheet({ onClose }) {
+  const [sub, setSub] = useState('');
+  if (sub === 'chat') return <HelpChat onClose={() => setSub('')} />;
+  if (sub === 'rate') return <RateSheet onClose={() => setSub('')} />;
+  return (
+    <Sheet title="Help" onClose={onClose}>
+      <div className="card" style={{ overflow: 'hidden' }}>
+        <button className="srow" onClick={() => setSub('chat')}>
+          <Icon name="chat" />
           <span className="grow">
-            Rent help<small>Your rights as a tenant or landlord</small>
+            Live chat<small>Chat with the AGENTX team</small>
           </span>
         </button>
+        <button className="srow" onClick={() => setSub('rate')}>
+          <Icon name="star" />
+          <span className="grow">
+            Rate AGENTX<small>Tell us what works and what to fix</small>
+          </span>
+        </button>
+        <a className="srow" href={'mailto:' + SUPPORT_EMAIL}>
+          <Icon name="mail" />
+          <span className="grow">
+            Email AGENTX<small>{SUPPORT_EMAIL} · we reply within a day</small>
+          </span>
+        </a>
       </div>
     </Sheet>
   );

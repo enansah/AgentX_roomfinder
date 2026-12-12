@@ -12,6 +12,7 @@ import { money } from '../../lib/rooms.js';
 import { money2, chargeOf } from '../../lib/plan.js';
 import { hsAgo, hsHowName, hsInitials, hsLook, savedStudent, saveStudent } from '../../lib/hostels.js';
 import { RateSheet } from '../help/HelpSheets.jsx';
+import HelpChat from '../../components/HelpChat.jsx';
 import { EditMe } from './HsProfile.jsx';
 import HsPaySheet, { payoutAcct } from './HsPay.jsx';
 import '../landlord/account.css';
@@ -941,6 +942,16 @@ function Dash({ d, reload }) {
                     </>
                   )}
                 </div>
+                <button className="hs-card hs-rate" onClick={() => setModal('chat')}>
+                  <span className="hs-rate-ic">
+                    <Icon name="chat" />
+                  </span>
+                  <span className="hs-grow">
+                    <b>Live chat</b>
+                    <small>Chat with the AGENTX team</small>
+                  </span>
+                  <Icon name="next" size={16} />
+                </button>
                 <button className="hs-card hs-rate" onClick={() => setModal('rate')}>
                   <span className="hs-rate-ic">
                     <Icon name="star" />
@@ -994,6 +1005,7 @@ function Dash({ d, reload }) {
 
       {modal === 'me' && <EditMe h={{ me, role: 'student', name: h.name }} run={run} say={say} onClose={() => setModal('')} />}
       {modal === 'look' && <AppearanceBox onClose={() => setModal('')} />}
+      {modal === 'chat' && <HelpChat as="student" onClose={() => setModal('')} />}
       {modal === 'rate' && <RateSheet path="/student/feedback" tags={FB_STU} onClose={() => setModal('')} />}
       {modal === 'pay' && <HsPaySheet h={h} me={me} amount={nextPay} waiting={waiting} onClose={() => setModal('')} onDone={reload} />}
       {modal === 'out' && (

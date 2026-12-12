@@ -195,3 +195,134 @@
   font-size: 14px;
   color: #52626c;
 }
+
+/* ---------- Live chat with the AGENTX team ---------- */
+.hc-sheet .sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.hc-st {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  background: #e4f3f7;
+  color: #083f52;
+}
+.hc-st i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2fb36d;
+  flex: 0 0 auto;
+}
+.hc-st span {
+  flex: 1;
+}
+.hc-st.wait {
+  background: #fff1e3;
+  color: #7a3d06;
+}
+.hc-st.wait i {
+  background: #f08a24;
+}
+.hc-st.off {
+  background: #f2f6f8;
+  color: #52626c;
+}
+.hc-st.off i {
+  background: #b6c2c9;
+}
+.hc-st .hc-end {
+  flex: 0 0 auto;
+  color: #c0392b;
+}
+.hc-past {
+  align-self: center;
+  font-size: 12px;
+  color: #687780;
+}
+.hc-msgs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hc-m {
+  align-self: flex-start;
+  max-width: 82%;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: #f2f6f8;
+  color: #14212a;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.hc-m.me {
+  align-self: flex-end;
+  background: #0e6e8c;
+  color: #fff;
+}
+.hc-m small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  opacity: 0.7;
+}
+.hc-m.sys {
+  align-self: center;
+  max-width: 92%;
+  padding: 2px 8px;
+  background: transparent;
+  color: #687780;
+  font-size: 12px;
+  text-align: center;
+}
+.hc-typing {
+  color: #687780;
+  font-size: 13px;
+}
+.hc-done {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.hc-done b {
+  font-size: 16px;
+}
+.hc-done span {
+  font-size: 14px;
+  color: #52626c;
+}
+.hc-done .hc-rated {
+  color: #1e7a48;
+}
+.hc-done small {
+  font-size: 12px;
+  color: #687780;
+}
+.hc-foot {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+.hc-foot .in {
+  flex: 1;
+  min-width: 0;
+}
+.fb-stars.sm .fb-star {
+  width: 40px;
+  height: 40px;
+}
+.fb-stars.sm .fb-star .icon {
+  width: 30px;
+  height: 30px;
+}
+.hc-done .fb-star:hover {
+  color: #f59e0b;
+}

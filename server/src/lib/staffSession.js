@@ -55,7 +55,7 @@ export async function currentStaff(req) {
   const token = readCookie(req);
   if (!token) return null;
   const { rows } = await query(
-    `select s.id, s.email, s.name, s.phone, s.role, s.photo_url, s.away, s.created_at
+    `select s.id, s.email, s.name, s.phone, s.role, s.photo_url, s.away, s.chat_access, s.team_read_at, s.created_at
        from staff_sessions ss join staff s on s.id = ss.staff_id
       where ss.token_hash = $1 and ss.expires_at > now() and s.active`,
     [hash(token)],

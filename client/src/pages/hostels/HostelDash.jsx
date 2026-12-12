@@ -18,6 +18,8 @@ import { StaffTab } from './HsStaff.jsx';
 import { RecordCard, SemesterTab } from './HsSemester.jsx';
 import { EditMe, MeAva, MeTab } from './HsProfile.jsx';
 import { HsBuySheet, PlanTab } from './HsPlan.jsx';
+import { HostelHelpSheet } from '../help/HelpSheets.jsx';
+import '../../layouts/landlord.css';
 import './hostels.css';
 
 // the 12 hostel tools; the first four sit in the phone's bottom bar, the rest under More
@@ -697,6 +699,12 @@ function Dash() {
 
       {/* Edit my details */}
       {modal === 'me' && <EditMe h={h} run={run} say={say} onClose={() => setModal('')} />}
+
+      {/* help button: live chat with the AGENTX team, Rate AGENTX, email (same round button as the rest of the app) */}
+      <button className="ll-fab hs-fab" onClick={() => setModal('help')} aria-label="Help" title="Help">
+        <Icon name="chat" size={22} />
+      </button>
+      {modal === 'help' && <HostelHelpSheet onClose={() => setModal('')} />}
 
       {/* ask before signing out */}
       {modal === 'out' && (

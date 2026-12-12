@@ -8566,3 +8566,8 @@ button.hs-navme:hover {
 .hs-plans + .hs-smscard {
   margin-top: 14px;
 }
+
+/* Help button (live chat, Rate AGENTX, email): the app's round chat button, above the phone's bottom bar */
+.ll-fab.hs-fab {
+  z-index: 31;
+}

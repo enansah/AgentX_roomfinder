@@ -5,6 +5,7 @@ import { cleanPhone } from '../lib/phone.js';
 import { sendCode, checkCode } from '../lib/codes.js';
 import { hash } from '../lib/session.js';
 import { sendEmail } from '../lib/email.js';
+import { releaseChats, sayTeam } from '../lib/helpLive.js';
 import { hashPw, checkPw, pwProblem, startStaff, endStaff, logStaff, requireStaff } from '../lib/staffSession.js';
 
 const router = Router();
@@ -21,6 +22,8 @@ const cleanEmail = (e) =>
 const emailOk = (e) => /^\S+@\S+\.\S+$/.test(e);
 const roleName = (r) => (r === 'manager' ? 'Manager' : 'Support team');
 const phoneEnd = (p) => String(p).slice(-2);
+// average reply this week: "Under 1 min", "4 min", "2 h 10 min", or '' with no chats yet
+const replyText = (m) => (m == null ? '' : m < 1 ? 'Under 1 min' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''));
 const byEmail = async (email) => (await query('select * from staff where lower(email) = $1', [email])).rows[0];
 
 // what the staff site needs about the signed-in person
@@ -223,7 +226,9 @@ router.get('/me', requireStaff(), (req, res) => res.json({ me: meOf(req.staff) }
 
 // POST /api/staff/sign-out
 router.post('/sign-out', requireStaff(), async (req, res) => {
-  await logStaff(req.staff.id, 'Signed out');
+  // chats they were handling go back to the queue
+  const back = await releaseChats(req.staff.id);
+  await logStaff(req.staff.id, 'Signed out' + (back ? `. ${back} open ${back === 1 ? 'chat' : 'chats'} went back to Waiting` : ''));
   await endStaff(req, res);
   res.json({ ok: true });
 });
@@ -233,6 +238,7 @@ router.post('/away', requireStaff(), async (req, res) => {
   const away = req.body.away === true;
   await query('update staff set away = $2 where id = $1', [req.staff.id, away]);
   await logStaff(req.staff.id, away ? 'Set to Away' : 'Set to Online');
+  sayTeam().catch(() => {});
   res.json({ away });
 });
 
@@ -261,7 +267,10 @@ router.post('/password', requireStaff(), async (req, res) => {
 router.get('/overview', requireStaff(), async (req, res) => {
   const { rows: k } = await query(
     `select count(*) filter (where status in ('open', 'checking'))::int as n, count(*) filter (where status = 'open')::int as fresh,
-            (select count(*)::int from rooms where hidden_at is not null and removed_at is null) as hidden
+            (select count(*)::int from rooms where hidden_at is not null and removed_at is null) as hidden,
+            (select count(*)::int from support_chats where status = 'waiting') as waiting,
+            (select round(extract(epoch from avg(first_reply_at - created_at)) / 60)::int from support_chats
+              where first_reply_at is not null and created_at > now() - interval '7 days') as reply_min
        from reports`,
   );
   const { rows: reps } = await query(
@@ -270,8 +279,8 @@ router.get('/overview', requireStaff(), async (req, res) => {
       where r.status in ('open', 'checking') order by r.created_at desc limit 20`,
   );
   const out = {
-    // chats fill in with the Chat part; fresh = reports nobody has opened yet (the Reports button count)
-    kpis: { reports: k[0].n, fresh: k[0].fresh, chats: 0, hidden: k[0].hidden, reply: '' },
+    // fresh = reports nobody has opened yet (the Reports button count); chats = chats waiting for the team
+    kpis: { reports: k[0].n, fresh: k[0].fresh, chats: k[0].waiting, hidden: k[0].hidden, reply: replyText(k[0].reply_min) },
     attention: reps.map((r) => ({
       id: r.id,
       title: r.reason,
@@ -298,7 +307,7 @@ router.get('/overview', requireStaff(), async (req, res) => {
 // GET /api/staff/team: members, invites and the three numbers
 router.get('/team', requireStaff(true), async (req, res) => {
   const { rows: members } = await query(
-    `select s.id, s.name, s.email, s.role, s.photo_url as photo, s.active, ${ONLINE} as online,
+    `select s.id, s.name, s.email, s.role, s.photo_url as photo, s.active, s.chat_access, ${ONLINE} as online,
             (select count(*)::int from staff_log l where l.staff_id = s.id and l.at > now() - interval '7 days'
                and l.what !~ '^(Signed|Set to|Joined|Reset their|Changed their)') as done
        from staff s order by s.active desc, s.role = 'manager' desc, s.name`,
@@ -369,7 +378,10 @@ router.post('/members/:id/access', requireStaff(true), async (req, res) => {
   });
   if (rows === null) return res.status(409).json({ error: 'AGENTX can have only one manager.' });
   if (!rows.length) return res.status(404).json({ error: 'Not found' });
-  if (!active) await query('delete from staff_sessions where staff_id = $1', [id]);
+  if (!active) {
+    await query('delete from staff_sessions where staff_id = $1', [id]);
+    await releaseChats(id);
+  }
   await logStaff(req.staff.id, (active ? 'Gave access back to ' : 'Removed access for ') + rows[0].name);
   res.json({ ok: true });
 });
