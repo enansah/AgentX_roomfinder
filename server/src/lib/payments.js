@@ -119,6 +119,7 @@ export async function settle(ref) {
   const db = await pool.connect();
   let tell = null;
   let fee = null;
+  let plan = null;
   try {
     await db.query('begin');
     const { rows } = await db.query("update payments set status = 'success', paid_at = coalesce(paid_at, now()) where ref = $1 returning *", [ref]);
@@ -159,6 +160,12 @@ export async function settle(ref) {
           await db.query('update tenants set paid_months = paid_months + $2 where id = $1', [p.tenant_id, p.qty]);
           tell = p;
         }
+      } else if (p.purpose === 'hbill' || p.purpose === 'hpro' || p.purpose === 'hsms') {
+        // a hostel's plan: the semester bill is paid (paid tools work again), Pro starts now, or SMS are added
+        if (p.purpose === 'hbill') await db.query('update hostels set bill = null where id = $1', [p.hostel_id]);
+        else if (p.purpose === 'hpro') await db.query("update hostels set plan = 'pro', plan_next = null where id = $1", [p.hostel_id]);
+        else await db.query('update hostels set sms_extra = sms_extra + $2 where id = $1', [p.hostel_id, p.qty]);
+        plan = p;
       } else if (p.purpose === 'credit') {
         // a pack of call credit minutes, good for 30 days
         await db.query("insert into call_credits (user_id, minutes, expires_at, payment_id) values ($1, $2, now() + interval '30 days', $3)", [
@@ -180,6 +187,15 @@ export async function settle(ref) {
   }
   if (tell) await tellLandlord(tell).catch((e) => console.error(e));
   if (fee) await feeReceipt(fee).catch((e) => console.error(e));
+  if (plan) await planReceipt(plan).catch((e) => console.error(e));
+}
+
+// SMS receipt to the manager for a hostel plan or SMS payment
+async function planReceipt(p) {
+  const { rows } = await query('select name, semester from hostels where id = $1', [p.hostel_id]);
+  if (!rows[0]) return;
+  const what = p.purpose === 'hsms' ? p.qty + ' SMS' : p.purpose === 'hpro' ? 'Pro for ' + rows[0].semester : 'your plan for ' + rows[0].semester;
+  await sendSms(p.phone, `AGENTX: ${rows[0].name} paid ${cedis(Number(p.total))} for ${what}. Ref ${p.ref}. Thank you.`);
 }
 
 // SMS receipt to the student for a fee paid in the app

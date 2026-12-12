@@ -20,6 +20,7 @@ import credit from './routes/credit.js';
 import hostels from './routes/hostels.js';
 import student from './routes/student.js';
 import { startRealtime } from './lib/realtime.js';
+import { startJobs } from './lib/hostelPlan.js';
 
 const app = express();
 // API_PORT while developing (PORT is often set by other tools). Hosting services set PORT in production.
@@ -67,3 +68,5 @@ app.use((err, req, res, next) => {
 const server = http.createServer(app);
 startRealtime(server, CLIENT_URL);
 server.listen(PORT, () => console.log(`AGENTX server on http://localhost:${PORT}`));
+// background jobs (the job queue lives in the same database)
+startJobs().catch((e) => console.error('job queue did not start:', e.message));

@@ -4566,6 +4566,16 @@
 :root[data-theme='dark'] .hs-duty-h {
   color: #7e8b92;
 }
+:root[data-theme='dark'] .hs-freehero {
+  color: #fff;
+  background: var(--hg, linear-gradient(135deg, var(--hc, #0e6e8c), #1592b8));
+}
+:root[data-theme='dark'] .hs-fh-ic {
+  background: rgba(255, 255, 255, 0.18);
+}
+:root[data-theme='dark'] .hs-fh-ic .icon {
+  color: #fff;
+}
 :root[data-theme='dark'] .hs-plan.pop {
   border-color: color-mix(in srgb, var(--hc, #5cadc6) 45%, #2e2a35);
 }
@@ -4716,6 +4726,30 @@
 :root[data-theme='dark'] .hs-smsm-bar > span {
   background: var(--hc, #0e6e8c);
 }
+:root[data-theme='dark'] .hs-smscard-h small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .hs-smscard-n b {
+  color: var(--hc, #5cadc6);
+}
+:root[data-theme='dark'] .hs-smscard-n small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .hs-smspk button {
+  border: 1.5px solid #242a2d;
+  background: #141414;
+  color: inherit;
+}
+:root[data-theme='dark'] .hs-smspk button.on {
+  border-color: var(--hc, #5cadc6);
+  background: var(--ht, #172327);
+}
+:root[data-theme='dark'] .hs-smspk span {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .hs-smswait span {
+  color: #8f9da5;
+}
 :root[data-theme='dark'] .hs-lf-owe {
   background: #241b14 !important;
   border: 1px solid #4f3314 !important;
@@ -4863,6 +4897,36 @@
 :root[data-theme='dark'] .hs-gbld {
   border: 2px solid #fff;
   background: #14212a;
+}
+:root[data-theme='dark'] .hs-billcard.hs-billcard {
+  border: 1.5px solid #613832;
+  background: #281d1b;
+}
+:root[data-theme='dark'] .hs-billcard b {
+  color: #eb9d94;
+}
+:root[data-theme='dark'] .hs-billcard small {
+  color: #b5a7a5;
+}
+:root[data-theme='dark'] .hs-billcard.hs-billcard.soon {
+  border-color: #543414;
+  background: #231b14;
+}
+:root[data-theme='dark'] .hs-billcard.soon b {
+  color: #db9b68;
+}
+:root[data-theme='dark'] .hs-protag {
+  background: var(--hc, #0e6e8c);
+  color: #fff;
+}
+:root[data-theme='dark'] .hs-prolock {
+  border: 1.5px dashed #2c3337;
+}
+:root[data-theme='dark'] .hs-prolock small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .hs-rcpt span small {
+  color: #7a888f;
 }
 
 /* ---------- hand fixes ---------- */

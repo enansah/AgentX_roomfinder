@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import qrcode from 'qrcode-generator';
 import Icon from '../../components/Icon.jsx';
+import { ProLock } from './HsPlan.jsx';
 import { money } from '../../lib/rooms.js';
 import { uploadFile } from '../../lib/upload.js';
 import { HS_LOOKS, hsInitials, hsOwed } from '../../lib/hostels.js';
@@ -100,8 +101,9 @@ function printReport(h) {
 }
 
 // Page and QR (porters: Hostel QR): the hostel's link and QR, its look, and the semester report
-export function PageTab({ h, run, say }) {
+export function PageTab({ h, run, say, onPlan }) {
   const isMgr = h.role === 'manager';
+  const pro = h.plan === 'pro'; // the poster, your own look and the report come with Pro
   const [busy, setBusy] = useState(false);
 
   // change the logo or colour; the dashboard updates straight away
@@ -153,9 +155,17 @@ export function PageTab({ h, run, say }) {
             <button className="btn sec sm" onClick={copy}>
               <Icon name="copy" size={16} /> Copy link
             </button>
-            <button className="btn sm hs-btn" onClick={() => printPoster(h)}>
-              Print QR poster
-            </button>
+            {pro ? (
+              <button className="btn sm hs-btn" onClick={() => printPoster(h)}>
+                Print QR poster
+              </button>
+            ) : (
+              isMgr && (
+                <button className="btn sm sec" onClick={onPlan}>
+                  <span className="hs-protag">Pro</span> QR poster
+                </button>
+              )
+            )}
           </div>
         </div>
 
@@ -170,29 +180,34 @@ export function PageTab({ h, run, say }) {
                 <small>{h.campus}</small>
               </span>
             </div>
-            <div className="hs-row">
-              <label className={'btn sec sm hs-up' + (busy ? ' off' : '')}>
-                <Icon name="camera" size={16} /> Change logo
-                <input type="file" accept="image/*" onChange={onLogo} disabled={busy} style={{ display: 'none' }} />
-              </label>
-              {h.logo_url && (
-                <button className="btn ghost sm" onClick={() => look({ logo: null })} disabled={busy}>
-                  Use initials
-                </button>
-              )}
-            </div>
-            <div className="hs-sws">
-              {HS_LOOKS.map((o) => (
-                <button
-                  key={o.c + o.g}
-                  className={'hs-sw' + (o.g ? ' grad' : '') + (h.color === o.c && (h.grad || '') === o.g ? ' on' : '')}
-                  onClick={() => look({ color: o.c, grad: o.g })}
-                  disabled={busy}
-                  style={{ background: o.g || o.c }}
-                  aria-label={o.g ? 'Pick this gradient' : 'Pick this colour'}
-                />
-              ))}
-            </div>
+            {!pro && <ProLock text="Your own logo and colour come with Pro." onPlan={onPlan} />}
+            {pro && (
+              <>
+                <div className="hs-row">
+                  <label className={'btn sec sm hs-up' + (busy ? ' off' : '')}>
+                    <Icon name="camera" size={16} /> Change logo
+                    <input type="file" accept="image/*" onChange={onLogo} disabled={busy} style={{ display: 'none' }} />
+                  </label>
+                  {h.logo_url && (
+                    <button className="btn ghost sm" onClick={() => look({ logo: null })} disabled={busy}>
+                      Use initials
+                    </button>
+                  )}
+                </div>
+                <div className="hs-sws">
+                  {HS_LOOKS.map((o) => (
+                    <button
+                      key={o.c + o.g}
+                      className={'hs-sw' + (o.g ? ' grad' : '') + (h.color === o.c && (h.grad || '') === o.g ? ' on' : '')}
+                      onClick={() => look({ color: o.c, grad: o.g })}
+                      disabled={busy}
+                      style={{ background: o.g || o.c }}
+                      aria-label={o.g ? 'Pick this gradient' : 'Pick this colour'}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         )}
       </div>
@@ -209,9 +224,13 @@ export function PageTab({ h, run, say }) {
               </div>
             ))}
           </div>
-          <button className="btn sec" onClick={() => printReport(h)}>
-            <Icon name="file" size={16} /> Download report
-          </button>
+          {pro ? (
+            <button className="btn sec" onClick={() => printReport(h)}>
+              <Icon name="file" size={16} /> Download report
+            </button>
+          ) : (
+            <ProLock text="Download the report with Pro." onPlan={onPlan} />
+          )}
         </div>
       )}
     </>

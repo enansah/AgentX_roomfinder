@@ -38,7 +38,7 @@ router.get('/:ref', requireUser(), async (req, res) => {
   const out = { ref: p.ref, purpose: p.purpose, qty: p.qty, total: Number(p.total), status, reason: p.fail_reason };
   if (p.purpose === 'rent') out.receipt = p.rent_ref; // the receipt in My rent, once paid
   if (p.purpose === 'credit' && p.status === 'success') out.credit = await creditLeft(req.user.id); // minutes left after buying
-  if (p.status === 'success' && !['rent', 'credit'].includes(p.purpose)) {
+  if (p.status === 'success' && !['rent', 'credit', 'hbill', 'hpro', 'hsms'].includes(p.purpose)) {
     Object.assign(out, { plan: await planFor(req.user.id), sms: await smsLeft(req.user.id) });
     if (p.room_id) out.boostedUntil = (await query('select boosted_until from rooms where id = $1', [p.room_id])).rows[0]?.boosted_until;
   }

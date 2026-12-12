@@ -169,7 +169,7 @@ export function RecordCard({ h, run, say, rid, onClose }) {
 }
 
 // Semester: what is running, who is coming back, ask everyone, end the semester, and Records by year
-export function SemesterTab({ h, run, say, onRecord }) {
+export function SemesterTab({ h, run, say, onRecord, onBill }) {
   const isMgr = h.role === 'manager';
   const [ask, setAsk] = useState(false);
   const [sure, setSure] = useState(false);
@@ -204,6 +204,8 @@ export function SemesterTab({ h, run, say, onRecord }) {
       setAsk(false);
       setSure(false);
       say('New semester started. ' + plural(d.left, 'student') + ' removed, ' + plural(d.left, 'bed') + ' free.');
+      // after the free semester, the plan bill for the new one
+      if (d.hostel?.plan_info?.paused) onBill?.();
     });
 
   return (

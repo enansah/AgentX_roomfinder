@@ -17,6 +17,7 @@ import { PhotosTab } from './HsPhotos.jsx';
 import { StaffTab } from './HsStaff.jsx';
 import { RecordCard, SemesterTab } from './HsSemester.jsx';
 import { EditMe, MeAva, MeTab } from './HsProfile.jsx';
+import { HsBuySheet, PlanTab } from './HsPlan.jsx';
 import './hostels.css';
 
 // the 12 hostel tools; the first four sit in the phone's bottom bar, the rest under More
@@ -36,7 +37,7 @@ const NAV = [
 ];
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0) + '%';
 // the tools built so far; the rest say they come in the next part
-const BUILT = ['home', 'rooms', 'students', 'notices', 'fees', 'rules', 'issues', 'semester', 'staff', 'photos', 'page', 'more', 'me'];
+const BUILT = ['home', 'rooms', 'students', 'notices', 'fees', 'rules', 'issues', 'semester', 'staff', 'photos', 'page', 'plan', 'more', 'me'];
 const RAIL = 'agx-hsrail-pc';
 
 // screen size: phone (bottom bar), tablet (icon rail that slides open) or PC (side menu that folds)
@@ -77,6 +78,7 @@ function Dash() {
   const [rename, setRename] = useState({ value: '', err: '', busy: false });
   const [railOpen, setRailOpen] = useState(() => localStorage.getItem(RAIL) !== '0');
   const [drawer, setDrawer] = useState(false);
+  const [buy, setBuy] = useState(''); // the plan pay sheet: 'sms', 'bill' or 'pro'
 
   // the hostels this account runs, then the one this phone last opened
   useEffect(() => {
@@ -135,7 +137,12 @@ function Dash() {
   };
   const can = h.can;
   const blocked = (what) => say('Your manager has turned off ' + what + ' for you');
-  const addStudent = (bed) => (can.add ? setStu({ add: true, bed }) : blocked('adding students'));
+  const addStudent = (bed) =>
+    h.plan_info.paused
+      ? say('Pay your plan to add students. You can pay on the Plan page.')
+      : can.add
+        ? setStu({ add: true, bed })
+        : blocked('adding students');
   const openStudent = (sid) => setStu({ sid });
 
   // rail: PC folds it (remembered), tablet slides it open over the page
@@ -336,6 +343,37 @@ function Dash() {
                   </span>
                   Overview
                 </h2>
+                {/* the plan: unpaid (paid tools paused), or a bill coming soon */}
+                {isMgr && h.plan_info.paused && (
+                  <div className="hs-card hs-billcard">
+                    <span className="hs-grow">
+                      <b>Pay your plan to turn these back on</b>
+                      <small>Sending SMS, fees in the app and adding students are paused until {money(h.plan_info.bill)} is paid.</small>
+                    </span>
+                    <button className="btn hs-btn" onClick={() => setBuy('bill')}>
+                      <Icon name="cash" size={16} /> Pay {money(h.plan_info.bill)}
+                    </button>
+                  </div>
+                )}
+                {isMgr && !h.plan_info.paused && h.plan_info.remind && (
+                  <div className="hs-card hs-billcard soon">
+                    <span className="hs-grow">
+                      <b>{h.trial ? 'Your free semester ends soon' : 'Your next bill is coming'}</b>
+                      <small>{h.plan_info.remind}</small>
+                    </span>
+                    <button className="btn sec" onClick={() => go('plan')}>
+                      See plan
+                    </button>
+                  </div>
+                )}
+                {!isMgr && h.plan_info.paused && (
+                  <div className="hs-card hs-billcard">
+                    <span className="hs-grow">
+                      <b>Some tools are paused</b>
+                      <small>SMS, fees in the app and adding students are off until your manager pays the plan.</small>
+                    </span>
+                  </div>
+                )}
                 <div className="hs-kpis">
                   {[
                     ['Beds filled', 'door', h.students.length + ' / ' + beds, plural(h.rooms.length, 'room'), pct(h.students.length, beds), () => go('rooms')],
@@ -488,13 +526,14 @@ function Dash() {
             )}
 
             {tab === 'students' && <StudentsTab h={h} run={run} say={say} onAdd={addStudent} onOpen={openStudent} />}
-            {tab === 'notices' && <NoticesTab h={h} run={run} say={say} />}
+            {tab === 'notices' && <NoticesTab h={h} run={run} say={say} onBuy={() => setBuy('sms')} />}
             {tab === 'fees' && <FeesTab h={h} run={run} say={say} onOpen={openStudent} onRecord={setRec} />}
-            {tab === 'semester' && <SemesterTab h={h} run={run} say={say} onRecord={setRec} />}
+            {tab === 'semester' && <SemesterTab h={h} run={run} say={say} onRecord={setRec} onBill={() => setBuy('bill')} />}
             {tab === 'rules' && <RulesTab h={h} run={run} say={say} />}
             {tab === 'issues' && <IssuesTab h={h} run={run} say={say} />}
             {tab === 'photos' && <PhotosTab h={h} run={run} say={say} />}
-            {tab === 'page' && <PageTab h={h} run={run} say={say} />}
+            {tab === 'page' && <PageTab h={h} run={run} say={say} onPlan={() => go('plan')} />}
+            {tab === 'plan' && <PlanTab h={h} run={run} say={say} onPay={setBuy} />}
             {tab === 'staff' && <StaffTab key={sfOpen} h={h} run={run} say={say} start={sfOpen} />}
             {tab === 'me' && <MeTab h={h} run={run} say={say} onEdit={() => setModal('me')} />}
 
@@ -652,6 +691,9 @@ function Dash() {
       )}
       {/* a saved semester from Records by year */}
       {rec && <RecordCard h={h} run={run} say={say} rid={rec} onClose={() => setRec(null)} />}
+
+      {/* pay AGENTX: more SMS, this semester's plan, or moving up to Pro */}
+      {buy && <HsBuySheet h={h} kind={buy} me={h.me} say={say} onClose={() => setBuy('')} onPaid={() => run('').catch(() => {})} />}
 
       {/* Edit my details */}
       {modal === 'me' && <EditMe h={h} run={run} say={say} onClose={() => setModal('')} />}

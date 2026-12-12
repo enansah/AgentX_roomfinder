@@ -326,6 +326,12 @@ router.post('/pay', requireStudent(), async (req, res) => {
   const s = req.student;
   const { next } = await feeNow(s);
   if (!(next > 0)) return res.status(400).json({ error: 'You have paid this semester in full.' });
+  // MoMo fees come with Pro, and pause while the hostel's plan is unpaid
+  const { rows: hp } = await query('select plan, bill from hostels where id = $1', [s.hostel_id]);
+  if (hp[0]?.plan !== 'pro' || hp[0]?.bill != null)
+    return res
+      .status(409)
+      .json({ error: "Your hostel doesn't take fees in the app right now. Pay at the hostel office or into their bank account.", code: 'no_payout' });
   const momo = momoOf(req.body || {}, res);
   if (!momo) return;
   const sub = await hostelSubaccount(s.hostel_id);
