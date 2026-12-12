@@ -5698,6 +5698,82 @@
     border-left: 1px solid #242a2d;
   }
 }
+:root[data-theme='dark'] .mx-kpi {
+  border: 1px solid #242a2d;
+  background: #141414;
+}
+:root[data-theme='dark'] .mx-kpi small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .mx-ddb {
+  border: 1.5px solid #2c3438;
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .mx-ddm {
+  background: #141414;
+}
+:root[data-theme='dark'] .mx-ddm button {
+  border: 0;
+  background: none;
+  color: #aab7bf;
+}
+:root[data-theme='dark'] .mx-ddm button.on {
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .mx-search {
+  border: 1.5px solid #2c3438;
+  background: #141414;
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .mx-search input {
+  border: 0;
+  outline: 0;
+  background: none;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .mx-count {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .mx-list {
+  border: 1px solid #242a2d;
+  background: #141414;
+}
+:root[data-theme='dark'] .mx-row {
+  border: 0;
+  border-bottom: 1px solid #1d2122;
+  background: none;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .mx-row:hover,
+:root[data-theme='dark'] .mx-row.open {
+  background: #181a1b;
+}
+:root[data-theme='dark'] .mx-mid small {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .mx-tag.earn {
+  background: #15211a;
+  color: #5eab81;
+}
+:root[data-theme='dark'] .mx-tag.none {
+  background: #1d2122;
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .mx-det {
+  border-bottom: 1px solid #1d2122;
+  background: #181a1b;
+}
+:root[data-theme='dark'] .mx-det span {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .mx-empty {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .mx-foot {
+  color: #8f9da5;
+}
 
 /* ---------- hand fixes ---------- */
 /* map: tiles and buttons turn dark, like the prototype */
