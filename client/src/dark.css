@@ -1775,6 +1775,47 @@
     background: #172327;
   }
 }
+:root[data-theme='dark'] .wchoose {
+  color: #fff;
+  background: linear-gradient(135deg, #083f52 0%, #0e6e8c 30%, #1592b8 50%, #0e6e8c 70%, #0b5870 85%, #083f52 100%);
+}
+:root[data-theme='dark'] .wchoose::before {
+  background: #0e6e8c;
+}
+:root[data-theme='dark'] .wc-dots {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.18) 1px, transparent 1px);
+}
+:root[data-theme='dark'] .wc-head h1 {
+  color: #fff;
+}
+:root[data-theme='dark'] .wc-card {
+  border: 0;
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .wc-ic {
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .wc-card.hs .wc-ic {
+  background: #f08a24;
+  color: #2b1600;
+}
+:root[data-theme='dark'] .wc-t small {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .wc-t b {
+  color: #99c7d7;
+}
+:root[data-theme='dark'] .wc-card.hs .wc-t b {
+  color: #d59156;
+}
+:root[data-theme='dark'] .wc-t span {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .wc-go {
+  color: #9aa8b0;
+}
 /* ---------- pages/rooms/find.css ---------- */
 :root[data-theme='dark'] .fx {
   background: #1f2f36;
