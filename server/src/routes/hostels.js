@@ -10,7 +10,11 @@ const router = Router();
 
 // room names use the floor's letter: Ground G1, First F1 ...; with more than one block the block letter goes first (AG1, BF2)
 const FLOOR_CODE = ['G', 'F', 'S', 'T', 'FO', 'FI', 'SI', 'SE', 'E', 'N'];
-const SEMESTER = '2026/27 · Semester 1';
+const SEM_YEAR = 2026;
+const SEM_NO = 1;
+// "2026/27 · Semester 1"
+const semLabel = (y, n) => y + '/' + String(y + 1).slice(-2) + ' · Semester ' + n;
+const SEMESTER = semLabel(SEM_YEAR, SEM_NO);
 const COLOR = /^#[0-9a-f]{6}$/i;
 const GRAD = /^linear-gradient\(135deg, #[0-9a-f]{6}, #[0-9a-f]{6}\)$/i;
 const GPS = /^[A-Z]{2}-\d{3,4}-\d{4}$/;
@@ -149,7 +153,13 @@ router.post('/', async (req, res) => {
       );
       hostel = rows[0];
     }
-    await db.query("insert into hostel_staff (hostel_id, user_id, role) values ($1, $2, 'manager')", [hostel.id, userId]);
+    await db.query("insert into hostel_staff (hostel_id, user_id, role, joined_at) values ($1, $2, 'manager', now())", [hostel.id, userId]);
+    // the first semester; payments go into it
+    await db.query(
+      `with s as (insert into hostel_semesters (hostel_id, label, year, sem_no) values ($1, $2, $3, $4) returning id)
+       update hostels set cur_sem = (select id from s), sem_year = $3, sem_no = $4 where id = $1`,
+      [hostel.id, SEMESTER, SEM_YEAR, SEM_NO],
+    );
     for (const [i, r] of rooms.entries())
       await db.query('insert into hostel_rooms (hostel_id, block, floor, name, beds, fee, position) values ($1, $2, $3, $4, $5, $6, $7)', [
         hostel.id,
@@ -243,20 +253,22 @@ async function load(id, req) {
     { rows: staff },
     { rows: visitors },
     { rows: changes },
+    { rows: sems },
   ] = await Promise.all([
     query(
       `select id, code, name, campus, lat, lng, gps, color, grad, logo_url, plan, pay_parts, semester, trial, sms_used, sms_extra, join_bulk_at, join_bulk_n,
-              payout_kind, payout_network, payout_bank, payout_number from hostels where id = $1`,
+              payout_kind, payout_network, payout_bank, payout_number, cur_sem, sem_year, sem_no, asked_at from hostels where id = $1`,
       [id],
     ),
     query('select id, block, floor, name, beds, fee from hostel_rooms where hostel_id = $1 order by position, id', [id]),
     query('select id, text from hostel_rules where hostel_id = $1 order by position, id', [id]),
     query('select id, beds, slot, use, url from hostel_photos where hostel_id = $1 order by position, id', [id]),
     query(
-      `select id, room_id, bed, name, phone, fee, sent_to, joined, rules_at, coming_back, created_at from hostel_students where hostel_id = $1 order by name, id`,
+      `select id, room_id, bed, name, phone, fee, debt, sent_to, joined, rules_at, coming_back, created_at
+         from hostel_students where hostel_id = $1 and left_at is null order by name, id`,
       [id],
     ),
-    query('select id, student_id, amount, how, by_name, created_at from hostel_payments where hostel_id = $1 order by created_at desc, id desc', [id]),
+    query('select id, student_id, amount, how, by_name, sem_id, created_at from hostel_payments where hostel_id = $1 order by created_at desc, id desc', [id]),
     query(
       `select n.id, n.text, n.to_block, n.sms, n.created_at, (select count(*)::int from hostel_notice_seen s where s.notice_id = n.id) as seen
          from hostel_notices n where n.hostel_id = $1 order by n.created_at desc, n.id desc`,
@@ -276,12 +288,27 @@ async function load(id, req) {
       [id],
     ),
     isMgr ? query('select id, text, created_at from hostel_changes where hostel_id = $1 order by created_at desc limit 5', [id]) : { rows: [] },
+    // ended semesters for Records by year (the manager, and porters who record payments)
+    isMgr || req.can.fees
+      ? query(
+          `select id, label, year, sem_no, ended_at, cancelled, moved_to, expected, collected, owed, rows, snap is not null as has_snap
+             from hostel_semesters where hostel_id = $1 and ended_at is not null order by ended_at desc, id desc`,
+          [id],
+        )
+      : { rows: [] },
   ]);
   const x = h[0];
   const beds = rooms.reduce((a, r) => a + r.beds, 0);
   const list = students.map((s) => {
-    const mine = pays.filter((p) => p.student_id === s.id);
-    return { ...s, fee: num(s.fee), paid: mine.reduce((a, p) => a + num(p.amount), 0), pays: mine.slice(0, 5).map((p) => ({ ...p, amount: num(p.amount) })) };
+    // paid and the list both use this semester's payments only (older ones live in Records by year)
+    const now = pays.filter((p) => p.student_id === s.id && String(p.sem_id) === String(x.cur_sem));
+    return {
+      ...s,
+      fee: num(s.fee),
+      debt: num(s.debt),
+      paid: now.reduce((a, p) => a + num(p.amount), 0),
+      pays: now.slice(0, 5).map((p) => ({ ...p, amount: num(p.amount) })),
+    };
   });
   const payout = x.payout_kind ? { kind: x.payout_kind, network: x.payout_network, bank: x.payout_bank, number: x.payout_number } : null;
   return {
@@ -298,6 +325,15 @@ async function load(id, req) {
     plan: x.plan,
     pay_parts: x.pay_parts,
     semester: x.semester,
+    sem: { label: x.semester, year: x.sem_year, no: x.sem_no, asked: !!x.asked_at },
+    // the most recent ended semester can be reopened (not one that was itself cancelled)
+    records: sems.map((r, i) => ({
+      ...r,
+      expected: num(r.expected),
+      collected: num(r.collected),
+      owed: num(r.owed),
+      can_reopen: isMgr && i === 0 && !r.cancelled && r.has_snap,
+    })),
     trial: x.trial,
     join_bulk_at: x.join_bulk_at,
     join_bulk_n: x.join_bulk_n,
@@ -351,7 +387,7 @@ const nameOk = (n) => n.split(' ').length >= 2 && n.length >= 5;
 // someone at this hostel (staff or student) already uses this number
 const phoneTaken = async (id, phone, exceptStudent = 0) => {
   const { rows } = await query(
-    `select 1 from hostel_students where hostel_id = $1 and phone = $2 and id <> $3
+    `select 1 from hostel_students where hostel_id = $1 and phone = $2 and id <> $3 and left_at is null
      union all select 1 from hostel_staff s join users u on u.id = s.user_id where s.hostel_id = $1 and u.phone = $2 limit 1`,
     [id, phone, exceptStudent],
   );
@@ -393,7 +429,7 @@ router.post('/:id/students', requireUser(), idOk, staffOnly, allow('add'), async
 
 // the student this request is about, or a 404
 const studentOf = async (req, res) => {
-  const { rows } = await query('select * from hostel_students where hostel_id = $1 and id::text = $2', [req.params.id, req.params.sid]);
+  const { rows } = await query('select * from hostel_students where hostel_id = $1 and id::text = $2 and left_at is null', [req.params.id, req.params.sid]);
   if (!rows.length) res.status(404).json({ error: 'Student not found' });
   return rows[0];
 };
@@ -437,7 +473,7 @@ router.post('/:id/join-sms', requireUser(), idOk, staffOnly, async (req, res) =>
   if (h.join_bulk_at) return res.status(409).json({ error: "The join SMS to everyone was already sent. Send it from a student's card." });
   const { rows } = await query(
     `update hostel_students s set sent_to = phone from hostel_rooms r
-      where s.hostel_id = $1 and r.id = s.room_id and not s.joined and s.sent_to = '' returning s.name, s.phone, s.bed, r.name as room`,
+      where s.hostel_id = $1 and r.id = s.room_id and s.left_at is null and not s.joined and s.sent_to = '' returning s.name, s.phone, s.bed, r.name as room`,
     [h.id],
   );
   if (!rows.length) return res.status(400).json({ error: 'Everyone has had the join SMS.' });
@@ -455,18 +491,19 @@ router.post('/:id/students/:sid/payments', requireUser(), idOk, staffOnly, allow
   const amount = Math.round(Number(req.body.amount) * 100) / 100;
   if (!(amount > 0) || amount > 1000000) return res.status(400).json({ error: 'Enter the amount paid' });
   const how = HOW[req.body.how] ? req.body.how : 'cash';
-  await query('insert into hostel_payments (hostel_id, student_id, amount, how, by_name) values ($1, $2, $3, $4, $5)', [
+  const h = await hostelRow(req.params.id);
+  await query('insert into hostel_payments (hostel_id, student_id, amount, how, by_name, sem_id) values ($1, $2, $3, $4, $5, $6)', [
     req.params.id,
     s.id,
     amount,
     how,
     who(req),
+    h.cur_sem,
   ]);
-  const h = await hostelRow(req.params.id);
-  const { rows: t } = await query('select coalesce(sum(amount), 0) as paid from hostel_payments where student_id = $1', [s.id]);
+  const { rows: t } = await query('select coalesce(sum(amount), 0) as paid from hostel_payments where student_id = $1 and sem_id = $2', [s.id, h.cur_sem]);
   await sendSms(
     s.phone,
-    `AGENTX: ${h.name} received GH₵${amount.toLocaleString('en-GB')} (${HOW[how]}). You have paid GH₵${num(t[0].paid).toLocaleString('en-GB')} of GH₵${num(s.fee).toLocaleString('en-GB')}.`,
+    `AGENTX: ${h.name} received GH₵${amount.toLocaleString('en-GB')} (${HOW[how]}). You have paid GH₵${num(t[0].paid).toLocaleString('en-GB')} of GH₵${(num(s.fee) + num(s.debt)).toLocaleString('en-GB')}.`,
   );
   res.status(201).json({ hostel: await load(req.params.id, req) });
 });
@@ -475,9 +512,9 @@ router.post('/:id/students/:sid/payments', requireUser(), idOk, staffOnly, allow
 router.post('/:id/remind', requireUser(), idOk, staffOnly, allow('fees'), async (req, res) => {
   const h = await hostelRow(req.params.id);
   const { rows } = await query(
-    `select s.id, s.name, s.phone, s.fee - coalesce((select sum(amount) from hostel_payments p where p.student_id = s.id), 0) as owed
-       from hostel_students s where s.hostel_id = $1 ${req.body.sid ? 'and s.id::text = $2' : ''}`,
-    req.body.sid ? [h.id, String(req.body.sid)] : [h.id],
+    `select s.id, s.name, s.phone, s.fee + s.debt - coalesce((select sum(amount) from hostel_payments p where p.student_id = s.id and p.sem_id = $2), 0) as owed
+       from hostel_students s where s.hostel_id = $1 and s.left_at is null ${req.body.sid ? 'and s.id::text = $3' : ''}`,
+    req.body.sid ? [h.id, h.cur_sem, String(req.body.sid)] : [h.id, h.cur_sem],
   );
   const owing = rows.filter((s) => num(s.owed) > 0);
   if (!owing.length) return res.status(400).json({ error: 'Nobody owes fees.' });
@@ -501,7 +538,8 @@ router.post('/:id/notices', requireUser(), idOk, staffOnly, allow('notices'), as
   if (!text) return res.status(400).json({ error: 'Write the notice first' });
   const to = req.body.to === 'all' || !req.body.to ? 'all' : String(req.body.to).slice(0, 2);
   const { rows: list } = await query(
-    `select s.phone from hostel_students s join hostel_rooms r on r.id = s.room_id where s.hostel_id = $1 ${to === 'all' ? '' : 'and r.block = $2'}`,
+    `select s.phone from hostel_students s left join hostel_rooms r on r.id = s.room_id
+      where s.hostel_id = $1 and s.left_at is null ${to === 'all' ? '' : 'and r.block = $2'}`,
     to === 'all' ? [h.id] : [h.id, to],
   );
   const bySms = req.body.sms === true;
@@ -545,7 +583,7 @@ router.post('/:id/rules', requireUser(), idOk, staffOnly, managerOnly('change th
   const { rows } = await query('select count(*)::int as n, coalesce(max(position), -1) as top from hostel_rules where hostel_id = $1', [req.params.id]);
   if (rows[0].n >= 30) return res.status(400).json({ error: 'You can have up to 30 rules.' });
   await query('insert into hostel_rules (hostel_id, text, position) values ($1, $2, $3)', [req.params.id, text, rows[0].top + 1]);
-  await query('update hostel_students set rules_at = null where hostel_id = $1', [req.params.id]);
+  await query('update hostel_students set rules_at = null where hostel_id = $1 and left_at is null', [req.params.id]);
   res.status(201).json({ hostel: await load(req.params.id, req) });
 });
 
@@ -560,7 +598,7 @@ router.delete('/:id/rules/:rid', requireUser(), idOk, staffOnly, managerOnly('ch
 // POST /api/hostels/:id/rules/remind: remind students who haven't accepted the rules
 router.post('/:id/rules/remind', requireUser(), idOk, staffOnly, async (req, res) => {
   const h = await hostelRow(req.params.id);
-  const { rows } = await query('select phone, name from hostel_students where hostel_id = $1 and rules_at is null', [h.id]);
+  const { rows } = await query('select phone, name from hostel_students where hostel_id = $1 and rules_at is null and left_at is null', [h.id]);
   if (!rows.length) return res.status(400).json({ error: 'Everyone has accepted the rules.' });
   for (const s of rows) await sendSms(s.phone, `AGENTX: ${s.name.split(' ')[0]}, please read and accept the house rules for ${h.name} in the app.`);
   res.json({ n: rows.length });
@@ -762,6 +800,189 @@ router.post('/:id/me/phone', requireUser(), idOk, staffOnly, async (req, res) =>
     .join(' and ');
   await logChange(req.params.id, `${req.user.name} (${roleWord(req)}) changed their ${what}`);
   req.user = { ...req.user, phone, name };
+  res.json({ hostel: await load(req.params.id, req) });
+});
+
+// ---------- semesters ----------
+
+// a row per student in the hostel for a semester: what was due (fee + old debt), paid and still owed
+const semRows = async (db, hostelId, semId) => {
+  const { rows } = await db.query(
+    `select s.id, s.name, s.fee, s.debt, s.coming_back, s.room_id, s.bed, r.name as room,
+            coalesce((select sum(amount) from hostel_payments p where p.student_id = s.id and p.sem_id = $2), 0) as paid
+       from hostel_students s left join hostel_rooms r on r.id = s.room_id where s.hostel_id = $1 and s.left_at is null order by s.name, s.id`,
+    [hostelId, semId],
+  );
+  return rows.map((s) => {
+    const due = num(s.fee) + num(s.debt);
+    const paid = Math.min(num(s.paid), due);
+    return { ...s, due, paid, owed: due - paid };
+  });
+};
+// the saved form of those rows and their totals
+const semRecord = (list) => ({
+  rows: list.map((s) => ({
+    name: s.name,
+    room: s.room ? s.room + ' · bed ' + s.bed : 'No bed',
+    due: s.due,
+    paid: s.paid,
+    owed: s.owed,
+    left: s.coming_back === 'no',
+  })),
+  expected: list.reduce((a, s) => a + s.due, 0),
+  collected: list.reduce((a, s) => a + s.paid, 0),
+  owed: list.reduce((a, s) => a + s.owed, 0),
+});
+// run fn inside one transaction
+const inTx = async (fn) => {
+  const db = await pool.connect();
+  try {
+    await db.query('begin');
+    const out = await fn(db);
+    await db.query('commit');
+    return out;
+  } catch (e) {
+    await db.query('rollback');
+    throw e;
+  } finally {
+    db.release();
+  }
+};
+
+// POST /api/hostels/:id/semester/ask: ask every student, in the app and by SMS, if they are coming back next year
+router.post('/:id/semester/ask', requireUser(), idOk, staffOnly, managerOnly('ask students about next year'), async (req, res) => {
+  const h = await hostelRow(req.params.id);
+  const { rows: list } = await query('select phone from hostel_students where hostel_id = $1 and left_at is null', [h.id]);
+  if (!list.length) return res.status(400).json({ error: 'Add students first' });
+  const sms = smsOf(h, h.beds);
+  if (sms.left < list.length) return res.status(400).json({ error: 'Not enough SMS. You need ' + list.length + ' and have ' + sms.left + '.' });
+  const text = 'Are you staying with us next academic year? Answer Coming back or Leaving in the app before the semester ends, so we can keep your bed.';
+  await query('insert into hostel_notices (hostel_id, text, to_block, sms) values ($1, $2, $3, true)', [h.id, text, 'all']);
+  await takeSms(pool, h.id, sms, list.length);
+  await query('update hostels set asked_at = now() where id = $1', [h.id]);
+  for (const s of list) await sendSms(s.phone, `${h.name}: ${text}`);
+  res.json({ hostel: await load(h.id, req), n: list.length, left: sms.left - list.length });
+});
+
+// POST /api/hostels/:id/semester/end: save this semester in Records by year and start the next.
+// Leaving students go (kept on record), everyone else starts from GH₵0 paid with anything unpaid as old debt.
+router.post('/:id/semester/end', requireUser(), idOk, staffOnly, managerOnly('end the semester'), async (req, res) => {
+  if (req.body.sure !== true) return res.status(400).json({ error: 'Tick the box to say the semester is really over' });
+  const out = await inTx(async (db) => {
+    const { rows: hr } = await db.query('select * from hostels where id = $1 for update', [req.params.id]);
+    const h = hr[0];
+    const list = await semRows(db, h.id, h.cur_sem);
+    const rec = semRecord(list);
+    const snap = {
+      students: list.map((s) => ({ id: s.id, debt: num(s.debt), coming_back: s.coming_back, room_id: s.room_id, bed: s.bed })),
+      trial: h.trial,
+      asked_at: h.asked_at,
+      sms_used: h.sms_used,
+    };
+    await db.query('update hostel_semesters set ended_at = now(), expected = $2, collected = $3, owed = $4, rows = $5, snap = $6 where id = $1', [
+      h.cur_sem,
+      rec.expected,
+      rec.collected,
+      rec.owed,
+      JSON.stringify(rec.rows),
+      JSON.stringify(snap),
+    ]);
+    const gone = list.filter((s) => s.coming_back === 'no');
+    if (gone.length)
+      await db.query('update hostel_students set left_at = now(), room_id = null, bed = null where id = any($1::bigint[])', [gone.map((s) => s.id)]);
+    for (const s of list.filter((x) => x.coming_back !== 'no'))
+      await db.query("update hostel_students set debt = $2, coming_back = '' where id = $1", [s.id, s.owed]);
+    // Semester 1 is followed by Semester 2; Semester 2 by Semester 1 of the next year
+    const no = h.sem_no === 1 ? 2 : 1;
+    const year = h.sem_no === 1 ? h.sem_year : h.sem_year + 1;
+    const { rows: ns } = await db.query('insert into hostel_semesters (hostel_id, label, year, sem_no) values ($1, $2, $3, $4) returning id', [
+      h.id,
+      semLabel(year, no),
+      year,
+      no,
+    ]);
+    await db.query('update hostels set cur_sem = $2, semester = $3, sem_year = $4, sem_no = $5, asked_at = null, trial = false, sms_used = 0 where id = $1', [
+      h.id,
+      ns[0].id,
+      semLabel(year, no),
+      year,
+      no,
+    ]);
+    return gone.length;
+  });
+  res.json({ hostel: await load(req.params.id, req), left: out });
+});
+
+// POST /api/hostels/:id/semester/reopen: reopen the most recent ended semester. The running one is cancelled and kept in
+// Records; its payments move back, leaving students come back to their beds (or with no bed if it was taken).
+router.post('/:id/semester/reopen', requireUser(), idOk, staffOnly, managerOnly('reopen a semester'), async (req, res) => {
+  const out = await inTx(async (db) => {
+    const { rows: hr } = await db.query('select * from hostels where id = $1 for update', [req.params.id]);
+    const h = hr[0];
+    const { rows: top } = await db.query(
+      'select * from hostel_semesters where hostel_id = $1 and ended_at is not null order by ended_at desc, id desc limit 1',
+      [h.id],
+    );
+    const rec = top[0];
+    if (!rec || String(rec.id) !== String(req.body.rid) || rec.cancelled || !rec.snap) return { error: 'Only the most recent semester can be reopened' };
+    // the running semester is saved as cancelled, and its payments move back
+    const cur = semRecord(await semRows(db, h.id, h.cur_sem));
+    await db.query(
+      'update hostel_semesters set ended_at = now(), cancelled = true, moved_to = $2, expected = $3, collected = $4, owed = $5, rows = $6 where id = $1',
+      [h.cur_sem, rec.label, cur.expected, cur.collected, cur.owed, JSON.stringify(cur.rows)],
+    );
+    await db.query('update hostel_payments set sem_id = $2 where sem_id = $1', [h.cur_sem, rec.id]);
+    let back = 0;
+    let noBed = 0;
+    for (const o of rec.snap.students) {
+      const { rows: st } = await db.query('select id, phone, left_at from hostel_students where id = $1', [o.id]);
+      if (!st.length) continue;
+      if (!st[0].left_at) {
+        await db.query('update hostel_students set debt = $2, coming_back = $3 where id = $1', [o.id, o.debt, o.coming_back]);
+        continue;
+      }
+      // a student who left: back to their bed if it is still free
+      const { rows: clash } = await db.query('select 1 from hostel_students where hostel_id = $1 and phone = $2 and left_at is null', [h.id, st[0].phone]);
+      if (clash.length) continue;
+      const { rows: taken } = o.room_id
+        ? await db.query('select 1 from hostel_students where room_id = $1 and bed = $2 and left_at is null', [o.room_id, o.bed])
+        : { rows: [1] };
+      const free = !taken.length;
+      await db.query('update hostel_students set left_at = null, room_id = $2, bed = $3, debt = $4, coming_back = $5 where id = $1', [
+        o.id,
+        free ? o.room_id : null,
+        free ? o.bed : null,
+        o.debt,
+        o.coming_back,
+      ]);
+      back++;
+      if (!free) noBed++;
+    }
+    await db.query("update hostel_semesters set ended_at = null, expected = 0, collected = 0, owed = 0, rows = '[]', snap = null where id = $1", [rec.id]);
+    // SMS sent in both semesters count again for the reopened one
+    await db.query(
+      'update hostels set cur_sem = $2, semester = $3, sem_year = $4, sem_no = $5, trial = $6, asked_at = $7, sms_used = sms_used + $8 where id = $1',
+      [h.id, rec.id, rec.label, rec.year, rec.sem_no, !!rec.snap.trial, rec.snap.asked_at || null, Number(rec.snap.sms_used) || 0],
+    );
+    return { back, noBed, label: rec.label, cancelled: h.semester };
+  });
+  if (out.error) return res.status(400).json({ error: out.error });
+  res.json({ hostel: await load(req.params.id, req), ...out });
+});
+
+// PATCH /api/hostels/:id/students/:sid/bed: give a student with no bed a free one
+router.patch('/:id/students/:sid/bed', requireUser(), idOk, staffOnly, allow('add'), async (req, res) => {
+  const s = await studentOf(req, res);
+  if (!s) return;
+  const { rows: room } = await query('select id, beds from hostel_rooms where hostel_id = $1 and id::text = $2', [req.params.id, String(req.body.roomId)]);
+  const bed = Number(req.body.bed);
+  if (!room.length || !Number.isInteger(bed) || bed < 1 || bed > room[0].beds) return res.status(400).json({ error: 'Pick a free bed' });
+  try {
+    await query('update hostel_students set room_id = $2, bed = $3 where id = $1', [s.id, room[0].id, bed]);
+  } catch (e) {
+    if (e.code === '23505') return res.status(409).json({ error: 'That bed was just taken. Pick another free bed.' });
+    throw e;
+  }
   res.json({ hostel: await load(req.params.id, req) });
 });
 
