@@ -5034,6 +5034,25 @@
 :root[data-theme='dark'] .hs-rcpt span small {
   color: #7a888f;
 }
+:root[data-theme='dark'] .hs-mk-h small {
+  color: #7c878e;
+}
+:root[data-theme='dark'] .hs-mk-ic {
+  background: #291d14;
+  color: #d59156;
+}
+:root[data-theme='dark'] .hs-mk-note {
+  background: #15211a;
+  color: #5eab81;
+}
+:root[data-theme='dark'] .hs-mk-note.off {
+  background: #1d2122;
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .hs-mk-code {
+  background: #14212a;
+  color: #fff;
+}
 /* ---------- pages/staff/staff.css ---------- */
 :root[data-theme='dark'] .sx-root {
   background: #1a1f22;
@@ -5808,6 +5827,17 @@
 }
 :root[data-theme='dark'] .mk-how ul {
   color: #aab7bf;
+}
+:root[data-theme='dark'] .mk-ask {
+  background: #1c1814;
+  border: 1px solid #432d14;
+}
+:root[data-theme='dark'] .mk-porter {
+  background: #291d14;
+  color: #d59156;
+}
+:root[data-theme='dark'] .spf-sub {
+  color: #8f9da5;
 }
 /* ---------- pages/partners/partners.css ---------- */
 :root[data-theme='dark'] .mp2-page {

@@ -64,7 +64,8 @@ const n2 = (v) => Math.round(Number(v || 0) * 100) / 100;
 // what each marketer earned, was paid (or is being paid) and is owed; with the accounts they brought
 export async function marketersNow(onlyId) {
   const { rows: ms } = await query(
-    `select m.id, m.name, m.phone, m.network, m.code, m.rate, m.asked_at, m.created_at,
+    `select m.id, m.name, m.phone, m.network, m.code, m.rate, m.asked_at, m.created_at, m.porter,
+            (select s.name from staff s where s.id = m.share_staff_id) as share_by,
             coalesce((select sum(amount) from marketer_payouts x where x.marketer_id = m.id and x.status in ('success', 'pending')), 0) as paid
        from marketers m ${onlyId ? 'where m.id = $1' : ''} order by m.created_at desc`,
     onlyId ? [onlyId] : [],
@@ -93,6 +94,8 @@ export async function marketersNow(onlyId) {
       network: m.network,
       code: m.code,
       rate: Number(m.rate),
+      porter: m.porter,
+      shareBy: m.share_by,
       at: m.created_at,
       asked: !!m.asked_at && owed > 0,
       earned,
@@ -103,4 +106,35 @@ export async function marketersNow(onlyId) {
         .map((a) => ({ side: a.side, id: a.id, name: a.name, at: a.created_at, earned: earnOf(m.id, a.side, a.id) })),
     };
   });
+}
+
+// the fixed share a Support member earns from each porter they added
+export const PORTER_PCT = 5;
+const DAY = 864e5;
+
+// a porter's marketer state for their profile: none, asked, added (with the code), or declined (ask again after 30 days)
+export async function porterState(userId) {
+  const { rows: mk } = await query('select code from marketers where user_id = $1', [userId]);
+  if (mk[0]) return { state: 'added', code: mk[0].code };
+  const { rows } = await query('select status, handled_at from marketer_asks where user_id = $1 order by created_at desc limit 1', [userId]);
+  const a = rows[0];
+  if (!a) return { state: 'none' };
+  if (a.status === 'pending') return { state: 'asked' };
+  const again = new Date(new Date(a.handled_at).getTime() + 30 * DAY);
+  return a.status === 'declined' && again > new Date() ? { state: 'declined', again } : { state: 'none' };
+}
+
+// a Support member's 5% from the porters they added: each porter and what it earned them
+export async function porterShare(staffId) {
+  const { rows: ms } = await query('select id, name, code, created_at from marketers where share_staff_id = $1 order by created_at desc', [staffId]);
+  if (!ms.length) return { pct: PORTER_PCT, total: 0, porters: [] };
+  const { rows: earns } = await query(EARN_SQL);
+  const porters = ms.map((m) => ({
+    id: m.id,
+    name: m.name,
+    code: m.code,
+    at: m.created_at,
+    earned: n2(earns.filter((e) => String(e.marketer_id) === String(m.id) && !e.ended).reduce((a, e) => a + (Number(e.agx) * PORTER_PCT) / 100, 0)),
+  }));
+  return { pct: PORTER_PCT, total: n2(porters.reduce((a, p) => a + p.earned, 0)), porters };
 }

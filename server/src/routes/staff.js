@@ -269,6 +269,7 @@ router.get('/overview', requireStaff(), async (req, res) => {
     `select count(*) filter (where status in ('open', 'checking'))::int as n, count(*) filter (where status = 'open')::int as fresh,
             (select count(*)::int from rooms where hidden_at is not null and removed_at is null) as hidden,
             (select count(*)::int from support_chats where status = 'waiting') as waiting,
+            (select count(*)::int from marketer_asks where status = 'pending') as porters,
             (select round(extract(epoch from avg(first_reply_at - created_at)) / 60)::int from support_chats
               where first_reply_at is not null and created_at > now() - interval '7 days') as reply_min
        from reports`,
@@ -281,6 +282,7 @@ router.get('/overview', requireStaff(), async (req, res) => {
   const out = {
     // fresh = reports nobody has opened yet (the Reports button count); chats = chats waiting for the team
     kpis: { reports: k[0].n, fresh: k[0].fresh, chats: k[0].waiting, hidden: k[0].hidden, reply: replyText(k[0].reply_min) },
+    porters: k[0].porters, // porters asking to become marketers
     attention: reps.map((r) => ({
       id: r.id,
       title: r.reason,

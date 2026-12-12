@@ -7,7 +7,7 @@ import { sendSms } from '../lib/sms.js';
 import { readPayout } from '../lib/payout.js';
 import { startPayment, momoOf, SMS_PRICE } from '../lib/payments.js';
 import { HS_NAME, billFor, semKey, planState } from '../lib/hostelPlan.js';
-import { BAD_CODE, marketerFor } from '../lib/marketers.js';
+import { BAD_CODE, marketerFor, networkOf, porterState } from '../lib/marketers.js';
 
 const router = Router();
 
@@ -923,6 +923,28 @@ router.post('/:id/visitors/:vid/out', requireUser(), idOk, staffOnly, async (req
 // ---------- my profile ----------
 
 // "Grace Test (manager) changed their name to ..." for the manager's list
+// ---------- a porter asks to become an AGENTX marketer ----------
+const porterOnly = (req, res, next) => (req.staff === 'porter' ? next() : res.status(403).json({ error: 'Only porters can ask from here.' }));
+
+// GET /api/hostels/:id/marketer: the porter's request (none, asked, added with code, declined)
+router.get('/:id/marketer', requireUser(), idOk, staffOnly, porterOnly, async (req, res) => {
+  res.json(await porterState(req.user.id));
+});
+
+// POST /api/hostels/:id/marketer: ask the AGENTX team; they add or decline it on the staff site
+router.post('/:id/marketer', requireUser(), idOk, staffOnly, porterOnly, async (req, res) => {
+  const now = await porterState(req.user.id);
+  if (now.state === 'added') return res.status(400).json({ error: 'You are already an AGENTX marketer.' });
+  if (now.state === 'asked') return res.status(400).json({ error: 'You already asked. The AGENTX team will add you.' });
+  if (now.state === 'declined') return res.status(400).json({ error: 'You can ask again after 30 days.' });
+  if (!networkOf(req.user.phone))
+    return res.status(400).json({ error: 'Marketers are paid by MoMo. Change your number to an MTN, Telecel or AirtelTigo number first.' });
+  const { rows } = await query('select 1 from marketers where phone = $1', [req.user.phone]);
+  if (rows.length) return res.status(400).json({ error: 'A marketer already uses your number. Ask the AGENTX team in Help.' });
+  await query('insert into marketer_asks (user_id, hostel_id) values ($1, $2) on conflict do nothing', [req.user.id, req.params.id]);
+  res.json(await porterState(req.user.id));
+});
+
 const logChange = (id, text) => query('insert into hostel_changes (hostel_id, text) values ($1, $2)', [id, text]);
 const roleWord = (req) => (req.staff === 'manager' ? 'manager' : 'porter');
 

@@ -72,6 +72,20 @@ export default function StaffMarketers({ me }) {
     }
   };
 
+  // add or decline a porter's request (the first one on the team to act wins)
+  const answer = async (q, act) => {
+    setBusy(true);
+    try {
+      const r = await api('/staff/marketer-asks/' + q.id + '/' + act, { method: 'POST' });
+      say(act === 'add' ? first(r.name) + ' was added. Their code is ' + r.code + '.' : first(r.name) + "'s request was declined.");
+    } catch (e) {
+      say(e.message);
+    } finally {
+      setBusy(false);
+      load();
+    }
+  };
+
   if (err && !d) return <span className="err">{err}</span>;
   if (!d) return null;
   const kpis = [
@@ -100,6 +114,31 @@ export default function StaffMarketers({ me }) {
       <div className="mk-two">
         {/* the marketers */}
         <div className="mk-col">
+          {/* porters asking to join (whole team) */}
+          {d.asks.length > 0 && (
+            <>
+              <h3 className="h3">Porters asking to join · {d.asks.length}</h3>
+              <div className="mk-asks">
+                {d.asks.map((q) => (
+                  <div key={q.id} className="mk-ask">
+                    <span className="mk-ava">{staffInitials(q.name)}</span>
+                    <span className="mx-mid">
+                      <b>{q.name}</b>
+                      <small>{'Porter at ' + q.hostel + ' · ' + typePhone(q.phone) + ' · asked ' + ago(q.at)}</small>
+                    </span>
+                    <span className="mk-ask-b">
+                      <button className="btn ghost sm" onClick={() => answer(q, 'decline')} disabled={busy}>
+                        Decline
+                      </button>
+                      <button className="btn pri sm" onClick={() => answer(q, 'add')} disabled={busy}>
+                        <Icon name="plus" size={16} /> Add
+                      </button>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
           <h3 className="h3">Marketers · {count}</h3>
           <div className="mk-list">
             {d.list.map((m) => {
@@ -129,6 +168,7 @@ export default function StaffMarketers({ me }) {
                   </div>
                   <div className="mk-meta">
                     <span className="mk-code">{m.code}</span>
+                    {m.porter && <span className="mx-tag mk-porter">Porter{m.shareBy ? ' · added by ' + first(m.shareBy) : ''}</span>}
                     <span>{acctText}</span>
                     <span>Earned {money2(m.earned)}</span>
                   </div>
@@ -235,6 +275,10 @@ export default function StaffMarketers({ me }) {
               <li>The marketer earns 16% of what AGENTX earns from that account in its first 12 months: the 2% rent fee and hostel plan payments.</li>
               <li>Hostel fees and free first semesters earn nothing, because AGENTX takes no money from them.</li>
               <li>Anyone on the team can add a marketer. Only the manager pays them, by MoMo, and every payment is saved in the Activity log.</li>
+              <li>
+                Hostel porters can ask to join from their profile. A Support member who adds a porter earns 5% of what AGENTX earns from that porter's accounts;
+                the manager earns none.
+              </li>
             </ul>
           </div>
         </div>

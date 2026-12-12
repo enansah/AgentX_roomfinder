@@ -8571,3 +8571,62 @@ button.hs-navme:hover {
 .ll-fab.hs-fab {
   z-index: 31;
 }
+
+/* ---------- porter: earn as an AGENTX marketer ---------- */
+.hs-mk {
+  gap: 12px;
+}
+.hs-mk-h {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.hs-mk-h > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hs-mk-h small {
+  font-size: 13px;
+  color: #6d7b83;
+  line-height: 1.4;
+}
+.hs-mk-ic {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: #fff1e3;
+  color: #a3520b;
+}
+.hs-mk-note {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #e9f7ef;
+  color: #1e7a48;
+  font-size: 13px;
+  font-weight: 700;
+}
+.hs-mk-note.off {
+  background: #eef2f4;
+  color: #52626c;
+}
+.hs-mk-code {
+  align-self: flex-start;
+  padding: 4px 14px;
+  border-radius: 10px;
+  background: #14212a;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+.hs-mk a.btn {
+  text-decoration: none;
+}
