@@ -259,15 +259,19 @@ router.post('/password', requireStaff(), async (req, res) => {
 
 // GET /api/staff/overview: number tiles, the team this week (manager) and what needs attention
 router.get('/overview', requireStaff(), async (req, res) => {
-  const { rows: k } = await query("select count(*)::int as n from reports where status = 'open'");
+  const { rows: k } = await query(
+    `select count(*) filter (where status in ('open', 'checking'))::int as n, count(*) filter (where status = 'open')::int as fresh,
+            (select count(*)::int from rooms where hidden_at is not null and removed_at is null) as hidden
+       from reports`,
+  );
   const { rows: reps } = await query(
     `select r.id, r.reason, r.created_at, rm.type, rm.area, u.name
        from reports r left join rooms rm on rm.id = r.room_id left join users u on u.id = r.user_id
-      where r.status = 'open' order by r.created_at desc limit 20`,
+      where r.status in ('open', 'checking') order by r.created_at desc limit 20`,
   );
   const out = {
-    // chats and hidden rooms fill in with the Chat and Reports parts
-    kpis: { reports: k[0].n, chats: 0, hidden: 0, reply: '' },
+    // chats fill in with the Chat part; fresh = reports nobody has opened yet (the Reports button count)
+    kpis: { reports: k[0].n, fresh: k[0].fresh, chats: 0, hidden: k[0].hidden, reply: '' },
     attention: reps.map((r) => ({
       id: r.id,
       title: r.reason,

@@ -108,10 +108,13 @@ export default function MyRooms() {
                       {r.type} · {r.area}
                     </span>
                     <span className="facts">{roomFacts(r)}</span>
+                    {r.hidden_at && <span className="avail hid">Hidden after a report</span>}
                     {av.showChip && <span className={'avail' + (av.full ? ' off' : '')}>{av.chip}</span>}
-                    <span className={'badge' + (av.full ? ' full' : '')}>
-                      <Icon name="check" size={14} /> {av.badge}
-                    </span>
+                    {!r.hidden_at && (
+                      <span className={'badge' + (av.full ? ' full' : '')}>
+                        <Icon name="check" size={14} /> {av.badge}
+                      </span>
+                    )}
                   </span>
                 </Link>
 
@@ -122,9 +125,11 @@ export default function MyRooms() {
                   <button className="btn ghost sm red" onClick={() => setRemoving(r)}>
                     <Icon name="trash" size={16} /> Remove
                   </button>
-                  <Link to={`/landlord/rooms/${r.id}/boost`} className={'btn sm bst-btn wide' + (r.top ? ' on' : '')}>
-                    <Icon name="up" size={16} /> {r.top ? 'Boosted until ' + fmtD(new Date(r.boosted_until)) + ' · add days' : 'Boost this room'}
-                  </Link>
+                  {!r.hidden_at && (
+                    <Link to={`/landlord/rooms/${r.id}/boost`} className={'btn sm bst-btn wide' + (r.top ? ' on' : '')}>
+                      <Icon name="up" size={16} /> {r.top ? 'Boosted until ' + fmtD(new Date(r.boosted_until)) + ' · add days' : 'Boost this room'}
+                    </Link>
+                  )}
                   <button className="btn sec sm wide" onClick={() => startListing(r.id)}>
                     <Icon name="plus" size={16} /> Add a different room here
                   </button>

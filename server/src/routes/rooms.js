@@ -13,9 +13,9 @@ const router = Router();
 // room ids are numbers; anything else is "not found"
 router.param('id', (req, res, next, id) => (/^\d+$/.test(id) ? next() : res.status(404).json({ error: 'Room not found.' })));
 
-// rooms tenants can see: not removed, and the landlord's plan is not paused
+// rooms tenants can see: not removed, not hidden by the staff after a report, and the landlord's plan is not paused
 // (paused = 7 days past the end of the free month or the paid time)
-const LIVE = `r.removed_at is null and r.lat is not null
+const LIVE = `r.removed_at is null and r.hidden_at is null and r.lat is not null
   and greatest(u.created_at + interval '30 days', coalesce(u.plan_paid_until, u.created_at)) + interval '7 days' > now()`;
 
 // GET /api/rooms: every live room with what the map, list and room card need
@@ -64,7 +64,7 @@ router.get('/:id', async (req, res) => {
 router.post('/:id/watch', async (req, res) => {
   const me = await currentUser(req);
   if (!me) return res.status(401).json({ error: 'Please sign in first.' });
-  const { rows } = await query('select id, landlord_id from rooms where id = $1 and removed_at is null', [req.params.id]);
+  const { rows } = await query('select id, landlord_id from rooms where id = $1 and removed_at is null and hidden_at is null', [req.params.id]);
   if (!rows.length) return res.status(404).json({ error: 'This room is no longer on AGENTX.' });
   if (String(rows[0].landlord_id) === String(me.id)) return res.status(400).json({ error: 'This is your own room.' });
   const off = await query('delete from room_watches where room_id = $1 and user_id = $2', [rows[0].id, me.id]);
@@ -147,9 +147,19 @@ router.post('/:id/report', async (req, res) => {
   const reason = String(req.body?.reason || '');
   const note = String(req.body?.note || '').trim().slice(0, 500);
   if (!REASONS.includes(reason)) return res.status(400).json({ error: "Pick what's wrong with this room." });
-  const { rows } = await query('select id from rooms where id = $1', [req.params.id]);
+  const { rows } = await query('select id, hidden_at from rooms where id = $1', [req.params.id]);
   if (!rows.length) return res.status(404).json({ error: 'This room is no longer on AGENTX.' });
-  await query('insert into reports (room_id, user_id, reason, note) values ($1, $2, $3, $4)', [rows[0].id, me ? me.id : null, reason, note || null]);
+  // a room the staff already hid: the report is done straight away
+  const done = !!rows[0].hidden_at;
+  await query('insert into reports (room_id, user_id, reason, note, status, outcome, done_at) values ($1, $2, $3, $4, $5, $6, $7)', [
+    rows[0].id,
+    me ? me.id : null,
+    reason,
+    note || null,
+    done ? 'done' : 'open',
+    done ? 'hidden' : null,
+    done ? new Date() : null,
+  ]);
   res.status(201).json({ ok: true });
 });
 

@@ -561,3 +561,26 @@
     animation: none;
   }
 }
+
+/* Room page: hidden after a report */
+.rp-hid {
+  margin: 12px 16px 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fdecea;
+  color: #8e2a20;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.rp-hid svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+.rp-hid b {
+  display: block;
+  font-size: 14px;
+  color: #c0392b;
+}

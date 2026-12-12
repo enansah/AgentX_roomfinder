@@ -31,7 +31,7 @@ router.get('/', async (req, res) => {
 
 // POST /api/chats/start { roomId }: open (or reopen) my chat with this room's landlord
 router.post('/start', async (req, res) => {
-  const { rows } = await query("select id, landlord_id from rooms where id = $1 and removed_at is null", [req.body?.roomId]);
+  const { rows } = await query("select id, landlord_id from rooms where id = $1 and removed_at is null and hidden_at is null", [req.body?.roomId]);
   if (!rows.length) return res.status(404).json({ error: 'This room is no longer on AGENTX.' });
   if (String(rows[0].landlord_id) === String(req.user.id)) return res.status(400).json({ error: 'This is your own room.' });
   const { rows: c } = await query(

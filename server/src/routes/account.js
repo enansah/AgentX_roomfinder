@@ -38,7 +38,7 @@ router.get('/', async (req, res) => res.json(await accountFor(req.user.id)));
 // GET /api/account/reports: listings this person reported, newest first
 router.get('/reports', async (req, res) => {
   const { rows } = await query(
-    `select p.id, p.reason, p.status, p.created_at, r.id as room_id, r.type, r.area
+    `select p.id, p.reason, p.status, p.outcome, p.created_at, r.id as room_id, r.type, r.area
        from reports p left join rooms r on r.id = p.room_id where p.user_id = $1 order by p.created_at desc`,
     [req.user.id],
   );

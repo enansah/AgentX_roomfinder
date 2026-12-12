@@ -376,6 +376,10 @@
   background: #222729;
   color: #8f9da5;
 }
+:root[data-theme='dark'] .avail.hid {
+  background: #2d1f1d;
+  color: #eb8c80;
+}
 :root[data-theme='dark'] .badge {
   border: 1px solid #1e3d46;
   background: #172327;
@@ -835,6 +839,13 @@
 :root[data-theme='dark'] .shr-oi.wa {
   background: #142419;
   color: #5eab81;
+}
+:root[data-theme='dark'] .rp-hid {
+  background: #2d1f1d;
+  color: #eba59c;
+}
+:root[data-theme='dark'] .rp-hid b {
+  color: #eb8c80;
 }
 /* ---------- pages/landlord/account.css ---------- */
 :root[data-theme='dark'] .acc-h1ic {
@@ -5400,6 +5411,92 @@
 :root[data-theme='dark'] .ap-aa {
   background: #1a1d1f;
   color: #5cadc6;
+}
+:root[data-theme='dark'] .sx-none-t {
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .card.sx-rep {
+  border-left: 5px solid #5cadc6;
+}
+:root[data-theme='dark'] .card.sx-rep.open {
+  border-left-color: #eb8c80;
+}
+:root[data-theme='dark'] .card.sx-rep.hid {
+  border-left-color: #647179;
+}
+:root[data-theme='dark'] .sx-rep-tt small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .sx-rep-pill {
+  background: #172327;
+  color: #99c7d7;
+}
+:root[data-theme='dark'] .sx-rep-pill.open {
+  background: #2d1f1d;
+  color: #eb8c80;
+}
+:root[data-theme='dark'] .sx-rep-pill.hid {
+  background: #1a1d1f;
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .sx-rep-it {
+  background: #251c1b;
+}
+:root[data-theme='dark'] .sx-rep-it span {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .sx-rep-it small {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .sx-rep-told {
+  background: #172327;
+  color: #99c7d7;
+}
+:root[data-theme='dark'] .fb-top {
+  background: #1a1f22;
+}
+:root[data-theme='dark'] .fb-s {
+  fill: #2c3337;
+}
+:root[data-theme='dark'] .fb-s.on {
+  fill: #a25914;
+}
+:root[data-theme='dark'] .fb-avg small {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .fb-bar {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .fb-bar i {
+  background: #1d2122;
+}
+:root[data-theme='dark'] .fb-bar em {
+  background: #f59e0b;
+}
+:root[data-theme='dark'] .fb-item.low {
+  border-left: 4px solid #eb8c80;
+}
+:root[data-theme='dark'] .fb-chip {
+  background: #1d2122;
+  color: #aab7bf;
+}
+:root[data-theme='dark'] .fb-when {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .fb-role {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .fb-note {
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .fb-nonote {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .fb-tg {
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .fb-none {
+  color: #7e8b92;
 }
 
 /* ---------- hand fixes ---------- */

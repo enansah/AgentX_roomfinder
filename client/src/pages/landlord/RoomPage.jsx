@@ -96,6 +96,17 @@ export default function RoomPage() {
           </div>
         )}
 
+        {/* hidden by the AGENTX team after a report */}
+        {r?.hidden_at && (
+          <div className="rp-hid" role="status">
+            <Icon name="shield" size={18} />
+            <span>
+              <b>Hidden after a report</b>
+              Tenants can't see this room ({String(r.hidden_reason || 'a report').toLowerCase()}). Chat with us on the Help page and send proof to get it back.
+            </span>
+          </div>
+        )}
+
         {r && <RoomBody r={r} mine helpTo="/landlord/help" copied={copied} copyGps={copyGps} openAgreement={() => setSheet('agreement')} />}
 
         {/* bottom buttons */}

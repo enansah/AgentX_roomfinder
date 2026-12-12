@@ -303,6 +303,16 @@ export default function Account() {
   );
 }
 
+// what the team told the reporter, once the report is checked
+const repTold = (r) =>
+  r.status !== 'done'
+    ? 'We are checking this listing. We will update you here.'
+    : r.outcome === 'hidden'
+      ? 'Thanks, we checked and removed that room from the map.'
+      : r.outcome === 'fine'
+        ? 'We checked and the room is real. Thanks for helping keep AGENTX safe.'
+        : 'Thanks, that room is no longer on AGENTX.';
+
 // My reports: rooms this person reported and where each report stands
 function ReportsList() {
   const [list, setList] = useState(null);
@@ -328,7 +338,7 @@ function ReportsList() {
       <small>
         {r.reason} · sent {new Date(r.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
       </small>
-      <span>{r.status === 'done' ? 'We checked this listing. Thank you for telling us.' : 'We are checking this listing. We will update you here.'}</span>
+      <span>{repTold(r)}</span>
     </div>
   ));
 }

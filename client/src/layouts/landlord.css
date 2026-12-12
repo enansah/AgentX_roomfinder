@@ -503,6 +503,11 @@
   background: #e6ebee;
   color: #52626c;
 }
+/* a room the AGENTX team hid after a report */
+.avail.hid {
+  background: #fdecea;
+  color: #c0392b;
+}
 .badge {
   align-self: flex-start;
   display: inline-flex;

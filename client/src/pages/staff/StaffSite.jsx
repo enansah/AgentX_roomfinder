@@ -10,10 +10,13 @@ import StaffOverview from './StaffOverview.jsx';
 import StaffTeam from './StaffTeam.jsx';
 import StaffProfile from './StaffProfile.jsx';
 import StaffLog from './StaffLog.jsx';
+import StaffReports from './StaffReports.jsx';
+import StaffRatings from './StaffRatings.jsx';
 import { staffInitials } from './staffUtil.js';
 import '../../layouts/landlord.css';
 import '../landlord/roomform.css';
 import '../auth/auth.css';
+import '../help/help.css';
 import './staff.css';
 
 // each page's title and header icon
@@ -101,12 +104,15 @@ function StaffShell({ me, setMe }) {
     if (param !== view) nav('/staff', { replace: true });
   }, [param, view, nav]);
 
-  // the open reports count on the Reports button
-  useEffect(() => {
+  // the new reports count on the Reports button (reports nobody has opened yet)
+  const countReps = useCallback(() => {
     api('/staff/overview')
-      .then((d) => setOpenReps(d.kpis.reports))
+      .then((d) => setOpenReps(d.kpis.fresh))
       .catch(() => {});
-  }, [view]);
+  }, []);
+  useEffect(() => {
+    countReps();
+  }, [view, countReps]);
 
   // Online or Away
   const toggleAway = async () => {
@@ -203,7 +209,9 @@ function StaffShell({ me, setMe }) {
         {view === 'team' && <StaffTeam me={me} />}
         {view === 'profile' && <StaffProfile me={me} setMe={setMe} toggleAway={toggleAway} askOut={() => setAskOut(true)} />}
         {view === 'log' && <StaffLog />}
-        {['reports', 'chat', 'money', 'marketers', 'ratings'].includes(view) && <Later title={title} />}
+        {view === 'reports' && <StaffReports onChange={countReps} />}
+        {view === 'ratings' && <StaffRatings />}
+        {['chat', 'money', 'marketers'].includes(view) && <Later title={title} />}
       </div>
 
       {/* the menu */}
