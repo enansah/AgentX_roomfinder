@@ -19,7 +19,7 @@ export default function StaffOverview({ me, go }) {
   const tiles = [
     { label: 'Open reports', value: d.kpis.reports, icon: 'flag', cls: 'red', to: 'reports' },
     { label: 'Chats waiting', value: d.kpis.chats, icon: 'chat', cls: 'org', to: 'chat' },
-    { label: 'Rooms hidden', value: d.kpis.hidden, icon: 'shield', cls: 'teal', to: 'reports' },
+    { label: 'Rooms hidden', value: d.kpis.hidden, icon: 'shield', cls: 'teal', to: 'reports?f=done' },
     { label: 'Average reply', value: d.kpis.reply || '—', icon: 'calendar', cls: 'grn', to: 'chat' },
   ];
   const most = Math.max(1, ...(d.team || []).map((m) => m.done));

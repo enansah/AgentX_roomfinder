@@ -41,7 +41,7 @@ async function savePhotos(db, roomId, photos) {
 // GET /api/landlord/rooms: the signed-in landlord's rooms, newest first, with a cover photo
 router.get('/', async (req, res) => {
   const { rows } = await query(
-    `select r.id, r.region, r.area, r.type, r.price, r.rooms_count, r.water, r.meter, r.washroom, r.created_at, r.boosted_until,
+    `select r.id, r.region, r.area, r.type, r.price, r.rooms_count, r.water, r.meter, r.washroom, r.created_at, r.boosted_until, r.hidden_at, r.hidden_reason,
             (select p.url from room_photos p where p.room_id = r.id and p.kind = 'room' order by p.position limit 1) as cover_url,
             (select count(*)::int from tenants t where t.room_id = r.id and t.left_at is null) as rented
        from rooms r
@@ -157,8 +157,9 @@ router.post('/:id/boost', async (req, res) => {
   const b = req.body || {};
   const days = Number(b.days);
   if (!BOOSTS[days]) return res.status(400).json({ error: 'Pick how long' });
-  const { rows } = await query('select id from rooms where id = $1 and landlord_id = $2 and removed_at is null', [req.params.id, req.user.id]);
+  const { rows } = await query('select id, hidden_at from rooms where id = $1 and landlord_id = $2 and removed_at is null', [req.params.id, req.user.id]);
   if (!rows.length) return res.status(404).json({ error: 'Room not found.' });
+  if (rows[0].hidden_at) return res.status(400).json({ error: "This room is hidden after a report, so it can't be boosted." });
   const momo = momoOf(b, res);
   if (!momo) return;
   const p = await startPayment({ user: req.user, purpose: 'boost', qty: days, amount: BOOSTS[days], ...momo, sim: b.sim, roomId: rows[0].id });

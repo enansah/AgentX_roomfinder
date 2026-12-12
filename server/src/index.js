@@ -20,6 +20,7 @@ import credit from './routes/credit.js';
 import hostels from './routes/hostels.js';
 import student from './routes/student.js';
 import staff from './routes/staff.js';
+import staffReports from './routes/staffReports.js';
 import { startRealtime } from './lib/realtime.js';
 import { startJobs } from './lib/hostelPlan.js';
 
@@ -53,6 +54,7 @@ app.use('/api/credit', credit);
 app.use('/api/hostels', hostels);
 app.use('/api/student', student);
 app.use('/api/staff', staff);
+app.use('/api/staff', staffReports);
 
 // uploaded photos and agreements (moves to cloud storage before going live)
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '30d', immutable: true }));

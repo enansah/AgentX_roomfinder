@@ -9,7 +9,7 @@ export async function tellWatchers(roomId) {
   const { rows } = await query(
     `select r.id, r.type, r.area, r.rooms_count,
             (select count(*)::int from tenants t where t.room_id = r.id and t.left_at is null) as rented
-       from rooms r where r.id = $1 and r.removed_at is null`,
+       from rooms r where r.id = $1 and r.removed_at is null and r.hidden_at is null`,
     [roomId],
   );
   const r = rows[0];
