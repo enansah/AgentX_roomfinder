@@ -4,8 +4,8 @@ import { REGIONS } from '../../lib/roomForm.js';
 import { HS_DIR, HS_TYPES, hsTypeName } from '../../lib/hostels.js';
 
 // Pick the school a hostel is near: search, filter by kind, or add a school that isn't listed
-// onPick({ name, type, lat, lng, added })
-export default function CampusPicker({ value, onPick, onClose }) {
+// onPick({ name, type, lat, lng, added }). With counts (Find a hostel) it is "Pick a campus", shows hostels per school and has no Add.
+export default function CampusPicker({ value, onPick, onClose, counts }) {
   const [q, setQ] = useState('');
   const [type, setType] = useState('');
   const [adding, setAdding] = useState(false);
@@ -37,7 +37,7 @@ export default function CampusPicker({ value, onPick, onClose }) {
     <div className="hs-modal-bg" onClick={onClose}>
       <div className="hs-modal hs-cp" role="dialog" aria-modal="true" aria-label="Pick a school" onClick={(e) => e.stopPropagation()}>
         <div className="hs-mh">
-          <b>Which school is your hostel near?</b>
+          <b>{counts ? 'Pick a campus' : 'Which school is your hostel near?'}</b>
           <button className="ib gh" onClick={onClose} aria-label="Close">
             <Icon name="close" />
           </button>
@@ -62,19 +62,24 @@ export default function CampusPicker({ value, onPick, onClose }) {
                   <Icon name="school" />
                   <span className="hs-grow">
                     <b>{c.name}</b>
-                    <small>{hsTypeName(c.type)}</small>
+                    <small>
+                      {hsTypeName(c.type)}
+                      {counts?.[c.name] ? ' · ' + counts[c.name] + (counts[c.name] === 1 ? ' hostel' : ' hostels') : ''}
+                    </small>
                   </span>
                 </button>
               ))}
               {!found.length && <p className="hs-empty">No school by that name yet.</p>}
               {found.length > 40 && <small className="hs-note">Keep typing to see more schools.</small>}
             </div>
-            <button className="winv" onClick={() => (setAdding(true), setAdd({ name: q.trim(), town: '', region: '' }), setErr(''))}>
-              <Icon name="plus" size={16} />
-              <span>
-                My school isn&apos;t listed. <b>Add it</b>
-              </span>
-            </button>
+            {!counts && (
+              <button className="winv" onClick={() => (setAdding(true), setAdd({ name: q.trim(), town: '', region: '' }), setErr(''))}>
+                <Icon name="plus" size={16} />
+                <span>
+                  My school isn&apos;t listed. <b>Add it</b>
+                </span>
+              </button>
+            )}
           </>
         ) : (
           <>

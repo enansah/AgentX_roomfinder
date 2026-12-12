@@ -1,0 +1,605 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import Icon from '../../components/Icon.jsx';
+import { api } from '../../lib/api.js';
+import { money } from '../../lib/rooms.js';
+import { HS_DIR, HS_TYPES, hsInitials, hsTypeName, sizeName } from '../../lib/hostels.js';
+import CampusPicker from './CampusPicker.jsx';
+import HsMap from './HsMap.jsx';
+import '../welcome.css';
+import './hostels.css';
+
+const TYPE_IC = { '': 'list', uni: 'school', tech: 'bolt', priv: 'shield', coe: 'users', nmtc: 'hospital', other: 'pin' };
+const GREY = '#9aa6ad';
+const far = (a, b) => Math.hypot(a.lat - b.lat, a.lng - b.lng);
+
+// ---- Ask AGENTX: plain words become filters (free and rule-based; the Claude API comes later) ----
+const norm = (t) =>
+  ' ' +
+  String(t)
+    .toLowerCase()
+    .replace(/[₵,()]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim() +
+  ' ';
+const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const TYPE_WORDS = {
+  tech: 'technical universities',
+  nmtc: 'nursing and midwifery colleges',
+  coe: 'colleges of education',
+  priv: 'private universities',
+  uni: 'public universities',
+};
+const TOWNS = [
+  'Accra',
+  'Kumasi',
+  'Cape Coast',
+  'Tamale',
+  'Ho',
+  'Takoradi',
+  'Winneba',
+  'Sunyani',
+  'Koforidua',
+  'Wa',
+  'Bolgatanga',
+  'Tarkwa',
+  'Somanya',
+  'Navrongo',
+  'Kpando',
+];
+const NUM = { one: 1, two: 2, three: 3, four: 4, six: 6 };
+const TIPS = ['4 in a room near KNUST under 5000', 'Free beds at a nursing college in Tamale', 'Cheapest hostel in Accra', 'Single room near UCC'];
+const HELLO = { who: 'ai', t: 'Hi! Tell me what you need, like "4 in a room near KNUST under 5000" or "free beds at a nursing college in Tamale".' };
+const F0 = { type: '', campus: '', zoom: [], max: 0, beds: 0, free: false, sort: '' };
+const KEEP = 'agx-hs-find';
+
+// read a request into filters; returns { F, said } (said is empty when nothing was understood)
+const parse = (raw, dir) => {
+  const q = norm(raw),
+    F = { ...F0 },
+    said = [];
+  let best = null;
+  dir.forEach((c) =>
+    [c.name, c.short].forEach((k) => {
+      const kk = norm(k).trim();
+      if (kk.length >= 3 && new RegExp(' ' + esc(kk) + ' ').test(q) && (!best || kk.length > best.k)) best = { c, k: kk.length };
+    }),
+  );
+  if (best) {
+    F.campus = best.c.name;
+    said.push('near ' + best.c.short);
+  } else {
+    const town = TOWNS.find((t) => q.includes(' ' + t.toLowerCase() + ' '));
+    if (town) {
+      const seeds = dir.filter((c) => new RegExp('\\b' + town.toLowerCase() + '\\b').test(c.name.toLowerCase()));
+      const near = dir.filter((c) => seeds.some((s) => far(s, c) < 0.2));
+      if (near.length) {
+        F.zoom = near.map((c) => c.name);
+        said.push('in ' + town);
+      }
+    }
+    const tm = [
+      [/ (technical|tu|polytechnic) /, 'tech'],
+      [/ (nursing|midwife|midwifery|nmtc) /, 'nmtc'],
+      [/ (college of education|colleges of education|training college|coe) /, 'coe'],
+      [/ private (university|universities|uni) /, 'priv'],
+      [/ public (university|universities|uni) /, 'uni'],
+    ].find(([re]) => re.test(q));
+    if (tm) {
+      F.type = tm[1];
+      said.push('at ' + TYPE_WORDS[tm[1]]);
+    }
+  }
+  const pm = q.match(
+    / (?:under|below|less than|max|maximum|at most|budget of|budget is|budget|within|not more than|up to|around|about) (?:gh|ghs|ghc|cedis )?\s*(\d+(?:\.\d+)?)\s*(k )?/,
+  );
+  if (pm) {
+    F.max = Math.round(Number(pm[1]) * (pm[2] ? 1000 : 1));
+    said.push('up to ' + money(F.max) + ' a bed');
+  }
+  const bm = q.match(/ (\d|one|two|three|four|six)\s*-?\s*(?:in a room|in one room|per room|in-a-room|person|people|bed room|bedroom|beds room|sharing) /);
+  if (bm) F.beds = NUM[bm[1]] || Number(bm[1]);
+  else if (/ (single|alone|own room|myself|private room) /.test(q)) F.beds = 1;
+  if (F.beds) said.push(sizeName(F.beds));
+  if (/ (free|available|vacant|empty|space|now|immediately) /.test(q)) {
+    F.free = true;
+    said.push('with free beds');
+  }
+  if (/ (cheap|cheaper|cheapest|lowest|affordable|low cost) /.test(q)) {
+    F.sort = 'fee';
+    said.push('cheapest first');
+  }
+  return { F, said };
+};
+
+// Find a hostel (/hostels/find): a map of Ghana with campus bubbles, hostel pins and a list. No sign-in.
+export default function HostelFind() {
+  const nav = useNavigate();
+  const back = useLocation().state?.back || '/hostels';
+  const [data, setData] = useState(null);
+  const [err, setErr] = useState('');
+  // the search stays for this visit, so coming back from a hostel's page opens the same view
+  const kept = useMemo(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem(KEEP)) || {};
+    } catch {
+      return {};
+    }
+  }, []);
+  const [q, setQ] = useState(kept.q || '');
+  const [view, setView] = useState(kept.view || 'map');
+  const [F, setF] = useState({ ...F0, ...kept.F });
+  const [sel, setSel] = useState(null);
+  const [ghost, setGhost] = useState(null);
+  const [picking, setPicking] = useState(false);
+  const [area, setArea] = useState(kept.area || []); // schools a group bubble holds: the map zooms there and splits it
+  const [ai, setAi] = useState({ open: false, q: '', msgs: [HELLO] });
+
+  useEffect(() => {
+    sessionStorage.setItem(KEEP, JSON.stringify({ q, view, F, area }));
+  }, [q, view, F, area]);
+
+  // load every hostel and grey place once
+  useEffect(() => {
+    api('/hostels/find')
+      .then(setData)
+      .catch((e) => setErr(e.message));
+  }, []);
+
+  const hostels = useMemo(() => data?.hostels || [], [data]);
+  // every school we know: the directory plus any school a hostel added itself
+  const dir = useMemo(() => {
+    const d = HS_DIR.map((c) => ({ ...c }));
+    for (const x of hostels)
+      if (x.campus && !d.some((c) => c.name === x.campus))
+        d.push({ name: x.campus, short: x.campus.split(',')[0].slice(0, 16), type: 'other', lat: x.lat, lng: x.lng });
+    return d;
+  }, [hostels]);
+  const geoOf = (name) => dir.find((c) => c.name === name);
+  const shortOf = (name) => geoOf(name)?.short || name;
+  // grey places, each with the school it is nearest to
+  const places = useMemo(
+    () =>
+      (data?.places || []).map(([id, name, lat, lng, campuses, blds]) => {
+        const here = { lat, lng };
+        const home = campuses.reduce((b, c) => {
+          const g = HS_DIR.find((d) => d.name === c);
+          return g && (!b.g || far(g, here) < far(b.g, here)) ? { c, g } : b;
+        }, {}).c;
+        return { id, name, lat, lng, campuses, blds: blds || [], home: home || campuses[0] };
+      }),
+    [data],
+  );
+
+  const typeOf = (campus) => geoOf(campus)?.type || 'other';
+  const freeOf = (x) => x.types.reduce((a, t) => a + t.free, 0);
+  const minFee = (x) => Math.min(...x.types.map((t) => t.fee));
+  const fq = q.trim().toLowerCase();
+  const aiOn = !!(F.max || F.beds || F.free);
+  const aiOk = (x, f) =>
+    (!f.beds && !f.max ? true : x.types.some((t) => (!f.beds || t.beds === f.beds) && (!f.max || t.fee <= f.max))) && (!f.free || freeOf(x) > 0);
+  const shown = hostels.filter(
+    (x) =>
+      aiOk(x, F) &&
+      (!F.type || typeOf(x.campus) === F.type) &&
+      (!F.campus || x.campus === F.campus) &&
+      (!fq || x.name.toLowerCase().includes(fq) || x.campus.toLowerCase().includes(fq)),
+  );
+  const findList = F.sort === 'fee' ? [...shown].sort((a, b) => minFee(a) - minFee(b)) : shown;
+
+  // grey places are hidden while AI filters are on (we know nothing about their rooms)
+  const ghAll = aiOn
+    ? []
+    : places.filter(
+        (g) =>
+          (!F.campus || g.campuses.includes(F.campus)) &&
+          (!F.type || g.campuses.some((c) => typeOf(c) === F.type)) &&
+          (!fq || g.name.toLowerCase().includes(fq) || g.campuses.some((c) => c.toLowerCase().includes(fq) || shortOf(c).toLowerCase().includes(fq))),
+      );
+  // searching a name zooms straight to where the matches are (up to 3 schools)
+  const autoZ = !F.campus && !F.zoom.length && fq ? [...new Set(shown.map((x) => x.campus).concat(ghAll.map((g) => g.home)))] : [];
+  const zoomSet = F.campus ? [F.campus] : F.zoom.length ? F.zoom : autoZ.length && autoZ.length <= 3 ? autoZ : [];
+  const zoomed = zoomSet.length > 0;
+  const inZoom = zoomed ? shown.filter((x) => zoomSet.includes(x.campus)) : [];
+  const ghZoom = zoomed ? ghAll.filter((g) => g.campuses.some((c) => zoomSet.includes(c))) : [];
+  // bubbles: hostels on AGENTX plus grey ones near each school (ids, so a group bubble counts a place once)
+  const camps = dir
+    .map((c) => ({
+      ...c,
+      ids: shown
+        .filter((x) => x.campus === c.name)
+        .map((x) => 'h' + x.id)
+        .concat(ghAll.filter((g) => g.campuses.includes(c.name)).map((g) => 'g' + g.id)),
+    }))
+    .filter((c) => c.ids.length);
+  const ghList = fq || F.campus ? ghAll : [];
+  const selH = sel != null && !ai.open ? hostels.find((x) => x.id === sel) : null;
+  const ghSel = ghost != null ? places.find((g) => g.id === ghost) : null;
+  const total = shown.length + ghAll.length;
+
+  // filters and picks
+  const pickCampus = (names) => (setF((f) => ({ ...f, campus: names[0] || '', zoom: [] })), setArea([]), setSel(null), setGhost(null));
+  // a bubble with one school opens it; a bubble with several zooms in until they split into their own bubbles
+  // (schools too close to split even zoomed in show their hostels together)
+  const tapBubble = (names, zoom) =>
+    names.length === 1 ? pickCampus(names) : zoom >= 12.5 ? (setF((f) => ({ ...f, campus: '', zoom: names })), setArea([])) : setArea(names);
+  const allGhana = () => (setF((f) => ({ ...f, campus: '', zoom: [] })), setArea([]), setQ(''), setSel(null), setGhost(null));
+  const clearAi = (e) => (e.stopPropagation(), setF((f) => ({ ...f, max: 0, beds: 0, free: false, sort: '' })));
+
+  // a hostel's row: brand, fees and free beds; View opens its page
+  const rowOf = (x) => {
+    const free = freeOf(x);
+    return {
+      freeText: free > 0 ? free + ' beds free' : 'Full',
+      freeCls: free > 0 ? 'hs-chip ok' : 'hs-chip',
+      fromText: x.types.length ? 'From ' + money(minFee(x)) + ' a semester' : '',
+      open: () => nav('/h/' + x.slug, { state: { back: '/hostels/find' } }),
+    };
+  };
+  const logo = (x, lg) =>
+    x.logo_url ? (
+      <img className={'hs-logo' + (lg ? ' lg' : '')} src={x.logo_url} alt="" />
+    ) : (
+      <span className={'hs-logo' + (lg ? ' lg' : '')}>{hsInitials(x.name)}</span>
+    );
+  // a grey place: Google Maps for details, and Claim it for its manager
+  const ghRow = (g) => {
+    const near = F.campus && g.campuses.includes(F.campus) ? F.campus : g.home;
+    return {
+      near: shortOf(near),
+      gmap: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(g.name + ' near ' + shortOf(near) + ', Ghana'),
+      claim: () => nav('/hostels/list', { state: { claim: { place: g.id, name: g.name, campus: near, lat: g.lat, lng: g.lng } } }),
+    };
+  };
+  // nothing found: open the same search in Google Maps (a free link, no API key)
+  const gm = (() => {
+    const t = q.trim(),
+      near = F.campus || (zoomSet.length === 1 ? zoomSet[0] : '');
+    const look = (t ? t + (/hostel/i.test(t) ? '' : ' hostel') : 'hostels') + ' near ' + (near || 'me') + ', Ghana';
+    return {
+      text: t ? 'Search “' + t + '” on Google Maps' : 'Search on Google Maps',
+      url: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(look),
+    };
+  })();
+
+  // Ask AGENTX: read the words, set the filters, and answer with how many match
+  const ask = (text) => {
+    const raw = String(text || '').trim();
+    if (!raw) return;
+    const reply = (t) => setAi((a) => ({ ...a, q: '', msgs: [...a.msgs, { who: 'me', t: raw }, { who: 'ai', t }].slice(-8) }));
+    setSel(null);
+    if (/ (reset|clear|start over|show all|everything) /.test(norm(raw))) {
+      setF(F0);
+      setQ('');
+      setArea([]);
+      return reply('Cleared. Showing every hostel on AGENTX.');
+    }
+    const { F: f, said } = parse(raw, dir);
+    if (!said.length) return reply('I can narrow the map by school, town, budget, room size and free beds. Try "single room near UCC under 9000".');
+    const n = hostels.filter(
+      (x) => (!f.type || typeOf(x.campus) === f.type) && (!f.campus || x.campus === f.campus) && (!f.zoom.length || f.zoom.includes(x.campus)) && aiOk(x, f),
+    ).length;
+    setF({ ...f, zoom: f.campus ? [] : f.zoom });
+    setArea([]);
+    setQ('');
+    reply(
+      n
+        ? 'Found ' + n + (n === 1 ? ' hostel ' : ' hostels ') + said.join(', ') + '. They are on the map now.'
+        : 'No hostel matches ' + said.join(', ') + ' yet. Try a higher budget or a school nearby.',
+    );
+  };
+  const aiBits = [
+    F.beds ? sizeName(F.beds) : '',
+    F.max ? 'Up to ' + money(F.max) : '',
+    F.free ? 'Free beds' : '',
+    F.sort === 'fee' ? 'Cheapest first' : '',
+  ].filter(Boolean);
+  const counts = useMemo(() => {
+    const o = {};
+    for (const x of hostels) o[x.campus] = (o[x.campus] || 0) + 1;
+    for (const g of places) for (const c of g.campuses) o[c] = (o[c] || 0) + 1;
+    return o;
+  }, [hostels, places]);
+
+  // map inputs: where to fit, AGENTX pins, grey dots, the picked place's buildings, and campus labels
+  const fitPts = zoomed
+    ? [
+        ...inZoom.map((x) => [x.lat, x.lng]),
+        ...ghZoom.map((g) => [g.lat, g.lng]),
+        ...zoomSet
+          .map(geoOf)
+          .filter(Boolean)
+          .map((c) => [c.lat, c.lng]),
+      ]
+    : area
+        .map(geoOf)
+        .filter(Boolean)
+        .map((c) => [c.lat, c.lng]);
+  const pins = inZoom.map((x) => {
+    const free = freeOf(x);
+    return {
+      id: x.id,
+      lat: x.lat,
+      lng: x.lng,
+      color: free > 0 ? x.color : '#7a8a93',
+      sel: sel === x.id,
+      label: x.name.replace(/ Hostel$/, '') + ' · ' + (free > 0 ? free + ' free' : 'Full'),
+      aria: x.name + ', ' + (free > 0 ? free + ' beds free' : 'full'),
+    };
+  });
+  const ghosts = ghZoom.map((g) => ({ id: g.id, lat: g.lat, lng: g.lng, sel: ghost === g.id, aria: g.name + ', not on AGENTX yet' }));
+  const tags = zoomed
+    ? zoomSet
+        .map(geoOf)
+        .filter(Boolean)
+        .map((c) => ({ lat: c.lat, lng: c.lng, label: c.short }))
+    : [];
+
+  return (
+    <div className="hs-root">
+      <div className="hs-page hs-findpg">
+        <div className="hs-bar">
+          <button className="hs-back" onClick={() => nav(back)} aria-label="Back">
+            <Icon name="back" />
+          </button>
+          <b>Find a hostel</b>
+          <small className="hs-bar-r">{data ? total + (total === 1 ? ' hostel' : ' hostels') : ''}</small>
+        </div>
+
+        {/* search, Map | List, campus and kind of school */}
+        <div className="hs-fx-top">
+          <div className="hs-row">
+            <span className="hs-fx-q">
+              <Icon name="search" size={16} />
+              <input value={q} onChange={(e) => (setQ(e.target.value), setSel(null))} placeholder="Hostel or school name" />
+            </span>
+            <div className="hs-fx-seg">
+              {[
+                ['map', 'Map'],
+                ['list', 'List'],
+              ].map(([k, label]) => (
+                <button key={k} className={'seg' + (view === k ? ' on' : '')} onClick={() => setView(k)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="hs-fx-camp">
+            <button className="hs-fx-cbtn" onClick={() => setPicking(true)}>
+              <Icon name="pin" size={16} />
+              {F.campus ? shortOf(F.campus) : 'Any campus'}
+            </button>
+            {F.campus && (
+              <button className="hs-fx-x" onClick={() => pickCampus([])} aria-label="Any campus">
+                <Icon name="close" size={16} />
+              </button>
+            )}
+            {[['', 'All schools'], ...HS_TYPES.slice(0, 5).map((t) => [t[0], t[2]])].map(([k, label]) => (
+              <button
+                key={k}
+                className={'seg' + (F.type === k ? ' on' : '')}
+                onClick={() => (setF((f) => ({ ...f, type: k, campus: '', zoom: [] })), setArea([]), setSel(null), setGhost(null))}
+              >
+                <Icon name={TYPE_IC[k]} size={16} />
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {err && <p className="hs-empty">{err}</p>}
+
+        {/* the map, with its pins, cards and the Ask AGENTX panel */}
+        {view === 'map' && (
+          <div className="hs-fx-map">
+            <HsMap
+              camps={camps}
+              zoomed={zoomed}
+              fitPts={fitPts}
+              pins={pins}
+              ghosts={ghosts}
+              blds={ghSel?.blds || []}
+              tags={tags}
+              onCampus={tapBubble}
+              onPin={(id) => (setSel(id), setGhost(null))}
+              onGhost={(id) => (setGhost(id), setSel(null))}
+              onTap={() => (setSel(null), setGhost(null))}
+            />
+            {ghZoom.length > 0 && (
+              <span className="hs-osm">
+                <i />
+                Not on AGENTX yet · © OpenStreetMap contributors
+              </span>
+            )}
+            {!aiBits.length && data && (
+              <span className="hs-fx-hint">{zoomed ? 'Tap a hostel to see its beds and fees.' : 'Tap a bubble to see the hostels there.'}</span>
+            )}
+            {data && (zoomed ? !pins.length && !ghosts.length : !camps.length) && (
+              <div className="hs-fx-none hs-gm" onClick={(e) => e.stopPropagation()}>
+                <p>No hostels listed here yet.</p>
+                <a className="btn sec sm" href={gm.url} target="_blank" rel="noreferrer">
+                  <Icon name="directions" size={16} /> {gm.text}
+                </a>
+              </div>
+            )}
+            {(zoomed || area.length > 0) && (
+              <button className="hs-fx-all" onClick={(e) => (e.stopPropagation(), allGhana())}>
+                <Icon name="globe" size={16} /> All of Ghana
+              </button>
+            )}
+            {aiBits.length > 0 && (
+              <button className="hs-ai-pill" onClick={clearAi} aria-label="Clear the AI filters">
+                <Icon name="ai" size={16} />
+                <span>{aiBits.join(' · ')}</span>
+                <Icon name="close" size={16} />
+              </button>
+            )}
+            {!ai.open && (
+              <button
+                className={'hs-ai-fab' + (selH ? ' up' : ghSel ? ' up g' : '')}
+                onClick={(e) => (e.stopPropagation(), setAi((a) => ({ ...a, open: true })), setSel(null))}
+                aria-label="Ask AI to narrow your search"
+              >
+                <Icon name="ai" size={16} />
+              </button>
+            )}
+            {ai.open && (
+              <div className="hs-ai" onClick={(e) => e.stopPropagation()}>
+                <div className="hs-ai-h">
+                  <span className="hs-ai-ic">
+                    <Icon name="ai" size={16} />
+                  </span>
+                  <span className="hs-grow">
+                    <b>Ask AGENTX</b>
+                    <small>Say what you need. I narrow the map.</small>
+                  </span>
+                  <button className="ib gh" onClick={() => setAi((a) => ({ ...a, open: false }))} aria-label="Close">
+                    <Icon name="close" />
+                  </button>
+                </div>
+                <div className="hs-ai-msgs">
+                  {ai.msgs.map((m, i) => (
+                    <p key={i} className={'hs-ai-m ' + m.who}>
+                      {m.t}
+                    </p>
+                  ))}
+                </div>
+                {ai.msgs.length <= 1 && (
+                  <div className="hs-ai-tips">
+                    {TIPS.map((t) => (
+                      <button key={t} className="seg" onClick={() => ask(t)}>
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <div className="hs-ai-in">
+                  <input
+                    value={ai.q}
+                    onChange={(e) => setAi((a) => ({ ...a, q: e.target.value }))}
+                    onKeyDown={(e) => e.key === 'Enter' && ask(ai.q)}
+                    placeholder="e.g. 4 in a room near KNUST under 5000"
+                  />
+                  <button className="hs-ai-send" onClick={() => ask(ai.q)} aria-label="Send">
+                    <Icon name="send" size={16} />
+                  </button>
+                </div>
+              </div>
+            )}
+            {ghSel && (
+              <div className="hs-fx-card hs-gcard" onClick={(e) => e.stopPropagation()} style={{ '--hc': GREY }}>
+                <div className="hs-gc-top">
+                  <span className="hs-logo lg">
+                    <Icon name="home" size={16} />
+                  </span>
+                  <span className="hs-find-t">
+                    <b>{ghSel.name}</b>
+                    <small>Near {ghRow(ghSel).near} · Not on AGENTX yet</small>
+                    <small className="hs-unck">Location not checked</small>
+                  </span>
+                </div>
+                <div className="hs-gc-btns">
+                  <a className="btn sec sm" href={ghRow(ghSel).gmap} target="_blank" rel="noreferrer">
+                    <Icon name="pin" size={16} /> See on Google Maps
+                  </a>
+                </div>
+                <button className="hs-claim" onClick={ghRow(ghSel).claim}>
+                  Is this your hostel? <b>Claim it</b>
+                </button>
+              </div>
+            )}
+            {selH && (
+              <div className="hs-fx-card" onClick={(e) => e.stopPropagation()} style={{ '--hc': selH.color }}>
+                {logo(selH, true)}
+                <span className="hs-find-t">
+                  <b>{selH.name}</b>
+                  <small>{selH.campus}</small>
+                  <small>{rowOf(selH).fromText}</small>
+                </span>
+                <span className={rowOf(selH).freeCls}>{rowOf(selH).freeText}</span>
+                <button className="btn sm hs-btn" onClick={rowOf(selH).open}>
+                  View
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* the list: AGENTX hostels first, then grey ones when searching or a campus is picked */}
+        {view === 'list' && (
+          <div className="hs-scroll">
+            <div className="hs-in">
+              <p className="hs-lead">Hostels on AGENTX show real free beds and fees. Never pay anyone to &quot;find&quot; you a bed.</p>
+              {findList.map((x) => {
+                const r = rowOf(x);
+                return (
+                  <button key={x.id} className="hs-find" onClick={r.open} style={{ '--hc': x.color }}>
+                    {logo(x)}
+                    <span className="hs-find-t">
+                      <b>{x.name}</b>
+                      <small>
+                        {x.campus} · {hsTypeName(typeOf(x.campus))}
+                      </small>
+                      <small>{r.fromText}</small>
+                    </span>
+                    <span className={r.freeCls}>{r.freeText}</span>
+                  </button>
+                );
+              })}
+              {ghList.length > 0 && (
+                <>
+                  <p className="hs-gh-h">
+                    Not on AGENTX yet ({ghList.length > 40 ? '40 of ' + ghList.length : ghList.length}). Names and places from OpenStreetMap, no prices or beds.
+                  </p>
+                  {ghList.slice(0, 40).map((g) => {
+                    const r = ghRow(g);
+                    return (
+                      <div key={g.id} className="hs-find hs-gfind" style={{ '--hc': GREY }}>
+                        <div className="hs-gc-top">
+                          <span className="hs-logo">
+                            <Icon name="home" size={16} />
+                          </span>
+                          <span className="hs-find-t">
+                            <b>{g.name}</b>
+                            <small>Near {r.near} · Not on AGENTX yet</small>
+                            <small className="hs-unck">Location not checked</small>
+                          </span>
+                        </div>
+                        <div className="hs-gc-btns">
+                          <a className="btn sec sm" href={r.gmap} target="_blank" rel="noreferrer">
+                            <Icon name="pin" size={16} /> See on Google Maps
+                          </a>
+                        </div>
+                        <button className="hs-claim" onClick={r.claim}>
+                          Is this your hostel? <b>Claim it</b>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </>
+              )}
+              {data && !shown.length && !ghList.length && (
+                <div className="hs-empty hs-gm">
+                  <p>No hostels match on AGENTX yet.</p>
+                  <p className="hs-gm-s">Google Maps may know it and can give you directions.</p>
+                  <a className="btn sec sm" href={gm.url} target="_blank" rel="noreferrer">
+                    <Icon name="directions" size={16} /> {gm.text}
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {picking && (
+        <CampusPicker
+          value={F.campus}
+          counts={counts}
+          onPick={(c) => (pickCampus([c.name]), setF((f) => ({ ...f, type: '' })), setPicking(false))}
+          onClose={() => setPicking(false)}
+        />
+      )}
+    </div>
+  );
+}

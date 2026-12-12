@@ -170,6 +170,10 @@ router.post('/', async (req, res) => {
       hostel = rows[0];
     }
     await db.query("insert into hostel_staff (hostel_id, user_id, role, joined_at) values ($1, $2, 'manager', now())", [hostel.id, userId]);
+    // claimed from a grey pin in Find a hostel: link it so the grey pin stops showing (unless someone claimed it first)
+    if (/^\d+$/.test(String(b.place || '')))
+      await db.query('update hostels set place_id = $2 where id = $1 and not exists (select 1 from hostels where place_id = $2)', [hostel.id, b.place]);
+    placesAt = 0;
     // the first semester; payments go into it
     await db.query(
       `with s as (insert into hostel_semesters (hostel_id, label, year, sem_no) values ($1, $2, $3, $4) returning id)
@@ -211,6 +215,35 @@ const mine = (userId) =>
   ).then((r) => r.rows);
 
 // GET /api/hostels/mine
+// GET /api/hostels/find: every hostel on AGENTX (fees and free beds) and the grey places not on AGENTX yet. No sign-in.
+let places = [],
+  placesAt = 0;
+router.get('/find', async (req, res) => {
+  // the grey places barely change, so they are kept for 5 minutes (a claim clears them)
+  if (Date.now() - placesAt > 5 * 60 * 1000) {
+    const { rows } = await query(
+      `select p.id, p.name, p.lat, p.lng, p.campuses, p.buildings from hostel_places p
+       where not exists (select 1 from hostels h where h.place_id = p.id) order by p.name`,
+    );
+    places = rows.map((p) => [Number(p.id), p.name, p.lat, p.lng, p.campuses, p.buildings.length > 1 ? p.buildings : 0]);
+    placesAt = Date.now();
+  }
+  // hostels with a page and rooms: one row per room size with its lowest fee and the beds still free
+  const { rows } = await query(
+    `select h.id, h.slug, h.name, h.campus, h.lat, h.lng, h.color, h.grad, h.logo_url,
+            coalesce(json_agg(json_build_object('beds', t.beds, 'fee', t.fee, 'free', t.free) order by t.beds), '[]') as types
+       from hostels h
+       join (select r.hostel_id, r.beds, min(r.fee) as fee, sum(r.beds - (select count(*) from hostel_students s where s.room_id = r.id and s.left_at is null)) as free
+               from hostel_rooms r group by r.hostel_id, r.beds) t on t.hostel_id = h.id
+      where h.slug is not null and h.lat is not null
+      group by h.id order by h.name`,
+  );
+  res.json({
+    hostels: rows.map((h) => ({ ...h, id: Number(h.id), types: h.types.map((t) => ({ beds: t.beds, fee: num(t.fee), free: Math.max(0, num(t.free)) })) })),
+    places,
+  });
+});
+
 router.get('/mine', requireUser(), async (req, res) => {
   res.json({ hostels: await mine(req.user.id) });
 });

@@ -2877,6 +2877,9 @@
   background: #141414;
   border-bottom: 1px solid #2e2a35;
 }
+:root[data-theme='dark'] .hs-bar-r {
+  color: #88959d;
+}
 :root[data-theme='dark'] .hs-back {
   border: 0;
   background: transparent;
@@ -3044,6 +3047,16 @@
 :root[data-theme='dark'] .hs-num {
   background: var(--ht);
   color: var(--hc);
+}
+:root[data-theme='dark'] .hs-find {
+  border: 1px solid #2e2a35;
+  background: #141414;
+}
+:root[data-theme='dark'] .hs-find:hover {
+  border-color: var(--hc);
+}
+:root[data-theme='dark'] .hs-find-t small {
+  color: #88959d;
 }
 :root[data-theme='dark'] .hs-prev {
   background: var(--ht);
@@ -3443,6 +3456,48 @@
 :root[data-theme='dark'] .hsw-ticks i:nth-child(4n) {
   background: #f08a24;
 }
+:root[data-theme='dark'] .hs-ai-fab {
+  border: 0;
+  background: linear-gradient(135deg, #6c3ce0, #0e6e8c);
+  color: #fff;
+}
+:root[data-theme='dark'] .hs-ai {
+  background: #141414;
+}
+:root[data-theme='dark'] .hs-ai-h small {
+  color: #7c878e;
+}
+:root[data-theme='dark'] .hs-ai-ic {
+  background: linear-gradient(135deg, #6c3ce0, #0e6e8c);
+  color: #fff;
+}
+:root[data-theme='dark'] .hs-ai-m.ai {
+  background: #24212b;
+  color: #d1c8e8;
+}
+:root[data-theme='dark'] .hs-ai-m.me {
+  background: #0e6e8c;
+  color: #fff;
+}
+:root[data-theme='dark'] .hs-ai-in {
+  border: 1px solid #353f44;
+}
+:root[data-theme='dark'] .hs-ai-in input {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .hs-ai-send {
+  border: 0;
+  background: #6c3ce0;
+  color: #fff;
+}
+:root[data-theme='dark'] .hs-ai-pill {
+  border: 0;
+  background: #6c3ce0;
+  color: #fff;
+}
 :root[data-theme='dark'] .hs-pic {
   background: #1e2123;
   color: #88959d;
@@ -3565,6 +3620,42 @@
   background: #1592b8;
   border: 3px solid #fff;
 }
+:root[data-theme='dark'] .hs-gm .hs-gm-s {
+  color: #7c878e;
+}
+:root[data-theme='dark'] .hs-gpin {
+  border: 2px solid #141414;
+  background: #596368;
+}
+:root[data-theme='dark'] .hs-gpin.sel {
+  background: #14212a;
+}
+:root[data-theme='dark'] .hs-osm {
+  background: rgba(20, 20, 20, 0.92);
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .hs-osm i {
+  background: #596368;
+  border: 2px solid #141414;
+}
+:root[data-theme='dark'] .hs-gh-h {
+  color: #88959d;
+}
+:root[data-theme='dark'] .hs-gfind:hover {
+  border-color: #2e2a35;
+}
+:root[data-theme='dark'] .hs-unck {
+  background: #2a1e14;
+  color: #c1994d !important;
+}
+:root[data-theme='dark'] .hs-claim {
+  border: 0;
+  background: none;
+  color: #a4b0b6;
+}
+:root[data-theme='dark'] .hs-claim b {
+  color: #2f98b8;
+}
 :root[data-theme='dark'] .hs-apv-h small {
   color: #7c878e;
 }
@@ -3643,10 +3734,27 @@
 :root[data-theme='dark'] .hs-cprow.on .icon {
   color: #5cadc6;
 }
+:root[data-theme='dark'] .hs-fx-cbtn {
+  border: 1px solid #14212a;
+  background: #14212a;
+  color: #fff;
+}
 :root[data-theme='dark'] .hs-fx-x {
   border: 1px solid #2c3438;
   background: #141414;
   color: #c8d2da;
+}
+:root[data-theme='dark'] .hs-ctag {
+  background: rgba(20, 33, 42, 0.82);
+  color: #fff;
+}
+:root[data-theme='dark'] .hs-fx-none {
+  background: #141414;
+  color: #a4b0b6;
+}
+:root[data-theme='dark'] .hs-fx-top {
+  background: #141414;
+  border-bottom: 1px solid #2e2a35;
 }
 :root[data-theme='dark'] .hs-fx-q {
   border: 1px solid #353f44;
@@ -3658,6 +3766,49 @@
   outline: 0;
   background: transparent;
   color: #c8d2da;
+}
+:root[data-theme='dark'] .hs-fx-seg {
+  background: #1e2123;
+}
+:root[data-theme='dark'] .hs-fx-seg .seg {
+  border: 0;
+  background: transparent;
+}
+:root[data-theme='dark'] .hs-fx-seg .seg.on {
+  background: #141414 !important;
+  color: #5cadc6 !important;
+}
+:root[data-theme='dark'] .hs-fx-map {
+  background: #1f2f36;
+}
+:root[data-theme='dark'] .hs-bub {
+  border: 3px solid #fff;
+  background: #f08a24;
+  color: #2b1600;
+}
+:root[data-theme='dark'] .hs-pin {
+  border: 2px solid #141414;
+  color: #fff;
+}
+:root[data-theme='dark'] .hs-pin::after {
+  background: inherit;
+  border-right: 2px solid #141414;
+  border-bottom: 2px solid #141414;
+}
+:root[data-theme='dark'] .hs-pin.sel {
+  background: #14212a !important;
+}
+:root[data-theme='dark'] .hs-fx-hint {
+  background: rgba(20, 20, 20, 0.92);
+  color: #a4b0b6;
+}
+:root[data-theme='dark'] .hs-fx-all {
+  border: 0;
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .hs-fx-card {
+  background: #141414;
 }
 :root[data-theme='dark'] .hs-sws::-webkit-scrollbar-track {
   background: transparent;
@@ -4704,6 +4855,14 @@
 :root[data-theme='dark'] .hs-root .po-logo.po-bank {
   background: #1f2427;
   color: #9aafb9;
+}
+:root[data-theme='dark'] .hs-mk {
+  background: none;
+  border: 0;
+}
+:root[data-theme='dark'] .hs-gbld {
+  border: 2px solid #fff;
+  background: #14212a;
 }
 
 /* ---------- hand fixes ---------- */

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import ShareBox from '../../components/ShareBox.jsx';
 import { api } from '../../lib/api.js';
@@ -41,7 +41,9 @@ export default function HostelPage() {
       .catch((e) => setMiss(e.message));
   }, [slug]);
 
-  const close = () => nav('/hostels');
+  // back to Find a hostel when it opened from there
+  const back = useLocation().state?.back || '/hostels';
+  const close = () => nav(back);
 
   // check the form, then send the request
   const request = async () => {
