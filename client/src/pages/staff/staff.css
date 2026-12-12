@@ -1716,3 +1716,429 @@
     align-items: start;
   }
 }
+
+/* ---------- Chat: the list ---------- */
+.sxc-list {
+  overflow: hidden;
+  padding: 0;
+}
+.sxc-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-bottom: 1px solid #ebf1f4;
+  background: #fff;
+  color: #14212a;
+  text-align: left;
+}
+.sxc-row:last-child {
+  border-bottom: 0;
+}
+.sxc-row.on {
+  background: #f2f9fb;
+}
+.sxc-av {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #e4f3f7;
+  color: #083f52;
+  font-weight: 800;
+  font-size: 13px;
+  flex: 0 0 auto;
+}
+.sxc-av.new {
+  background: #fff1e3;
+  color: #a3520b;
+}
+.sxc-av.team {
+  background: #0e6e8c;
+  color: #fff;
+}
+.sxc-t {
+  flex: 1;
+  min-width: 0;
+}
+.sxc-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.sxc-top b {
+  min-width: 0;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sxc-role,
+.sxc-tag {
+  flex: 0 0 auto;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  background: #f2f6f8;
+  color: #52626c;
+}
+.sxc-tag.wait {
+  background: #fff1e3;
+  color: #a3520b;
+}
+.sxc-tag.done {
+  background: #e9f7ef;
+  color: #1e7a48;
+}
+.sxc-tag.open {
+  background: #e4f3f7;
+  color: #083f52;
+}
+.sxc-top small {
+  flex: 0 0 auto;
+  margin-left: auto;
+  font-size: 11px;
+  color: #687780;
+}
+.sxc-last {
+  display: block;
+  font-size: 12px;
+  color: #52626c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sxc-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #f08a24;
+  flex: 0 0 auto;
+}
+
+/* ---------- Chat: the open chat (over the page on phones) ---------- */
+.sx-thread {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: #f6f9fa;
+}
+.sxt-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #fff;
+  border-bottom: 1px solid #e1e8ec;
+}
+.sxt-head .sxc-av {
+  width: 38px;
+  height: 38px;
+}
+.sxt-who {
+  flex: 1;
+  min-width: 0;
+}
+.sxt-who b {
+  font-size: 15px;
+}
+.sxt-who small {
+  display: block;
+  font-size: 12px;
+  color: #52626c;
+}
+.sxt-bar {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #fff;
+  border-bottom: 1px solid #e1e8ec;
+}
+.sxt-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sxt-row small {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: #52626c;
+}
+.sxt-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  background: #e4f3f7;
+  color: #083f52;
+}
+.sxt-pill.wait {
+  background: #fff1e3;
+  color: #a3520b;
+}
+.sxt-pill.done {
+  background: #e9f7ef;
+  color: #1e7a48;
+}
+.sxt-assign {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+}
+.sxt-assign small {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: #52626c;
+}
+.sxt-assign .seg,
+.sxt-quick .seg {
+  flex: 0 0 auto;
+  min-height: 30px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.sxt-msgs {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sxt-msgs > * {
+  flex: 0 0 auto;
+}
+.sxt-teamnote {
+  align-self: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #e4f3f7;
+  color: #083f52;
+  font-size: 12px;
+  font-weight: 700;
+}
+.sxt-m {
+  align-self: flex-start;
+  max-width: 80%;
+  padding: 8px 12px;
+  border-radius: 16px 16px 16px 4px;
+  background: #fff;
+  color: #14212a;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+.sxt-m.me {
+  align-self: flex-end;
+  border-radius: 16px 16px 4px 16px;
+  background: #0e6e8c;
+  color: #fff;
+}
+.sxt-m.sys {
+  align-self: center;
+  max-width: 92%;
+  padding: 2px 8px;
+  background: transparent;
+  color: #687780;
+  font-size: 12px;
+  text-align: center;
+  box-shadow: none;
+}
+.sxt-m.note {
+  align-self: stretch;
+  max-width: 100%;
+  border-radius: 12px;
+  border: 1px dashed #e0b84a;
+  background: #fff6d6;
+  color: #5c4300;
+}
+.sxt-m small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  opacity: 0.75;
+}
+.sxt-m .sxt-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 2px;
+  font-weight: 800;
+  opacity: 0.85;
+}
+.sxt-typing {
+  color: #687780;
+  font-size: 13px;
+}
+.sxt-foot {
+  flex: 0 0 auto;
+  padding: 10px 12px 14px;
+  background: #fff;
+  border-top: 1px solid #e1e8ec;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sxt-notehint {
+  font-size: 12px;
+  color: #7a5a00;
+}
+.sxt-quick {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+}
+.sxt-send {
+  display: flex;
+  gap: 8px;
+}
+.sxt-send .in {
+  flex: 1;
+  min-width: 0;
+}
+.sxt-send .in.note {
+  background: #fff6d6;
+}
+/* "Pick a chat" (tablet and PC, before a chat is chosen) */
+.sx-pick {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #52626c;
+  text-align: center;
+  font-size: 14px;
+}
+.sx-pick b {
+  font-size: 17px;
+  color: #14212a;
+}
+.sx-pick-ic {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #e4f3f7;
+  color: #0e6e8c;
+}
+
+/* Team page: the chat access switch */
+.sx-chatsw {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #33434c;
+  cursor: pointer;
+}
+.sx-chatsw input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.sx-chatsw i {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: #cdd6db;
+  transition: background 0.15s;
+}
+.sx-chatsw i::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s;
+}
+.sx-chatsw input:checked + i {
+  background: #0e6e8c;
+}
+.sx-chatsw input:checked + i::after {
+  transform: translateX(14px);
+}
+.sx-chatsw input:focus-visible + i {
+  outline: 2px solid #0e6e8c;
+  outline-offset: 2px;
+}
+
+/* tablet and PC: the list stays on the left, the chat fills the right */
+@media (min-width: 768px) {
+  .sx-shell.chatsplit {
+    right: auto;
+    width: 440px;
+  }
+  .sx-root > .sx-thread {
+    left: calc(var(--rail) + 440px);
+    border-left: 1px solid #e1e8ec;
+  }
+  .sx-root > .sx-pick {
+    display: flex;
+    flex-direction: column;
+  }
+  .sxt-head .ib {
+    display: none;
+  }
+}
+/* quick replies and Assign to scroll sideways without a bar */
+.sxt-quick,
+.sxt-assign {
+  scrollbar-width: none;
+}
+.sxt-quick::-webkit-scrollbar,
+.sxt-assign::-webkit-scrollbar {
+  display: none;
+}
+/* narrow tablets (portrait): a slimmer list so the chat keeps room */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .sx-shell.chatsplit {
+    width: 340px;
+  }
+  .sx-root > .sx-thread {
+    left: calc(var(--rail) + 340px);
+  }
+  .sx-shell.chatsplit .sp-card {
+    display: none;
+  }
+}
+/* chat tabs: one even row; no icons below PC size so all four fit */
+.sxc-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+@media (max-width: 1023px) {
+  .sxc-tabs .seg .icon {
+    display: none;
+  }
+  .sxc-tabs .seg {
+    padding: 0 6px;
+  }
+}

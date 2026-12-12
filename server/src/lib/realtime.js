@@ -1,6 +1,7 @@
 import { Server } from 'socket.io';
 import { query } from '../db.js';
 import { currentUser } from './session.js';
+import { startHelp } from './helpLive.js';
 
 // Live updates over a socket: chat messages, typing, read ticks, who is online, and setting up calls.
 // Each signed-in user joins a socket room "u:<id>", so anything can be sent to all their open pages.
@@ -78,6 +79,7 @@ async function finish(callId, reason, by) {
 // start the socket server on the same port as the API
 export function startRealtime(httpServer, origin) {
   io = new Server(httpServer, { cors: { origin, credentials: true } });
+  startHelp(io);
 
   // only signed-in users get a socket (the session cookie comes with the handshake)
   io.use(async (socket, next) => {

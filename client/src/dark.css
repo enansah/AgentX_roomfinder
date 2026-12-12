@@ -2846,6 +2846,60 @@
 :root[data-theme='dark'] .fb-done span {
   color: #8f9da5;
 }
+:root[data-theme='dark'] .hc-st {
+  background: #172327;
+  color: #99c7d7;
+}
+:root[data-theme='dark'] .hc-st i {
+  background: #2fb36d;
+}
+:root[data-theme='dark'] .hc-st.wait {
+  background: #291d14;
+  color: #dba87a;
+}
+:root[data-theme='dark'] .hc-st.wait i {
+  background: #f08a24;
+}
+:root[data-theme='dark'] .hc-st.off {
+  background: #1a1d1f;
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .hc-st.off i {
+  background: #414b51;
+}
+:root[data-theme='dark'] .hc-st .hc-end {
+  color: #eb8c80;
+}
+:root[data-theme='dark'] .hc-past {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .hc-m {
+  background: #1a1d1f;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .hc-m.me {
+  background: #0e6e8c;
+  color: #fff;
+}
+:root[data-theme='dark'] .hc-m.sys {
+  background: transparent;
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .hc-typing {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .hc-done span {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .hc-done .hc-rated {
+  color: #5eab81;
+}
+:root[data-theme='dark'] .hc-done small {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .hc-done .fb-star:hover {
+  color: #f59e0b;
+}
 /* ---------- pages/hostels/hostels.css ---------- */
 :root[data-theme='dark'] .hs-root {
   --hc: #bf9aeb;
@@ -5497,6 +5551,152 @@
 }
 :root[data-theme='dark'] .fb-none {
   color: #7e8b92;
+}
+:root[data-theme='dark'] .sxc-row {
+  border: 0;
+  border-bottom: 1px solid #1d2224;
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .sxc-row:last-child {
+  border-bottom: 0;
+}
+:root[data-theme='dark'] .sxc-row.on {
+  background: #161c1d;
+}
+:root[data-theme='dark'] .sxc-av {
+  background: #172327;
+  color: #99c7d7;
+}
+:root[data-theme='dark'] .sxc-av.new {
+  background: #291d14;
+  color: #d59156;
+}
+:root[data-theme='dark'] .sxc-av.team {
+  background: #0e6e8c;
+  color: #fff;
+}
+:root[data-theme='dark'] .sxc-role,
+:root[data-theme='dark'] .sxc-tag {
+  background: #1a1d1f;
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .sxc-tag.wait {
+  background: #291d14;
+  color: #d59156;
+}
+:root[data-theme='dark'] .sxc-tag.done {
+  background: #15211a;
+  color: #5eab81;
+}
+:root[data-theme='dark'] .sxc-tag.open {
+  background: #172327;
+  color: #99c7d7;
+}
+:root[data-theme='dark'] .sxc-top small {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .sxc-last {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .sxc-dot {
+  background: #f08a24;
+}
+:root[data-theme='dark'] .sx-thread {
+  background: #181a1b;
+}
+:root[data-theme='dark'] .sxt-head {
+  background: #141414;
+  border-bottom: 1px solid #242a2d;
+}
+:root[data-theme='dark'] .sxt-who small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .sxt-bar {
+  background: #141414;
+  border-bottom: 1px solid #242a2d;
+}
+:root[data-theme='dark'] .sxt-row small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .sxt-pill {
+  background: #172327;
+  color: #99c7d7;
+}
+:root[data-theme='dark'] .sxt-pill.wait {
+  background: #291d14;
+  color: #d59156;
+}
+:root[data-theme='dark'] .sxt-pill.done {
+  background: #15211a;
+  color: #5eab81;
+}
+:root[data-theme='dark'] .sxt-assign small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .sxt-teamnote {
+  background: #172327;
+  color: #99c7d7;
+}
+:root[data-theme='dark'] .sxt-m {
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .sxt-m.me {
+  background: #0e6e8c;
+  color: #fff;
+}
+:root[data-theme='dark'] .sxt-m.sys {
+  background: transparent;
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .sxt-m.note {
+  border: 1px dashed #714f14;
+  background: #241d14;
+  color: #c6b179;
+}
+:root[data-theme='dark'] .sxt-typing {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .sxt-foot {
+  background: #141414;
+  border-top: 1px solid #242a2d;
+}
+:root[data-theme='dark'] .sxt-notehint {
+  color: #b99e53;
+}
+:root[data-theme='dark'] .sxt-send .in.note {
+  background: #241d14;
+}
+:root[data-theme='dark'] .sx-pick {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .sx-pick b {
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .sx-pick-ic {
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .sx-chatsw {
+  color: #aab7bf;
+}
+:root[data-theme='dark'] .sx-chatsw i {
+  background: #32393e;
+}
+:root[data-theme='dark'] .sx-chatsw i::after {
+  background: #141414;
+}
+:root[data-theme='dark'] .sx-chatsw input:checked + i {
+  background: #0e6e8c;
+}
+:root[data-theme='dark'] .sx-chatsw input:focus-visible + i {
+  outline: 2px solid #5cadc6;
+}
+@media (min-width: 768px) {
+  :root[data-theme='dark'] .sx-root > .sx-thread {
+    border-left: 1px solid #242a2d;
+  }
 }
 
 /* ---------- hand fixes ---------- */

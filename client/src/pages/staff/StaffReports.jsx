@@ -38,7 +38,7 @@ const told = (g) => {
 };
 
 // Reports: reported rooms grouped by room; hide them, mark them fine, or put them back
-export default function StaffReports({ onChange }) {
+export default function StaffReports({ onChange, go }) {
   const say = useToast();
   const [params, setParams] = useSearchParams();
   const f = FILTERS.some(([k]) => k === params.get('f')) ? params.get('f') : 'open';
@@ -71,6 +71,18 @@ export default function StaffReports({ onChange }) {
       say(e.message);
     } finally {
       setBusy('');
+    }
+  };
+
+  // "Chat with reporter": opens (or starts) a help chat with the newest reporter who has an account
+  const chatWith = async (g) => {
+    const r = g.reports.find((x) => x.userId);
+    if (!r) return say('These reports were sent without an account, so there is no one to chat with.');
+    try {
+      const d = await api('/staff/chats/start', { method: 'POST', body: { reportId: r.id } });
+      go('chat?c=' + d.id);
+    } catch (e) {
+      say(e.message);
     }
   };
 
@@ -144,7 +156,7 @@ export default function StaffReports({ onChange }) {
                         Looks fine
                       </button>
                     </div>
-                    <button className="btn ghost sm" onClick={() => say('Chat with the reporter comes with the Chat page.')}>
+                    <button className="btn ghost sm" onClick={() => chatWith(g)}>
                       <Icon name="chat" size={16} /> Chat with reporter
                     </button>
                   </>

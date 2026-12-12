@@ -14,7 +14,7 @@ const ROLE = { tenant: 'Tenant', landlord: 'Landlord', both: 'Tenant and landlor
 // GET /api/staff/reports: every report, grouped by room, newest first. Opening the page marks new reports as being checked.
 router.get('/reports', requireStaff(), async (req, res) => {
   const { rows } = await query(
-    `select p.id, p.room_id, p.reason, p.note, p.status, p.outcome, p.created_at, p.done_at,
+    `select p.id, p.room_id, p.user_id, p.reason, p.note, p.status, p.outcome, p.created_at, p.done_at,
             u.name as who, rm.type, rm.area, rm.region, rm.price, rm.hidden_at, rm.hidden_reason, rm.removed_at, l.name as landlord,
             (select f.url from room_photos f where f.room_id = rm.id and f.kind = 'room' order by f.position limit 1) as cover
        from reports p
@@ -46,7 +46,17 @@ router.get('/reports', requireStaff(), async (req, res) => {
       });
     groups
       .get(key)
-      .reports.push({ id: r.id, reason: r.reason, note: r.note, who: r.who, at: r.created_at, status: r.status, outcome: r.outcome, doneAt: r.done_at });
+      .reports.push({
+        id: r.id,
+        userId: r.user_id,
+        reason: r.reason,
+        note: r.note,
+        who: r.who,
+        at: r.created_at,
+        status: r.status,
+        outcome: r.outcome,
+        doneAt: r.done_at,
+      });
   }
   const list = [...groups.values()].map((g) => {
     const open = g.reports.some((r) => r.status !== 'done');

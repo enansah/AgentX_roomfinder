@@ -1,0 +1,129 @@
+import { query } from '../db.js';
+import { currentUser } from './session.js';
+import { currentStudent } from './studentSession.js';
+import { currentStaff } from './staffSession.js';
+
+// Help live chat over the "/help" socket: people in the app (accounts and hostel students) and the staff team.
+// Rooms: "p:u:<id>" / "p:s:<id>" for a person, "x:<id>" for one staff member, "staff" for the whole team.
+
+let nsp = null;
+const staffOn = new Map(); // staff id -> open staff-site pages
+
+export const roomOf = (chat) => (chat.user_id ? 'p:u:' + chat.user_id : 'p:s:' + chat.student_id);
+export const toPerson = (chat, event, data) => nsp && nsp.to(roomOf(chat)).emit(event, data);
+export const toStaff = (staffId, event, data) => nsp && nsp.to('x:' + staffId).emit(event, data);
+export const toTeam = (event, data) => nsp && nsp.to('staff').emit(event, data);
+export const isPersonOn = (chat) => !!nsp && (nsp.adapter.rooms.get(roomOf(chat))?.size || 0) > 0;
+export const firstName = (name) => String(name || '').split(/\s+/)[0];
+
+// staff who can take chats now: on the staff site, active, not Away, with chat access (the manager always has it)
+export async function readyStaff() {
+  const ids = [...staffOn.keys()];
+  if (!ids.length) return [];
+  const { rows } = await query(
+    `select s.id, s.name from staff s where s.id = any($1::bigint[]) and s.active and not s.away and (s.chat_access or s.role = 'manager')`,
+    [ids],
+  );
+  return rows;
+}
+export const teamOn = async () => (await readyStaff()).length > 0;
+
+// tell everyone in the app whether the team is online (after someone comes, goes, or changes Online/Away)
+export async function sayTeam() {
+  if (!nsp) return;
+  nsp.except('staff').emit('help:team', { on: await teamOn() });
+}
+
+// a line like "Kwesi joined the chat." in the chat, sent to the person and the team
+export async function systemLine(chat, body) {
+  const { rows } = await query("insert into support_messages (chat_id, kind, body) values ($1, 'system', $2) returning *", [chat.id, body]);
+  await query('update support_chats set last_at = now() where id = $1', [chat.id]);
+  toPerson(chat, 'help:msg', rows[0]);
+  toTeam('help:chat', { chatId: String(chat.id) });
+  return rows[0];
+}
+
+// give a waiting chat to the ready staff member with the fewest open chats; it stays waiting if nobody is ready
+export async function assignChat(chat) {
+  const ready = await readyStaff();
+  if (!ready.length) return null;
+  const { rows: load } = await query("select assignee, count(*)::int as n from support_chats where status = 'open' group by assignee");
+  const n = (id) => load.find((x) => String(x.assignee) === String(id))?.n || 0;
+  const pick = ready.sort((a, b) => n(a.id) - n(b.id) || Number(a.id) - Number(b.id))[0];
+  const { rowCount } = await query("update support_chats set status = 'open', assignee = $2 where id = $1 and status = 'waiting'", [chat.id, pick.id]);
+  if (!rowCount) return null;
+  await systemLine(chat, firstName(pick.name) + ' joined the chat.');
+  toStaff(pick.id, 'help:new', { chatId: String(chat.id) });
+  return pick;
+}
+
+// open chats of a staff member go back to Waiting (signing out, chat access off, access removed)
+export async function releaseChats(staffId) {
+  const { rows } = await query("update support_chats set status = 'waiting', assignee = null where assignee = $1 and status = 'open' returning *", [staffId]);
+  for (const c of rows) await systemLine(c, 'Waiting for the next free team member.');
+  return rows.length;
+}
+
+// who is on this socket: staff (from the staff site), a hostel student, or an app account
+async function whoIs(socket) {
+  const as = socket.handshake.auth?.as;
+  if (as === 'staff') {
+    const s = await currentStaff(socket.request);
+    return s && { kind: 'staff', id: String(s.id) };
+  }
+  if (as === 'student') {
+    const s = await currentStudent(socket.request);
+    return s && { kind: 'person', room: 'p:s:' + s.id };
+  }
+  const u = await currentUser(socket.request);
+  return u && { kind: 'person', room: 'p:u:' + u.id };
+}
+
+// the chat a staff member typed in, to pass "typing…" to the person
+const chatById = async (id) => (/^\d+$/.test(String(id)) ? (await query('select * from support_chats where id = $1', [id])).rows[0] : null);
+
+export function startHelp(io) {
+  nsp = io.of('/help');
+  nsp.use(async (socket, next) => {
+    try {
+      const who = await whoIs(socket);
+      if (!who) return next(new Error('Please sign in first.'));
+      socket.who = who;
+      next();
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  nsp.on('connection', (socket) => {
+    const w = socket.who;
+    if (w.kind === 'staff') {
+      socket.join('x:' + w.id);
+      socket.join('staff');
+      staffOn.set(w.id, (staffOn.get(w.id) || 0) + 1);
+      sayTeam().catch(() => {});
+      // staff typing in a chat: the person sees "typing…"
+      socket.on('help:typing', async ({ chatId } = {}) => {
+        const c = await chatById(chatId).catch(() => null);
+        if (c && c.status !== 'solved') toPerson(c, 'help:typing', { chatId: String(c.id) });
+      });
+      socket.on('disconnect', () => {
+        const left = (staffOn.get(w.id) || 1) - 1;
+        if (left > 0) staffOn.set(w.id, left);
+        else staffOn.delete(w.id);
+        sayTeam().catch(() => {});
+      });
+      return;
+    }
+    socket.join(w.room);
+    // the person typing: the staff member helping them sees "typing…"
+    socket.on('help:typing', async () => {
+      const [, k, id] = w.room.split(':');
+      const col = k === 'u' ? 'user_id' : 'student_id';
+      const { rows } = await query(`select id, assignee from support_chats where ${col} = $1 and status = 'open' order by id desc limit 1`, [id]).catch(() => ({
+        rows: [],
+      }));
+      if (rows[0]?.assignee) toStaff(rows[0].assignee, 'help:typing', { chatId: String(rows[0].id) });
+    });
+  });
+}

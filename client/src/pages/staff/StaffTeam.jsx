@@ -175,6 +175,27 @@ export default function StaffTeam({ me }) {
                   <span className={'sx-role ' + (m.role === 'manager' ? 'mgr' : 'sup')}>{m.role === 'manager' ? 'Manager' : 'Support'}</span>
                 </span>
                 <small>{!m.active ? 'Access removed' : (m.online ? 'Online' : 'Away') + ' · ' + m.done + ' done this week'}</small>
+                {/* chat access: who may answer people's chats (the manager always can) */}
+                {m.active && m.role === 'support' && (
+                  <label className="sx-chatsw">
+                    <input
+                      type="checkbox"
+                      checked={!!m.chat_access}
+                      onChange={(e) =>
+                        act(
+                          `/staff/members/${m.id}/chat`,
+                          (r) =>
+                            r.on
+                              ? m.name.split(' ')[0] + ' can answer chats now.'
+                              : m.name.split(' ')[0] + ' no longer answers chats.' + (r.back ? ' Their open chats went back to Waiting.' : ''),
+                          { on: e.target.checked },
+                        )
+                      }
+                    />
+                    <i aria-hidden="true" />
+                    Chat access
+                  </label>
+                )}
               </span>
               {!mine && (
                 <span className="sx-macts">

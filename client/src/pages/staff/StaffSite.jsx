@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { io } from 'socket.io-client';
 import { useNavigate, useParams } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import Logo from '../../components/Logo.jsx';
@@ -12,6 +13,7 @@ import StaffProfile from './StaffProfile.jsx';
 import StaffLog from './StaffLog.jsx';
 import StaffReports from './StaffReports.jsx';
 import StaffRatings from './StaffRatings.jsx';
+import StaffChat from './StaffChat.jsx';
 import { staffInitials } from './staffUtil.js';
 import '../../layouts/landlord.css';
 import '../landlord/roomform.css';
@@ -89,6 +91,8 @@ function StaffShell({ me, setMe }) {
   const [menu, setMenu] = useState('');
   const [askOut, setAskOut] = useState(false);
   const [openReps, setOpenReps] = useState(0);
+  const [socket, setSocket] = useState(null);
+  const [chatNew, setChatNew] = useState(0);
   const [title, icon] = VIEWS[view];
   // open a page; the phone's pop-up list closes, the side menu's stays open
   const go = useCallback(
@@ -113,6 +117,27 @@ function StaffShell({ me, setMe }) {
   useEffect(() => {
     countReps();
   }, [view, countReps]);
+
+  // unread chats on the Chat button: chats waiting or with me that have new messages, plus Team chat
+  const countChats = useCallback(() => {
+    api('/staff/chats')
+      .then((d) => setChatNew(d.chats.filter((c) => c.unread).length + (d.team.unread ? 1 : 0)))
+      .catch(() => {});
+  }, []);
+
+  // live connection while the staff site is open: being connected is what makes this person "online" for chats
+  useEffect(() => {
+    const s = io('/help', { withCredentials: true, auth: { as: 'staff' } });
+    setSocket(s);
+    countChats();
+    s.on('help:chat', countChats);
+    s.on('team:msg', countChats);
+    s.on('help:new', () => {
+      countChats();
+      say('A new chat came to you.');
+    });
+    return () => s.disconnect();
+  }, [countChats, say]);
 
   // Online or Away
   const toggleAway = async () => {
@@ -149,7 +174,7 @@ function StaffShell({ me, setMe }) {
   const items = [
     it('home', 'Overview', 'home'),
     it('reports', 'Reports', 'flag', openReps),
-    it('chat', 'Chat', 'chat'),
+    it('chat', 'Chat', 'chat', chatNew),
     ...(isMgr
       ? wide
         ? [MONEY, it('marketers', 'Marketers', 'speaker'), it('team', 'Team', 'user'), it('ratings', 'Ratings', 'star'), it('log', 'Log', 'file')]
@@ -177,7 +202,7 @@ function StaffShell({ me, setMe }) {
   const roleText = isMgr ? 'Manager' : 'Support team';
 
   return (
-    <div className="sx-shell">
+    <div className={'sx-shell' + (wide && view === 'chat' ? ' chatsplit' : '')}>
       {/* header: page title, Online/Away, name card (and sign out on phones) */}
       <div className="sx-hero sx-top">
         <span className="sx-tic">
@@ -209,9 +234,10 @@ function StaffShell({ me, setMe }) {
         {view === 'team' && <StaffTeam me={me} />}
         {view === 'profile' && <StaffProfile me={me} setMe={setMe} toggleAway={toggleAway} askOut={() => setAskOut(true)} />}
         {view === 'log' && <StaffLog />}
-        {view === 'reports' && <StaffReports onChange={countReps} />}
+        {view === 'reports' && <StaffReports onChange={countReps} go={go} />}
+        {view === 'chat' && <StaffChat me={me} socket={socket} wide={wide} onChange={countChats} />}
         {view === 'ratings' && <StaffRatings />}
-        {['chat', 'money', 'marketers'].includes(view) && <Later title={title} />}
+        {['money', 'marketers'].includes(view) && <Later title={title} />}
       </div>
 
       {/* the menu */}

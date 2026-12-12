@@ -3,9 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import Sheet from './Sheet.jsx';
 import Icon from './Icon.jsx';
 import { api } from '../lib/api.js';
-import { useToast } from '../lib/toast.jsx';
 import { useLiveEvent } from '../lib/realtime.jsx';
 import { HelpSheet, RateSheet } from '../pages/help/HelpSheets.jsx';
+import HelpChat from './HelpChat.jsx';
 
 const initialsOf = (name) =>
   name
@@ -40,9 +40,9 @@ function ChatRow({ c, open }) {
 // "Messages & help": chats about rooms (landlords: chats about their rooms; renters: chats they started), then help rows
 export default function MessagesSheet({ onClose, helpPath }) {
   const nav = useNavigate();
-  const say = useToast();
   const [chats, setChats] = useState(null);
-  const [sub, setSub] = useState(''); // 'help' or 'rate', shown in place of this sheet
+  const [sub, setSub] = useState(''); // 'help', 'rate' or 'chat', shown in place of this sheet
+  const [helpNew, setHelpNew] = useState(0); // team replies not read yet
 
   const load = () =>
     api('/chats')
@@ -50,7 +50,10 @@ export default function MessagesSheet({ onClose, helpPath }) {
       .catch(() => setChats([]));
   useEffect(() => {
     load();
-  }, []);
+    api('/help/unread')
+      .then((d) => setHelpNew(d.unread))
+      .catch(() => {});
+  }, [sub]);
   // a new message or someone coming online updates the list
   useLiveEvent('msg', load);
   useLiveEvent('presence', ({ userId, online }) => setChats((L) => L && L.map((c) => (String(c.other_id) === String(userId) ? { ...c, online } : c))));
@@ -64,6 +67,7 @@ export default function MessagesSheet({ onClose, helpPath }) {
 
   if (sub === 'help') return <HelpSheet onClose={() => setSub('')} helpPath={helpPath} />;
   if (sub === 'rate') return <RateSheet onClose={() => setSub('')} />;
+  if (sub === 'chat') return <HelpChat onClose={() => setSub('')} />;
 
   return (
     <Sheet title="Messages & help" onClose={onClose} className="ms-sheet">
@@ -89,13 +93,14 @@ export default function MessagesSheet({ onClose, helpPath }) {
         </>
       )}
 
-      {/* help rows (Live chat comes with the AGENTX team pages) */}
+      {/* help rows: live chat with the AGENTX team, rating, contact */}
       <div className="card" style={{ overflow: 'hidden' }}>
-        <button className="srow" onClick={() => say('Live chat with AGENTX opens soon.')}>
+        <button className="srow" onClick={() => setSub('chat')}>
           <Icon name="chat" />
           <span className="grow">
-            Live chat<small>Opens soon</small>
+            Live chat<small>Chat with the AGENTX team</small>
           </span>
+          {helpNew > 0 && <span className="ms-count">{helpNew}</span>}
         </button>
         <button className="srow" onClick={() => setSub('rate')}>
           <Icon name="star" />

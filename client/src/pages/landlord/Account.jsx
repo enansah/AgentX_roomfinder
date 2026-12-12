@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import Sheet from '../../components/Sheet.jsx';
+import HelpChat from '../../components/HelpChat.jsx';
 import Dialog from '../../components/Dialog.jsx';
 import PhoneField from '../../components/PhoneField.jsx';
 import CodeField from '../../components/CodeField.jsx';
@@ -241,11 +242,12 @@ export default function Account() {
       {sheet === 'reports' && (
         <Sheet title={TITLES.reports} onClose={() => setSheet('')}>
           <ReportsList />
-          <Link to={helpPath} className="btn sec block">
+          <button className="btn sec block" onClick={() => setSheet('chat')}>
             <Icon name="chat" /> Ask about a report in live chat
-          </Link>
+          </button>
         </Sheet>
       )}
+      {sheet === 'chat' && <HelpChat draft="I want to ask about a report I sent." onClose={() => setSheet('')} />}
       {sheet === 'terms' && (
         // while the terms pop-up is open on top, Esc closes only that
         <Sheet title={TITLES.terms} onClose={() => !legal && setSheet('')}>
