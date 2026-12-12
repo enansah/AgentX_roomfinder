@@ -5245,16 +5245,6 @@
     border-left: 2px solid rgba(255, 255, 255, 0.28);
   }
 }
-:root[data-theme='dark'] .sx-later {
-  color: #8f9da5;
-}
-:root[data-theme='dark'] .sx-later b {
-  color: #c8d2da;
-}
-:root[data-theme='dark'] .sx-later-ic {
-  background: #172327;
-  color: #5cadc6;
-}
 :root[data-theme='dark'] .sx-hello {
   color: #8f9da5;
 }
@@ -5773,6 +5763,51 @@
 }
 :root[data-theme='dark'] .mx-foot {
   color: #8f9da5;
+}
+:root[data-theme='dark'] .mx-tag.out {
+  background: #291d14;
+  color: #d59156;
+}
+:root[data-theme='dark'] .mk-item {
+  border: 1px solid #242a2d;
+  background: #141414;
+}
+:root[data-theme='dark'] .mk-ava {
+  background: #291d14;
+  color: #d59156;
+}
+:root[data-theme='dark'] .mk-bell {
+  background: #291d14;
+  color: #d59156;
+}
+:root[data-theme='dark'] .mk-meta {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .mk-code {
+  background: #14212a;
+  color: #fff;
+}
+:root[data-theme='dark'] .mk-accts {
+  background: #181a1b;
+}
+:root[data-theme='dark'] .mx-bub.sm {
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .mk-addh {
+  border: 0;
+  background: none;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .mk-note {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .mk-new {
+  background: #15211a;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .mk-how ul {
+  color: #aab7bf;
 }
 
 /* ---------- hand fixes ---------- */

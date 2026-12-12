@@ -280,3 +280,23 @@ export function signedByProvider(raw, signature) {
 }
 
 export const planAmount = (months) => PLAN_PRICE * months;
+
+// send money from the AGENTX balance to someone's MoMo (marketer payouts).
+// Returns { status: 'success' | 'pending' | 'failed', transfer, reason }. With a key the provider decides, and its
+// webhook confirms later; without one, while developing, the stand-in pays at once. Live without a key: refused.
+export async function sendMomo({ name, phone, network, amount, ref, reason }) {
+  if (!KEY) return LIVE ? { status: 'failed', reason: 'Payouts are not set up yet.' } : { status: 'success', transfer: 'SIM-' + ref };
+  const rec = await provider('/transferrecipient', {
+    type: 'mobile_money',
+    name,
+    account_number: cleanPhone(phone),
+    bank_code: { mtn: 'MTN', telecel: 'VOD', at: 'ATL' }[network],
+    currency: 'GHS',
+  });
+  const recipient = rec.data?.recipient_code;
+  if (!recipient) return { status: 'failed', reason: rec.message || 'The MoMo number was not accepted.' };
+  const out = await provider('/transfer', { source: 'balance', amount: Math.round(amount * 100), recipient, reference: ref, reason });
+  const st = out.data?.status;
+  if (!out.status || st === 'failed' || st === 'reversed') return { status: 'failed', reason: out.message || 'The transfer did not go through.' };
+  return { status: st === 'success' ? 'success' : 'pending', transfer: out.data?.transfer_code };
+}

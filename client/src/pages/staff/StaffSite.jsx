@@ -15,6 +15,7 @@ import StaffReports from './StaffReports.jsx';
 import StaffRatings from './StaffRatings.jsx';
 import StaffChat from './StaffChat.jsx';
 import StaffMoney from './StaffMoney.jsx';
+import StaffMarketers from './StaffMarketers.jsx';
 import { staffInitials } from './staffUtil.js';
 import '../../layouts/landlord.css';
 import '../landlord/roomform.css';
@@ -65,19 +66,6 @@ export default function StaffSite() {
   if (me === undefined) return <div className="sx-root" />;
   return (
     <div className="sx-root">{me && !resetLink ? <StaffShell me={me} setMe={setMe} /> : <StaffSignIn onIn={(m) => (setResetLink(false), setMe(m))} />}</div>
-  );
-}
-
-// a page that comes in a later part
-function Later({ title }) {
-  return (
-    <div className="card sx-later">
-      <span className="sx-later-ic">
-        <Icon name="sparkle" size={26} />
-      </span>
-      <b>{title} is coming soon</b>
-      <span>This page is being built. It will show here when it is ready.</span>
-    </div>
   );
 }
 
@@ -240,7 +228,7 @@ function StaffShell({ me, setMe }) {
         {view === 'chat' && <StaffChat me={me} socket={socket} wide={wide} onChange={countChats} />}
         {view === 'ratings' && <StaffRatings />}
         {view === 'money' && <StaffMoney />}
-        {view === 'marketers' && <Later title={title} />}
+        {view === 'marketers' && <StaffMarketers me={me} />}
       </div>
 
       {/* the menu */}

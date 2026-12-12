@@ -154,9 +154,14 @@ export default function ListHostel() {
     if (step === 4 && !f.rules.some((r) => r.on)) return 'Keep at least one house rule';
     return '';
   };
-  const next = () => {
+  const next = async () => {
     const e = problem();
     if (e) return setErr(e);
+    // a marketer code must be one a marketer uses
+    if (step === 0 && f.mk.trim()) {
+      const d = await api('/auth/marketer-code?code=' + encodeURIComponent(f.mk.trim())).catch(() => ({ ok: true }));
+      if (!d.ok) return setErr('No marketer uses that code. Check it, or leave it empty.');
+    }
     setErr('');
     if (step < 6) return setStep(step + 1);
     if (!f.terms) return setErr('Tick the box to agree to the AGENTX terms');

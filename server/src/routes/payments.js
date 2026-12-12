@@ -19,6 +19,15 @@ router.post('/webhook', express.raw({ type: '*/*', limit: '1mb' }), async (req, 
     // only settle when the amount matches what we asked for
     if (rows[0] && Math.round(Number(rows[0].total) * 100) === Number(event.data.amount)) await settle(rows[0].ref);
   }
+  // a marketer payout went through or failed
+  if (/^transfer\.(success|failed|reversed)$/.test(event.event) && event.data?.reference) {
+    const ok = event.event === 'transfer.success';
+    await query(
+      `update marketer_payouts set status = $2, paid_at = case when $2 = 'success' then now() else paid_at end, fail_reason = $3
+        where ref = $1 and status = 'pending'`,
+      [event.data.reference, ok ? 'success' : 'failed', ok ? null : event.data.reason || event.event],
+    );
+  }
   res.sendStatus(200);
 });
 
