@@ -39,8 +39,8 @@ export function HelpSheet({ onClose, helpPath }) {
   );
 }
 
-// Rate AGENTX: stars, what it is about, a note; saved for the AGENTX team
-export function RateSheet({ onClose }) {
+// Rate AGENTX: stars, what it is about, a note; saved for the AGENTX team (students send theirs to their own path and tags)
+export function RateSheet({ onClose, path = '/account/feedback', tags: tagList = FB_TAGS }) {
   const [stars, setStars] = useState(0);
   const [tags, setTags] = useState([]);
   const [note, setNote] = useState('');
@@ -52,7 +52,7 @@ export function RateSheet({ onClose }) {
     if (!stars) return setErr('Tap a star to rate first');
     setBusy(true);
     try {
-      await api('/account/feedback', { method: 'POST', body: { stars, tags, note: note.trim() } });
+      await api(path, { method: 'POST', body: { stars, tags, note: note.trim() } });
       setSent(stars);
       setStars(0);
       setTags([]);
@@ -106,7 +106,7 @@ export function RateSheet({ onClose }) {
           <div className="fb-sec">
             <span className="fb-lab">What is it about? (optional)</span>
             <div className="fb-tags">
-              {FB_TAGS.map((t) => (
+              {tagList.map((t) => (
                 <button key={t} className={'fb-tag' + (tags.includes(t) ? ' on' : '')} onClick={() => tag(t)} aria-pressed={tags.includes(t)}>
                   {t}
                 </button>

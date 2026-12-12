@@ -96,3 +96,53 @@ export const MANAGER_PRIVACY = [
   ['bank', 'Payout details', 'Your bank or mobile money details go to the payment provider so it can pay you. On screen we only show the last few digits.'],
   ['edit', 'Change records', 'When you, a porter or a student changes a name or number, we keep a short record so you can see who changed what, and when.'],
 ];
+
+export const STUDENT_TERMS = [
+  [
+    'sparkle',
+    'Welcome',
+    "AGENTX helps you find a hostel, join it with your hostel's code, pay your fees and talk to the people who run it. These terms are the deal between you, your hostel and us. We kept them short so you can actually read them.",
+  ],
+  [
+    'user',
+    'Joining your hostel',
+    "Use your own phone number and the code your hostel gave you. Your account is just for you, so please don't share your code or sign in for a friend.",
+  ],
+  [
+    'door',
+    'Your room and the rules',
+    "Your hostel decides rooms, fees and house rules, not AGENTX. When you accept the rules, that's a promise between you and your hostel. If something feels unfair, talk to your manager or send a complaint in the app.",
+  ],
+  [
+    'cash',
+    'Paying fees',
+    'Fees you pay in the app go through our payment provider straight to your hostel. The provider charges 1.95%, which you pay on top of your fee. AGENTX takes nothing from your fees. Cash paid at the office is recorded by staff and has no fee.',
+  ],
+  ['chat', 'Complaints and messages', "Be honest and kind. Report real problems, and don't post anything rude, false or about other students' private lives."],
+  ['logout', 'Leaving', 'When you move out or the semester ends, your hostel can take you off its list. Your AGENTX account stays yours.'],
+];
+
+export const STUDENT_PRIVACY = [
+  ['file', 'What we keep', "Your name, phone number, room and bed, the fees you've paid and the day you accepted the rules. A photo too, if you add one."],
+  [
+    'users',
+    'Who sees it',
+    "Your hostel manager and porters see your name, number, room, fee status, photo and complaints, so they can look after you. Other students don't see any of it.",
+  ],
+  [
+    'phone',
+    'Your name and number',
+    "You can change your number yourself after a quick code check. A new name needs your manager's okay, so the hostel's records stay right.",
+  ],
+  [
+    'chat',
+    'Texts from us',
+    'Notices from your hostel may come by SMS as well as in the app. We only text you about your hostel, your fees and your account. Never adverts.',
+  ],
+  ['shield', 'Keeping it safe', 'We store your details securely, and only people who need them for their work at AGENTX can see them.'],
+  [
+    'check',
+    'Your choices',
+    "You can see, fix or delete your information in the app at any time, or ask us through Help & contact. We follow Ghana's Data Protection Act, 2012 (Act 843), and we never sell your information.",
+  ],
+];

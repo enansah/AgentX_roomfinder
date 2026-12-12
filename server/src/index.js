@@ -18,6 +18,7 @@ import rent from './routes/rent.js';
 import chats from './routes/chats.js';
 import credit from './routes/credit.js';
 import hostels from './routes/hostels.js';
+import student from './routes/student.js';
 import { startRealtime } from './lib/realtime.js';
 
 const app = express();
@@ -48,6 +49,7 @@ app.use('/api/rent', rent);
 app.use('/api/chats', chats);
 app.use('/api/credit', credit);
 app.use('/api/hostels', hostels);
+app.use('/api/student', student);
 
 // uploaded photos and agreements (moves to cloud storage before going live)
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '30d', immutable: true }));

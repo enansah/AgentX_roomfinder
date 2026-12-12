@@ -3,7 +3,8 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { query } from '../db.js';
-import { requireUser } from '../lib/session.js';
+import { currentUser } from '../lib/session.js';
+import { currentStudent } from '../lib/studentSession.js';
 
 const router = Router();
 export const UPLOAD_DIR = path.resolve(import.meta.dirname, '../../uploads');
@@ -25,7 +26,20 @@ function sniff(buf) {
 }
 
 // POST /api/uploads?kind=photo|agreement|idcard|face|slip: the file is the request body. Only agreements can be PDFs.
-router.post('/', requireUser(), express.raw({ type: () => true, limit: MAX_BYTES }), async (req, res) => {
+// who is uploading: a signed-in account, or a signed-in student (students only upload their own photo)
+const uploader = async (req, res, next) => {
+  try {
+    req.user = await currentUser(req);
+    if (!req.user) req.student = await currentStudent(req);
+    if (!req.user && !req.student) return res.status(401).json({ error: 'Please sign in first.' });
+    if (req.student && req.query.kind && req.query.kind !== 'photo') return res.status(403).json({ error: 'Students can only upload a photo.' });
+    next();
+  } catch (e) {
+    next(e);
+  }
+};
+
+router.post('/', uploader, express.raw({ type: () => true, limit: MAX_BYTES }), async (req, res) => {
   const kind = KINDS.includes(req.query.kind) ? req.query.kind : 'photo';
   const buf = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
   if (!buf.length) return res.status(400).json({ error: 'No file was sent.' });
@@ -41,7 +55,14 @@ router.post('/', requireUser(), express.raw({ type: () => true, limit: MAX_BYTES
   await fs.mkdir(path.dirname(fileOnDisk(url)), { recursive: true });
   await fs.writeFile(fileOnDisk(url), buf);
 
-  const { rows } = await query('insert into uploads (user_id, kind, url, mime, bytes) values ($1, $2, $3, $4, $5) returning id', [req.user.id, kind, url, type.mime, buf.length]);
+  const { rows } = await query('insert into uploads (user_id, student_id, kind, url, mime, bytes) values ($1, $2, $3, $4, $5, $6) returning id', [
+    req.user?.id || null,
+    req.student?.id || null,
+    kind,
+    url,
+    type.mime,
+    buf.length,
+  ]);
   res.json({ id: rows[0].id, url: url.startsWith('/private/') ? null : url });
 });
 

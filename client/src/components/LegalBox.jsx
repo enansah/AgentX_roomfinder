@@ -1,14 +1,25 @@
 import { useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
-import { LANDLORD_TERMS, LANDLORD_PRIVACY, RENTER_TERMS, RENTER_PRIVACY, MANAGER_TERMS, MANAGER_PRIVACY, LEGAL_DATE } from '../lib/legal.js';
+import {
+  LANDLORD_TERMS,
+  LANDLORD_PRIVACY,
+  RENTER_TERMS,
+  RENTER_PRIVACY,
+  MANAGER_TERMS,
+  MANAGER_PRIVACY,
+  STUDENT_TERMS,
+  STUDENT_PRIVACY,
+  LEGAL_DATE,
+} from '../lib/legal.js';
 
-// Terms of use and Privacy policy pop-up, with a tab for each. start: 'terms' or 'privacy'; who: 'landlord', 'renter' or 'manager' (hostels)
+// Terms of use and Privacy policy pop-up, with a tab for each. start: 'terms' or 'privacy'; who: 'landlord', 'renter', 'manager' or 'student' (hostels)
 export default function LegalBox({ start = 'terms', who = 'landlord', onClose }) {
   const [tab, setTab] = useState(start);
   const SETS = {
     landlord: [LANDLORD_TERMS, LANDLORD_PRIVACY, 'For landlords'],
     renter: [RENTER_TERMS, RENTER_PRIVACY, 'For renters'],
     manager: [MANAGER_TERMS, MANAGER_PRIVACY, 'For hostel managers'],
+    student: [STUDENT_TERMS, STUDENT_PRIVACY, 'For students'],
   };
   const set = SETS[who] || SETS.landlord;
   const secs = tab === 'terms' ? set[0] : set[1];

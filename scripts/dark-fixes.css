@@ -24,3 +24,10 @@
     color: #0e6e8c;
   }
 }
+/* student fee card: the bar fill and debt line keep their light look on the hostel colour */
+:root[data-theme='dark'] .hs-fhero-bar > span {
+  background: #fff;
+}
+:root[data-theme='dark'] .hs-fhero-debt {
+  background: rgba(0, 0, 0, 0.18);
+}

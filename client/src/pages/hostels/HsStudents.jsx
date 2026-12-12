@@ -10,9 +10,14 @@ const first = (n) => n.split(' ')[0];
 const linkSent = (s) => s.sent_to === s.phone;
 
 // a student's picture or initials
-const Ava = ({ s }) => <span className="hs-ava">{hsInitials(s.name)}</span>;
+const Ava = ({ s }) => (
+  <span className="hs-ava">
+    {hsInitials(s.name)}
+    {s.photo_url && <img className="av-img" src={s.photo_url} alt="" />}
+  </span>
+);
 
-// the tags on a student: fees, coming back, join SMS
+// the tags on a student: fees, coming back, join SMS, a new name waiting
 function Chips({ s }) {
   const owes = hsOwed(s) > 0;
   return (
@@ -20,6 +25,7 @@ function Chips({ s }) {
       <span className={'hs-chip ' + (owes ? 'warn' : 'ok')}>{owes ? 'Owes ' + money(hsOwed(s)) : 'Paid up'}</span>
       {s.coming_back && <span className="hs-chip info">{s.coming_back === 'yes' ? 'Coming back' : 'Leaving'}</span>}
       {!s.joined && <span className={'hs-chip' + (linkSent(s) ? '' : ' warn')}>{linkSent(s) ? 'Invite sent' : 'Not invited yet'}</span>}
+      {s.name_req && <span className="hs-chip warn">New name asked</span>}
     </span>
   );
 }
@@ -492,6 +498,11 @@ export function StudentCard({ h, run, say, sid, onClose, onBed }) {
       say(first(s.name) + ' was removed. Bed ' + s.bed + ' in ' + (r?.name || '') + ' is free.');
       onClose();
     });
+  const nameReq = (ok) =>
+    act(async () => {
+      await run(base + '/name', 'POST', { ok });
+      say(ok ? 'Name changed to ' + s.name_req + '.' : 'Name change declined. ' + first(s.name) + ' keeps the old name.');
+    });
   const saveEdit = () => {
     const n = ed.name.trim().replace(/\s+/g, ' ');
     const p = clean(ed.phone);
@@ -563,6 +574,24 @@ export function StudentCard({ h, run, say, sid, onClose, onBed }) {
             <small className="hs-note">
               {linkSent(s) ? 'Join SMS sent. They join with ' + typePhone(s.phone) + '.' : 'This student has not had the join SMS yet.'}
             </small>
+          )}
+
+          {/* the student asked for a new name; only the manager decides */}
+          {h.role === 'manager' && s.name_req && (
+            <div className="hs-card hs-namereq">
+              <span className="hs-grow">
+                <b>Asked to change name</b>
+                <small>
+                  {s.name} → {s.name_req}
+                </small>
+              </span>
+              <button className="btn ghost sm" onClick={() => nameReq(false)} disabled={busy}>
+                Decline
+              </button>
+              <button className="btn sm hs-btn" onClick={() => nameReq(true)} disabled={busy}>
+                Approve
+              </button>
+            </div>
           )}
 
           <div className="hs-kv">

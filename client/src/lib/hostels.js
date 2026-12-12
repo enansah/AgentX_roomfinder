@@ -208,3 +208,20 @@ export const hsFreeBeds = (h) =>
   );
 // students a notice goes to: everyone or one block
 export const hsRecipients = (h, to) => h.students.filter((s) => to === 'all' || hsRoomOf(h, s)?.block === to);
+
+// the student remembered on this phone: { sid, name, hostel, phone, keep, left }. keep = "Keep me signed in" was ticked
+const ME = 'agx-hs-me';
+export const savedStudent = () => {
+  try {
+    const v = JSON.parse(localStorage.getItem(ME) || 'null');
+    return v && v.sid ? v : null;
+  } catch {
+    return null;
+  }
+};
+export const saveStudent = (v) => {
+  try {
+    if (v) localStorage.setItem(ME, JSON.stringify(v));
+    else localStorage.removeItem(ME);
+  } catch {}
+};

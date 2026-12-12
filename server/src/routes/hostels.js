@@ -281,7 +281,7 @@ async function load(id, req) {
     query('select id, text from hostel_rules where hostel_id = $1 order by position, id', [id]),
     query('select id, beds, slot, use, url from hostel_photos where hostel_id = $1 order by position, id', [id]),
     query(
-      `select id, room_id, bed, name, phone, fee, debt, sent_to, joined, rules_at, coming_back, created_at
+      `select id, room_id, bed, name, phone, fee, debt, sent_to, joined, rules_at, coming_back, created_at, photo_url, name_req
          from hostel_students where hostel_id = $1 and left_at is null order by name, id`,
       [id],
     ),
@@ -470,6 +470,21 @@ router.patch('/:id/students/:sid', requireUser(), idOk, staffOnly, async (req, r
   res.json({ hostel: await load(req.params.id, req) });
 });
 
+// POST /api/hostels/:id/students/:sid/name { ok }: the manager approves or declines a student's new name
+router.post('/:id/students/:sid/name', requireUser(), idOk, staffOnly, managerOnly("approve students' names"), async (req, res) => {
+  const s = await studentOf(req, res);
+  if (!s) return;
+  if (!s.name_req) return res.status(400).json({ error: 'No new name is waiting.' });
+  if (req.body.ok === true) {
+    await query('update hostel_students set name = name_req, name_req = null where id = $1', [s.id]);
+    await logChange(req.params.id, 'Manager approved ' + s.name + "'s new name: " + s.name_req);
+  } else {
+    await query('update hostel_students set name_req = null where id = $1', [s.id]);
+    await logChange(req.params.id, 'Manager declined ' + s.name + "'s name change");
+  }
+  res.json({ hostel: await load(req.params.id, req), name: s.name_req });
+});
+
 // DELETE /api/hostels/:id/students/:sid: remove from the hostel; the bed is free again
 router.delete('/:id/students/:sid', requireUser(), idOk, staffOnly, managerOnly('remove students'), async (req, res) => {
   const s = await studentOf(req, res);
@@ -597,14 +612,13 @@ router.put('/:id/payout', requireUser(), idOk, staffOnly, managerOnly('change wh
   res.json({ hostel: await load(req.params.id, req) });
 });
 
-// POST /api/hostels/:id/rules: add a rule; every student must accept the rules again
+// POST /api/hostels/:id/rules: add a rule; nobody has to accept again, students see it in their Rules tab
 router.post('/:id/rules', requireUser(), idOk, staffOnly, managerOnly('change the house rules'), async (req, res) => {
   const text = clean(req.body.text, 200);
   if (!text) return res.status(400).json({ error: 'Type the rule first' });
   const { rows } = await query('select count(*)::int as n, coalesce(max(position), -1) as top from hostel_rules where hostel_id = $1', [req.params.id]);
   if (rows[0].n >= 30) return res.status(400).json({ error: 'You can have up to 30 rules.' });
   await query('insert into hostel_rules (hostel_id, text, position) values ($1, $2, $3)', [req.params.id, text, rows[0].top + 1]);
-  await query('update hostel_students set rules_at = null where hostel_id = $1 and left_at is null', [req.params.id]);
   res.status(201).json({ hostel: await load(req.params.id, req) });
 });
 

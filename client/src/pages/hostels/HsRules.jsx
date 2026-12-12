@@ -91,7 +91,7 @@ export function RulesTab({ h, run, say }) {
               Add
             </button>
           </div>
-          <small className="hs-note">Adding a rule asks every student to accept the rules again.</small>
+          <small className="hs-note">Students see a new rule in their Rules tab. Nobody has to accept again.</small>
         </>
       )}
       {err && <span className="err">{err}</span>}
