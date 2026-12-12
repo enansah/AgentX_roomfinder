@@ -34,6 +34,8 @@ import HostelPage from './pages/hostels/HostelPage.jsx';
 import HostelFind from './pages/hostels/HostelFind.jsx';
 import HostelDash from './pages/hostels/HostelDash.jsx';
 import StaffSite from './pages/staff/StaffSite.jsx';
+import Partners from './pages/partners/Partners.jsx';
+import JoinCode from './pages/partners/JoinCode.jsx';
 
 // the map and Saved: inside the menu for signed-in tenants, full screen for everyone else
 function MenuIfTenant() {
@@ -68,6 +70,9 @@ export default function App() {
 
                 {/* AGENTX staff site (later its own address: admin.agentx.com.gh) */}
                 <Route path="/staff/:view?" element={<StaffSite />} />
+                {/* Partners site for marketers (later partners.agentx.com.gh), and a marketer's join link */}
+                <Route path="/partners/:tab?" element={<Partners />} />
+                <Route path="/join/:code" element={<JoinCode />} />
 
                 {/* Find a room and Saved (open to everyone); a room's page opens over the map */}
                 <Route element={<MenuIfTenant />}>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import LocationMap from '../../components/LocationMap.jsx';
 import CodeField from '../../components/CodeField.jsx';
@@ -48,6 +48,8 @@ export default function ListHostel() {
   const say = useToast();
   // "Claim it" on a grey hostel in Find a hostel: its name, school and map pin come filled in
   const claim = useLocation().state?.claim;
+  // a marketer's link (/join/MK-YAW24) fills in their code
+  const mkLink = (useSearchParams()[0].get('mk') || '').toUpperCase().slice(0, 8);
   const [step, setStep] = useState(0);
   const [err, setErr] = useState('');
   const [f, setF] = useState(() => ({
@@ -58,7 +60,7 @@ export default function ListHostel() {
     gps: '',
     mgr: user?.name || '',
     phone: user ? typePhone(user.phone) : '',
-    mk: '',
+    mk: mkLink,
     color: HS_LOOKS[0].c,
     grad: '',
     logo: null,

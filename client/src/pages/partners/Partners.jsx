@@ -1,0 +1,484 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import Icon from '../../components/Icon.jsx';
+import Logo from '../../components/Logo.jsx';
+import LegalBox from '../../components/LegalBox.jsx';
+import AppearanceBox from '../../components/AppearanceBox.jsx';
+import { OtpBoxes } from '../staff/StaffSignIn.jsx';
+import { api } from '../../lib/api.js';
+import { useToast } from '../../lib/toast.jsx';
+import { useTheme } from '../../lib/theme.jsx';
+import { typePhone } from '../../lib/phone.js';
+import '../../layouts/landlord.css';
+import '../landlord/roomform.css';
+import '../auth/auth.css';
+import '../tenant/tenant.css';
+import '../staff/staff.css';
+import './partners.css';
+
+const money2 = (n) => 'GH₵' + Number(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const ago = (t) => {
+  const m = Math.round((Date.now() - new Date(t)) / 6e4);
+  const d = Math.round(m / 1440);
+  return m < 60 ? Math.max(1, m) + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : d + (d === 1 ? ' day ago' : ' days ago');
+};
+const when = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const initials = (n) =>
+  String(n)
+    .split(/\s+/)
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+// months of the 12 an account has used
+const usedOf = (at) => Math.min(12, Math.max(0, Math.floor((Date.now() - new Date(at)) / (30.4 * 864e5))));
+const SITE = 'https://agentx.com.gh';
+
+const TABS = [
+  ['home', 'Home', 'home'],
+  ['accounts', 'Landlords and hostels', 'users'],
+  ['money', 'Money', 'cash'],
+  ['tips', 'Tips', 'sparkle'],
+];
+const TIPS = [
+  ['Start with people you know', 'Landlords, caretakers and hostel owners in your area trust you most. Begin there.'],
+  ['Show it on your phone', 'Open AGENTX and show a room on the map. Most owners get it in a minute.'],
+  ['Talk about what they get', 'Landlords care about rent on time and fewer empty rooms. Hostels care about fees, notices and a full house.'],
+  ['Help list the first room', 'Sit with the owner for 10 minutes and add their first room or hostel. Owners who start well keep using it.'],
+  ['Visit near the start of a semester', 'Hostels are busiest just before students arrive, and students search for rooms then too.'],
+];
+
+// Partners site (later partners.agentx.com.gh): marketers sign in with their MoMo number and see what they earn
+export default function Partners() {
+  const { tab = 'home' } = useParams();
+  const nav = useNavigate();
+  const say = useToast();
+  const { dark } = useTheme();
+  const [d, setD] = useState(null); // { me, pays } or false when signed out
+  const [look, setLook] = useState(false);
+
+  const load = useCallback(
+    () =>
+      api('/partners/me')
+        .then(setD)
+        .catch(() => setD(false)),
+    [],
+  );
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const signOut = async () => {
+    await api('/partners/sign-out', { method: 'POST' }).catch(() => {});
+    setD(false);
+    nav('/partners');
+    say('Signed out of the marketer page.');
+  };
+
+  return (
+    <div className="mp2-page">
+      <div className="mp2-frame">
+        <div className="mp2-top">
+          <span className="mp2-brand">
+            <span className="mp2-logo">
+              <Logo />
+              <span className="mp2-tagname">Partners</span>
+            </span>
+            <small>partners.agentx.com.gh</small>
+          </span>
+          <span className="mp2-acts">
+            <button className="mp-link" onClick={() => setLook(true)} aria-haspopup="dialog" aria-label="Appearance" title="Appearance">
+              <Icon name={dark ? 'moon' : 'sun'} /> <span className="mp-lbl">Appearance</span>
+            </button>
+            {d && (
+              <button className="mp-link" onClick={signOut} aria-label="Sign out" title="Sign out">
+                <Icon name="logout" /> <span className="mp-lbl">Sign out</span>
+              </button>
+            )}
+          </span>
+        </div>
+        {d === false && <Gate onIn={() => load().then(() => say('Signed in.'))} />}
+        {d && <Pages d={d} tab={tab} go={(t) => nav(t === 'home' ? '/partners' : '/partners/' + t)} reload={load} />}
+      </div>
+      {look && <AppearanceBox onClose={() => setLook(false)} />}
+    </div>
+  );
+}
+
+// sign in: the MoMo number the team added, then the SMS code (and the terms the first time)
+function Gate({ onIn }) {
+  const [g, setG] = useState({ step: 'phone', phone: '', code: '', terms: false, needTerms: false, devCode: '', err: '' });
+  const [legal, setLegal] = useState('');
+  const [busy, setBusy] = useState(false);
+  const set = (x) => setG((o) => ({ ...o, ...x }));
+  const isCode = g.step === 'code';
+
+  const send = async () => {
+    const r = await api('/partners/code', { method: 'POST', body: { phone: g.phone } });
+    set({ step: 'code', code: '', needTerms: r.needTerms, devCode: r.devCode || '', err: '' });
+  };
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      if (!isCode) await send();
+      else {
+        if (g.needTerms && !g.terms) return set({ err: 'Tick the box to agree to the AGENTX terms' });
+        await api('/partners/verify', { method: 'POST', body: { phone: g.phone, code: g.code, terms: g.terms } });
+        await onIn();
+      }
+    } catch (x) {
+      set({ err: x.message, ...(isCode ? { code: '' } : {}) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mp2-gwrap">
+      <div className="mp2-pitch">
+        <b>
+          Bring landlords and hostels to <span className="mp2-or">AGENTX</span>.
+        </b>
+        <span>Earn 16% of what AGENTX earns from each one, for their first year.</span>
+        <span className="mp2-pts">
+          {[
+            ['tag', 'Share your own code or link'],
+            ['sparkle', 'Earn from every payment for 12 months'],
+            ['cash', 'Get paid to your MoMo number'],
+          ].map(([ic, t]) => (
+            <span key={ic} className="mp2-pt">
+              <span className="mp2-pt-ic">
+                <Icon name={ic} />
+              </span>
+              {t}
+            </span>
+          ))}
+        </span>
+      </div>
+      <form className="card mp2-gate" onSubmit={submit}>
+        <div>
+          <b className="mp2-gt">{isCode ? 'Check your phone' : 'Marketer sign in'}</b>
+          <div className="mp2-gs">{isCode ? 'Enter the 6-digit code sent to ' + g.phone + '.' : 'Use the MoMo number the AGENTX team added you with.'}</div>
+        </div>
+        {!isCode && (
+          <label className="sx-f">
+            <span className="lbl">MoMo number</span>
+            <input
+              className="in"
+              type="tel"
+              inputMode="tel"
+              value={g.phone}
+              onChange={(e) => set({ phone: typePhone(e.target.value), err: '' })}
+              placeholder="024 123 4567"
+              autoComplete="tel"
+              autoFocus
+            />
+          </label>
+        )}
+        {isCode && <OtpBoxes value={g.code} onChange={(code) => set({ code, err: '' })} devCode={g.devCode} onResend={() => send().catch((x) => set({ err: x.message }))} />}
+        {isCode && g.needTerms && (
+          <label className="agree">
+            <input type="checkbox" checked={g.terms} onChange={(e) => set({ terms: e.target.checked, err: '' })} />
+            <span>
+              I agree to the AGENTX{' '}
+              <button type="button" className="agree-link" onClick={(e) => (e.preventDefault(), setLegal('terms'))}>
+                Terms of use
+              </button>{' '}
+              and{' '}
+              <button type="button" className="agree-link" onClick={(e) => (e.preventDefault(), setLegal('privacy'))}>
+                Privacy policy
+              </button>
+            </span>
+          </label>
+        )}
+        {g.err && <span className="err">{g.err}</span>}
+        <button className="btn pri block" disabled={busy}>
+          {busy ? 'Please wait…' : isCode ? 'Sign in' : 'Send code'}
+        </button>
+        {isCode && (
+          <button type="button" className="sx-forgot" onClick={() => set({ step: 'phone', code: '', err: '' })}>
+            Use a different number
+          </button>
+        )}
+      </form>
+      {legal && <LegalBox start={legal} who="marketer" onClose={() => setLegal('')} />}
+    </div>
+  );
+}
+
+// a total: label and icon on top, the amount, a line under it
+function Kpi({ label, value, sub, icon, tone }) {
+  return (
+    <div className="mp2-kpi">
+      <span className="mp2-ktop">
+        <small>{label}</small>
+        <span className={'mp2-kic ' + tone}>
+          <Icon name={icon} />
+        </span>
+      </span>
+      <b>{value}</b>
+      <small>{sub}</small>
+    </div>
+  );
+}
+
+// the signed-in pages: Home, Landlords and hostels, Money, Tips
+function Pages({ d, tab, go, reload }) {
+  const say = useToast();
+  const [flt, setFlt] = useState('all');
+  const [busy, setBusy] = useState(false);
+  const { me, pays } = d;
+  const phone = typePhone(me.phone);
+  const link = SITE + '/join/' + me.code;
+  const rows = me.accts.map((a) => {
+    const used = usedOf(a.at);
+    const on = used < 12;
+    return { ...a, used, on, left: on ? 12 - used + ' of 12 months left' : '12 months ended', kind: a.side === 'homes' ? 'Landlord' : 'Hostel' };
+  });
+  const onN = rows.filter((r) => r.on).length;
+  const shown = rows.filter((r) => flt === 'all' || (flt === 'on' ? r.on : !r.on));
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+    } catch {}
+    say('Link copied.');
+  };
+  const share = () => {
+    const text = `Rent out your rooms or hostel on AGENTX. Sign up with my code ${me.code}: ${link}`;
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  };
+  const ask = async () => {
+    setBusy(true);
+    try {
+      await api('/partners/ask', { method: 'POST' });
+      await reload();
+      say('Sent. The AGENTX team will pay you by MoMo.');
+    } catch (e) {
+      say(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <div className="mp2-hello">
+        <h1>Hi {me.name.split(' ')[0]}</h1>
+        <p>Your AGENTX marketer page</p>
+      </div>
+      <nav className="mp2-nav" aria-label="Marketer pages">
+        {TABS.map(([k, label, ic]) => (
+          <button key={k} className={'mp2-tab' + (tab === k ? ' on' : '')} aria-current={tab === k ? 'page' : 'false'} onClick={() => go(k)}>
+            <Icon name={ic} />
+            <span>{label}</span>
+          </button>
+        ))}
+      </nav>
+
+      {tab === 'home' && (
+        <div className="mp2-pg">
+          <div className="mp2-kpis">
+            <Kpi label="To be paid to you" value={money2(me.owed)} sub={'Sent to ' + phone + ' by MoMo'} icon="cash" tone="amber" />
+            <Kpi label="Earned so far" value={money2(me.earned)} sub={'Paid to you: ' + money2(me.paid)} icon="sparkle" tone="green" />
+            <Kpi label="Landlords and hostels" value={String(rows.length)} sub={onN + ' still earning'} icon="users" tone="teal" />
+            <Kpi label="Your commission" value={me.rate + '%'} sub="Of what AGENTX earns, first 12 months" icon="tag" tone="grey" />
+          </div>
+          <div className="mp2-two">
+            <section className="card mp2-card mp2-code" aria-label="Your code">
+              <h2 className="mp2-h2">
+                <span className="mp2-bub">
+                  <Icon name="tag" />
+                </span>
+                Your code
+              </h2>
+              <span className="mk-code mp-big">{me.code}</span>
+              <p className="mp2-sub">
+                Landlords and hostel owners type this code when they sign up, or open your link: <b>{link.replace('https://', '')}</b>
+              </p>
+              <div className="mk-acts">
+                <button className="btn pri sm" onClick={copy}>
+                  <Icon name="copy" /> Copy link
+                </button>
+                <button className="btn ghost sm" onClick={share}>
+                  <Icon name="chat" /> Share on WhatsApp
+                </button>
+              </div>
+            </section>
+            <section className="card mp2-card mp2-ask" aria-label="Get paid">
+              <div className="mp2-ask-top">
+                <span className="mp2-bub amber">
+                  <Icon name="cash" />
+                </span>
+                <span className="mp2-grow">
+                  <b>{me.owed > 0 ? money2(me.owed) + ' ready to be paid' : 'Nothing to pay yet'}</b>
+                  <small>
+                    {me.asked
+                      ? 'You asked to be paid. The AGENTX team will send it to ' + phone + '.'
+                      : me.owed > 0
+                        ? 'Ask the AGENTX team to send it to your MoMo, ' + phone + '.'
+                        : 'You earn when your landlords and hostels pay AGENTX.'}
+                  </small>
+                </span>
+              </div>
+              {me.owed > 0 && !me.asked && (
+                <button className="btn pri sm" onClick={ask} disabled={busy}>
+                  <Icon name="bell" /> Ask to be paid
+                </button>
+              )}
+              {me.asked && (
+                <span className="mx-tag earn">
+                  <Icon name="check" /> Asked
+                </span>
+              )}
+            </section>
+          </div>
+        </div>
+      )}
+
+      {tab === 'accounts' && (
+        <div className="mp2-pg">
+          <section className="card mp2-card" aria-label="Landlords and hostels you brought">
+            <h2 className="mp2-h2">
+              <span className="mp2-bub">
+                <Icon name="users" />
+              </span>
+              Landlords and hostels you brought
+            </h2>
+            <p className="mp2-sub">
+              {rows.length + (rows.length === 1 ? ' account' : ' accounts') + ' · ' + onN + ' earning · ' + (rows.length - onN) + ' ended'}
+            </p>
+            <div className="mp2-chips" role="group" aria-label="Show">
+              {[
+                ['all', 'All'],
+                ['on', 'Earning'],
+                ['off', 'Ended'],
+              ].map(([k, label]) => (
+                <button key={k} className="mp2-chip" aria-pressed={flt === k} onClick={() => setFlt(k)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="mp2-list">
+              {shown.map((x) => (
+                <div key={x.side + x.id} className="mp2-row">
+                  <div className="mp2-row-top">
+                    <span className="mp2-ini" aria-hidden="true">
+                      {initials(x.name)}
+                    </span>
+                    <span className="mp2-grow">
+                      <b>{x.name}</b>
+                      <small>{x.kind + ' · joined ' + ago(x.at)}</small>
+                    </span>
+                    <span className={'mp2-tag' + (x.on ? ' on' : '')}>{x.on ? 'Earning' : 'Ended'}</span>
+                  </div>
+                  <div className="mp2-bar" role="img" aria-label={x.left}>
+                    <i style={{ width: Math.round((x.used / 12) * 100) + '%' }} />
+                  </div>
+                  <div className="mp2-row-foot">
+                    <span>{x.left}</span>
+                    <span>
+                      You earned <b>{money2(x.earned)}</b>
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {!shown.length && <p className="mp2-sub">None here yet. Share your code with landlords and hostel owners to start earning.</p>}
+          </section>
+        </div>
+      )}
+
+      {tab === 'money' && (
+        <div className="mp2-pg">
+          <div className="mp2-kpis three">
+            <Kpi label="Earned so far" value={money2(me.earned)} sub={'From ' + rows.length + (rows.length === 1 ? ' account' : ' accounts')} icon="sparkle" tone="green" />
+            <Kpi label="Paid to you" value={money2(me.paid)} sub={'Sent to ' + phone} icon="check" tone="grey" />
+            <Kpi label="To be paid to you" value={money2(me.owed)} sub="Ask for it on Home" icon="cash" tone="amber" />
+          </div>
+          <div className="mp2-two">
+            <section className="card mp2-card">
+              <h2 className="mp2-h2">
+                <span className="mp2-bub">
+                  <Icon name="users" />
+                </span>
+                Money from each one
+              </h2>
+              <div className="mp2-lines">
+                {rows.map((x) => (
+                  <div key={x.side + x.id} className="mp2-line">
+                    <span className="mp2-grow">
+                      <b>{x.name}</b>
+                      <small>{x.kind + ' · ' + x.used + ' of 12 months'}</small>
+                    </span>
+                    <b>{money2(x.earned)}</b>
+                  </div>
+                ))}
+              </div>
+              {!rows.length && <p className="mp2-sub">Nothing yet.</p>}
+            </section>
+            <section className="card mp2-card">
+              <h2 className="mp2-h2">
+                <span className="mp2-bub green">
+                  <Icon name="cash" />
+                </span>
+                Payments to you
+              </h2>
+              <div className="mp2-lines">
+                {pays.map((p) => (
+                  <div key={p.id} className="mp2-line">
+                    <span className="mp2-grow">
+                      <b>{when(p.at)}</b>
+                      <small>{(p.status === 'pending' ? 'On its way · ' : '') + 'MoMo to ' + typePhone(p.phone)}</small>
+                    </span>
+                    <b>{money2(p.amount)}</b>
+                  </div>
+                ))}
+              </div>
+              {!pays.length && <p className="mp2-sub">No payments yet. Ask to be paid on Home once you have money waiting.</p>}
+            </section>
+          </div>
+          <p className="mp2-foot">You keep earning from each landlord or hostel while they pay AGENTX, for their first 12 months.</p>
+        </div>
+      )}
+
+      {tab === 'tips' && (
+        <div className="mp2-pg">
+          <div className="mp2-two">
+            <section className="card mp2-card">
+              <h2 className="mp2-h2">
+                <span className="mp2-bub green">
+                  <Icon name="sparkle" />
+                </span>
+                How you earn
+              </h2>
+              <ul className="mp2-ul">
+                <li>You earn {me.rate}% of what AGENTX earns from each landlord or hostel you bring in, for their first 12 months.</li>
+                <li>Hostel fees and free first semesters earn nothing, because AGENTX takes no money from them.</li>
+                <li>The AGENTX team sends what you earn to your MoMo number.</li>
+              </ul>
+            </section>
+            <section className="card mp2-card">
+              <h2 className="mp2-h2">
+                <span className="mp2-bub">
+                  <Icon name="speaker" />
+                </span>
+                Tips to bring more landlords and hostels
+              </h2>
+              <p className="mp2-sub">Simple things that help owners say yes, and keep paying.</p>
+              <div className="mp2-tips">
+                {TIPS.map(([t, s]) => (
+                  <div key={t} className="mp2-tip">
+                    <b>{t}</b>
+                    <span>{s}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

@@ -28,7 +28,7 @@ const typeInvite = (v) => {
 const pwScore = (pw) => [/.{8,}/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(pw || '')).length;
 
 // six code boxes over one hidden input
-function OtpBoxes({ value, onChange, devCode, onResend }) {
+export function OtpBoxes({ value, onChange, devCode, onResend }) {
   const [wait, setWait] = useState(30);
   useEffect(() => {
     if (wait <= 0) return;

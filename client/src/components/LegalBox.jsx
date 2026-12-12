@@ -9,10 +9,12 @@ import {
   MANAGER_PRIVACY,
   STUDENT_TERMS,
   STUDENT_PRIVACY,
+  MARKETER_TERMS,
+  MARKETER_PRIVACY,
   LEGAL_DATE,
 } from '../lib/legal.js';
 
-// Terms of use and Privacy policy pop-up, with a tab for each. start: 'terms' or 'privacy'; who: 'landlord', 'renter', 'manager' or 'student' (hostels)
+// Terms of use and Privacy policy pop-up, with a tab for each. start: 'terms' or 'privacy'; who: 'landlord', 'renter', 'manager', 'student' (hostels) or 'marketer'
 export default function LegalBox({ start = 'terms', who = 'landlord', onClose }) {
   const [tab, setTab] = useState(start);
   const SETS = {
@@ -20,6 +22,7 @@ export default function LegalBox({ start = 'terms', who = 'landlord', onClose })
     renter: [RENTER_TERMS, RENTER_PRIVACY, 'For renters'],
     manager: [MANAGER_TERMS, MANAGER_PRIVACY, 'For hostel managers'],
     student: [STUDENT_TERMS, STUDENT_PRIVACY, 'For students'],
+    marketer: [MARKETER_TERMS, MARKETER_PRIVACY, 'For marketers'],
   };
   const set = SETS[who] || SETS.landlord;
   const secs = tab === 'terms' ? set[0] : set[1];
