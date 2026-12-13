@@ -14,11 +14,6 @@ export const HS_DUTIES = [
 ];
 const first = (n) => String(n || '').split(' ')[0];
 const low = (t) => t.charAt(0).toLowerCase() + t.slice(1);
-// "Can record payments, post notices and add students", or "Basic duties only"
-const canText = (d) => {
-  const on = HS_DUTIES.filter(([k]) => d[k]).map(([, label]) => label.toLowerCase());
-  return on.length ? 'Can ' + (on.length > 1 ? on.slice(0, -1).join(', ') + ' and ' + on[on.length - 1] : on[0]) : 'Basic duties only';
-};
 
 // Staff and visitors: porters with their duties and invites (manager), and the visitors book (everyone)
 export function StaffTab({ h, run, say, start }) {
@@ -128,9 +123,7 @@ export function StaffTab({ h, run, say, start }) {
                               <b>{p.name}</b>
                               <span className="hs-chip info">Porter</span>
                             </span>
-                            <small>
-                              {typePhone(p.phone)} · {canText(p.duties)}
-                            </small>
+                            <small>{typePhone(p.phone)}</small>
                           </span>
                           <span className={'hs-chip ' + (p.joined ? 'ok' : 'info')}>{p.joined ? 'Active' : 'Invite sent'}</span>
                           <Icon name="next" size={16} className="hs-sdd-ch" />

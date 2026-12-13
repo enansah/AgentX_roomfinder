@@ -1,6 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
+import { startErrorBuzz } from './lib/errorBuzz.js';
+import { startCascade } from './lib/cascade.js';
 import './styles.css';
 import './pages/status.css';
 import './pages/auth/auth.css';
@@ -19,6 +21,11 @@ import './pages/help/help.css';
 import './pages/chat/chat.css';
 // dark mode goes last so it wins over the light styles
 import './dark.css';
+
+// errors buzz the phone and scroll into view
+startErrorBuzz();
+// cards come into place one after another
+startCascade();
 
 // Start the React app inside <div id="root"> in index.html
 createRoot(document.getElementById('root')).render(

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
-import Dialog from '../../components/Dialog.jsx';
+import SignOutAsk from '../../components/SignOutAsk.jsx';
 import AppearanceBox from '../../components/AppearanceBox.jsx';
 import { api } from '../../lib/api.js';
 import { useTheme } from '../../lib/theme.jsx';
@@ -21,6 +21,7 @@ import '../landlord/account.css';
 import '../help/help.css';
 import './hostels.css';
 import { useBack, useBackTab } from '../../lib/back.js';
+import { useIconPop } from '../../lib/iconPop.js';
 
 // the student's tabs; My profile opens from their card
 const TABS = [
@@ -241,6 +242,7 @@ function Dash({ d, reload }) {
   const { dark } = useTheme();
   const { hostel: h, me } = d;
   const [tab, setTab] = useBackTab('home'); // phone Back goes to the tab before
+  const popRef = useIconPop(tab, tab === 'home');
   const [modal, setModal] = useState(''); // 'out', 'me', 'look', 'chat', 'rate' or 'pay'
   const fab = useFabDrag('stu');
   // the bank deposit form and the complaint form
@@ -406,7 +408,7 @@ function Dash({ d, reload }) {
         <span className="hs-gate-t">
           <small>{h.name}</small>
           <b>{title}</b>
-          <p>{p}</p>
+          {p && <p>{p}</p>}
         </span>
       </div>
     </div>
@@ -439,7 +441,7 @@ function Dash({ d, reload }) {
           </div>
         </div>
 
-        <div className="hs-main">
+        <div className="hs-main" ref={popRef}>
           <div className="hs-in hs-narrow">
             {/* Home: hello, your room, the fee, next year and the latest notice */}
             {tab === 'home' && (
@@ -647,9 +649,7 @@ function Dash({ d, reload }) {
                   </div>
                   <div className="trust">
                     <Icon name="shield" />
-                    <span>
-                      Pay only in the app, at the hostel office, or into the hostel account shown here. Never send fees to a personal number someone texts you.
-                    </span>
+                    <span>Pay only in the app, at the office or into the hostel account here. Never to a number someone texts you.</span>
                   </div>
                 </div>
                 {/* paid at the bank: tell the hostel, and the bank payments you sent */}
@@ -662,7 +662,7 @@ function Dash({ d, reload }) {
                       <span className="hs-gate-t">
                         <small>Bank deposit</small>
                         <b>Paid at the bank?</b>
-                        <p>If you paid into the hostel's bank account, tell the hostel here. It counts once they check their statement and confirm it.</p>
+                        <p>Tell the hostel here. It counts once they confirm it.</p>
                       </span>
                     </div>
                     {po?.kind === 'bank' && (
@@ -749,7 +749,6 @@ function Dash({ d, reload }) {
                       <span className="hs-gate-t">
                         <small>Something not working?</small>
                         <b>Report a problem</b>
-                        <p>The manager and porters see it straight away.</p>
                       </span>
                     </div>
                     <span className="hs-rep-l">What is it about?</span>
@@ -847,7 +846,7 @@ function Dash({ d, reload }) {
             {/* My profile: your card, your details, phone alerts and Rate AGENTX */}
             {tab === 'profile' && (
               <div className="hs-profile">
-                {head('user', 'My profile', 'This is how your hostel manager and porters see you.')}
+                {head('user', 'My profile')}
                 <div className="hs-card hs-you">
                   {ava('hs-ava lg')}
                   <span className="hs-grow">
@@ -856,7 +855,6 @@ function Dash({ d, reload }) {
                       Student
                     </small>
                     <b>{me.name}</b>
-                    <small className="hs-note">Your photo shows on your card for the hostel manager and porters</small>
                     {me.name_req && <small className="hs-chip warn hs-req">New name "{me.name_req}" is waiting for the manager</small>}
                   </span>
                   <div className="hs-you-b">
@@ -1017,11 +1015,7 @@ function Dash({ d, reload }) {
       {modal === 'chat' && <HelpChat as="student" onClose={() => setModal('')} />}
       {modal === 'rate' && <RateSheet path="/student/feedback" onClose={() => setModal('')} />}
       {modal === 'pay' && <HsPaySheet h={h} me={me} amount={nextPay} waiting={waiting} onClose={() => setModal('')} onDone={reload} />}
-      {modal === 'out' && (
-        <Dialog title={'Sign out of ' + h.name + '?'} cancelLabel="Stay signed in" okLabel="Sign out" onCancel={() => setModal('')} onOk={out} danger>
-          You will need your phone number and a code to sign back in.
-        </Dialog>
-      )}
+      {modal === 'out' && <SignOutAsk onCancel={() => setModal('')} onOk={out} />}
       {/* a test alert, like it arrives on the phone; tap it to open its tab */}
       {push && (
         <div className="acc-push" role="status" onClick={() => (setPush(null), go(push.tab))}>

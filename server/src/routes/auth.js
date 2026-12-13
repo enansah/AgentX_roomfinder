@@ -67,7 +67,7 @@ router.get('/marketer-code', async (req, res) => {
 // GET /api/auth/me: who is signed in on this device
 router.get('/me', async (req, res) => {
   const user = await currentUser(req);
-  if (!user) return res.status(401).json({ error: 'Not signed in.' });
+  if (!user) return res.status(401).json({ error: 'Please sign in first.' });
   res.json({ user });
 });
 

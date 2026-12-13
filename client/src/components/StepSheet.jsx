@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import Icon from './Icon.jsx';
 import Logo from './Logo.jsx';
+import CodeBoxes from './CodeBoxes.jsx';
 import { useBack } from '../lib/back.js';
 
 // Steps pop-up with a teal band, step count and progress bar (Book this room, Join here). Esc closes it.
@@ -51,27 +52,11 @@ export default function StepSheet({ label, stepText, pct, onClose, children, err
   );
 }
 
-// six boxes over one hidden input for the SMS code; devCode shows while no real SMS is sent
+// the six SMS code boxes; devCode shows while no real SMS is sent
 export function OtpBoxes({ value, onChange, devCode }) {
   return (
     <>
-      <div className="otp">
-        <input
-          className="otp-in"
-          inputMode="numeric"
-          maxLength={6}
-          value={value}
-          onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
-          aria-label="6-digit code"
-          autoComplete="one-time-code"
-          autoFocus
-        />
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <span key={i} className={'otp-box' + (value[i] ? ' full' : '') + (i === value.length ? ' next' : '')}>
-            {value[i] || ''}
-          </span>
-        ))}
-      </div>
+      <CodeBoxes value={value} onChange={onChange} />
       {devCode && <span className="hint">Development: no SMS is sent yet. Your code is {devCode}.</span>}
     </>
   );

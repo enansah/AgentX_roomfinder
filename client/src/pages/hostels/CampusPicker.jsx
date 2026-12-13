@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import Icon from '../../components/Icon.jsx';
+import ClearX from '../../components/ClearX.jsx';
 import { REGIONS } from '../../lib/roomForm.js';
 import { HS_DIR, HS_TYPES, hsTypeName } from '../../lib/hostels.js';
 import { useBack } from '../../lib/back.js';
+import { rank, didYouMean } from '../../lib/guess.js';
 
 // Pick the school a hostel is near: search, filter by kind, or add a school that isn't listed
 // onPick({ name, type, lat, lng, added }). With counts (Find a hostel) it is "Pick a campus", shows hostels per school and has no Add.
@@ -22,8 +24,15 @@ export default function CampusPicker({ value, onPick, onClose, counts }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const words = q.trim().toLowerCase();
-  const found = HS_DIR.filter((c) => (!type || c.type === type) && (!words || (c.name + ' ' + c.short).toLowerCase().includes(words)));
+  // closest schools first; small spelling slips still match, and a guess when nothing does
+  const ofType = HS_DIR.filter((c) => !type || c.type === type);
+  const found = q.trim() ? rank(q, ofType, (c) => c.name + ' ' + c.short) : ofType;
+  const guess = found.length
+    ? ''
+    : didYouMean(
+        q,
+        ofType.flatMap((c) => [c.short, c.name]),
+      );
 
   // a new school goes in the middle of its region until our team checks it
   const saveAdd = () => {
@@ -50,6 +59,7 @@ export default function CampusPicker({ value, onPick, onClose, counts }) {
             <span className="hs-fx-q">
               <Icon name="search" size={16} />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a university, college or nursing school" autoFocus />
+              <ClearX value={q} onClear={() => setQ('')} />
             </span>
             <div className="hs-fx-camp">
               {[['', 'All', 'list'], ...HS_TYPES.map((t) => [t[0], t[2], t[3]])].map(([k, label, ic]) => (
@@ -72,7 +82,18 @@ export default function CampusPicker({ value, onPick, onClose, counts }) {
                   </span>
                 </button>
               ))}
-              {!found.length && <p className="hs-empty">No school by that name yet.</p>}
+              {!found.length &&
+                (guess ? (
+                  <button className="hs-cprow hs-dym" onClick={() => setQ(guess)}>
+                    <Icon name="search" />
+                    <span className="hs-grow">
+                      <b>Did you mean {guess}?</b>
+                      <small>Tap to search for it</small>
+                    </span>
+                  </button>
+                ) : (
+                  <p className="hs-empty">No result found</p>
+                ))}
               {found.length > 40 && <small className="hs-note">Keep typing to see more schools.</small>}
             </div>
             {!counts && (

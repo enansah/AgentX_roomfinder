@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
 import Logo from '../components/Logo.jsx';
 import Icon from '../components/Icon.jsx';
-import Dialog from '../components/Dialog.jsx';
+import SignOutAsk from '../components/SignOutAsk.jsx';
 import Sheet from '../components/Sheet.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { useLive } from '../lib/realtime.jsx';
 import MessagesSheet from '../components/MessagesSheet.jsx';
 import { useFabDrag } from '../lib/fabDrag.js';
+import { useIconPop } from '../lib/iconPop.js';
 
 // menu items, in prototype order. "on" says which paths light up each item.
 // rail: only on the tablet and PC side menu (the phone bar has five places)
@@ -41,6 +42,7 @@ export default function LandlordLayout() {
   const { user, signOut } = useAuth();
   const nav = useNavigate();
   const path = useLocation().pathname.replace(/\/$/, '');
+  const popRef = useIconPop(path, path === '/landlord' || path === '/rooms'); // Home (landlord) and Explore (tenant) are home pages
   const [shut, setShut] = useState(readShut);
   const [askOut, setAskOut] = useState(false);
   const [addMenu, setAddMenu] = useState(false);
@@ -131,7 +133,7 @@ export default function LandlordLayout() {
       </nav>
 
       {/* the page itself */}
-      <main className="ll-page">
+      <main className="ll-page" ref={popRef}>
         <Outlet context={{ askSignOut: () => setAskOut(true) }} />
       </main>
 
@@ -172,11 +174,7 @@ export default function LandlordLayout() {
       )}
 
       {/* ask before signing out */}
-      {askOut && (
-        <Dialog title="Sign out of AGENTX?" cancelLabel="Stay signed in" okLabel="Sign out" onCancel={() => setAskOut(false)} onOk={out} danger>
-          You will need your phone number and a code to sign back in.
-        </Dialog>
-      )}
+      {askOut && <SignOutAsk onCancel={() => setAskOut(false)} onOk={out} />}
     </div>
   );
 }

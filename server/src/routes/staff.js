@@ -379,7 +379,7 @@ router.post('/members/:id/access', requireStaff(true), async (req, res) => {
     throw e;
   });
   if (rows === null) return res.status(409).json({ error: 'AGENTX can have only one manager.' });
-  if (!rows.length) return res.status(404).json({ error: 'Not found' });
+  if (!rows.length) return res.status(404).json({ error: 'This is no longer here. Go back and try again.' });
   if (!active) {
     await query('delete from staff_sessions where staff_id = $1', [id]);
     await releaseChats(id);
@@ -392,7 +392,7 @@ router.post('/members/:id/access', requireStaff(true), async (req, res) => {
 router.post('/members/:id/reset', requireStaff(true), async (req, res) => {
   const id = Number(req.params.id);
   const { rows } = await query('select id, name, email from staff where id = $1 and active and id <> $2', [id, req.staff.id]);
-  if (!rows.length) return res.status(404).json({ error: 'Not found' });
+  if (!rows.length) return res.status(404).json({ error: 'This is no longer here. Go back and try again.' });
   const token = await newReset(id, 30);
   await query('delete from staff_sessions where staff_id = $1', [id]);
   const link = SITE + '?reset=' + token;

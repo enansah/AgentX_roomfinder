@@ -81,7 +81,7 @@ router.put('/pay/:id', requireStaff(true), async (req, res) => {
 
 // POST /api/staff/pay/:id/:kind (manager): pay monthly pay, the bonus or the shares now, by MoMo
 router.post('/pay/:id/:kind', requireStaff(true), async (req, res) => {
-  if (!['monthly', 'bonus', 'share'].includes(req.params.kind)) return res.status(404).json({ error: 'Not found' });
+  if (!['monthly', 'bonus', 'share'].includes(req.params.kind)) return res.status(404).json({ error: 'This is no longer here. Go back and try again.' });
   try {
     const r = await payStaff(req.params.id, req.params.kind, req.staff.id);
     if (r.status === 'failed') return res.status(502).json({ error: 'The MoMo payment did not go through. ' + (r.reason || '') });

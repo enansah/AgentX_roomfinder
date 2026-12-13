@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
+import ClearX from '../../components/ClearX.jsx';
 import { api } from '../../lib/api.js';
 import { money } from '../../lib/rooms.js';
 import { HS_DIR, HS_TYPES, hsInitials, hsTypeName, sizeName } from '../../lib/hostels.js';
 import CampusPicker from './CampusPicker.jsx';
+import { score, rank, didYouMean } from '../../lib/guess.js';
 import HsMap from './HsMap.jsx';
 import '../welcome.css';
 import './hostels.css';
@@ -130,6 +132,7 @@ export default function HostelFind() {
   const [view, setView] = useState(kept.view || 'map');
   const [F, setF] = useState({ ...F0, ...kept.F });
   const [sel, setSel] = useState(null);
+  const [sugOn, setSugOn] = useState(false); // the list of guesses under the search box
   const [ghost, setGhost] = useState(null);
   const [picking, setPicking] = useState(false);
   const [area, setArea] = useState(kept.area || []); // schools a group bubble holds: the map zooms there and splits it
@@ -183,7 +186,7 @@ export default function HostelFind() {
       aiOk(x, F) &&
       (!F.type || typeOf(x.campus) === F.type) &&
       (!F.campus || x.campus === F.campus) &&
-      (!fq || x.name.toLowerCase().includes(fq) || x.campus.toLowerCase().includes(fq)),
+      (!fq || score(q, x.name + ' ' + x.campus + ' ' + shortOf(x.campus)) >= 0),
   );
   const findList = F.sort === 'fee' ? [...shown].sort((a, b) => minFee(a) - minFee(b)) : shown;
 
@@ -194,7 +197,7 @@ export default function HostelFind() {
         (g) =>
           (!F.campus || g.campuses.includes(F.campus)) &&
           (!F.type || g.campuses.some((c) => typeOf(c) === F.type)) &&
-          (!fq || g.name.toLowerCase().includes(fq) || g.campuses.some((c) => c.toLowerCase().includes(fq) || shortOf(c).toLowerCase().includes(fq))),
+          (!fq || score(q, g.name + ' ' + g.campuses.join(' ') + ' ' + g.campuses.map(shortOf).join(' ')) >= 0),
       );
   // searching a name zooms straight to where the matches are (up to 3 schools)
   const autoZ = !F.campus && !F.zoom.length && fq ? [...new Set(shown.map((x) => x.campus).concat(ghAll.map((g) => g.home)))] : [];
@@ -223,6 +226,43 @@ export default function HostelFind() {
   // (schools too close to split even zoomed in show their hostels together)
   const tapBubble = (names, zoom) =>
     names.length === 1 ? pickCampus(names) : zoom >= 12.5 ? (setF((f) => ({ ...f, campus: '', zoom: names })), setArea([])) : setArea(names);
+  // guesses while typing: towns, schools, AGENTX hostels and the grey ones, closest first; when nothing matches, the name they likely meant
+  const sug = useMemo(() => {
+    if (q.trim().length < 2) return null;
+    const items = [
+      ...TOWNS.map((t) => ({ key: 't' + t, icon: 'pin', label: t, sub: 'Town', text: t, pick: () => setQ(t) })),
+      ...dir.map((c) => ({
+        key: 'c' + c.name,
+        icon: 'school',
+        label: c.name,
+        sub: hsTypeName(c.type),
+        text: c.name + ' ' + c.short,
+        pick: () => (pickCampus([c.name]), setQ('')),
+      })),
+      ...hostels.map((x) => ({ key: 'h' + x.id, icon: 'home', label: x.name, sub: shortOf(x.campus), text: x.name, pick: () => rowOf(x).open() })),
+      // a grey place: its school on the map, with its card open
+      ...places.map((g) => ({
+        key: 'g' + g.id,
+        icon: 'home',
+        grey: true,
+        label: g.name,
+        sub: 'Near ' + shortOf(g.home) + ' · Not on AGENTX yet',
+        text: g.name,
+        pick: () => (pickCampus([g.home]), setQ(g.name), setView('map'), setGhost(g.id)),
+      })),
+    ];
+    const list = rank(q, items, (i) => i.text).slice(0, 6);
+    list.guess = list.length
+      ? ''
+      : didYouMean(q, [...dir.flatMap((c) => [c.short, c.name]), ...TOWNS, ...hostels.map((x) => x.name), ...places.map((g) => g.name)]);
+    return list;
+  }, [q, dir, hostels, places]); // eslint-disable-line react-hooks/exhaustive-deps
+  const guess = fq && !shown.length && !ghAll.length ? sug?.guess || '' : '';
+  const dym = guess && (
+    <button className="btn sec sm hs-dym" onClick={() => setQ(guess)}>
+      <Icon name="search" size={16} /> Did you mean {guess}?
+    </button>
+  );
   const allGhana = () => (setF((f) => ({ ...f, campus: '', zoom: [] })), setArea([]), setQ(''), setSel(null), setGhost(null));
   const clearAi = (e) => (e.stopPropagation(), setF((f) => ({ ...f, max: 0, beds: 0, free: false, sort: '' })));
 
@@ -351,7 +391,44 @@ export default function HostelFind() {
           <div className="hs-row">
             <span className="hs-fx-q">
               <Icon name="search" size={16} />
-              <input value={q} onChange={(e) => (setQ(e.target.value), setSel(null))} placeholder="Hostel or school name" />
+              <input
+                value={q}
+                onChange={(e) => (setQ(e.target.value), setSel(null), setSugOn(true))}
+                onFocus={() => setSugOn(true)}
+                onBlur={() => setSugOn(false)}
+                placeholder="Hostel or school name"
+                aria-label="Search hostels and schools"
+              />
+              <ClearX value={q} onClear={() => (setQ(''), setSel(null))} />
+              {sugOn && sug && (
+                <div className="hs-sug" onPointerDown={(e) => e.preventDefault()}>
+                  {sug.map((s) => (
+                    <button key={s.key} className={s.grey ? 'hs-sug-g' : undefined} onClick={() => (s.pick(), setSugOn(false))}>
+                      <span className="hs-sic">
+                        <Icon name={s.icon} size={16} />
+                      </span>
+                      <span className="hs-st">
+                        <b>{s.label}</b>
+                        <small>{s.sub}</small>
+                      </span>
+                    </button>
+                  ))}
+                  {!sug.length &&
+                    (sug.guess ? (
+                      <button onClick={() => setQ(sug.guess)}>
+                        <span className="hs-sic">
+                          <Icon name="search" size={16} />
+                        </span>
+                        <span className="hs-st">
+                          <b>Did you mean {sug.guess}?</b>
+                          <small>Tap to search for it</small>
+                        </span>
+                      </button>
+                    ) : (
+                      <p className="hs-sug-none">No result found</p>
+                    ))}
+                </div>
+              )}
             </span>
             <div className="hs-fx-seg">
               {[
@@ -417,6 +494,7 @@ export default function HostelFind() {
             {data && (zoomed ? !pins.length && !ghosts.length : !camps.length) && (
               <div className="hs-fx-none hs-gm" onClick={(e) => e.stopPropagation()}>
                 <p>No hostels listed here yet.</p>
+                {dym}
                 <a className="btn sec sm" href={gm.url} target="_blank" rel="noreferrer">
                   <Icon name="directions" size={16} /> {gm.text}
                 </a>
@@ -581,6 +659,7 @@ export default function HostelFind() {
               {data && !shown.length && !ghList.length && (
                 <div className="hs-empty hs-gm">
                   <p>No hostels match on AGENTX yet.</p>
+                  {dym}
                   <p className="hs-gm-s">Google Maps may know it and can give you directions.</p>
                   <a className="btn sec sm" href={gm.url} target="_blank" rel="noreferrer">
                     <Icon name="directions" size={16} /> {gm.text}

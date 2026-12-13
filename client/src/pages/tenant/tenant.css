@@ -346,6 +346,50 @@
   border-color: #0e6e8c;
   box-shadow: 0 0 0 3px #e4f3f7;
 }
+/* an empty box shows a dot; a typed number takes its place with a small pop */
+.otp-box:empty::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #b9c6cc;
+}
+.otp:focus-within .otp-box.next::after {
+  box-sizing: border-box;
+  border: 4px solid #0e6e8c;
+  background: none;
+  animation: otpBlink 1s ease-in-out infinite;
+}
+.otp-box.full {
+  animation: otpPop 0.22s ease-out;
+}
+@keyframes otpPop {
+  from {
+    scale: 0.82;
+  }
+}
+@keyframes otpBlink {
+  50% {
+    opacity: 0.3;
+  }
+}
+/* the hostel side uses the hostel's colour */
+.hs-root .otp-box.full,
+.hs-root .otp:focus-within .otp-box.next {
+  border-color: var(--hc, #0e6e8c);
+}
+.hs-root .otp:focus-within .otp-box.next {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--hc, #0e6e8c) 18%, transparent);
+}
+.hs-root .otp:focus-within .otp-box.next::after {
+  border-color: var(--hc, #0e6e8c);
+}
+@media (prefers-reduced-motion: reduce) {
+  .otp-box.full,
+  .otp:focus-within .otp-box.next::after {
+    animation: none;
+  }
+}
 
 /* ---------- Report this listing ---------- */
 .rep-sub {

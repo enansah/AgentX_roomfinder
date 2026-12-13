@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
-import Dialog from '../../components/Dialog.jsx';
+import ClearX from '../../components/ClearX.jsx';
+import SignOutAsk from '../../components/SignOutAsk.jsx';
 import { api } from '../../lib/api.js';
 import { useAuth, hasSide } from '../../lib/auth.jsx';
 import { toHomes as switchHomes } from '../../lib/sides.js';
@@ -25,6 +26,7 @@ import '../../layouts/landlord.css';
 import './hostels.css';
 import { typePhone } from '../../lib/phone.js';
 import { useBack, useBackTab } from '../../lib/back.js';
+import { useIconPop } from '../../lib/iconPop.js';
 
 // the 12 hostel tools; the first four sit in the phone's bottom bar, the rest under More
 const NAV = [
@@ -78,6 +80,7 @@ function Dash() {
   const [approve, setApprove] = useState([]); // hostels staff listed for this number, waiting for this owner
   const [h, setH] = useState(null);
   const [tab, setTab] = useBackTab('home'); // phone Back goes to the tab before
+  const popRef = useIconPop(tab, tab === 'home');
   const [modal, setModal] = useState(''); // 'switch', 'out', 'me' or a room id to rename
   const fab = useFabDrag('hs');
   const [sfOpen, setSfOpen] = useState(''); // which list Staff and visitors opens with
@@ -279,7 +282,7 @@ function Dash() {
           </div>
         </nav>
 
-        <div className={'hs-main' + (tab === 'students' || tab === 'staff' ? ' hs-fixed' : '')}>
+        <div className={'hs-main' + (tab === 'students' || tab === 'staff' ? ' hs-fixed' : '')} ref={popRef}>
           <div className="hs-in">
             {/* waiting for the owner to approve this hostel */}
             {h.pending && (
@@ -503,6 +506,7 @@ function Dash() {
                   <label className="hs-rq">
                     <Icon name="search" size={16} />
                     <input value={rq} onChange={(e) => setRq(e.target.value)} placeholder="Search a room or student" aria-label="Search rooms" />
+                    <ClearX value={rq} onClear={() => setRq('')} />
                   </label>
                 </div>
                 {!q && blocks.length > 1 && (
@@ -753,11 +757,7 @@ function Dash() {
       {modal === 'help' && <HostelHelpSheet onClose={() => setModal('')} />}
 
       {/* ask before signing out */}
-      {modal === 'out' && (
-        <Dialog title="Sign out of AGENTX?" cancelLabel="Stay signed in" okLabel="Sign out" onCancel={() => setModal('')} onOk={out} danger>
-          You will need your phone number and a code to sign back in.
-        </Dialog>
-      )}
+      {modal === 'out' && <SignOutAsk onCancel={() => setModal('')} onOk={out} />}
     </div>
   );
 }

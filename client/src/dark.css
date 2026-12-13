@@ -108,6 +108,53 @@
   border-color: #5cadc6;
   color: #99c7d7;
 }
+:root[data-theme='dark'] .so {
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .so p {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .so-ic {
+  background: #d93a2b;
+  color: #fff;
+}
+:root[data-theme='dark'] .so-yes,
+:root[data-theme='dark'] .so-no {
+  border: 0;
+}
+:root[data-theme='dark'] .so-yes {
+  background: #f08a24;
+  color: #2b1600;
+}
+:root[data-theme='dark'] .so-yes::after {
+  background: linear-gradient(100deg, transparent, rgba(20, 20, 20, 0.6), transparent);
+}
+:root[data-theme='dark'] .so-no {
+  background: #1d2123;
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .hs-root .so-ic,
+:root[data-theme='dark'] .hs-root .so-yes {
+  background: var(--hg, var(--hc));
+  color: #fff;
+}
+:root[data-theme='dark'] .q-x {
+  border: 0;
+  background: #24292b;
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .q-x:hover {
+  background: #2c3438;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .gps-get {
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .gps-get:hover {
+  background: #192d33;
+}
 /* ---------- pages/status.css ---------- */
 :root[data-theme='dark'] .st-card {
   color: #99c7d7;
@@ -2285,6 +2332,20 @@
 }
 :root[data-theme='dark'] .otp:focus-within .otp-box.next {
   border-color: #5cadc6;
+}
+:root[data-theme='dark'] .otp-box:empty::after {
+  background: #3d484d;
+}
+:root[data-theme='dark'] .otp:focus-within .otp-box.next::after {
+  border: 4px solid #5cadc6;
+  background: none;
+}
+:root[data-theme='dark'] .hs-root .otp-box.full,
+:root[data-theme='dark'] .hs-root .otp:focus-within .otp-box.next {
+  border-color: var(--hc, #5cadc6);
+}
+:root[data-theme='dark'] .hs-root .otp:focus-within .otp-box.next::after {
+  border-color: var(--hc, #5cadc6);
 }
 :root[data-theme='dark'] .rep-sub {
   color: #8f9da5;
@@ -5137,6 +5198,32 @@
 }
 :root[data-theme='dark'] .hs-apv-sum {
   background: #1a1c1d;
+}
+:root[data-theme='dark'] .hs-sug {
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .hs-sug button {
+  border: 0;
+  background: none;
+  color: inherit;
+}
+:root[data-theme='dark'] .hs-sug button:hover {
+  background: #1a1d1f;
+}
+:root[data-theme='dark'] .hs-sic {
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .hs-st small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .hs-sug-none {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .hs-sug .hs-sug-g .hs-sic {
+  background: #1e2123;
+  color: #596368;
 }
 /* ---------- pages/staff/staff.css ---------- */
 :root[data-theme='dark'] .sx-root {

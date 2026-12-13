@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import Sheet from '../../components/Sheet.jsx';
 import HelpChat from '../../components/HelpChat.jsx';
-import Dialog from '../../components/Dialog.jsx';
+import SignOutAsk from '../../components/SignOutAsk.jsx';
 import PhoneField from '../../components/PhoneField.jsx';
 import CodeField from '../../components/CodeField.jsx';
 import LegalBox from '../../components/LegalBox.jsx';
@@ -279,11 +279,7 @@ export default function Account() {
       {legal && <LegalBox start={legal.start} who={legal.who} onClose={() => setLegal('')} />}
 
       {/* ask before signing out */}
-      {askOut && (
-        <Dialog title="Sign out of AGENTX?" cancelLabel="Stay signed in" okLabel="Sign out" onCancel={() => setAskOut(false)} onOk={out} danger>
-          You will need your phone number and a code to sign back in.
-        </Dialog>
-      )}
+      {askOut && <SignOutAsk onCancel={() => setAskOut(false)} onOk={out} />}
 
       {/* test alert */}
       {push && (

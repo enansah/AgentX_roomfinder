@@ -37,7 +37,8 @@ const openAsks = async () =>
 // POST /api/staff/marketer-asks/:id/:act (add or decline): anyone on the team; the first one to act wins
 router.post('/marketer-asks/:id/:act', requireStaff(), async (req, res) => {
   const act = req.params.act;
-  if (!['add', 'decline'].includes(act) || !/^\d+$/.test(req.params.id)) return res.status(404).json({ error: 'Not found' });
+  if (!['add', 'decline'].includes(act) || !/^\d+$/.test(req.params.id))
+    return res.status(404).json({ error: 'This is no longer here. Go back and try again.' });
   const db = await pool.connect();
   let out;
   try {

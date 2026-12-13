@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
+import GpsBox from '../../components/GpsBox.jsx';
 import LocationMap from '../../components/LocationMap.jsx';
 import CodeField from '../../components/CodeField.jsx';
 import LegalBox from '../../components/LegalBox.jsx';
@@ -30,6 +31,7 @@ import CampusPicker from './CampusPicker.jsx';
 import PhotoEditor, { roomPics } from './PhotoEditor.jsx';
 import './hostels.css';
 import { useBack } from '../../lib/back.js';
+import { useIconPop } from '../../lib/iconPop.js';
 
 const STEPS = ['Hostel', 'Logo', 'Rooms', 'Photos', 'Rules', 'Fees', 'Plan'];
 const TITLES = ['Your hostel', 'Logo and colour', 'Blocks, floors, rooms and beds', 'Photos', 'House rules', 'Fees', 'Choose a plan'];
@@ -53,6 +55,8 @@ export default function ListHostel() {
   const mkLink = (useSearchParams()[0].get('mk') || '').toUpperCase().slice(0, 8);
   const [step, setStep] = useState(0);
   const [err, setErr] = useState('');
+  // each step's cards slide in one after another and the step's icon bounces, like the account pages
+  const popRef = useIconPop(step, false);
   // phone Back goes to the step before
   useBack(() => (setStep((s) => s - 1), setErr('')), step > 0 && 'step' + step);
   const [f, setF] = useState(() => ({
@@ -252,7 +256,8 @@ export default function ListHostel() {
     );
   };
 
-  const looks = { '--hc': f.color, '--hg': f.grad || f.color, '--sc': f.color };
+  // the picked colour shows on the hostel's own parts; the page's scrollbar stays AGENTX teal
+  const looks = { '--hc': f.color, '--hg': f.grad || f.color };
   const partText = fee
     ? f.parts > 1
       ? f.parts + ' parts, from ' + money(Math.ceil(fee / f.parts)) + ' per bed'
@@ -291,7 +296,7 @@ export default function ListHostel() {
         </div>
 
         <div className="hs-scroll">
-          <div className="hs-in hs-narrow">
+          <div className="hs-in hs-narrow" ref={popRef}>
             <h2 className="hs-h2 hs-h2i">
               <span className="hs-h2-ic">
                 <Icon name={TITLE_ICON[step]} />
@@ -339,13 +344,7 @@ export default function ListHostel() {
                   </div>
                   <label className="hs-f">
                     <span className="lbl">Ghana Post GPS address</span>
-                    <input
-                      className="in"
-                      value={f.gps}
-                      onChange={(e) => set({ gps: typeGps(e.target.value) })}
-                      placeholder="AK-039-5028"
-                      autoCapitalize="characters"
-                    />
+                    <GpsBox value={f.gps} onChange={(e) => set({ gps: typeGps(e.target.value) })} placeholder="AK-039-5028" />
                     <span className={f.gps && !gpsOk(f.gps) ? 'err' : 'hint'}>
                       {!f.gps
                         ? 'On the Ghana Post GPS app, or the plate on the building.'

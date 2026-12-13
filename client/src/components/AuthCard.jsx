@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom';
 import Logo from './Logo.jsx';
 import Icon from './Icon.jsx';
+import { useIconPop } from '../lib/iconPop.js';
 
 // Shared frame for the sign-in and create-account steps:
 // teal header with title and progress, a step list on big screens, the form, and the buttons
 export default function AuthCard({ title, stepLabel, progress, steps, current, icon, error, children, onBack, nextLabel, onNext, busy, nextDisabled, footer, noNext, closeTo = '/' }) {
+  const popRef = useIconPop(title + '|' + stepLabel, false); // each step's pieces come in one after another
   return (
     <main className="auth-page">
       <form
@@ -48,7 +50,7 @@ export default function AuthCard({ title, stepLabel, progress, steps, current, i
           </header>
 
           {/* the step's own fields */}
-          <div className="auth-body">
+          <div className="auth-body" ref={popRef}>
             {icon && (
               <span className="auth-ic">
                 <Icon name={icon} size={26} />

@@ -3,7 +3,8 @@ import { io } from 'socket.io-client';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import Logo from '../../components/Logo.jsx';
-import Dialog from '../../components/Dialog.jsx';
+import SignOutAsk from '../../components/SignOutAsk.jsx';
+import { useIconPop } from '../../lib/iconPop.js';
 import { api } from '../../lib/api.js';
 import { useToast } from '../../lib/toast.jsx';
 import StaffSignIn from './StaffSignIn.jsx';
@@ -81,6 +82,7 @@ function StaffShell({ me, setMe }) {
   const loc = useLocation();
   const param = useParams().view || 'home';
   const view = VIEWS[param] && (isMgr || !MGR_ONLY.includes(param)) ? param : 'home';
+  const popRef = useIconPop(view, view === 'home'); // page entry: every icon on Overview, cards slide in on every page
   const [menu, setMenu] = useState('');
   useBack(() => setMenu(''), !!menu); // phone Back closes the menu
   const [askOut, setAskOut] = useState(false);
@@ -199,7 +201,7 @@ function StaffShell({ me, setMe }) {
     <div className={'sx-shell' + (wide && view === 'chat' ? ' chatsplit' : '')}>
       {/* header: page title, Online/Away, name card (and sign out on phones) */}
       <div className="sx-hero sx-top">
-        <span className="sx-tic">
+        <span className="sx-tic" key={view}>
           <Icon name={icon} size={18} />
         </span>
         <div className="sx-tt">
@@ -223,7 +225,7 @@ function StaffShell({ me, setMe }) {
       </div>
 
       {/* the page */}
-      <div className={'sx-scroll' + (view === 'log' || (view === 'money' && wide) ? ' fit' : '')}>
+      <div className={'sx-scroll' + (view === 'log' || (view === 'money' && wide) ? ' fit' : '')} ref={popRef}>
         {view === 'home' && <StaffOverview me={me} go={go} />}
         {view === 'team' && <StaffTeam me={me} />}
         {view === 'profile' && <StaffProfile me={me} setMe={setMe} toggleAway={toggleAway} askOut={() => setAskOut(true)} />}
@@ -291,11 +293,7 @@ function StaffShell({ me, setMe }) {
       </nav>
 
       {/* ask before signing out */}
-      {askOut && (
-        <Dialog title="Sign out of the staff site?" cancelLabel="Stay signed in" okLabel="Sign out" onCancel={() => setAskOut(false)} onOk={signOut} danger>
-          Chats you are handling go back to the queue for the team.
-        </Dialog>
-      )}
+      {askOut && <SignOutAsk text="Chats you are handling go back to the queue for the team." onCancel={() => setAskOut(false)} onOk={signOut} />}
     </div>
   );
 }

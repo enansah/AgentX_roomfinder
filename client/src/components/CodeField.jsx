@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import CodeBoxes from './CodeBoxes.jsx';
 
-// The 6-digit SMS code box, with a "Send a new code" link that unlocks after 30 seconds
+// The 6-digit SMS code (six boxes), with a "Send a new code" link that unlocks after 30 seconds
 export default function CodeField({ phone, value, onChange, onResend, devCode }) {
   const [wait, setWait] = useState(30);
 
@@ -21,18 +22,7 @@ export default function CodeField({ phone, value, onChange, onResend, devCode })
       <p className="code-sent">
         Enter the 6-digit code sent to <b>{phone}</b>.
       </p>
-      <input
-        className="code-in"
-        type="text"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        maxLength={6}
-        placeholder="••••••"
-        aria-label="6-digit code"
-        value={value}
-        onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
-        autoFocus
-      />
+      <CodeBoxes value={value} onChange={onChange} />
       {devCode && <small className="dev-note">Development: no SMS is sent yet. Your code is {devCode}.</small>}
       <button type="button" className="link-btn" onClick={resend} disabled={wait > 0}>
         {wait > 0 ? `Send a new code in ${wait}s` : 'Send a new code'}

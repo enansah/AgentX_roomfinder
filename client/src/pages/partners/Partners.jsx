@@ -4,11 +4,13 @@ import Icon from '../../components/Icon.jsx';
 import Logo from '../../components/Logo.jsx';
 import LegalBox from '../../components/LegalBox.jsx';
 import AppearanceBox from '../../components/AppearanceBox.jsx';
+import SignOutAsk from '../../components/SignOutAsk.jsx';
 import { OtpBoxes } from '../staff/StaffSignIn.jsx';
 import { api } from '../../lib/api.js';
 import { useToast } from '../../lib/toast.jsx';
 import { useTheme } from '../../lib/theme.jsx';
 import { typePhone } from '../../lib/phone.js';
+import { useIconPop } from '../../lib/iconPop.js';
 import '../../layouts/landlord.css';
 import '../landlord/roomform.css';
 import '../auth/auth.css';
@@ -56,6 +58,7 @@ export default function Partners() {
   const { dark } = useTheme();
   const [d, setD] = useState(null); // { me, pays } or false when signed out
   const [look, setLook] = useState(false);
+  const [askOut, setAskOut] = useState(false); // asking before signing out
 
   const load = useCallback(
     () =>
@@ -70,6 +73,7 @@ export default function Partners() {
 
   const signOut = async () => {
     await api('/partners/sign-out', { method: 'POST' }).catch(() => {});
+    setAskOut(false);
     setD(false);
     nav('/partners');
     say('Signed out of the marketer page.');
@@ -91,7 +95,7 @@ export default function Partners() {
               <Icon name={dark ? 'moon' : 'sun'} /> <span className="mp-lbl">Appearance</span>
             </button>
             {d && (
-              <button className="mp-link" onClick={signOut} aria-label="Sign out" title="Sign out">
+              <button className="mp-link" onClick={() => setAskOut(true)} aria-label="Sign out" title="Sign out">
                 <Icon name="logout" /> <span className="mp-lbl">Sign out</span>
               </button>
             )}
@@ -102,6 +106,13 @@ export default function Partners() {
         {d && <Pages d={d} tab={tab} go={(t) => nav(t === 'home' ? '/partners' : '/partners/' + t)} />}
       </div>
       {look && <AppearanceBox onClose={() => setLook(false)} />}
+      {askOut && (
+        <SignOutAsk
+          text="You will need your MoMo number and a code to sign back in. Your code and earnings stay safe."
+          onCancel={() => setAskOut(false)}
+          onOk={signOut}
+        />
+      )}
     </div>
   );
 }
@@ -109,6 +120,7 @@ export default function Partners() {
 // sign in: the MoMo number the team added, then the SMS code (and the terms the first time)
 function Gate({ onIn, wait }) {
   const [g, setG] = useState({ step: 'phone', phone: '', code: '', terms: false, needTerms: false, devCode: '', err: '' });
+  const popRef = useIconPop(g.step, false); // each step's pieces come in one after another
   const [legal, setLegal] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (x) => setG((o) => ({ ...o, ...x }));
@@ -157,7 +169,7 @@ function Gate({ onIn, wait }) {
           ))}
         </span>
       </div>
-      <form className="card mp2-gate" onSubmit={submit}>
+      <form className="card mp2-gate" onSubmit={submit} ref={popRef}>
         <div>
           <b className="mp2-gt">{isCode ? 'Check your phone' : 'Marketer sign in'}</b>
           <div className="mp2-gs">{isCode ? 'Enter the 6-digit code sent to ' + g.phone + '.' : 'Use the MoMo number the AGENTX team added you with.'}</div>
@@ -228,6 +240,7 @@ function Kpi({ label, value, sub, icon, tone }) {
 function Pages({ d, tab, go }) {
   const say = useToast();
   const [flt, setFlt] = useState('all');
+  const popRef = useIconPop(tab, tab === 'home'); // page entry: every icon on Home, cards slide in on every page
   const { me, pays, autoMin } = d;
   const phone = typePhone(me.phone);
   const link = SITE + '/join/' + me.code;
@@ -265,7 +278,7 @@ function Pages({ d, tab, go }) {
       </nav>
 
       {tab === 'home' && (
-        <div className="mp2-pg">
+        <div className="mp2-pg" ref={popRef}>
           <div className="mp2-kpis">
             <Kpi label="To be paid to you" value={money2(me.owed)} sub={'Sent to ' + phone + ' by MoMo'} icon="cash" tone="amber" />
             <Kpi label="Earned so far" value={money2(me.earned)} sub={'Paid to you: ' + money2(me.paid)} icon="sparkle" tone="green" />
@@ -315,7 +328,7 @@ function Pages({ d, tab, go }) {
       )}
 
       {tab === 'accounts' && (
-        <div className="mp2-pg">
+        <div className="mp2-pg" ref={popRef}>
           <section className="card mp2-card" aria-label="Landlords and hostels you brought">
             <h2 className="mp2-h2">
               <span className="mp2-bub">
@@ -368,7 +381,7 @@ function Pages({ d, tab, go }) {
       )}
 
       {tab === 'money' && (
-        <div className="mp2-pg">
+        <div className="mp2-pg" ref={popRef}>
           <div className="mp2-kpis three">
             <Kpi label="Earned so far" value={money2(me.earned)} sub={'From ' + rows.length + (rows.length === 1 ? ' account' : ' accounts')} icon="sparkle" tone="green" />
             <Kpi label="Paid to you" value={money2(me.paid)} sub={'Sent to ' + phone} icon="check" tone="grey" />
@@ -421,7 +434,7 @@ function Pages({ d, tab, go }) {
       )}
 
       {tab === 'tips' && (
-        <div className="mp2-pg">
+        <div className="mp2-pg" ref={popRef}>
           <div className="mp2-two">
             <section className="card mp2-card">
               <h2 className="mp2-h2">

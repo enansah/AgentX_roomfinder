@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import Icon from '../../components/Icon.jsx';
+import CodeBoxes from '../../components/CodeBoxes.jsx';
 import { useTheme } from '../../lib/theme.jsx';
 import { uploadFile } from '../../lib/upload.js';
 import { phoneOk, typePhone } from '../../lib/phone.js';
 import { hsFreeBeds, hsInitials } from '../../lib/hostels.js';
 import { useBack } from '../../lib/back.js';
+import { useIconPop } from '../../lib/iconPop.js';
 
 const THEMES = [
   ['auto', 'Automatic', 'Follows your phone'],
@@ -208,6 +210,7 @@ export function MeTab({ h, run, say, onEdit }) {
 export function EditMe({ h, run, say, onClose }) {
   const me = h.me;
   const [step, setStep] = useState(0);
+  const popRef = useIconPop(step, false); // each step's rows slide in one after another and the photo bounces
   const [name, setName] = useState(me.name);
   const [phone, setPhone] = useState(typePhone(me.phone));
   const [code, setCode] = useState('');
@@ -262,7 +265,7 @@ export function EditMe({ h, run, say, onClose }) {
 
   return (
     <div className="hs-modal-bg" onClick={onClose}>
-      <div className="hs-modal hs-edpop" role="dialog" aria-modal="true" aria-label="Edit my details" onClick={(e) => e.stopPropagation()}>
+      <div className="hs-modal hs-edpop" role="dialog" aria-modal="true" aria-label="Edit my details" onClick={(e) => e.stopPropagation()} ref={popRef}>
         <div className="hs-mh">
           <MeAva me={me} />
           <span className="hs-grow">
@@ -301,20 +304,10 @@ export function EditMe({ h, run, say, onClose }) {
         )}
         {step === 1 && (
           <>
-            <label className="hs-f">
+            <div className="hs-f">
               <span className="lbl">6-digit code sent to {typePhone(p)}</span>
-              <input
-                className="in hs-ed-code"
-                inputMode="numeric"
-                maxLength={6}
-                value={code}
-                onChange={(e) => (setCode(e.target.value.replace(/\D/g, '').slice(0, 6)), setErr(''))}
-                onKeyDown={(e) => e.key === 'Enter' && save()}
-                placeholder="000000"
-                autoComplete="one-time-code"
-                autoFocus
-              />
-            </label>
+              <CodeBoxes value={code} onChange={(c) => (setCode(c), setErr(''))} onKeyDown={(e) => e.key === 'Enter' && save()} />
+            </div>
             <small className="hs-ed-hint">{devCode ? 'Test code: ' + devCode + ' (no real SMS while developing).' : 'It takes a few seconds to arrive.'}</small>
           </>
         )}

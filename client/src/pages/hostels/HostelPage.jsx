@@ -6,6 +6,7 @@ import { api } from '../../lib/api.js';
 import { phoneOk, typePhone } from '../../lib/phone.js';
 import { money } from '../../lib/rooms.js';
 import { useToast } from '../../lib/toast.jsx';
+import { useIconPop } from '../../lib/iconPop.js';
 import { hsInitials, hsLook, sizeName } from '../../lib/hostels.js';
 import '../welcome.css';
 import '../landlord/room.css';
@@ -29,6 +30,7 @@ export default function HostelPage() {
   const say = useToast();
   const [h, setH] = useState(null);
   const [miss, setMiss] = useState('');
+  const popRef = useIconPop(slug, false); // the hostel's rows slide in one after another and its logo bounces
   const [f, setF] = useState({ name: '', phone: '', beds: 0 });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -85,7 +87,7 @@ export default function HostelPage() {
   return (
     <div className="hs-root">
       <div className="hs-modal-bg" onClick={close}>
-        <div className="hs-modal" onClick={(e) => e.stopPropagation()} style={hsLook(h)}>
+        <div className="hs-modal" onClick={(e) => e.stopPropagation()} style={hsLook(h)} ref={popRef}>
           {/* logo, name and campus, with Share and Close */}
           <div className="hs-pubband">
             {h.logo_url ? <img className="hs-logo lg" src={h.logo_url} alt="" /> : <span className="hs-logo lg">{hsInitials(h.name)}</span>}

@@ -77,10 +77,13 @@ app.use('/api/help', help);
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '30d', immutable: true }));
 
 // anything else under /api is unknown
-app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
+app.use('/api', (req, res) => res.status(404).json({ error: 'This is no longer here. Go back and try again.' }));
 
 // errors thrown in routes end up here
 app.use((err, req, res, next) => {
+  // plain words for the common cases: too big to send, or a broken request
+  if (err.type === 'entity.too.large') return res.status(413).json({ error: 'That is too big to send. Make it shorter or use a smaller photo.' });
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Something went wrong. Try again.' });
   console.error(err);
   res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
 });

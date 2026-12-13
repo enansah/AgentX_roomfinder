@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import Icon from '../../components/Icon.jsx';
 import Logo from '../../components/Logo.jsx';
+import CodeBoxes from '../../components/CodeBoxes.jsx';
+import { useIconPop } from '../../lib/iconPop.js';
 import { api } from '../../lib/api.js';
 import { useToast } from '../../lib/toast.jsx';
 import { typePhone } from '../../lib/phone.js';
@@ -35,26 +37,9 @@ export function OtpBoxes({ value, onChange, devCode, onResend }) {
     const t = setTimeout(() => setWait(wait - 1), 1000);
     return () => clearTimeout(t);
   }, [wait]);
-  const d = value.slice(0, 6);
   return (
     <>
-      <div className="otp">
-        <input
-          className="otp-in"
-          inputMode="numeric"
-          maxLength={6}
-          value={d}
-          onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
-          aria-label="6-digit code"
-          autoComplete="one-time-code"
-          autoFocus
-        />
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <span key={i} className={'otp-box' + (d[i] ? ' full' : '') + (i === Math.min(d.length, 5) && d.length < 6 ? ' next' : '')}>
-            {d[i] || ''}
-          </span>
-        ))}
-      </div>
+      <CodeBoxes value={value} onChange={onChange} />
       {devCode && <small className="dev-note">Development: no SMS is sent yet. Your code is {devCode}.</small>}
       <button type="button" className="sx-forgot sx-resend" onClick={() => (setWait(30), onResend())} disabled={wait > 0}>
         {wait > 0 ? `Send a new code in ${wait}s` : 'Send a new code'}
@@ -92,6 +77,7 @@ export default function StaffSignIn({ onIn, wait }) {
   const linkToken = new URLSearchParams(window.location.search).get('reset') || '';
   const [mode, setMode] = useState(linkToken ? 'reset' : 'in');
   const [step, setStep] = useState(linkToken ? 2 : 0);
+  const popRef = useIconPop(mode + step, false); // each step's pieces come in one after another
   const [token, setToken] = useState(linkToken);
   const [role, setRole] = useState('support');
   const [f, setF] = useState({ email: '', pw: '', pw2: '', code: '', invite: '', name: '', phone: '' });
@@ -209,7 +195,7 @@ export default function StaffSignIn({ onIn, wait }) {
         <span className="sx-lead">The team site for checking reports and helping people.</span>
       </div>
 
-      <div className="card sx-card">
+      <div className="card sx-card" ref={popRef}>
         <div>
           <b className="sx-ct">{TITLE[mode]}</b>
           <div className="sx-cs">{STEPS[mode][step]}</div>

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Outlet, useNavigate, useParams } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
+import ClearX from '../../components/ClearX.jsx';
+import { rank, didYouMean } from '../../lib/guess.js';
 import Logo from '../../components/Logo.jsx';
 import PhotoSlider from '../../components/PhotoSlider.jsx';
 import RoomArt from '../../components/RoomArt.jsx';
@@ -69,20 +71,22 @@ export default function FindRooms() {
   };
   const openRoom = (id) => nav('/rooms/' + id);
 
-  // search box suggestions: regions, towns and GPS addresses
+  // search box suggestions: regions, towns and GPS addresses, closest first; small spelling slips still match
   const suggest = useMemo(() => {
     const s = q.trim().toLowerCase();
     if (s.length < 2) return null;
     const areas = [...new Set(rooms.map((r) => r.area + '|' + r.region))].map((x) => x.split('|'));
-    return [
-      ...REGION_NAMES.filter((n) => n.toLowerCase().includes(s) || CAPITALS[n].toLowerCase().includes(s)).map((n) => ({
-        icon: 'map', label: n + ' Region', sub: 'Capital: ' + CAPITALS[n], pick: () => zoomTo(n),
-      })),
-      ...areas.filter(([a]) => a.toLowerCase().includes(s)).map(([a, r]) => ({ icon: 'pin', label: a, sub: r + ' Region', pick: () => zoomTo(r, a) })),
-      ...rooms
-        .filter((r) => (r.gps_address || '').toLowerCase().startsWith(s.replace(/\s/g, '')))
-        .map((r) => ({ icon: 'home', label: r.gps_address, sub: r.type + ' · ' + r.area, pick: () => zoomTo(r.region, '', false, r.id) })),
-    ].slice(0, 6);
+    const places = [
+      ...areas.map(([a, r]) => ({ icon: 'pin', label: a, sub: r + ' Region', text: a, pick: () => zoomTo(r, a) })),
+      ...REGION_NAMES.map((n) => ({ icon: 'map', label: n + ' Region', sub: 'Capital: ' + CAPITALS[n], text: n + ' ' + CAPITALS[n], pick: () => zoomTo(n) })),
+    ];
+    const gps = rooms
+      .filter((r) => (r.gps_address || '').toLowerCase().startsWith(s.replace(/\s/g, '')))
+      .map((r) => ({ icon: 'home', label: r.gps_address, sub: r.type + ' · ' + r.area, pick: () => zoomTo(r.region, '', false, r.id) }));
+    const list = [...rank(q, places, (p) => p.text), ...gps].slice(0, 6);
+    // nothing matched: guess the place they meant
+    list.guess = list.length ? '' : didYouMean(q, [...areas.map(([a]) => a), ...REGION_NAMES, ...REGION_NAMES.map((n) => CAPITALS[n])]);
+    return list;
   }, [q, rooms]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // where the tenant is (asks the phone for permission)
@@ -153,6 +157,7 @@ export default function FindRooms() {
           <label className="xh-in">
             <Icon name="search" />
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Area, town or GPS address" aria-label="Search" />
+            <ClearX value={q} onClear={() => setQ('')} />
           </label>
           <button className="ib ai" onClick={() => setSheet('ai')} aria-label="Describe your room (AI search)">
             <Icon name="sparkle" />
@@ -173,7 +178,20 @@ export default function FindRooms() {
                   </span>
                 </button>
               ))}
-              {!suggest.length && <div className="xh-none">No place found</div>}
+              {!suggest.length &&
+                (suggest.guess ? (
+                  <button className="xh-dym" onClick={() => setQ(suggest.guess)}>
+                    <span className="xh-sic">
+                      <Icon name="search" size={16} />
+                    </span>
+                    <span className="xh-st">
+                      <b>Did you mean {suggest.guess}?</b>
+                      <small>Tap to search for it</small>
+                    </span>
+                  </button>
+                ) : (
+                  <div className="xh-none">No result found</div>
+                ))}
             </div>
           )}
         </div>

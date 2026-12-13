@@ -309,3 +309,306 @@ button.chip {
 html[data-text='large'] body {
   zoom: 1.12;
 }
+
+/* page entry (lib/iconPop.js): cards slide up one after another, icons bounce in with their card.
+   translate and scale, not transform, so cards and turned arrows keep their own transforms */
+@keyframes icFrame {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes icBounce {
+  0% {
+    scale: 0.3;
+    opacity: 0;
+  }
+  45% {
+    scale: 1.22;
+    opacity: 1;
+  }
+  65% {
+    scale: 0.9;
+  }
+  82% {
+    scale: 1.06;
+  }
+  100% {
+    scale: 1;
+  }
+}
+.ic-fr.ic-fr {
+  animation: icFrame 0.5s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  animation-delay: calc(var(--ic-i, 0) * 60ms);
+}
+.ic-ic.ic-ic {
+  animation: icBounce 0.65s ease-out both;
+  animation-delay: calc(var(--ic-i, 0) * 60ms + 120ms);
+}
+
+/* sign-out pop (components/SignOutAsk.jsx), BizFlow's layout: springs up, the red sign-out icon wiggles, big Yes and quiet Stay.
+   Yes is orange on Homes, staff and partners; the hostel's own colour on the hostel side */
+.so-bg {
+  animation: soFade 0.24s ease both;
+}
+@keyframes soFade {
+  from {
+    opacity: 0;
+  }
+}
+.so {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 380px;
+  padding: 24px 20px 20px;
+  border-radius: 22px;
+  background: #fff;
+  color: var(--ink);
+  text-align: center;
+  box-shadow: 0 26px 60px rgba(8, 20, 28, 0.42);
+  animation: soSpring 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes soSpring {
+  from {
+    opacity: 0;
+    transform: translateY(34px) scale(0.9);
+  }
+}
+.so h2 {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.25;
+}
+.so p {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.so-ic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #d93a2b;
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(217, 58, 43, 0.3);
+  animation: soWiggle 0.7s ease 0.3s both;
+}
+@keyframes soWiggle {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  20% {
+    transform: rotate(-13deg);
+  }
+  45% {
+    transform: rotate(11deg);
+  }
+  70% {
+    transform: rotate(-6deg);
+  }
+  85% {
+    transform: rotate(3deg);
+  }
+}
+/* the arrow nudges out of the door after the wiggle */
+.so-ic .icon {
+  animation: soNudge 0.9s ease 1s 2 both;
+}
+@keyframes soNudge {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  45% {
+    translate: 4px 0;
+  }
+}
+.so-yes,
+.so-no {
+  width: 100%;
+  min-height: 50px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+}
+.so-yes {
+  position: relative;
+  overflow: hidden;
+  background: var(--orange);
+  color: var(--orange-ink);
+  box-shadow: 0 8px 20px rgba(240, 138, 36, 0.32);
+}
+/* a light sweeps across the Yes button */
+.so-yes::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+  transform: translateX(-140%) skewX(-16deg);
+  animation: soShine 3.2s ease-in-out 0.8s infinite;
+}
+@keyframes soShine {
+  55%,
+  100% {
+    transform: translateX(320%) skewX(-16deg);
+  }
+}
+.so-yes:disabled {
+  opacity: 0.7;
+}
+.so-no {
+  min-height: 46px;
+  background: #edf2f5;
+  color: var(--muted);
+  font-weight: 700;
+}
+.hs-root .so-ic,
+.hs-root .so-yes {
+  background: var(--hg, var(--hc));
+  color: #fff;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--hc) 30%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .so-bg,
+  .so,
+  .so-ic,
+  .so-ic .icon,
+  .so-yes::after {
+    animation: none;
+  }
+}
+
+/* sign-in cards rise in gently when the screen opens (user, hostel, staff, marketer) */
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    translate: 0 22px;
+    scale: 0.97;
+  }
+}
+.auth-card,
+.sx-out > .sx-card,
+.mp2-gwrap > .mp2-gate {
+  animation: cardIn 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+/* staff site: the page's title icon in the top bar bounces each time the page changes */
+.sx-tic {
+  animation: icBounce 0.65s ease-out 0.1s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-card,
+  .sx-out > .sx-card,
+  .mp2-gwrap > .mp2-gate,
+  .sx-tic {
+    animation: none;
+  }
+}
+
+/* an error that just showed up gives a small shake (lib/errorBuzz.js) */
+@keyframes errShake {
+  20%,
+  60% {
+    translate: -5px 0;
+  }
+  40%,
+  80% {
+    translate: 5px 0;
+  }
+}
+.err-shake {
+  animation: errShake 0.4s ease;
+}
+
+/* the x that clears a search box (components/ClearX.jsx) */
+.q-x {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #e3e9ec;
+  color: #52626c;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  animation: qxIn 0.18s ease-out;
+}
+.q-x:hover {
+  background: #d3dde2;
+  color: #14212a;
+}
+@keyframes qxIn {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+/* the browser's own x is hidden so there is only one */
+input[type='search']::-webkit-search-cancel-button {
+  display: none;
+}
+/* a plain search box: the x sits inside at the right */
+.q-wrap {
+  position: relative;
+  display: block;
+}
+.q-wrap > input {
+  width: 100%;
+  box-sizing: border-box;
+  padding-right: 40px;
+}
+.q-wrap > .q-x {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  translate: 0 -50%;
+}
+
+/* the GPS address box: a small "Get my GPS address" link sits inside it at the right (components/GpsBox.jsx) */
+.gps-box {
+  position: relative;
+  display: block;
+}
+.gps-box > .in {
+  width: 100%;
+  box-sizing: border-box;
+  padding-right: 128px;
+}
+.gps-get {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  translate: 0 -50%;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: #e4f3f7;
+  color: #0e6e8c;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.gps-get:hover {
+  background: #d3ebf2;
+}

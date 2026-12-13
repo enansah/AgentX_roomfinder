@@ -107,7 +107,7 @@ export async function payStaff(staffId, kind, by) {
     } else if (kind === 'share') {
       amount = (await shareOf(s.id)).owed;
       if (!(amount > 0)) throw fail(400, 'Nothing to pay right now.');
-    } else throw fail(404, 'Not found');
+    } else throw fail(404, 'This is no longer here. Go back and try again.');
     if (kind !== 'share') {
       const { rows: done } = await db.query("select 1 from staff_payouts where staff_id = $1 and kind = $2 and month = $3 and status <> 'failed'", [
         s.id,

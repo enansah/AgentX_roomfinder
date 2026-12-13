@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Icon from '../../components/Icon.jsx';
+import ClearX from '../../components/ClearX.jsx';
 import { phoneOk, typePhone } from '../../lib/phone.js';
 import { money } from '../../lib/rooms.js';
 import { HS_HOW, hsAgo, hsFloorName, hsFreeBeds, hsHowName, hsInBed, hsInitials, hsOwed, hsRoomOf, hsWhere } from '../../lib/hostels.js';
@@ -164,7 +165,10 @@ export function StudentsTab({ h, run, say, onAdd, onOpen }) {
           sent it from their card.
         </small>
       )}
-      <input className="in" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or room" aria-label="Search students" />
+      <span className="q-wrap">
+        <input className="in" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or room" aria-label="Search students" />
+        <ClearX value={q} onClear={() => setQ('')} />
+      </span>
       <div className="segs">
         {[
           ['all', 'All ' + S.length, 'users'],

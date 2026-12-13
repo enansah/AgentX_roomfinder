@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
+import ClearX from '../../components/ClearX.jsx';
 import { api } from '../../lib/api.js';
 
 const money2 = (n) => 'GH₵' + Number(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -198,6 +199,7 @@ export default function StaffMoney() {
             placeholder="Search a name or reference"
             aria-label="Search a name or reference"
           />
+          <ClearX value={q} onClear={() => (setQ(''), setOpen(null))} />
         </label>
       </div>
 

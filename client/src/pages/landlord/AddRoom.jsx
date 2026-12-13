@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
+import GpsBox from '../../components/GpsBox.jsx';
 import Dropdown from '../../components/Dropdown.jsx';
 import LocationMap from '../../components/LocationMap.jsx';
 import PhotoSlider from '../../components/PhotoSlider.jsx';
@@ -12,6 +13,7 @@ import { money } from '../../lib/rooms.js';
 import { uploadFile } from '../../lib/upload.js';
 import { STEP_NAMES, STEP_HERO, REGIONS, OPTIONS, SIZE_LONG, FORM0, months, labelOf, typeGps, gpsOk, photoCount, stepProblems } from '../../lib/roomForm.js';
 import { useBack } from '../../lib/back.js';
+import { useIconPop } from '../../lib/iconPop.js';
 
 // the drop-downs on the Room and Facilities steps: title, form key, icon
 const ROOM_GROUPS = [
@@ -58,6 +60,9 @@ export default function AddRoom() {
   const picker = useRef(null);
   const pickFor = useRef('');
   const body = useRef(null);
+  // each step's cards slide in one after another and the step's icon bounces, like the account pages
+  const popRef = useIconPop(step, false);
+  const bodyRef = useCallback((n) => ((body.current = n), popRef(n)), [popRef]);
 
   const set = (patch) => setF((old) => ({ ...old, ...patch }));
   const anyUploading = Object.values(uploading).some(Boolean);
@@ -310,7 +315,7 @@ export default function AddRoom() {
         ))}
       </div>
 
-      <div className="form-body" ref={body}>
+      <div className="form-body" ref={bodyRef}>
         {/* step banner */}
         <div className="lr-hero">
           <span className="lr-hero-ic">
@@ -360,7 +365,7 @@ export default function AddRoom() {
                 </span>
                 Ghana Post GPS address
               </span>
-              <input className="in" value={f.gps} onChange={(e) => set({ gps: typeGps(e.target.value) })} placeholder="GA-123-4567" autoCapitalize="characters" />
+              <GpsBox value={f.gps} onChange={(e) => set({ gps: typeGps(e.target.value) })} placeholder="GA-123-4567" />
               <span className={f.gps && !gpsGood ? 'err' : 'hint'}>{!f.gps ? 'On the Ghana Post GPS app, or the plate on the house.' : gpsGood ? 'Looks right.' : 'Format: two letters, then numbers, like GA-123-4567.'}</span>
             </label>
             <div className="loc-map lr-card">
