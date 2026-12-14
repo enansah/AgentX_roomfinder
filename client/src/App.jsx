@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Outlet, useLocation } from 'react-router-dom';
 import { AuthProvider, RequireUser, useAuth, hasRole } from './lib/auth.jsx';
 import { ToastProvider } from './lib/toast.jsx';
 import { ThemeProvider } from './lib/theme.jsx';
@@ -45,6 +45,21 @@ function MenuIfTenant() {
   return user && hasRole(user, 'tenant') ? <LandlordLayout /> : <Outlet />;
 }
 
+// A hostel's page opened from Find a hostel comes up as a pop-up over it: the page behind stays as it was
+function HostelPop() {
+  const bg = useLocation().state?.bg;
+  return bg ? (
+    <Routes>
+      <Route path="/h/:slug" element={<HostelPage pop />} />
+    </Routes>
+  ) : null;
+}
+// the pages; while a pop-up is open they keep showing the page it was opened from
+function Pages({ children }) {
+  const loc = useLocation();
+  return <Routes location={loc.state?.bg || loc}>{children}</Routes>;
+}
+
 // Each new page gets its own route here as we build it.
 export default function App() {
   return (
@@ -54,7 +69,7 @@ export default function App() {
           <BrowserRouter>
             {/* inside the router, so the call window's pay sheet can change pages */}
             <LiveProvider>
-              <Routes>
+              <Pages>
                 {/* front page (and /join, which opens Join here on it) */}
                 <Route path="/" element={<Welcome />} />
                 <Route path="/join" element={<Welcome join />} />
@@ -148,7 +163,8 @@ export default function App() {
                   <Route path="plan" element={<Plan />} />
                   <Route path="help" element={<RentHelp />} />
                 </Route>
-              </Routes>
+              </Pages>
+              <HostelPop />
             </LiveProvider>
           </BrowserRouter>
         </ToastProvider>

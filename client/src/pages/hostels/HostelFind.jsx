@@ -117,7 +117,8 @@ const parse = (raw, dir) => {
 // Find a hostel (/hostels/find): a map of Ghana with campus bubbles, hostel pins and a list. No sign-in.
 export default function HostelFind() {
   const nav = useNavigate();
-  const back = useLocation().state?.back || '/hostels';
+  const here = useLocation();
+  const back = here.state?.back || '/hostels';
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
   // the search stays for this visit, so coming back from a hostel's page opens the same view
@@ -273,7 +274,7 @@ export default function HostelFind() {
       freeText: free > 0 ? free + ' beds free' : 'Full',
       freeCls: free > 0 ? 'hs-chip ok' : 'hs-chip',
       fromText: x.types.length ? 'From ' + money(minFee(x)) + ' a semester' : '',
-      open: () => nav('/h/' + x.slug, { state: { back: '/hostels/find' } }),
+      open: () => nav('/h/' + x.slug, { state: { back: '/hostels/find', bg: here } }),
     };
   };
   const logo = (x, lg) =>

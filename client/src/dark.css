@@ -5225,6 +5225,10 @@
   background: #1e2123;
   color: #596368;
 }
+:root[data-theme='dark'] .hs-root.hs-pop,
+:root[data-theme='dark'][data-theme='dark'] .hs-root.hs-pop {
+  background: transparent;
+}
 /* ---------- pages/staff/staff.css ---------- */
 :root[data-theme='dark'] .sx-root {
   background: #1a1f22;

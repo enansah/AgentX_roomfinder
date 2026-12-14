@@ -24,7 +24,7 @@ const useText = (k, v) =>
     : { own: 'Own bathroom', shared: 'Shared bathroom', none: 'No bathroom' })[v || 'shared'];
 
 // The hostel's public page (/h/<name>): what the QR and link open. Anyone can see it and ask for a bed.
-export default function HostelPage() {
+export default function HostelPage({ pop }) {
   const { slug } = useParams();
   const nav = useNavigate();
   const say = useToast();
@@ -45,7 +45,7 @@ export default function HostelPage() {
 
   // back to Find a hostel when it opened from there
   const back = useLocation().state?.back || '/hostels';
-  const close = () => nav(back);
+  const close = () => (pop ? nav(-1) : nav(back)); // over Find a hostel: back to it as it was
 
   // check the form, then send the request
   const request = async () => {
@@ -67,7 +67,7 @@ export default function HostelPage() {
   // not found, or still loading
   if (!h)
     return (
-      <div className="hs-root">
+      <div className={'hs-root' + (pop ? ' hs-pop' : '')}>
         <div className="hs-modal-bg" onClick={close}>
           <div className="hs-modal" onClick={(e) => e.stopPropagation()}>
             <div className="hs-mh">
@@ -85,7 +85,7 @@ export default function HostelPage() {
   const seeN = f.beds || h.types[0]?.beds;
   const T = h.types.find((t) => t.beds === seeN);
   return (
-    <div className="hs-root">
+    <div className={'hs-root' + (pop ? ' hs-pop' : '')}>
       <div className="hs-modal-bg" onClick={close}>
         <div className="hs-modal" onClick={(e) => e.stopPropagation()} style={hsLook(h)} ref={popRef}>
           {/* logo, name and campus, with Share and Close */}

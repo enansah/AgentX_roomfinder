@@ -8898,3 +8898,9 @@ button.hs-navme:hover {
   background: #eef1f3;
   color: #9aa6ad;
 }
+/* a hostel's page as a pop-up over Find a hostel: the page behind shows through */
+.hs-root.hs-pop,
+:root[data-theme='dark'] .hs-root.hs-pop {
+  z-index: 30;
+  background: transparent;
+}
