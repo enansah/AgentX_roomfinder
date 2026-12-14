@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Outlet, useLocation } from 'react-router-dom';
 import { AuthProvider, RequireUser, useAuth, hasRole } from './lib/auth.jsx';
 import { ToastProvider } from './lib/toast.jsx';
@@ -37,6 +38,8 @@ import HostelDash from './pages/hostels/HostelDash.jsx';
 import StaffSite from './pages/staff/StaffSite.jsx';
 import Partners from './pages/partners/Partners.jsx';
 import JoinCode from './pages/partners/JoinCode.jsx';
+import { usePullRefresh } from './lib/pullRefresh.jsx';
+import { onStaffHost, STAFF_URL, mainUrl } from './lib/site.js';
 
 // the map and Saved: inside the menu for signed-in tenants, full screen for everyone else
 function MenuIfTenant() {
@@ -54,10 +57,32 @@ function HostelPop() {
     </Routes>
   ) : null;
 }
-// the pages; while a pop-up is open they keep showing the page it was opened from
+// the pages; while a pop-up is open they keep showing the page it was opened from.
+// Pulling down at the top of a page opens it again with fresh data (the key changes).
 function Pages({ children }) {
   const loc = useLocation();
-  return <Routes location={loc.state?.bg || loc}>{children}</Routes>;
+  const [n, ptr] = usePullRefresh(loc.pathname);
+  return (
+    <>
+      {ptr}
+      <Routes key={n} location={loc.state?.bg || loc}>
+        {children}
+      </Routes>
+    </>
+  );
+}
+
+// /staff on the main address once the staff site has its own (VITE_STAFF_URL): go there, keeping the page asked for
+function ToStaff() {
+  const loc = useLocation();
+  useEffect(() => window.location.replace(STAFF_URL + loc.pathname.replace(/^\/staff/, '') + loc.search), [loc]);
+  return null;
+}
+// a page that isn't part of the staff site, opened on the staff address: the main site has it
+function ToMain() {
+  const loc = useLocation();
+  useEffect(() => window.location.replace(mainUrl() + loc.pathname + loc.search), [loc]);
+  return null;
 }
 
 // Each new page gets its own route here as we build it.
@@ -70,99 +95,106 @@ export default function App() {
             {/* inside the router, so the call window's pay sheet can change pages */}
             <LiveProvider>
               <Pages>
-                {/* front page (and /join, which opens Join here on it) */}
-                <Route path="/" element={<Welcome />} />
-                <Route path="/join" element={<Welcome join />} />
+                {/* the staff address (staff.agentxrent.com, or staff.localhost while developing) has only the staff site */}
+                {onStaffHost && <Route path="/:view?" element={<StaffSite />} />}
+                {onStaffHost && <Route path="*" element={<ToMain />} />}
+                {!onStaffHost && (
+                  <>
+                    {/* front page (and /join, which opens Join here on it) */}
+                    <Route path="/" element={<Welcome />} />
+                    <Route path="/join" element={<Welcome join />} />
 
-                {/* AGENTX Hostels: its front page, List my hostel, manager sign-in and the dashboard */}
-                <Route path="/hostels" element={<HostelWelcome />} />
-                <Route path="/hostels/list" element={<ListHostel />} />
-                <Route path="/hostels/find" element={<HostelFind />} />
-                <Route path="/hostels/sign-in" element={<HostelSignIn />} />
-                <Route path="/hostels/join" element={<HostelJoin />} />
-                <Route path="/hostels/approve/:token" element={<HostelApprove />} />
-                <Route path="/hostels/student" element={<StudentDash />} />
-                <Route path="/hostel" element={<HostelDash />} />
-                <Route path="/h/:slug" element={<HostelPage />} />
+                    {/* AGENTX Hostels: its front page, List my hostel, manager sign-in and the dashboard */}
+                    <Route path="/hostels" element={<HostelWelcome />} />
+                    <Route path="/hostels/list" element={<ListHostel />} />
+                    <Route path="/hostels/find" element={<HostelFind />} />
+                    <Route path="/hostels/sign-in" element={<HostelSignIn />} />
+                    <Route path="/hostels/join" element={<HostelJoin />} />
+                    <Route path="/hostels/approve/:token" element={<HostelApprove />} />
+                    <Route path="/hostels/student" element={<StudentDash />} />
+                    <Route path="/hostel" element={<HostelDash />} />
+                    <Route path="/h/:slug" element={<HostelPage />} />
 
-                {/* AGENTX staff site (later its own address: admin.agentx.com.gh) */}
-                <Route path="/staff/:view?" element={<StaffSite />} />
-                {/* Partners site for marketers (later partners.agentx.com.gh), and a marketer's join link */}
-                <Route path="/partners/:tab?" element={<Partners />} />
-                <Route path="/join/:code" element={<JoinCode />} />
+                    {/* AGENTX staff site: here until it has its own address (VITE_STAFF_URL), then this sends people there */}
+                    <Route path="/staff/:view?" element={STAFF_URL ? <ToStaff /> : <StaffSite />} />
+                    {/* Partners site for marketers (later partners.agentx.com.gh), and a marketer's join link */}
+                    <Route path="/partners/:tab?" element={<Partners />} />
+                    <Route path="/join/:code" element={<JoinCode />} />
 
-                {/* Find a room and Saved (open to everyone); a room's page opens over the map */}
-                <Route element={<MenuIfTenant />}>
-                  <Route path="/rooms" element={<FindRooms />}>
-                    <Route path=":id" element={<TenantRoom />} />
-                  </Route>
-                  <Route path="/saved" element={<Saved />} />
-                </Route>
+                    {/* Find a room and Saved (open to everyone); a room's page opens over the map */}
+                    <Route element={<MenuIfTenant />}>
+                      <Route path="/rooms" element={<FindRooms />}>
+                        <Route path=":id" element={<TenantRoom />} />
+                      </Route>
+                      <Route path="/saved" element={<Saved />} />
+                    </Route>
 
-                {/* tenant pages (signed-in tenants only), inside the tenant menu */}
-                <Route
-                  element={
-                    <RequireUser role="tenant">
-                      <LandlordLayout />
-                    </RequireUser>
-                  }
-                >
-                  <Route path="/rent" element={<MyRent />} />
-                  <Route path="/account" element={<Account />} />
-                  <Route path="/help" element={<RentHelp />} />
-                </Route>
-                {/* a chat about a room (renters and landlords), inside their menu */}
-                <Route
-                  element={
-                    <RequireUser>
-                      <LandlordLayout />
-                    </RequireUser>
-                  }
-                >
-                  <Route path="/chats/:id" element={<ChatPage />} />
-                </Route>
-                <Route path="/setup" element={<Status />} />
+                    {/* tenant pages (signed-in tenants only), inside the tenant menu */}
+                    <Route
+                      element={
+                        <RequireUser role="tenant">
+                          <LandlordLayout />
+                        </RequireUser>
+                      }
+                    >
+                      <Route path="/rent" element={<MyRent />} />
+                      <Route path="/account" element={<Account />} />
+                      <Route path="/help" element={<RentHelp />} />
+                    </Route>
+                    {/* a chat about a room (renters and landlords), inside their menu */}
+                    <Route
+                      element={
+                        <RequireUser>
+                          <LandlordLayout />
+                        </RequireUser>
+                      }
+                    >
+                      <Route path="/chats/:id" element={<ChatPage />} />
+                    </Route>
+                    <Route path="/setup" element={<Status />} />
 
-                {/* signing in and creating accounts */}
-                <Route path="/sign-in" element={<SignIn />} />
-                <Route path="/landlord/join" element={<JoinLandlord />} />
+                    {/* signing in and creating accounts */}
+                    <Route path="/sign-in" element={<SignIn />} />
+                    <Route path="/landlord/join" element={<JoinLandlord />} />
 
-                {/* Ghana Card and face check (landlords and tenants), full screen like creating an account */}
-                <Route
-                  path="/landlord/verify"
-                  element={
-                    <RequireUser>
-                      <Verify />
-                    </RequireUser>
-                  }
-                />
+                    {/* Ghana Card and face check (landlords and tenants), full screen like creating an account */}
+                    <Route
+                      path="/landlord/verify"
+                      element={
+                        <RequireUser>
+                          <Verify />
+                        </RequireUser>
+                      }
+                    />
 
-                {/* landlord pages (signed-in landlords only), inside the landlord menu */}
-                <Route
-                  path="/landlord"
-                  element={
-                    <RequireUser role="landlord">
-                      <LandlordLayout />
-                    </RequireUser>
-                  }
-                >
-                  <Route index element={<LandlordHome />} />
-                  {/* a room's own page opens over My rooms */}
-                  <Route path="rooms" element={<MyRooms />}>
-                    <Route path=":id" element={<RoomPage />} />
-                    <Route path=":id/boost" element={<BoostRoom />} />
-                  </Route>
-                  <Route path="rooms/new" element={<AddRoom />} />
-                  <Route path="rooms/:id/edit" element={<AddRoom />} />
-                  {/* Add tenant and a tenant's own page open over My tenants */}
-                  <Route path="tenants" element={<Tenants />}>
-                    <Route path="new" element={<AddTenant />} />
-                    <Route path=":id" element={<TenantView />} />
-                  </Route>
-                  <Route path="account" element={<Account />} />
-                  <Route path="plan" element={<Plan />} />
-                  <Route path="help" element={<RentHelp />} />
-                </Route>
+                    {/* landlord pages (signed-in landlords only), inside the landlord menu */}
+                    <Route
+                      path="/landlord"
+                      element={
+                        <RequireUser role="landlord">
+                          <LandlordLayout />
+                        </RequireUser>
+                      }
+                    >
+                      <Route index element={<LandlordHome />} />
+                      {/* a room's own page opens over My rooms */}
+                      <Route path="rooms" element={<MyRooms />}>
+                        <Route path=":id" element={<RoomPage />} />
+                        <Route path=":id/boost" element={<BoostRoom />} />
+                      </Route>
+                      <Route path="rooms/new" element={<AddRoom />} />
+                      <Route path="rooms/:id/edit" element={<AddRoom />} />
+                      {/* Add tenant and a tenant's own page open over My tenants */}
+                      <Route path="tenants" element={<Tenants />}>
+                        <Route path="new" element={<AddTenant />} />
+                        <Route path=":id" element={<TenantView />} />
+                      </Route>
+                      <Route path="account" element={<Account />} />
+                      <Route path="plan" element={<Plan />} />
+                      <Route path="help" element={<RentHelp />} />
+                    </Route>
+                  </>
+                )}
               </Pages>
               <HostelPop />
             </LiveProvider>

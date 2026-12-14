@@ -94,6 +94,13 @@
   line-height: 1.2;
   color: #14212a;
 }
+/* Join from an invite: the icon and title sit in the middle */
+.ij-mid .ij-hero {
+  align-self: center;
+}
+.ij-mid .ij-h {
+  text-align: center;
+}
 .ij-p {
   margin: 0;
   font-size: 14px;

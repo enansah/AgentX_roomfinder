@@ -154,6 +154,16 @@
 :root[data-theme='dark'] .gps-get:hover {
   background: #192d33;
 }
+:root[data-theme='dark'] .ptr {
+  background: #141414;
+}
+:root[data-theme='dark'] .ptr-dot {
+  fill: var(--hc, #5cadc6);
+}
+:root[data-theme='dark'] .ptr-x {
+  fill: none;
+  stroke: #b45f14;
+}
 /* ---------- pages/status.css ---------- */
 :root[data-theme='dark'] .st-card {
   color: #99c7d7;
@@ -1534,6 +1544,36 @@
 }
 :root[data-theme='dark'] .add-t small {
   color: #8f9da5;
+}
+:root[data-theme='dark'] .at-ago-w {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .at-unit-b {
+  border: 1px solid #253035;
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .at-unit.on .at-unit-b {
+  border-color: #5cadc6;
+}
+:root[data-theme='dark'] .at-unit-ch {
+  color: #7c878e;
+}
+:root[data-theme='dark'] .at-unit.on .at-unit-ch {
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .at-unit-m {
+  border: 1px solid #2e2a35;
+  background: #141414;
+}
+:root[data-theme='dark'] .at-unit-o {
+  border: 0;
+  background: transparent;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .at-unit-o.on {
+  background: #172327;
+  color: #5cadc6;
 }
 /* ---------- pages/landlord/home.css ---------- */
 :root[data-theme='dark'] .lh-hi small {
@@ -5499,6 +5539,15 @@
     border: 0;
   }
 }
+:root[data-theme='dark'] .hs-usedd.on .hs-dd-b {
+  border-color: var(--hc, #5cadc6);
+}
+:root[data-theme='dark'] .hs-usedd.on .hs-dd-b .hs-dd-ch {
+  color: var(--hc, #5cadc6);
+}
+:root[data-theme='dark'] .hs-spot-sh {
+  background: rgba(0, 0, 0, 0.35);
+}
 /* ---------- pages/staff/staff.css ---------- */
 :root[data-theme='dark'] .sx-root {
   background: #1a1f22;
@@ -6506,4 +6555,8 @@
 }
 :root[data-theme='dark'] .hs-fhero-debt {
   background: rgba(0, 0, 0, 0.18);
+}
+/* pull-to-refresh: the AGENTX X stays bright orange on the dark badge */
+:root[data-theme='dark'] .ptr-x {
+  stroke: #f08a24;
 }

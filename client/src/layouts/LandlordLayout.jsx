@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
 import Logo from '../components/Logo.jsx';
 import Icon from '../components/Icon.jsx';
@@ -9,6 +9,7 @@ import { useLive } from '../lib/realtime.jsx';
 import MessagesSheet from '../components/MessagesSheet.jsx';
 import { useFabDrag } from '../lib/fabDrag.js';
 import { useIconPop } from '../lib/iconPop.js';
+import { agxSound, enterSound } from '../lib/sound.js';
 
 // menu items, in prototype order. "on" says which paths light up each item.
 // rail: only on the tablet and PC side menu (the phone bar has five places)
@@ -44,13 +45,16 @@ export default function LandlordLayout() {
   const path = useLocation().pathname.replace(/\/$/, '');
   // the page under a pop-up (a room, a tenant, Boost): opening or closing the pop-up doesn't replay the page
   const page = path.replace(/^(\/landlord\/rooms)\/(?!new$)[^/]+(\/boost)?$/, '$1').replace(/^(\/rooms|\/landlord\/tenants)\/[^/]+$/, '$1');
-  const popRef = useIconPop(page, page === '/landlord' || page === '/rooms'); // Home (landlord) and Explore (tenant) are home pages
+  const popRef = useIconPop(page, page === '/landlord' || page === '/rooms' || page === '/landlord/plan'); // every icon bounces on Home (landlord), Explore (tenant) and Your plan
   const [shut, setShut] = useState(readShut);
   const [askOut, setAskOut] = useState(false);
   const [addMenu, setAddMenu] = useState(false);
   const [msgs, setMsgs] = useState(false);
   const fab = useFabDrag('app');
   const { unread } = useLive();
+  useEffect(enterSound, []); // signed in: the entry sound
+  const openMsgs = () => (agxSound('msg'), setMsgs(true));
+  const closeMsgs = () => (agxSound('exit'), setMsgs(false));
 
   // Add: a tenant (verified landlords) or an empty room
   const addTenant = () => {
@@ -142,12 +146,12 @@ export default function LandlordLayout() {
       {/* chat button (drag it anywhere): opens Messages & help, with a dot for unread chats (hidden on the Add and Edit room forms,
           where it would cover the Next button, on a room's own page, on the map and in a chat) */}
       {path !== '/landlord/rooms/new' && !/^\/landlord\/rooms\/\d+(\/edit)?$/.test(path) && !path.startsWith('/rooms') && !path.startsWith('/chats') && (
-        <button className="ll-fab" {...fab} onClick={() => setMsgs(true)} aria-label="Messages and help" title="Messages and help">
+        <button className="ll-fab" {...fab} onClick={openMsgs} aria-label="Messages and help" title="Messages and help">
           <Icon name="chat" size={22} />
           {unread > 0 && <i className="dot" />}
         </button>
       )}
-      {msgs && <MessagesSheet onClose={() => setMsgs(false)} helpPath={role === 'tenant' ? '/help' : '/landlord/help'} />}
+      {msgs && <MessagesSheet onClose={closeMsgs} helpPath={role === 'tenant' ? '/help' : '/landlord/help'} />}
 
       {/* What do you want to add? */}
       {addMenu && (

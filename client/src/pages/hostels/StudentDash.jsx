@@ -23,6 +23,7 @@ import '../help/help.css';
 import './hostels.css';
 import { useBack, useBackTab } from '../../lib/back.js';
 import { useIconPop } from '../../lib/iconPop.js';
+import { agxSound, enterSound } from '../../lib/sound.js';
 
 // the student's tabs; My profile opens from their card
 const TABS = [
@@ -250,6 +251,7 @@ function Dash({ d, reload }) {
   const popRef = useIconPop(tab, tab === 'home');
   const [modal, setModal] = useState(''); // 'out', 'me', 'look', 'chat', 'rate' or 'pay'
   const fab = useFabDrag('stu');
+  useEffect(enterSound, []); // the student's page opened: the entry sound
   // the bank deposit form and the complaint form
   const [bk, setBk] = useState({ amt: '', ref: '', slip: null, err: '' });
   const [rep, setRep] = useState({ kind: 'Water', text: '', err: '' });
@@ -1011,13 +1013,13 @@ function Dash({ d, reload }) {
       </div>
 
       {/* chat button (drag it anywhere): live chat with the AGENTX team, in the hostel's colour */}
-      <button className="ll-fab hs-fab" {...fab} onClick={() => setModal('chat')} aria-label="Live chat" title="Live chat">
+      <button className="ll-fab hs-fab" {...fab} onClick={() => (agxSound('msg'), setModal('chat'))} aria-label="Live chat" title="Live chat">
         <Icon name="chat" size={22} />
       </button>
 
       {modal === 'me' && <EditMe h={{ me, role: 'student', name: h.name }} run={run} say={say} onClose={() => setModal('')} />}
       {modal === 'look' && <AppearanceBox onClose={() => setModal('')} />}
-      {modal === 'chat' && <HelpChat as="student" onClose={() => setModal('')} corner="up" />}
+      {modal === 'chat' && <HelpChat as="student" onClose={() => (agxSound('exit'), setModal(''))} corner="up" />}
       {modal === 'rate' && <RateSheet path="/student/feedback" onClose={() => setModal('')} />}
       {modal === 'pay' && <HsPaySheet h={h} me={me} amount={nextPay} waiting={waiting} onClose={() => setModal('')} onDone={reload} />}
       {modal === 'out' && <SignOutAsk onCancel={() => setModal('')} onOk={out} />}

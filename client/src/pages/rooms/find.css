@@ -334,6 +334,17 @@
     animation: none;
   }
 }
+/* phones: slimmer type buttons that stop before the map's light/dark and All of Ghana buttons */
+@media (max-width: 767px) {
+  .tkey {
+    right: 104px;
+    gap: 4px;
+  }
+  .tkey button {
+    padding: 0 5px;
+    gap: 4px;
+  }
+}
 .btn.allgh {
   position: absolute;
   top: 10px;

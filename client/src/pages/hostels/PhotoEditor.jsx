@@ -127,15 +127,16 @@ export default function PhotoEditor({ photos, sizes, onChange }) {
                     <b className="hs-slot-t">{label}</b>
                     {/* kitchen and bathroom: own, shared or none */}
                     {k !== 'bed' && (
-                      <div className="hs-dd">
+                      <div className={'hs-usedd' + (menu === id ? ' on' : '')}>
                         <button
                           className="hs-dd-b"
                           onClick={() => setMenu(menu === id ? '' : id)}
+                          aria-expanded={menu === id}
                           aria-label={label + ': ' + (USE[k].find((u) => u[0] === use) || USE[k][1])[1]}
                         >
                           <Icon name={USE_ICON[use]} size={16} />
                           <span>{(USE[k].find((u) => u[0] === use) || USE[k][1])[1]}</span>
-                          <Icon name="next" size={16} />
+                          <Icon name="next" size={16} className="hs-dd-ch" />
                         </button>
                         {menu === id && (
                           <>

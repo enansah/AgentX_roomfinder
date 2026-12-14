@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
 import { useBack } from '../lib/back.js';
+import { agxSound } from '../lib/sound.js';
 
 // The "are you sure?" pop before signing out (BizFlow's layout): the card springs up, the sign-out icon wiggles,
 // one big Yes button and a quiet Stay button. Esc, phone Back or tapping outside keeps you signed in.
@@ -13,6 +14,7 @@ export default function SignOutAsk({ text = 'You will need your phone number and
     return () => window.removeEventListener('keydown', onKey);
   }, [onCancel]);
   const yes = async () => {
+    agxSound('exit');
     setBusy(true);
     try {
       await onOk();

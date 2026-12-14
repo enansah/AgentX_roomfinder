@@ -622,6 +622,7 @@
   cursor: grabbing;
   scale: 1.06;
   transition: none;
+  box-shadow: 0 14px 30px rgba(8, 63, 82, 0.45);
 }
 .ll-fab .dot {
   position: absolute;

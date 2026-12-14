@@ -27,6 +27,8 @@ import './hostels.css';
 import { typePhone } from '../../lib/phone.js';
 import { useBack, useBackTab } from '../../lib/back.js';
 import { useIconPop } from '../../lib/iconPop.js';
+import { agxSound, enterSound } from '../../lib/sound.js';
+import { useNoIndex } from '../../lib/site.js';
 
 // the 12 hostel tools; the first four sit in the phone's bottom bar, the rest under More
 const NAV = [
@@ -83,6 +85,8 @@ function Dash() {
   const popRef = useIconPop(tab, tab === 'home');
   const [modal, setModal] = useState(''); // 'switch', 'out', 'me' or a room id to rename
   const fab = useFabDrag('hs');
+  useEffect(enterSound, []); // the manager's dashboard opened: the entry sound
+  useNoIndex(); // search engines leave the manager's dashboard out
   const [sfOpen, setSfOpen] = useState(''); // which list Staff and visitors opens with
   const [rec, setRec] = useState(null); // the saved semester open from Records by year
   const [stu, setStu] = useState(null); // { add: true, bed } or { sid } while a student pop-up is open
@@ -751,10 +755,10 @@ function Dash() {
       {modal === 'me' && <EditMe h={h} run={run} say={say} onClose={() => setModal('')} />}
 
       {/* help button (drag it anywhere): live chat with the AGENTX team, Rate AGENTX, email (same round button as the rest of the app) */}
-      <button className="ll-fab hs-fab" {...fab} onClick={() => setModal('help')} aria-label="Help" title="Help">
+      <button className="ll-fab hs-fab" {...fab} onClick={() => (agxSound('msg'), setModal('help'))} aria-label="Help" title="Help">
         <Icon name="chat" size={22} />
       </button>
-      {modal === 'help' && <HostelHelpSheet onClose={() => setModal('')} corner="up" />}
+      {modal === 'help' && <HostelHelpSheet onClose={() => (agxSound('exit'), setModal(''))} corner="up" />}
 
       {/* ask before signing out */}
       {modal === 'out' && <SignOutAsk onCancel={() => setModal('')} onOk={out} />}

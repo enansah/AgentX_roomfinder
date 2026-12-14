@@ -8561,8 +8561,11 @@ button.hs-navme:hover {
 .ll-fab.hs-fab {
   z-index: 31;
   background: var(--hg, var(--hc));
-  animation: none;
+  background-size: 220% 220%;
   box-shadow: 0 8px 20px color-mix(in srgb, var(--hc) 40%, transparent);
+}
+.ll-fab.hs-fab.fab-drag {
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--hc) 50%, transparent);
 }
 /* chat icon on cards: the hostel's own colour */
 .hs-rate-ic.hs-chat-ic {
@@ -9416,5 +9419,161 @@ button.hs-navme:hover {
   .hsw-stage .hsw-card.c2,
   .hsw-stage .hsw-card.c4 {
     translate: calc(-50% + clamp(170px, 50vw - 367px, 205px)) 0;
+  }
+}
+
+/* rooms step: wider -/+ and a rooms box of the same width, lined up; labels moved in a little */
+.hs-grp .hs-bstep {
+  width: 140px;
+  justify-content: space-between;
+}
+.hs-grp .hs-bstep button {
+  width: 40px;
+  height: 40px;
+}
+.hs-grp .hs-rooms-in {
+  flex: 0 0 140px;
+  width: 140px;
+  height: 40px;
+  min-height: 40px;
+}
+.hs-grp .hs-grp-l,
+.hs-grp .hs-grp-in > span {
+  padding-left: 8px;
+  box-sizing: border-box;
+  flex-basis: 130px;
+}
+@media (max-width: 767px) {
+  .hs-grp .hs-bstep {
+    width: 104px;
+  }
+  .hs-grp .hs-bstep button {
+    width: 34px;
+    height: 34px;
+  }
+  .hs-grp .hs-rooms-in {
+    flex-basis: 104px;
+    width: 104px;
+  }
+  .hs-grp .hs-grp-l,
+  .hs-grp .hs-grp-in > span {
+    padding-left: 4px;
+    flex-basis: 122px;
+    white-space: nowrap;
+  }
+}
+
+/* kitchen / bathroom drop-down on the Photos step: own class (the dashboard's .hs-dd bar styles no longer leak in);
+   the menu is as wide as its button, opens upwards clear of the Next bar, and the arrow points down, up when open */
+.hs-usedd {
+  position: relative;
+  margin-top: 6px;
+}
+.hs-usedd .hs-dd-b {
+  cursor: pointer;
+  font-family: inherit;
+}
+.hs-usedd.on .hs-dd-b {
+  border-color: var(--hc, #0e6e8c);
+  box-shadow: 0 0 0 2px var(--ht, #e4f3f7);
+}
+.hs-usedd .hs-dd-b .hs-dd-ch {
+  transform: rotate(90deg);
+  transition: transform 0.15s;
+}
+.hs-usedd.on .hs-dd-b .hs-dd-ch {
+  transform: rotate(270deg);
+  color: var(--hc, #0e6e8c);
+}
+.hs-usedd .hs-dd-m,
+.hs-slot:last-child .hs-usedd .hs-dd-m {
+  top: auto;
+  bottom: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  min-width: 0;
+}
+.hs-usedd .hs-dd-o {
+  cursor: pointer;
+  font-family: inherit;
+}
+.hs-usedd .hs-dd-o span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 767px) {
+  .hs-usedd .hs-dd-m {
+    right: auto;
+    min-width: 150px;
+  }
+  .hs-slot:last-child .hs-usedd .hs-dd-m {
+    left: auto;
+    right: 0;
+  }
+  .hs-usedd .hs-dd-b > .icon:first-child {
+    display: none;
+  }
+}
+
+/* the searched hostel or place: a 3D pin that drops in, then bobs over its spot; its shadow shrinks as it rises */
+.hs-spot {
+  position: absolute;
+  left: -20px;
+  top: -56px;
+  width: 40px;
+  height: 60px;
+  pointer-events: none;
+}
+.hs-spot-pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 40px;
+  height: 52px;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.3));
+  animation: hsSpotIn 0.5s cubic-bezier(0.22, 1.4, 0.36, 1) both, hsSpotBob 1.4s ease-in-out 0.5s infinite;
+}
+.hs-spot-sh {
+  position: absolute;
+  left: 11px;
+  bottom: 1px;
+  width: 18px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.35);
+  filter: blur(1px);
+  animation: hsSpotSh 1.4s ease-in-out 0.5s infinite;
+}
+@keyframes hsSpotIn {
+  from {
+    opacity: 0;
+    transform: translateY(-40px);
+  }
+}
+@keyframes hsSpotBob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+@keyframes hsSpotSh {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.6);
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hs-spot-pin,
+  .hs-spot-sh {
+    animation: none;
   }
 }

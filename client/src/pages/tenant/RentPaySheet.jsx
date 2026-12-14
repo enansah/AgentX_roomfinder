@@ -6,7 +6,8 @@ import { api } from '../../lib/api.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../lib/toast.jsx';
 import { typePhone } from '../../lib/phone.js';
-import { NETWORKS, markFor, networkFor } from '../../lib/payout.js';
+import { NETWORKS, networkFor } from '../../lib/payout.js';
+import { Mark } from '../../components/PayoutFields.jsx';
 import { money2, chargeOf } from '../../lib/plan.js';
 import { money } from '../../lib/rooms.js';
 import { fromYmd, coverText } from '../../lib/tenants.js';
@@ -169,7 +170,6 @@ export default function RentPaySheet({ t, onClose, onPaid }) {
             <span className="lbl">Pay from</span>
             <div className="hs-pnets">
               {NETWORKS.map(([k, label]) => {
-                const [mk, bg, fg] = markFor(k);
                 return (
                   <button
                     key={k}
@@ -179,9 +179,7 @@ export default function RentPaySheet({ t, onClose, onPaid }) {
                     aria-checked={net === k}
                   >
                     <span className="hs-pnet-dot" />
-                    <span className="po-logo" style={{ background: bg, color: fg }}>
-                      {mk}
-                    </span>
+                    <Mark k={k} />
                     <b>{label}</b>
                     <span className="hs-pnet-tick">
                       <Icon name="check" size={18} />

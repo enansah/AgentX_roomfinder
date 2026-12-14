@@ -76,7 +76,7 @@ export default function JoinSheet({ onClose }) {
       busy={busy}
     >
       {step === 0 && (
-        <div className="ij-in">
+        <div className="ij-in ij-mid">
           <span className="ij-hero">
             <Icon name="mail" />
           </span>

@@ -32,12 +32,13 @@ const mark = (html) => L.divIcon({ className: 'hs-mk', iconSize: [0, 0], html })
 // Find a hostel map on OpenStreetMap: campus bubbles for all of Ghana; inside a campus, AGENTX hostels as
 // coloured price pins and hostels not on AGENTX yet as grey dots (with their buildings once one is picked).
 // Directions add the road route and "you are here".
-export default function HsMap({ camps, zoomed, fitPts, pins, ghosts, blds, tags, onCampus, onPin, onGhost, onTap, route, me, sat, dark }) {
+export default function HsMap({ camps, zoomed, fitPts, pins, ghosts, blds, tags, onCampus, onPin, onGhost, onTap, route, me, sat, dark, spot }) {
   const box = useRef(null);
   const map = useRef(null);
   const base = useRef(null); // the tiles: street map or satellite
   const layer = useRef(null);
   const routeLayer = useRef(null);
+  const spotLayer = useRef(null);
   const first = useRef(true);
   const cb = useRef({});
   cb.current = { onCampus, onPin, onGhost, onTap };
@@ -127,6 +128,7 @@ export default function HsMap({ camps, zoomed, fitPts, pins, ghosts, blds, tags,
     L.control.zoom({ position: 'bottomleft' }).addTo(m);
     layer.current = L.layerGroup().addTo(m);
     routeLayer.current = L.layerGroup().addTo(m);
+    spotLayer.current = L.layerGroup().addTo(m);
     m.on('click', () => cb.current.onTap?.());
     // bubbles regroup as the map zooms
     m.on('zoomend', () => !data.current.zoomed && draw());
@@ -175,6 +177,20 @@ export default function HsMap({ camps, zoomed, fitPts, pins, ghosts, blds, tags,
     const line = L.polyline(route.line, { color: '#f08a24', weight: 5, interactive: false }).addTo(g);
     map.current.flyToBounds(line.getBounds().pad(0.2), { duration: 0.6 });
   }, [route, me]);
+
+  // the searched hostel or place: a 3D location pin that bobs up and down over its spot, with its shadow on the ground
+  const spotKey = spot ? spot.join(',') : '';
+  useEffect(() => {
+    const g = spotLayer.current;
+    g.clearLayers();
+    if (!spot) return;
+    const html =
+      '<span class="hs-spot" aria-hidden="true"><i class="hs-spot-sh"></i><svg class="hs-spot-pin" viewBox="0 0 40 52">' +
+      '<defs><radialGradient id="hsSpotG" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ff8a7a"/><stop offset=".55" stop-color="#e5372a"/><stop offset="1" stop-color="#9e1b12"/></radialGradient></defs>' +
+      '<path d="M20 51C20 51 4 31 4 19a16 16 0 0 1 32 0c0 12-16 32-16 32z" fill="url(#hsSpotG)" stroke="#8a160e" stroke-width="1"/>' +
+      '<circle cx="20" cy="19" r="6.5" fill="#fff"/><ellipse cx="14" cy="11" rx="4" ry="2.4" fill="#fff" opacity=".45" transform="rotate(-30 14 11)"/></svg></span>';
+    L.marker(spot, { icon: mark(html), interactive: false, keyboard: false, zIndexOffset: 1500 }).addTo(g);
+  }, [spotKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <div ref={box} className="hs-lmap2" role="region" aria-label="Map of hostels" />;
 }

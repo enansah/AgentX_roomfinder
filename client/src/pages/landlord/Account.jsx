@@ -518,8 +518,8 @@ function PhoneSheet({ u, onClose, onSaved }) {
   );
 }
 
-// Where rent is paid to: MoMo (network + number) or bank (bank + account number)
-function PayoutSheet({ u, payout, onClose, onSaved }) {
+// Where rent is paid to: MoMo (network + number) or bank (bank + account number); Your plan opens it too
+export function PayoutSheet({ u, payout, onClose, onSaved }) {
   const [v, setV] = useState(() => payoutStart(payout, u.phone, networkFor));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

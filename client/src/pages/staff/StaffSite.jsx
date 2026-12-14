@@ -24,6 +24,8 @@ import '../auth/auth.css';
 import '../help/help.css';
 import './staff.css';
 import { useBack } from '../../lib/back.js';
+import { enterSound } from '../../lib/sound.js';
+import { onStaffHost, staffPath, mainUrl, useNoIndex } from '../../lib/site.js';
 
 // each page's title and header icon
 const VIEWS = {
@@ -55,6 +57,13 @@ function useWide() {
 // The AGENTX staff site (/staff): sign-in page, or the team's pages inside the staff frame
 export default function StaffSite() {
   const [me, setMe] = useState(undefined);
+  useNoIndex(); // search engines leave the staff site out
+  // on the staff address, a page that isn't a staff page at all (a landlord or hostel page) opens on the main site
+  const page = useParams().view;
+  const notStaff = onStaffHost && page && !VIEWS[page];
+  useEffect(() => {
+    if (notStaff) window.location.replace(mainUrl() + window.location.pathname + window.location.search);
+  }, [notStaff]);
 
   // who is signed in to the staff site on this device
   useEffect(() => {
@@ -76,6 +85,7 @@ export default function StaffSite() {
 // Signed-in frame: header with the page title, Online/Away and the name card; bottom bar on phones, side menu on tablets and PCs
 function StaffShell({ me, setMe }) {
   const nav = useNavigate();
+  useEffect(enterSound, []); // signed in to the staff site: the entry sound
   const say = useToast();
   const wide = useWide();
   const isMgr = me.role === 'manager';
@@ -94,14 +104,14 @@ function StaffShell({ me, setMe }) {
   const go = useCallback(
     (v) => {
       if (!wide) setMenu('');
-      nav(v === 'home' ? '/staff' : '/staff/' + v);
+      nav(staffPath(v));
     },
     [nav, wide],
   );
 
   // a page this person can't open goes back to Overview
   useEffect(() => {
-    if (param !== view) nav('/staff', { replace: true });
+    if (param !== view && (VIEWS[param] || !onStaffHost)) nav(staffPath('home'), { replace: true }); // (the staff address sends the rest to the main site)
   }, [param, view, nav]);
 
   // the new reports count on the Reports button (reports nobody has opened yet)
@@ -150,7 +160,7 @@ function StaffShell({ me, setMe }) {
     await api('/staff/sign-out', { method: 'POST' }).catch(() => {});
     setAskOut(false);
     say('Signed out of the staff site.');
-    nav('/staff', { replace: true });
+    nav(staffPath('home'), { replace: true });
     setMe(null);
   };
 

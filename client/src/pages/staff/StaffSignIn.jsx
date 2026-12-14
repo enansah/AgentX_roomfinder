@@ -6,6 +6,7 @@ import { useIconPop } from '../../lib/iconPop.js';
 import { api } from '../../lib/api.js';
 import { useToast } from '../../lib/toast.jsx';
 import { typePhone } from '../../lib/phone.js';
+import { staffPath } from '../../lib/site.js';
 
 const ROLES = [
   ['support', 'Staff', 'user'],
@@ -90,7 +91,7 @@ export default function StaffSignIn({ onIn, wait }) {
 
   // the manager's reset link opens straight on "a new password"; drop it from the address
   useEffect(() => {
-    if (linkToken) window.history.replaceState(null, '', '/staff');
+    if (linkToken) window.history.replaceState(null, '', staffPath('home'));
   }, [linkToken]);
 
   // change between sign in, reset and set up

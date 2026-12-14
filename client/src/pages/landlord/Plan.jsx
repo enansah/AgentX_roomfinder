@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import PaySheet from '../../components/PaySheet.jsx';
+import { PayoutSheet } from './Account.jsx';
+import { useAuth } from '../../lib/auth.jsx';
+import { useToast } from '../../lib/toast.jsx';
 import { api } from '../../lib/api.js';
 import { payoutLine } from '../../lib/payout.js';
 import { planText, countdown, smsText } from '../../lib/plan.js';
@@ -14,6 +17,9 @@ export default function Plan() {
   const [error, setError] = useState('');
   // another page can open the pay sheet straight away (e.g. a paused plan blocking a tenant tool)
   const [pay, setPay] = useState(loc.state?.pay || '');
+  const [payout, setPayout] = useState(false); // Where rent is paid to, opened here instead of on Account
+  const { user, setUser } = useAuth();
+  const say = useToast();
 
   const load = () =>
     Promise.all([api('/landlord/plan'), api('/account')])
@@ -95,7 +101,7 @@ export default function Plan() {
               <small>Rent is paid to</small>
               <b>{payoutLine(d.payout)}</b>
             </span>
-            <button className="btn ghost sm" onClick={() => nav('/landlord/account', { state: { sheet: 'payout' } })}>
+            <button className="btn ghost sm" onClick={() => setPayout(true)}>
               {d.payout ? 'Change' : 'Set up'}
             </button>
           </div>
@@ -128,6 +134,14 @@ export default function Plan() {
         </div>
       </div>
 
+      {payout && (
+        <PayoutSheet
+          u={user}
+          payout={d.payout}
+          onClose={() => setPayout(false)}
+          onSaved={(a, msg) => (setD((x) => ({ ...x, payout: a.payout })), a.user && setUser({ ...user, ...a.user }), setPayout(false), say(msg))}
+        />
+      )}
       {pay && <PaySheet kind={pay} plan={p} sms={s} onClose={() => setPay('')} onPaid={load} />}
     </div>
   );

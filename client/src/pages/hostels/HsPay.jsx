@@ -4,7 +4,8 @@ import { FAILS } from '../../components/PaySheet.jsx';
 import { api } from '../../lib/api.js';
 import { useToast } from '../../lib/toast.jsx';
 import { typePhone } from '../../lib/phone.js';
-import { NETWORKS, markFor, networkFor } from '../../lib/payout.js';
+import { NETWORKS, networkFor } from '../../lib/payout.js';
+import { Mark } from '../../components/PayoutFields.jsx';
 import { money2, chargeOf } from '../../lib/plan.js';
 import { money } from '../../lib/rooms.js';
 import '../landlord/plan.css';
@@ -185,7 +186,6 @@ export default function HsPaySheet({ h, me, amount, waiting, onClose, onDone }) 
             <span className="lbl">Pay from</span>
             <div className="hs-pnets">
               {[...NETWORKS.map(([k]) => k), 'bank'].map((k) => {
-                const [mk, bg, fg] = markFor(k);
                 return (
                   <button
                     key={k}
@@ -200,9 +200,7 @@ export default function HsPaySheet({ h, me, amount, waiting, onClose, onDone }) 
                         <Icon name="bank" size={16} />
                       </span>
                     ) : (
-                      <span className="po-logo" style={{ background: bg, color: fg }}>
-                        {mk}
-                      </span>
+                      <Mark k={k} />
                     )}
                     <b>{k === 'bank' ? 'Bank transfer' : netName(k)}</b>
                     <span className="hs-pnet-tick">

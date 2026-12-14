@@ -406,6 +406,30 @@ export default function HostelFind() {
     };
   });
   const ghosts = ghZoom.map((g) => ({ id: g.id, lat: g.lat, lng: g.lng, sel: ghost === g.id, name: g.name, aria: g.name + ', not on AGENTX yet' }));
+  // where the bobbing pin goes: the grey place picked from the search, a hostel whose name was typed,
+  // the school picked, or the middle of what a town or name search zoomed to
+  const spot = (() => {
+    const t = fq && norm(q);
+    // not zoomed: a town search whose schools are all close together gets the pin at their middle
+    if (!zoomed) {
+      if (!t || !camps.length) return null;
+      const lat = camps.map((c) => c.lat),
+        lng = camps.map((c) => c.lng);
+      if (Math.max(...lat) - Math.min(...lat) > 0.5 || Math.max(...lng) - Math.min(...lng) > 0.5) return null;
+      return [(Math.min(...lat) + Math.max(...lat)) / 2, (Math.min(...lng) + Math.max(...lng)) / 2];
+    }
+    if (ghSel && t && norm(ghSel.name) === t) return [ghSel.lat, ghSel.lng];
+    const named = t && (inZoom.find((x) => norm(x.name) === t) || ghZoom.find((g) => norm(g.name) === t));
+    if (named) return [named.lat, named.lng];
+    if (F.campus && !t) {
+      const c = geoOf(F.campus);
+      return c ? [c.lat, c.lng] : null;
+    }
+    if (!t || !fitPts.length) return null;
+    const lat = fitPts.map((p) => p[0]),
+      lng = fitPts.map((p) => p[1]);
+    return [(Math.min(...lat) + Math.max(...lat)) / 2, (Math.min(...lng) + Math.max(...lng)) / 2];
+  })();
   const tags = zoomed
     ? zoomSet
         .map(geoOf)
@@ -522,12 +546,13 @@ export default function HostelFind() {
               me={me}
               sat={sat}
               dark={mapDark}
+              spot={spot}
               onTap={() => (setSel(null), setGhost(null))}
             />
             {ghZoom.length > 0 && (
               <span className="hs-osm">
                 <i />
-                Not on AGENTX yet · © OpenStreetMap contributors
+                Not on AGENTX yet
               </span>
             )}
             {!aiBits.length && data && (

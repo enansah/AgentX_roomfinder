@@ -1,0 +1,4 @@
+# AGENTX: search engines may list the public pages (welcome, rooms, hostels).
+# Private pages also carry a "noindex" tag; the staff site has its own address and is never listed.
+User-agent: *
+Disallow: /staff

@@ -11,7 +11,7 @@ const router = Router();
 router.use(requireUser('landlord'));
 router.param('id', (req, res, next, id) => (/^\d+$/.test(id) ? next() : res.status(404).json({ error: 'Tenant not found.' })));
 
-const AGO = [0, 1, 2, 3, 6, 12]; // "When did they move in?" choices, in months
+const AGO_MAX = 120; // "When did they move in?": up to 10 years ago, in months
 const MONTHS = [1, 2, 3, 6]; // "How many months?" choices
 const METHODS = ['Cash', 'MoMo outside the app', 'Bank transfer'];
 
@@ -108,7 +108,7 @@ router.post('/', async (req, res) => {
   const phone = cleanPhone(b.phone);
   const room = String(b.room || '').trim();
   const rent = Number(b.rent);
-  const ago = AGO.includes(b.ago) ? b.ago : 0;
+  const ago = Number.isInteger(b.ago) && b.ago >= 0 && b.ago <= AGO_MAX ? b.ago : 0;
   const paid = Math.max(0, Math.min(36, Number.parseInt(b.paid, 10) || 0));
 
   if (!name) return res.status(400).json({ error: "Enter the tenant's name" });

@@ -30,6 +30,7 @@ import {
 import CampusPicker from './CampusPicker.jsx';
 import PhotoEditor, { roomPics } from './PhotoEditor.jsx';
 import './hostels.css';
+import { goToError } from '../../lib/goToError.js';
 import { useBack } from '../../lib/back.js';
 import { useIconPop } from '../../lib/iconPop.js';
 
@@ -156,35 +157,37 @@ export default function ListHostel() {
   // ---- what's missing on each step, in the order it is asked ----
   const problem = () => {
     if (step === 0) {
-      if (!f.name.trim()) return 'Enter the hostel name';
-      if (!f.campus) return 'Pick the school your hostel is near';
-      if (!f.pin) return 'Stand at the hostel and tap Use my current location';
-      if (!gpsOk(f.gps)) return 'Enter the GPS address like AK-039-5028';
-      if (!f.mgr.trim()) return staff ? 'Enter your name' : "Enter the manager's name";
-      if (!phoneOk(f.phone)) return 'Enter a 10-digit phone number starting with 0';
-      if (staff && !f.ownName.trim()) return "Enter the owner's name";
-      if (staff && !phoneOk(f.ownPhone)) return "Enter the owner's phone number";
-      if (staff && f.ownPhone.replace(/\s/g, '') === f.phone.replace(/\s/g, '')) return "The owner's number must be different from yours";
+      if (!f.name.trim()) return ['Enter the hostel name', 'name'];
+      if (!f.campus) return ['Pick the school your hostel is near', 'campus'];
+      if (!f.pin) return ['Stand at the hostel and tap Use my current location', 'pin'];
+      if (!gpsOk(f.gps)) return ['Enter the GPS address like AK-039-5028', 'gps'];
+      if (!f.mgr.trim()) return [staff ? 'Enter your name' : "Enter the manager's name", 'mgr'];
+      if (!phoneOk(f.phone)) return ['Enter a 10-digit phone number starting with 0', 'phone'];
+      if (staff && !f.ownName.trim()) return ["Enter the owner's name", 'ownName'];
+      if (staff && !phoneOk(f.ownPhone)) return ["Enter the owner's phone number", 'ownPhone'];
+      if (staff && f.ownPhone.replace(/\s/g, '') === f.phone.replace(/\s/g, '')) return ["The owner's number must be different from yours", 'ownPhone'];
     }
     if (step === 2) {
-      if (!totalRooms) return 'Add at least one room';
+      if (!totalRooms) return ['Add at least one room', 'rooms'];
       const n = usedSizes.find((s) => !(feeOf(s) > 0));
-      if (n) return 'Enter the fee for ' + sizeName(n);
+      if (n) return ['Enter the fee for ' + sizeName(n), 'fee' + n];
     }
-    if (step === 4 && !f.rules.some((r) => r.on)) return 'Keep at least one house rule';
-    return '';
+    if (step === 4 && !f.rules.some((r) => r.on)) return ['Keep at least one house rule', 'rules'];
+    return null;
   };
+  // show the problem and take them to the field it is about
+  const fail = (msg, key) => (setErr(msg), goToError(null, key));
   const next = async () => {
     const e = problem();
-    if (e) return setErr(e);
+    if (e) return fail(...e);
     // a marketer code must be one a marketer uses
     if (step === 0 && f.mk.trim()) {
       const d = await api('/auth/marketer-code?code=' + encodeURIComponent(f.mk.trim())).catch(() => ({ ok: true }));
-      if (!d.ok) return setErr('No marketer uses that code. Check it, or leave it empty.');
+      if (!d.ok) return fail('No marketer uses that code. Check it, or leave it empty.', 'mk');
     }
     setErr('');
     if (step < 6) return setStep(step + 1);
-    if (!f.terms) return setErr('Tick the box to agree to the AGENTX terms');
+    if (!f.terms) return fail('Tick the box to agree to the AGENTX terms', 'terms');
     create();
   };
 
@@ -234,7 +237,7 @@ export default function ListHostel() {
       nav('/hostel', { replace: true });
     } catch (e) {
       if (codeBox) setCodeBox((b) => ({ ...b, code: '' }));
-      setErr(e.message);
+      fail(e.message);
     } finally {
       setBusy(false);
     }
@@ -309,11 +312,11 @@ export default function ListHostel() {
               // PCs: the map on the left at Add a room's map width, and every field in a narrow column on the right
               <div className="hs-loc">
                 <div className="hs-col">
-                  <label className="hs-f">
+                  <label className="hs-f" data-err="name" data-err="name">
                     <span className="lbl">Hostel name</span>
                     <input className="in" value={f.name} onChange={(e) => set({ name: e.target.value })} placeholder="Unity Hostel" />
                   </label>
-                  <div className="hs-f">
+                  <div className="hs-f" data-err="campus">
                     <span className="lbl">School nearby</span>
                     <button className={'hs-cpick' + (f.campus ? ' on' : '')} onClick={() => setPicking(true)}>
                       <Icon name="school" />
@@ -324,7 +327,7 @@ export default function ListHostel() {
                       <Icon name="next" />
                     </button>
                   </div>
-                  <div className="hs-f hs-loc-map">
+                  <div className="hs-f hs-loc-map" data-err="pin">
                     <span className="lbl">Where the hostel is</span>
                     <div className="hs-lmap">
                       <LocationMap center={center} pin={f.pin} dot={school} zoom={f.campus ? 14 : 6} label="Map showing where the hostel is" />
@@ -343,7 +346,7 @@ export default function ListHostel() {
                               : 'The school is the blue dot. Stand at the hostel and tap Use my current location.')}
                     </span>
                   </div>
-                  <label className="hs-f">
+                  <label className="hs-f" data-err="gps">
                     <span className="lbl">Ghana Post GPS address</span>
                     <GpsBox value={f.gps} onChange={(e) => set({ gps: typeGps(e.target.value) })} placeholder="AK-039-5028" />
                     <span className={f.gps && !gpsOk(f.gps) ? 'err' : 'hint'}>
@@ -370,11 +373,11 @@ export default function ListHostel() {
                       ))}
                     </div>
                   </div>
-                  <label className="hs-f">
+                  <label className="hs-f" data-err="mgr">
                     <span className="lbl">{staff ? 'Your full name' : <>Manager&apos;s full name</>}</span>
                     <input className="in" value={f.mgr} onChange={(e) => set({ mgr: e.target.value })} placeholder="Grace Asante" />
                   </label>
-                  <label className="hs-f">
+                  <label className="hs-f" data-err="phone">
                     <span className="lbl">{staff ? 'Your phone number' : <>Manager&apos;s phone number</>}</span>
                     <span className="phone-in">
                       <span className="phone-flag" aria-hidden="true">
@@ -391,7 +394,7 @@ export default function ListHostel() {
                     </span>
                   </label>
                   <small className="hs-note">You sign in with this number. If you already use AGENTX, use the same number.</small>
-                  <label className="hs-f">
+                  <label className="hs-f" data-err="mk">
                     <span className="lbl">Marketer code (optional)</span>
                     <input
                       className="in"
@@ -404,11 +407,11 @@ export default function ListHostel() {
                   {/* a porter lists it for the owner, who approves it from an SMS */}
                   {staff && (
                     <>
-                      <label className="hs-f">
+                      <label className="hs-f" data-err="ownName">
                         <span className="lbl">Owner&apos;s full name</span>
                         <input className="in" value={f.ownName} onChange={(e) => set({ ownName: e.target.value })} placeholder="Kwame Owusu" />
                       </label>
-                      <label className="hs-f">
+                      <label className="hs-f" data-err="ownPhone">
                         <span className="lbl">Owner&apos;s phone number</span>
                         <span className="phone-in">
                           <span className="phone-flag" aria-hidden="true">
@@ -519,7 +522,7 @@ export default function ListHostel() {
                     </button>
                   )}
                 </div>
-                <div className="hs-steps hs-floors">
+                <div className="hs-steps hs-floors" data-err="rooms">
                   {cur.floors.map((fl, i, arr) => {
                     const G = groups(fl);
                     const free = [1, 2, 3, 4, 5, 6, 7, 8].filter((n) => !G.some((g) => g.beds === n));
@@ -587,7 +590,7 @@ export default function ListHostel() {
                         })}
                         {free.length > 0 && G.length < 5 && (
                           <button className="hs-addsize" onClick={() => setFloor(i, (L) => [...L, { rooms: 1, beds: free.includes(2) ? 2 : free[0] }])}>
-                            <Icon name="plus" /> Another room size on this floor
+                            <Icon name="plus" /> Add rooms with a different number of beds
                           </button>
                         )}
                       </div>
@@ -606,7 +609,7 @@ export default function ListHostel() {
                   <span className="lbl">Fee per bed for a semester</span>
                   <div className="hs-feegrid">
                     {usedSizes.map((n) => (
-                      <div key={n} className="hs-feerow">
+                      <div key={n} className="hs-feerow" data-err={'fee' + n} data-focus>
                         <span>{sizeName(n)}</span>
                         <span className="hs-money">
                           GH₵
@@ -646,7 +649,7 @@ export default function ListHostel() {
             {step === 4 && (
               <>
                 <p className="hs-lead">Students must accept these before they get their room. Tap a rule to switch it off.</p>
-                <div className="hs-rules">
+                <div className="hs-rules" data-err="rules">
                   {f.rules.map((r, i) => (
                     <button
                       key={i}
@@ -759,7 +762,7 @@ export default function ListHostel() {
                     })}
                   </div>
                 )}
-                <button className={'hs-agree' + (f.terms ? ' on' : '')} onClick={() => set({ terms: !f.terms })} role="checkbox" aria-checked={f.terms}>
+                <button data-err="terms" className={'hs-agree' + (f.terms ? ' on' : '')} onClick={() => set({ terms: !f.terms })} role="checkbox" aria-checked={f.terms}>
                   <span className="hs-tick">
                     <Icon name="check" size={14} />
                   </span>

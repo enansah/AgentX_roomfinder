@@ -6,7 +6,8 @@ import { api } from "../lib/api.js";
 import { useAuth } from "../lib/auth.jsx";
 import { useToast } from "../lib/toast.jsx";
 import { typePhone } from "../lib/phone.js";
-import { NETWORKS, markFor, networkFor } from "../lib/payout.js";
+import { NETWORKS, networkFor } from "../lib/payout.js";
+import { Mark } from "./PayoutFields.jsx";
 import { fmtD } from "../lib/tenants.js";
 import {
   PLAN_PRICE,
@@ -338,7 +339,6 @@ export default function PaySheet({
           <div className="lpp-grp">
             <span className="lbl">Pay with</span>
             {NETWORKS.map(([v, label]) => {
-              const [t, bg, fg] = markFor(v);
               return (
                 <button
                   key={v}
@@ -348,9 +348,7 @@ export default function PaySheet({
                   aria-checked={net === v}
                 >
                   <i />
-                  <b className="po-logo" style={{ background: bg, color: fg }}>
-                    {t}
-                  </b>
+                  <Mark k={v} />
                   <span>{label}</span>
                 </button>
               );

@@ -17,6 +17,8 @@ import '../auth/auth.css';
 import '../tenant/tenant.css';
 import '../staff/staff.css';
 import './partners.css';
+import { enterSound } from '../../lib/sound.js';
+import { useNoIndex } from '../../lib/site.js';
 
 const money2 = (n) => 'GH₵' + Number(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const ago = (t) => {
@@ -59,6 +61,7 @@ export default function Partners() {
   const [d, setD] = useState(null); // { me, pays } or false when signed out
   const [look, setLook] = useState(false);
   const [askOut, setAskOut] = useState(false); // asking before signing out
+  useNoIndex(); // search engines leave the marketer page out
 
   const load = useCallback(
     () =>
@@ -70,6 +73,10 @@ export default function Partners() {
   useEffect(() => {
     load();
   }, [load]);
+  const inNow = !!d?.me;
+  useEffect(() => {
+    if (inNow) enterSound(); // signed in to the marketer page: the entry sound
+  }, [inNow]);
 
   const signOut = async () => {
     await api('/partners/sign-out', { method: 'POST' }).catch(() => {});

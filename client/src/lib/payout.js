@@ -24,6 +24,16 @@ const MARKS = {
   'Société Générale Ghana': ['SG', '#e60028', '#fff'], 'Stanbic Bank Ghana': ['S', '#0033a1', '#fff'], 'Standard Chartered Ghana': ['SC', '#0072aa', '#fff'],
   'UBA Ghana': ['UBA', '#d42e12', '#fff'], 'Zenith Bank Ghana': ['Z', '#e30613', '#fff'],
 };
+// official logos (from each company's site, as in the prototype), shown on their own background; others keep the letter mark
+const LOGOS = {
+  mtn: ['mtn.svg', '#fff'], telecel: ['telecel.png', '#fff'], at: ['at.png', '#fff'],
+  'Absa Bank Ghana': ['absa-bank-ghana.png', '#fff'], CalBank: ['calbank.png', '#fff'], 'Consolidated Bank Ghana': ['consolidated-bank-ghana.png', '#fff'],
+  'Ecobank Ghana': ['ecobank-ghana.svg', '#005a8c'], 'First Atlantic Bank': ['first-atlantic-bank.png', '#fff'], 'FBNBank Ghana': ['fbnbank-ghana.svg', '#fff'],
+  'GCB Bank': ['gcb-bank.png', '#fff'], 'OmniBSIC Bank': ['omnibsic-bank.png', '#1f2d3d'], 'Prudential Bank': ['prudential-bank.png', '#fff'],
+  'Standard Chartered Ghana': ['standard-chartered-ghana.svg', '#fff'], 'Société Générale Ghana': ['societe-generale-ghana.svg', '#fff'],
+  'Stanbic Bank Ghana': ['stanbic-bank-ghana.svg', '#fff'], 'UBA Ghana': ['uba-ghana.png', '#fff'], 'Zenith Bank Ghana': ['zenith-bank-ghana.png', '#fff'],
+};
+export const logoFor = (key) => (LOGOS[key] ? { src: '/pay-logos/' + LOGOS[key][0], bg: LOGOS[key][1] } : null);
 export function markFor(key) {
   if (MARKS[key]) return MARKS[key];
   const words = String(key || '').replace(/\(.*\)/, '').replace(/\b(Bank|Ghana)\b/g, '').trim().split(/\s+/).filter(Boolean);

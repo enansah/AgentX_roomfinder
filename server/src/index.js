@@ -37,9 +37,16 @@ if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
 // API_PORT while developing (PORT is often set by other tools). Hosting services set PORT in production.
 const PORT = Number(process.env.API_PORT || (process.env.NODE_ENV === 'production' && process.env.PORT)) || 5000;
 const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+// the app's addresses: the main one, and the staff site's own once it has one (STAFF_URL)
+const ORIGINS = [CLIENT_URL, process.env.STAFF_URL].filter(Boolean).map((u) => u.replace(/\/$/, ''));
 
 // let the React app call the API, and read JSON request bodies
-app.use(cors({ origin: CLIENT_URL, credentials: true }));
+app.use(cors({ origin: ORIGINS, credentials: true }));
+// the staff address is never listed by search engines
+app.use((req, res, next) => {
+  if (req.hostname.startsWith('staff.')) res.set('X-Robots-Tag', 'noindex, nofollow');
+  next();
+});
 // the payment provider's webhook needs the raw body, so it goes before the JSON reader
 app.use('/api/payments', payments);
 app.use(express.json({ limit: '1mb' }));
@@ -90,7 +97,7 @@ app.use((err, req, res, next) => {
 
 // one server for the API and the live socket (chat and calls)
 const server = http.createServer(app);
-startRealtime(server, CLIENT_URL);
+startRealtime(server, ORIGINS);
 server.listen(PORT, () => console.log(`AGENTX server on http://localhost:${PORT}`));
 // background jobs (the job queue lives in the same database)
 startJobs().catch((e) => console.error('job queue did not start:', e.message));

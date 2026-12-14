@@ -8,14 +8,12 @@ import { addM, fmtD } from '../../lib/tenants.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../lib/toast.jsx';
 
-const AGO = [
-  [0, 'This month'],
-  [1, '1 month ago'],
-  [2, '2 months ago'],
-  [3, '3 months ago'],
-  [6, '6 months ago'],
-  [12, '1 year ago'],
+// "When did they move in?": a number and Months or Years; up to 11 months or 10 years ago
+const UNITS = [
+  ['m', 'Months', 11],
+  ['y', 'Years', 10],
 ];
+const unitMax = (u) => UNITS.find((x) => x[0] === u)[2];
 const F0 = { name: '', phone: '', room: '', roomId: '', rent: '', ago: 0, paid: 1, invite: true };
 
 // Add a tenant: who, which room, rent, when they moved in and how many months they have paid
@@ -28,6 +26,8 @@ export default function AddTenant() {
   const [rooms, setRooms] = useState([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [unit, setUnit] = useState('m'); // Months or Years for the move-in number
+  const [unitOpen, setUnitOpen] = useState(false);
   const set = (patch) => (setF((x) => ({ ...x, ...patch })), setError(''));
   const close = () => nav('/landlord/tenants');
 
@@ -41,6 +41,11 @@ export default function AddTenant() {
   if (!user.verified) return <Navigate to="/landlord/verify" replace state={{ for: 'addTenant', from: '/landlord/tenants' }} />;
 
   const start = addM(new Date(), -f.ago);
+  const agoN = unit === 'y' ? Math.round(f.ago / 12) : f.ago; // the number shown
+  const setAgo = (n, u = unit) => set({ ago: Math.max(0, Math.min(unitMax(u), n || 0)) * (u === 'y' ? 12 : 1) });
+  // switching the unit keeps roughly the same time: 24 months becomes 2 years, 2 years becomes 11 months (the most)
+  const pickUnit = (u) => (setUnitOpen(false), u !== unit && (setUnit(u), setAgo(u === 'y' ? Math.round(f.ago / 12) : f.ago, u)));
+  const movedText = f.ago === 0 ? 'This month' : 'Moved in ' + start.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
   const paidText = f.paid === 0 ? 'Nothing paid yet' : 'Paid until ' + fmtD(new Date(addM(start, f.paid).getTime() - 864e5));
 
   const save = async () => {
@@ -123,13 +128,43 @@ export default function AddTenant() {
 
       <div className="at-pick">
         <span className="lbl">When did they move in?</span>
-        <div className="segs at-segs">
-          {AGO.map(([v, label]) => (
-            <button key={v} className={'seg' + (f.ago === v ? ' on' : '')} onClick={() => set({ ago: v })}>
-              {label}
+        <div className="at-ago">
+          <button className="ib" onClick={() => setAgo(agoN - 1)} disabled={agoN <= 0} aria-label="Less time ago">
+            <Icon name="minus" />
+          </button>
+          <input
+            className="in at-ago-n"
+            inputMode="numeric"
+            value={String(agoN)}
+            onChange={(e) => setAgo(Number(e.target.value.replace(/\D/g, '').slice(-2)))}
+            onFocus={(e) => e.target.select()}
+            aria-label={unit === 'y' ? 'Years ago' : 'Months ago'}
+          />
+          <button className="ib" onClick={() => setAgo(agoN + 1)} disabled={agoN >= unitMax(unit)} aria-label="More time ago">
+            <Icon name="plus" />
+          </button>
+          {/* Months or Years */}
+          <div className={'at-unit' + (unitOpen ? ' on' : '')}>
+            <button className="at-unit-b" onClick={() => setUnitOpen(!unitOpen)} aria-expanded={unitOpen} aria-label="Months or years">
+              <span>{UNITS.find((x) => x[0] === unit)[1].slice(0, agoN === 1 ? -1 : undefined)}</span>
+              <Icon name="next" size={16} className="at-unit-ch" />
             </button>
-          ))}
+            {unitOpen && (
+              <>
+                <div className="at-unit-bg" onClick={() => setUnitOpen(false)} />
+                <div className="at-unit-m" role="menu">
+                  {UNITS.map(([u, label]) => (
+                    <button key={u} className={'at-unit-o' + (u === unit ? ' on' : '')} onClick={() => pickUnit(u)} role="menuitem">
+                      {agoN === 1 ? label.slice(0, -1) : label}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+          <span className="at-ago-w">ago</span>
         </div>
+        <span className="tf-hint">{movedText}</span>
       </div>
 
       <div className="at-paid">
@@ -150,7 +185,7 @@ export default function AddTenant() {
         <i />
         <span>
           Send them an SMS invite to AGENTX
-          <small>They can pay in the app and get receipts. They can remove themselves any time.</small>
+          <small>They can pay in the app and get receipts.</small>
         </span>
       </button>
 

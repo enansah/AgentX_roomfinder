@@ -12,6 +12,7 @@ import { typePhone } from '../../lib/phone.js';
 import { money } from '../../lib/rooms.js';
 import { uploadFile } from '../../lib/upload.js';
 import { STEP_NAMES, STEP_HERO, REGIONS, OPTIONS, SIZE_LONG, FORM0, months, labelOf, typeGps, gpsOk, photoCount, stepProblems } from '../../lib/roomForm.js';
+import { goToError } from '../../lib/goToError.js';
 import { useBack } from '../../lib/back.js';
 import { useIconPop } from '../../lib/iconPop.js';
 
@@ -37,6 +38,14 @@ const SLOTS = [
   ['compound', 'Compound'],
 ];
 const MAX_ROOM_PHOTOS = 3;
+
+// the field each step's first problem is about, in the same order as stepProblems, so Next can take them there
+const firstField = (step, f, uploading) => {
+  if (step === 0) return !f.pin ? 'pin' : 'gps';
+  if (step === 1) return ['type', 'size', 'price', 'adv', 'agr'].find((k) => (k === 'price' ? !(Number(f.price) > 0) : !f[k]));
+  if (step === 2) return FAC_GROUPS.map((g) => g[1]).find((k) => f[k] === '');
+  if (step === 3) return uploading || !f.photos.room.length ? 'photos' : 'phone';
+};
 
 // Add a room: five steps (Location, Room, Facilities, Photos, Check), then publish to the map.
 // Edit room uses the same form (at /landlord/rooms/:id/edit), filled in from the saved room, and ends with Save changes.
@@ -133,7 +142,7 @@ export default function AddRoom() {
   // Next: only moves on when the step is complete; otherwise lists what's missing
   const next = () => {
     if (step === 4) return publish();
-    if (stepProblems(step, f, anyUploading).length) return setTries((t) => t + 1);
+    if (stepProblems(step, f, anyUploading).length) return setTries((t) => t + 1), goToError(null, firstField(step, f, anyUploading));
     goTo(step + 1);
   };
 
@@ -213,6 +222,7 @@ export default function AddRoom() {
     } catch (e) {
       setServerErr([e.message]);
       setTries(0);
+      goToError(); // the message, near the bottom
     } finally {
       setBusy(false);
     }
@@ -223,7 +233,7 @@ export default function AddRoom() {
     const open = openDd === key;
     const cur = OPTIONS[key].find((o) => o.v === f[key]);
     return (
-      <div key={key} className={'lr-card lr-ddc' + (open ? ' open' : '')}>
+      <div key={key} className={'lr-card lr-ddc' + (open ? ' open' : '')} data-err={key}>
         <span className="lbl">
           <span className="lr-ic">
             <Icon name={icon} size={16} />
@@ -358,7 +368,7 @@ export default function AddRoom() {
                 }}
               />
             </div>
-            <label className="loc-gps lr-card">
+            <label className="loc-gps lr-card" data-err="gps">
               <span className="lbl">
                 <span className="lr-ic">
                   <Icon name="locate" size={16} />
@@ -368,7 +378,7 @@ export default function AddRoom() {
               <GpsBox value={f.gps} onChange={(e) => set({ gps: typeGps(e.target.value) })} placeholder="GA-123-4567" />
               <span className={f.gps && !gpsGood ? 'err' : 'hint'}>{!f.gps ? 'On the Ghana Post GPS app, or the plate on the house.' : gpsGood ? 'Looks right.' : 'Format: two letters, then numbers, like GA-123-4567.'}</span>
             </label>
-            <div className="loc-map lr-card">
+            <div className="loc-map lr-card" data-err="pin">
               <span className="lbl">
                 <span className="lr-ic">
                   <Icon name="map" size={16} />
@@ -416,7 +426,7 @@ export default function AddRoom() {
               </div>
               <span className="hint">Count only rooms with the same type, size and price. A different room gets its own listing: after you publish, tap "Add a different room here" on this listing.</span>
             </div>
-            <label className="lr-card">
+            <label className="lr-card" data-err="price">
               <span className="lbl">
                 <span className="lr-ic">
                   <Icon name="cash" size={16} />
@@ -440,7 +450,7 @@ export default function AddRoom() {
 
         {/* Step 4: Photos, tenancy agreement and phone number */}
         {step === 3 && (
-          <div className="lr-card fstack">
+          <div className="lr-card fstack" data-err="photos">
             <span className="lbl">
               <span className="lr-ic">
                 <Icon name="camera" size={16} />
@@ -489,7 +499,7 @@ export default function AddRoom() {
               {uploading.agreement ? 'Uploading…' : f.agreement ? 'Tenancy agreement added · tap to remove' : 'Add your tenancy agreement (optional, photo or PDF)'}
             </button>
             {!f.agreement && <small className="agr-hint">You can add it later from Edit room.</small>}
-            <label className="lr-card">
+            <label className="lr-card" data-err="phone">
               <span className="lbl">
                 <span className="lr-ic">
                   <Icon name="phone" size={16} />

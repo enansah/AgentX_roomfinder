@@ -10,7 +10,8 @@ import { hashPw, checkPw, pwProblem, startStaff, endStaff, logStaff, requireStaf
 
 const router = Router();
 const isDev = process.env.NODE_ENV !== 'production';
-const SITE = (process.env.CLIENT_URL || 'http://localhost:5173') + '/staff';
+// the staff site: its own address when STAFF_URL is set (e.g. https://staff.agentxrent.com), else /staff on the main one
+const SITE = (process.env.STAFF_URL || (process.env.CLIENT_URL || 'http://localhost:5173') + '/staff').replace(/\/$/, '');
 const MAX_FAILS = 5;
 const LOCK_MIN = 15;
 const INVITE_DAYS = 7;
@@ -395,7 +396,7 @@ router.post('/members/:id/reset', requireStaff(true), async (req, res) => {
   if (!rows.length) return res.status(404).json({ error: 'This is no longer here. Go back and try again.' });
   const token = await newReset(id, 30);
   await query('delete from staff_sessions where staff_id = $1', [id]);
-  const link = SITE + '?reset=' + token;
+  const link = SITE + (process.env.STAFF_URL ? '/' : '') + '?reset=' + token;
   await sendEmail(rows[0].email, 'Set a new AGENTX staff password', `Your manager sent you a link to set a new password. It works for 30 minutes:\n${link}`);
   await logStaff(req.staff.id, 'Sent a password reset link to ' + rows[0].name);
   res.json({ email: rows[0].email, ...(isDev ? { devLink: link } : {}) });

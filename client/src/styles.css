@@ -33,6 +33,11 @@ body,
 #root {
   height: 100%;
 }
+/* our own pull-to-refresh replaces the browser's (lib/pullRefresh.jsx) */
+html,
+body {
+  overscroll-behavior-y: contain;
+}
 
 body {
   margin: 0;
@@ -621,4 +626,140 @@ input[type='search']::-webkit-search-cancel-button {
 .hs-lmap2.mdark:not(.sat) .leaflet-tile-pane,
 .hs-lmap2.mdark .leaflet-control-container {
   filter: invert(1) hue-rotate(180deg) contrast(0.84);
+}
+
+/* a form's problem field (lib/goToError.js): a red ring that fades and a short shake */
+.to-err {
+  animation:
+    toErrRing 1.4s ease-out,
+    toErrShake 0.4s ease;
+  border-radius: 12px;
+}
+@keyframes toErrRing {
+  0%,
+  45% {
+    box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 3px rgba(192, 57, 43, 0);
+  }
+}
+@keyframes toErrShake {
+  20%,
+  60% {
+    translate: -5px 0;
+  }
+  40%,
+  80% {
+    translate: 5px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .to-err {
+    animation: toErrRing 1.4s ease-out;
+  }
+}
+
+/* network and bank logos (components/PayoutFields.jsx Mark): the picture sits on its own background, in light and dark */
+.po-logo.po-img {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  min-width: 46px;
+  height: 28px;
+  padding: 2px 3px;
+  box-sizing: border-box;
+  border-radius: 7px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px #e1e8ec;
+}
+.po-logo.po-img img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 40px;
+  max-height: 24px;
+  object-fit: contain;
+}
+
+/* pull-to-refresh (lib/pullRefresh.jsx): a round badge comes down with the finger; teal dots light up one by one,
+   then glow in turn and slowly go round while the page refreshes */
+.ptr {
+  position: fixed;
+  top: -46px;
+  left: 50%;
+  z-index: 3000;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(8, 63, 82, 0.28);
+  opacity: calc(0.3 + var(--p) * 0.7);
+  pointer-events: none;
+  transition: translate 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+.ptr.drag {
+  transition: none;
+}
+.ptr svg {
+  width: 34px;
+  height: 34px;
+}
+.ptr-dots {
+  transform-origin: 20px 20px;
+}
+.ptr-dot {
+  fill: var(--hc, #0e6e8c);
+  opacity: clamp(0.12, calc(var(--p) * 8 - var(--i)), 1);
+  transform-origin: center;
+  transform-box: fill-box;
+  scale: clamp(0.5, calc(var(--p) * 8 - var(--i)), 1);
+}
+.ptr-x {
+  fill: none;
+  stroke: #f08a24;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  scale: calc(0.6 + var(--p) * 0.4);
+  transform-origin: 20px 20px;
+}
+/* past the line: the badge pops a little to say "let go" */
+.ptr.ready {
+  scale: 1.08;
+}
+/* refreshing: each dot glows in turn while the circle slowly turns */
+.ptr.busy .ptr-dots {
+  animation: ptrTurn 3.2s linear infinite;
+}
+.ptr.busy .ptr-dot {
+  opacity: 0.25;
+  scale: 0.7;
+  animation: ptrDot 1.6s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.2s);
+}
+@keyframes ptrTurn {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes ptrDot {
+  0%,
+  100% {
+    opacity: 0.25;
+    scale: 0.7;
+  }
+  20% {
+    opacity: 1;
+    scale: 1.15;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ptr.busy .ptr-dots,
+  .ptr.busy .ptr-dot {
+    animation: none;
+    opacity: 1;
+    scale: 1;
+  }
 }

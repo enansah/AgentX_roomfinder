@@ -102,7 +102,7 @@ export default function WhoSheet({ onDone, onClose }) {
               Free in-app call and chat
             </li>
           </ul>
-          {legal && <LegalBox start={legal} onClose={() => setLegal('')} />}
+          {legal && <LegalBox start={legal} who="renter" onClose={() => setLegal('')} />}
         </div>
       )}
 

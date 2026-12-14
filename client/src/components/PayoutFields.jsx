@@ -1,10 +1,17 @@
 import { useState } from 'react';
 import Icon from './Icon.jsx';
 import { typePhone } from '../lib/phone.js';
-import { NETWORKS, BANKS, markFor } from '../lib/payout.js';
+import { NETWORKS, BANKS, markFor, logoFor } from '../lib/payout.js';
 
-// a network's or bank's small coloured letter mark
+// a network's or bank's logo, or a small coloured letter mark when we have no logo
 export function Mark({ k }) {
+  const logo = logoFor(k);
+  if (logo)
+    return (
+      <span className="po-logo po-img" style={{ background: logo.bg }}>
+        <img src={logo.src} alt="" />
+      </span>
+    );
   const [t, bg, fg] = markFor(k);
   return (
     <b className="po-logo" style={{ background: bg, color: fg }}>
