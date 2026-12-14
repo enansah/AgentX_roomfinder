@@ -497,3 +497,426 @@
   line-height: 1.4;
   color: #687780;
 }
+
+/* tablets and PCs, sign-in pages (no step list): like the phone, the teal band is the page's header bar
+   and the white form rises over it in the middle of the page */
+@media (min-width: 768px) {
+  .auth-page:is(.auth-solo, .auth-steps) {
+    display: block;
+    padding: 0;
+    background: #eef3f5;
+    animation: none;
+  }
+  .auth-page:is(.auth-solo, .auth-steps)::before {
+    display: none;
+  }
+  .auth-page:is(.auth-solo, .auth-steps) .auth-card {
+    max-width: none;
+    min-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+    overflow: visible;
+  }
+  /* columns: the form in the middle, 560px wide; a white panel sits behind the fields and buttons */
+  .auth-solo .auth-card .auth-main {
+    --w: min(560px, calc(100% - 48px));
+    display: grid;
+    grid-template-columns: 1fr var(--bw, var(--w)) 1fr;
+    grid-template-rows: auto auto auto 1fr;
+    padding-bottom: 48px;
+  }
+  .auth-solo .auth-card .auth-main::before {
+    content: '';
+    grid-column: 2;
+    grid-row: 2 / 4;
+    margin-top: -64px;
+    border-radius: 26px;
+    background: var(--card);
+    box-shadow: 0 24px 50px rgba(8, 40, 54, 0.16);
+    animation: authRise 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .auth-solo .auth-card .auth-body,
+  .auth-solo .auth-card .auth-foot {
+    position: relative;
+    grid-column: 2;
+    padding-left: 36px;
+    padding-right: 36px;
+  }
+  .auth-solo .auth-card .auth-body {
+    grid-row: 2;
+    margin-top: -64px;
+    padding-top: 32px;
+  }
+  .auth-solo .auth-card .auth-foot {
+    grid-row: 3;
+    padding-bottom: 32px;
+  }
+  /* the band: full width, moving teal with the covers' dots and a soft orange glow; logo and close at the page edges */
+  .auth-page:is(.auth-solo, .auth-steps) .auth-card .auth-band {
+    position: relative;
+    overflow: hidden;
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: 1fr var(--bw, var(--w)) 1fr;
+    padding: 20px 0 100px;
+    background: linear-gradient(135deg, #083f52 0%, #0e6e8c 30%, #1592b8 50%, #0e6e8c 70%, #0b5870 85%, #083f52 100%);
+    background-size: 300% 300%;
+    animation: authflow 12s ease-in-out infinite;
+  }
+  .auth-page:is(.auth-solo, .auth-steps) .auth-card .auth-band::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1.2px, transparent 1.2px);
+    background-size: 18px 18px;
+    pointer-events: none;
+  }
+  .auth-page:is(.auth-solo, .auth-steps) .auth-card .auth-band::after {
+    content: '';
+    position: absolute;
+    right: -120px;
+    top: -160px;
+    width: 420px;
+    height: 420px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(240, 138, 36, 0.35) 0%, rgba(240, 138, 36, 0) 65%);
+    pointer-events: none;
+  }
+  .auth-page:is(.auth-solo, .auth-steps) .auth-card .auth-band > * {
+    position: relative;
+    z-index: 1;
+    grid-column: 2;
+  }
+  .auth-page:is(.auth-solo, .auth-steps) .auth-card .auth-band-top {
+    grid-column: 1 / -1;
+    padding: 0 32px;
+    margin-bottom: 36px;
+  }
+  .auth-page:is(.auth-solo, .auth-steps) .auth-card .auth-band .logo {
+    font-size: 22px;
+  }
+  .auth-page:is(.auth-solo, .auth-steps) .auth-card .auth-band h1 {
+    font-size: 32px;
+    letter-spacing: -0.5px;
+  }
+  .auth-page:is(.auth-solo, .auth-steps) .auth-card .auth-band small {
+    font-size: 14px;
+    margin-top: 2px;
+  }
+  .auth-page:is(.auth-solo, .auth-steps) .auth-card .auth-bar {
+    margin-top: 14px;
+  }
+}
+@keyframes authRise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-card .auth-main::before,
+  .auth-card .auth-band {
+    animation: none;
+  }
+}
+/* the white panel and its fields sit above the band they rise over */
+@media (min-width: 768px) {
+  .auth-solo .auth-card .auth-main::before {
+    position: relative;
+    z-index: 1;
+  }
+  .auth-solo .auth-card .auth-body,
+  .auth-solo .auth-card .auth-foot {
+    z-index: 2;
+  }
+}
+
+/* tablets and PCs, create account and verify (with steps): the same header bar as sign-in;
+   the steps sit in their own white card (a row above the form on tablets, a column on the left on PCs) */
+@media (min-width: 768px) {
+  .auth-steps .auth-card {
+    --w: min(600px, calc(100% - 48px));
+    display: grid;
+    grid-template-columns: 1fr var(--w) 1fr;
+    grid-template-rows: auto auto auto auto 1fr;
+    align-content: start;
+    padding-bottom: 48px;
+  }
+  .auth-steps .auth-card .auth-main {
+    display: contents;
+  }
+  /* the band shows the logo again (the steps card has none) */
+  .auth-steps .auth-card .auth-main .auth-band .logo {
+    visibility: visible;
+  }
+  /* white panel behind the fields and buttons */
+  .auth-steps .auth-card .auth-main::before {
+    content: '';
+    position: relative;
+    z-index: 1;
+    grid-column: 2;
+    grid-row: 3 / 5;
+    margin-top: 16px;
+    border-radius: 26px;
+    background: var(--card);
+    box-shadow: 0 24px 50px rgba(8, 40, 54, 0.16);
+    animation: authRise 0.5s 0.08s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .auth-steps .auth-card .auth-body,
+  .auth-steps .auth-card .auth-foot {
+    position: relative;
+    z-index: 2;
+    grid-column: 2;
+    padding-left: 36px;
+    padding-right: 36px;
+  }
+  .auth-steps .auth-card .auth-body {
+    grid-row: 3;
+    margin-top: 16px;
+    padding-top: 32px;
+  }
+  .auth-steps .auth-card .auth-foot {
+    grid-row: 4;
+    padding-bottom: 32px;
+  }
+
+  /* the steps card */
+  .auth-steps .auth-card .auth-side {
+    position: relative;
+    z-index: 2;
+    grid-column: 2;
+    grid-row: 2;
+    margin-top: -64px;
+    display: flex;
+    flex-direction: column;
+    width: auto;
+    gap: 6px;
+    padding: 20px 22px;
+    border-radius: 22px;
+    color: #14212a;
+    background: var(--card);
+    background-image: none;
+    box-shadow: 0 24px 50px rgba(8, 40, 54, 0.16);
+    animation: authRise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .auth-steps .auth-side .logo {
+    display: none;
+  }
+  .auth-steps .auth-side .auth-side-t {
+    font-size: 17px;
+    color: #14212a;
+  }
+  .auth-steps .auth-side p {
+    color: #52626c;
+    opacity: 1;
+  }
+  /* a timeline: done steps teal with a tick, this step orange, the rest grey */
+  .auth-steps .auth-side ol {
+    margin-top: 10px;
+    gap: 2px;
+  }
+  .auth-steps .auth-side li {
+    position: relative;
+    opacity: 1;
+    color: #8796a0;
+    padding: 9px 10px;
+    border-radius: 12px;
+  }
+  .auth-steps .auth-side li span {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 800;
+    position: relative;
+    z-index: 1;
+    width: 26px;
+    height: 26px;
+    background: #eef3f5;
+    color: #687780;
+    box-shadow: 0 0 0 3px var(--card);
+  }
+  .auth-steps .auth-side li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 22px;
+    top: 30px;
+    height: calc(100% - 16px);
+    width: 2px;
+    border-radius: 2px;
+    background: #dfe8ec;
+  }
+  .auth-steps .auth-side li.done {
+    color: #14212a;
+  }
+  .auth-steps .auth-side li.done span {
+    background: #0e6e8c;
+    color: #fff;
+  }
+  .auth-steps .auth-side li.done::after {
+    background: #0e6e8c;
+  }
+  .auth-steps .auth-side li.on {
+    color: #14212a;
+    font-weight: 800;
+    background: #fff4e8;
+  }
+  .auth-steps .auth-side li.on span {
+    background: #f08a24;
+    color: #2b1600;
+    box-shadow: 0 0 0 4px rgba(240, 138, 36, 0.22);
+  }
+
+  /* tablets: the steps in one row, numbers over short names */
+  .auth-steps .auth-side .auth-side-t,
+  .auth-steps .auth-side p {
+    display: none;
+  }
+  .auth-steps .auth-side ol {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    margin: 0;
+    flex-direction: row;
+  }
+  .auth-steps .auth-side li {
+    display: flex;
+    align-items: center;
+    font-weight: 600;
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 2px;
+    font-size: 11px;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .auth-steps .auth-side li.on {
+    background: none;
+  }
+  .auth-steps .auth-side li:not(:last-child)::after {
+    left: calc(50% + 17px);
+    top: 18px;
+    width: calc(100% - 34px);
+    height: 2px;
+  }
+}
+
+/* PCs: the steps card on the left of the form, with its title and promise */
+@media (min-width: 1024px) {
+  .auth-steps .auth-card {
+    --w: 560px;
+    --bw: 844px;
+    grid-template-columns: 1fr 260px 24px var(--w) 1fr;
+    grid-template-rows: auto auto auto 1fr;
+  }
+  .auth-steps .auth-card .auth-main .auth-band {
+    grid-template-columns: 1fr var(--bw) 1fr;
+  }
+  .auth-steps .auth-card .auth-side {
+    grid-column: 2;
+    grid-row: 2 / 5;
+    align-self: start;
+    padding: 24px 20px;
+  }
+  .auth-steps .auth-card .auth-main::before,
+  .auth-steps .auth-card .auth-body,
+  .auth-steps .auth-card .auth-foot {
+    grid-column: 4;
+  }
+  .auth-steps .auth-card .auth-main::before {
+    grid-row: 2 / 4;
+    margin-top: -64px;
+  }
+  .auth-steps .auth-card .auth-body {
+    grid-row: 2;
+    margin-top: -64px;
+  }
+  .auth-steps .auth-card .auth-foot {
+    grid-row: 3;
+  }
+  .auth-steps .auth-side .auth-side-t,
+  .auth-steps .auth-side p {
+    display: block;
+  }
+  .auth-steps .auth-side ol {
+    margin-top: 12px;
+    flex-direction: column;
+  }
+  .auth-steps .auth-side li {
+    flex: 0 0 auto;
+    flex-direction: row;
+    gap: 12px;
+    padding: 9px 10px;
+    font-size: 14px;
+    text-align: left;
+  }
+  .auth-steps .auth-side li.on {
+    background: #fff4e8;
+  }
+  .auth-steps .auth-side li:not(:last-child)::after {
+    left: 22px;
+    top: 30px;
+    width: 2px;
+    height: calc(100% - 16px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-steps .auth-card .auth-side,
+  .auth-steps .auth-card .auth-main::before {
+    animation: none;
+  }
+}
+/* a finished step in the list is a button that goes back to it (covers the whole row) */
+.auth-jump {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.auth-side li:has(> .auth-jump) {
+  transition: background 0.15s, transform 0.15s;
+}
+.auth-side li:has(> .auth-jump:hover) {
+  background: rgba(14, 110, 140, 0.1);
+}
+.auth-side li:has(> .auth-jump:active) {
+  transform: scale(0.97);
+}
+.auth-jump:focus-visible {
+  outline: 2px solid #f08a24;
+  outline-offset: 2px;
+}
+/* PCs: the steps card is as tall as the form card; the steps spread out evenly and the lines between them grow */
+@media (min-width: 1024px) {
+  .auth-steps .auth-card .auth-side {
+    grid-row: 2 / 4;
+    align-self: stretch;
+  }
+  .auth-steps .auth-side ol {
+    flex: 1 1 auto;
+  }
+  .auth-steps .auth-side li {
+    flex: 1 1 0;
+    min-height: 32px;
+    padding-block: 0;
+  }
+  .auth-steps .auth-side li:not(:last-child)::after {
+    top: calc(50% + 15px);
+    height: calc(100% - 30px);
+  }
+  /* if the steps card is the taller one, the buttons stay at the bottom of the form card */
+  .auth-steps .auth-card .auth-foot {
+    align-self: end;
+  }
+}

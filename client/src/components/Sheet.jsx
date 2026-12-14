@@ -3,7 +3,9 @@ import Icon from './Icon.jsx';
 import { useBack } from '../lib/back.js';
 
 // Pop-up frame: title (or a custom head), close button, body and optional buttons. Esc closes it.
-export default function Sheet({ title, head, onClose, closeLabel = 'Close', children, foot, className = '' }) {
+// corner: on tablets and PCs a chat button's pop-up sits in the bottom corner by the button;
+// 'up' slides up into it, 'next' (a pop-up opened from that one) shows in the same spot.
+export default function Sheet({ title, head, onClose, closeLabel = 'Close', children, foot, className = '', corner = '' }) {
   // phone Back closes it
   useBack(onClose);
   useEffect(() => {
@@ -13,7 +15,7 @@ export default function Sheet({ title, head, onClose, closeLabel = 'Close', chil
   }, [onClose]);
 
   return (
-    <div className="sheet-bg" onClick={onClose}>
+    <div className={'sheet-bg' + (corner ? ' msgpop' + (corner === 'next' ? ' msgnext' : '') : '')} onClick={onClose}>
       <div className={'sheet ' + className} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="sheet-head">
           {head || <h2>{title}</h2>}

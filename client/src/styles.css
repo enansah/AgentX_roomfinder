@@ -57,22 +57,24 @@ button {
   cursor: pointer;
 }
 
-/* scrollbars: AGENTX teal, or the colour the manager chose (--sc) inside their hostel */
-* {
-  scrollbar-color: var(--sc, #0e6e8c) transparent;
-}
+/* scrollbars: thin (6px), AGENTX teal, or the colour the manager chose (--sc) inside their hostel.
+   Chrome, Edge and Safari use the 6px look below; Firefox, which can't, gets its own thin bar */
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
   background: var(--sc, #0e6e8c);
-  border: 2px solid transparent;
-  border-radius: 10px;
-  background-clip: padding-box;
+  border-radius: 6px;
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-color: var(--sc, #0e6e8c) transparent;
+    scrollbar-width: thin;
+  }
 }
 
 /* any pop-up open: the screen behind is dimmed and stops scrolling */
@@ -611,4 +613,12 @@ input[type='search']::-webkit-search-cancel-button {
 }
 .gps-get:hover {
   background: #d3ebf2;
+}
+
+/* the two finder maps: the dark look (the app's theme, or the sun/moon button on the map); satellite photos stay as they are */
+.fmap.mdark:not(.sat) .leaflet-tile-pane,
+.fmap.mdark .leaflet-control-container,
+.hs-lmap2.mdark:not(.sat) .leaflet-tile-pane,
+.hs-lmap2.mdark .leaflet-control-container {
+  filter: invert(1) hue-rotate(180deg) contrast(0.84);
 }

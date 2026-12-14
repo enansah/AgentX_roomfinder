@@ -61,14 +61,63 @@ export function RegionSheet({ rooms, place, count, onPick, onClose }) {
 }
 
 // Budget and Filters: teal band on top, a card per group, Clear all and Show N rooms
+// Filters in three sections; each filter is one line showing its choice, tap it to pick from a short list
+const SECTIONS = [
+  ['The room', ['type']],
+  ['In the house', ['water', 'washroom', 'kitchen', 'meter', 'landlord']],
+  ['Around it', ['near']],
+];
+
 export function FilterSheet({ budget, f, setFilter, count, onClear, onClose }) {
   // phone Back closes it
   useBack(onClose);
   useEsc(onClose);
-  const groups = budget ? FILTER_GROUPS.slice(0, 1) : FILTER_GROUPS.slice(1);
+  const [open, setOpen] = useState(''); // the filter whose list is open (one at a time)
+  const groups = budget ? FILTER_GROUPS.slice(0, 1) : []; // Budget keeps its own card; Filters use the sections below
+  const byKey = (k) => FILTER_GROUPS.find((g) => g.key === k);
+  // one filter: its line, and its choices under it when open
+  const line = (g) => {
+    const cur = f[g.key];
+    const sel = g.opts.find((o) => o.v === cur);
+    const on = open === g.key;
+    return (
+      <div key={g.key} className={'frow-w' + (on ? ' open' : '')}>
+        <button className="frow" onClick={() => setOpen(on ? '' : g.key)} aria-expanded={on}>
+          <span className="fgrp-ic">
+            <Icon name={g.icon} size={16} />
+          </span>
+          <b>{g.title}</b>
+          <span className={'frow-v' + (cur ? ' on' : '')}>{sel ? sel.label : 'Any'}</span>
+          <Icon name="down" size={16} />
+        </button>
+        {on && (
+          <div className="fopts" role="listbox" aria-label={g.title} ref={(n) => n?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })}>
+            {[{ v: '', label: 'Any' }, ...g.opts].map((o) => (
+              <button
+                key={o.v || 'any'}
+                role="option"
+                aria-selected={cur === o.v}
+                className={'fopt' + (cur === o.v ? ' on' : '')}
+                onClick={() => (setFilter(g.key, o.v), setOpen(''))}
+              >
+                {o.label}
+                {cur === o.v && <Icon name="check" size={16} />}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
   return (
     <div className="sheet-bg" onClick={onClose}>
-      <div className={'sheet fpop' + (budget ? ' fpbud' : '')} role="dialog" aria-modal="true" aria-label={budget ? 'Budget' : 'Filters'} onClick={(e) => e.stopPropagation()}>
+      <div
+        className={'sheet fpop' + (budget ? ' fpbud' : ' fpgrp')}
+        role="dialog"
+        aria-modal="true"
+        aria-label={budget ? 'Budget' : 'Filters'}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="fp-band">
           <span className="fp-ic">
             <Icon name={budget ? 'cash' : 'filter'} />
@@ -82,6 +131,13 @@ export function FilterSheet({ budget, f, setFilter, count, onClear, onClose }) {
           </button>
         </div>
         <div className="sheet-body">
+          {!budget &&
+            SECTIONS.map(([title, keys]) => (
+              <section key={title} className="fsec">
+                <h3>{title}</h3>
+                <div className="fsec-card">{keys.map((k) => line(byKey(k)))}</div>
+              </section>
+            ))}
           {groups.map((g) => {
             const cur = f[g.key];
             const sel = g.key === 'budget' ? cur && { label: 'Up to ₵' + Number(cur).toLocaleString('en-GB') } : g.opts.find((o) => o.v === cur);

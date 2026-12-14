@@ -306,7 +306,8 @@ export default function ListHostel() {
 
             {/* 1. name, school, place and the manager */}
             {step === 0 && (
-              <>
+              // PCs: the map on the left at Add a room's map width, and every field in a narrow column on the right
+              <div className="hs-loc">
                 <div className="hs-col">
                   <label className="hs-f">
                     <span className="lbl">Hostel name</span>
@@ -323,7 +324,7 @@ export default function ListHostel() {
                       <Icon name="next" />
                     </button>
                   </div>
-                  <div className="hs-f">
+                  <div className="hs-f hs-loc-map">
                     <span className="lbl">Where the hostel is</span>
                     <div className="hs-lmap">
                       <LocationMap center={center} pin={f.pin} dot={school} zoom={f.campus ? 14 : 6} label="Map showing where the hostel is" />
@@ -433,7 +434,7 @@ export default function ListHostel() {
                     </>
                   )}
                 </div>
-              </>
+              </div>
             )}
 
             {/* 2. logo or initials, and the hostel's colour */}

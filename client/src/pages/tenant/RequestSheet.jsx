@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import StepSheet, { OtpBoxes } from '../../components/StepSheet.jsx';
 import PhoneField from '../../components/PhoneField.jsx';
 import Icon from '../../components/Icon.jsx';
@@ -26,7 +26,7 @@ const WORDS = {
 };
 
 // Book a room (or say you moved in): name and phone, a code to the phone, then "Request sent"
-export default function RequestSheet({ room, kind = 'book', onClose }) {
+export default function RequestSheet({ room, kind = 'book', send = false, onClose }) {
   const { user } = useAuth();
   const w = WORDS[kind];
   const [step, setStep] = useState(0);
@@ -63,6 +63,12 @@ export default function RequestSheet({ room, kind = 'book', onClose }) {
       setBusy(false);
     }
   };
+
+  // just signed in from "Book this room": send the request straight away
+  useEffect(() => {
+    if (send && user) next();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const last = step === steps;
   const labels = user ? ['Send my request', 'Done'] : ['Send me a code', 'Send my request', 'Done'];

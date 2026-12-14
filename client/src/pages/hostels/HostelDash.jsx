@@ -754,7 +754,7 @@ function Dash() {
       <button className="ll-fab hs-fab" {...fab} onClick={() => setModal('help')} aria-label="Help" title="Help">
         <Icon name="chat" size={22} />
       </button>
-      {modal === 'help' && <HostelHelpSheet onClose={() => setModal('')} />}
+      {modal === 'help' && <HostelHelpSheet onClose={() => setModal('')} corner="up" />}
 
       {/* ask before signing out */}
       {modal === 'out' && <SignOutAsk onCancel={() => setModal('')} onOk={out} />}

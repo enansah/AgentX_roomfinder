@@ -3,6 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { TYPE_COLOR } from '../lib/rooms.js';
 import { REGION_MID, isShut } from '../lib/find.js';
+import { baseLayer } from '../lib/tiles.js';
 
 const GHANA = [
   [4.6, -3.3],
@@ -12,11 +13,13 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 // Find a room map on OpenStreetMap: region bubbles for all of Ghana, price tags inside a region,
 // and the road route when the tenant asks for directions.
-export default function RoomsMap({ rooms, all, region, area, selId, onRegion, onPick, onTap, route, me }) {
+export default function RoomsMap({ rooms, all, region, area, selId, onRegion, onPick, onTap, route, me, sat, dark, found, fit }) {
   const box = useRef(null);
   const map = useRef(null);
+  const base = useRef(null); // the tiles: street map or satellite
   const layer = useRef(null);
   const routeLayer = useRef(null);
+  const foundPin = useRef(null); // the searched place's pin
   const cb = useRef({});
   cb.current = { onRegion, onPick, onTap };
 
@@ -24,7 +27,6 @@ export default function RoomsMap({ rooms, all, region, area, selId, onRegion, on
   useEffect(() => {
     const m = L.map(box.current, { zoomControl: false, attributionControl: true, minZoom: 6, maxZoom: 19, zoomSnap: 0.25 });
     m.fitBounds(GHANA);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(m);
     L.control.zoom({ position: 'bottomright' }).addTo(m);
     layer.current = L.layerGroup().addTo(m);
     routeLayer.current = L.layerGroup().addTo(m);
@@ -39,6 +41,16 @@ export default function RoomsMap({ rooms, all, region, area, selId, onRegion, on
     };
   }, []);
 
+  // the map style: street map or satellite (dark mode doesn't flip satellite photos)
+  useEffect(() => {
+    base.current?.remove();
+    base.current = baseLayer(sat).addTo(map.current);
+    box.current.classList.toggle('sat', !!sat);
+  }, [sat]);
+
+  // the map's light or dark look (the app's theme, or the sun/moon button)
+  useEffect(() => void box.current.classList.toggle('mdark', !!dark), [dark]);
+
   // move to the chosen region or area (or all of Ghana)
   useEffect(() => {
     const m = map.current;
@@ -46,7 +58,20 @@ export default function RoomsMap({ rooms, all, region, area, selId, onRegion, on
     const pts = all.filter((r) => r.region === region && (!area || r.area === area)).map((r) => [r.lat, r.lng]);
     if (pts.length) m.flyToBounds(L.latLngBounds(pts).pad(0.15), { maxZoom: area ? 16 : 14, duration: 0.6 });
     else m.flyTo(REGION_MID[region], 10, { duration: 0.6 });
-  }, [region, area]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [region, area, fit]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // a pin on the place that was searched for, with its name (like a search on a maps app); price tags stay on top
+  useEffect(() => {
+    foundPin.current?.remove();
+    foundPin.current = null;
+    if (!found) return;
+    const icon = L.divIcon({
+      className: 'fmk',
+      iconSize: [0, 0],
+      html: `<span class="fpin"><svg viewBox="0 0 24 34" aria-hidden="true"><path d="M12 0C5.4 0 0 5.3 0 11.9 0 20.6 12 34 12 34s12-13.4 12-22.1C24 5.3 18.6 0 12 0z"/><circle cx="12" cy="12" r="4.6"/></svg><b>${esc(found.label)}</b></span>`,
+    });
+    foundPin.current = L.marker(found.at, { icon, keyboard: false, interactive: false, zIndexOffset: -1000 }).addTo(map.current);
+  }, [found]);
 
   // bubbles or price tags
   useEffect(() => {

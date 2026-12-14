@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { baseLayer } from '../../lib/tiles.js';
 
 const GHANA = [
   [4.6, -3.3],
@@ -30,10 +31,13 @@ const mark = (html) => L.divIcon({ className: 'hs-mk', iconSize: [0, 0], html })
 
 // Find a hostel map on OpenStreetMap: campus bubbles for all of Ghana; inside a campus, AGENTX hostels as
 // coloured price pins and hostels not on AGENTX yet as grey dots (with their buildings once one is picked).
-export default function HsMap({ camps, zoomed, fitPts, pins, ghosts, blds, tags, onCampus, onPin, onGhost, onTap }) {
+// Directions add the road route and "you are here".
+export default function HsMap({ camps, zoomed, fitPts, pins, ghosts, blds, tags, onCampus, onPin, onGhost, onTap, route, me, sat, dark }) {
   const box = useRef(null);
   const map = useRef(null);
+  const base = useRef(null); // the tiles: street map or satellite
   const layer = useRef(null);
+  const routeLayer = useRef(null);
   const first = useRef(true);
   const cb = useRef({});
   cb.current = { onCampus, onPin, onGhost, onTap };
@@ -91,8 +95,13 @@ export default function HsMap({ camps, zoomed, fitPts, pins, ghosts, blds, tags,
     for (const t of tags)
       L.marker([t.lat, t.lng], { icon: mark(`<span class="hs-ctag">${esc(t.label)}</span>`), interactive: false, keyboard: false }).addTo(g);
     for (const b of blds) L.marker([b[1], b[2]], { icon: mark('<span class="hs-gbld"></span>'), title: b[0], interactive: false, keyboard: false }).addTo(g);
+    // grey pins: hovering shows the name and a "Not on AGENTX yet" tag
     for (const x of ghosts)
-      L.marker([x.lat, x.lng], { icon: mark(`<span class="hs-gpin${x.sel ? ' sel' : ''}"></span>`), title: x.aria, zIndexOffset: x.sel ? 900 : 0 })
+      L.marker([x.lat, x.lng], {
+        icon: mark(`<span class="hs-gpin${x.sel ? ' sel' : ''}" role="img" aria-label="${esc(x.aria)}"></span>`),
+        zIndexOffset: x.sel ? 900 : 0,
+      })
+        .bindTooltip(`<b>${esc(x.name)}</b><span class="hs-tt-tag">Not on AGENTX yet</span>`, { direction: 'top', offset: [0, -8], className: 'hs-tt' })
         .on(
           'click',
           click(() => cb.current.onGhost?.(x.id)),
@@ -115,9 +124,9 @@ export default function HsMap({ camps, zoomed, fitPts, pins, ghosts, blds, tags,
   useEffect(() => {
     const m = L.map(box.current, { zoomControl: false, attributionControl: true, minZoom: 6, maxZoom: 19, zoomSnap: 0.25 });
     m.fitBounds(GHANA);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(m);
     L.control.zoom({ position: 'bottomleft' }).addTo(m);
     layer.current = L.layerGroup().addTo(m);
+    routeLayer.current = L.layerGroup().addTo(m);
     m.on('click', () => cb.current.onTap?.());
     // bubbles regroup as the map zooms
     m.on('zoomend', () => !data.current.zoomed && draw());
@@ -130,6 +139,16 @@ export default function HsMap({ camps, zoomed, fitPts, pins, ghosts, blds, tags,
       map.current = null;
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // the map style: street map or satellite (dark mode doesn't flip satellite photos)
+  useEffect(() => {
+    base.current?.remove();
+    base.current = baseLayer(sat).addTo(map.current);
+    box.current.classList.toggle('sat', !!sat);
+  }, [sat]);
+
+  // the map's light or dark look (the app's theme, or the sun/moon button)
+  useEffect(() => void box.current.classList.toggle('mdark', !!dark), [dark]);
 
   // move to the chosen campus (or all of Ghana)
   // (with bubbles showing, fitPts are the schools of a group bubble: zoom in far enough for them to split)
@@ -145,6 +164,17 @@ export default function HsMap({ camps, zoomed, fitPts, pins, ghosts, blds, tags,
 
   // redraw whenever what shows changes
   useEffect(draw); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // the road route (white edge, orange line) and "you are here"; the map fits both ends
+  useEffect(() => {
+    const g = routeLayer.current;
+    g.clearLayers();
+    if (me) L.marker(me, { icon: mark('<span class="hs-me"></span>'), keyboard: false, interactive: false, zIndexOffset: 1200 }).addTo(g);
+    if (!route?.line?.length) return;
+    L.polyline(route.line, { color: '#ffffff', weight: 9, opacity: 0.9, interactive: false }).addTo(g);
+    const line = L.polyline(route.line, { color: '#f08a24', weight: 5, interactive: false }).addTo(g);
+    map.current.flyToBounds(line.getBounds().pad(0.2), { duration: 0.6 });
+  }, [route, me]);
 
   return <div ref={box} className="hs-lmap2" role="region" aria-label="Map of hostels" />;
 }

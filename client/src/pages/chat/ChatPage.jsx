@@ -6,6 +6,7 @@ import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../lib/toast.jsx';
 import { money } from '../../lib/rooms.js';
 import { seenText, useLive, useLiveEvent } from '../../lib/realtime.jsx';
+import { useBack } from '../../lib/back.js';
 
 const QUICK = ['Is the room still free?', 'Can I come and see it?', 'What about water and light?'];
 const ONE = 'M4 12.5l5 5L20 6.5';
@@ -21,8 +22,10 @@ const callText = (m) =>
   m.call_secs == null ? 'Missed call' : (m.body === 'phone' ? 'Phone call · ' : 'Call · ') + Math.floor(m.call_secs / 60) + ':' + String(m.call_secs % 60).padStart(2, '0');
 
 // A chat between a renter and a landlord about one room. New messages, typing and ticks arrive live.
-export default function ChatPage() {
-  const { id } = useParams();
+// chatId and onBack: the chat shown inside a room's pop-up (Back returns to the room) instead of its own page
+export default function ChatPage({ chatId, onBack }) {
+  const params = useParams();
+  const id = chatId || params.id;
   const nav = useNavigate();
   const say = useToast();
   const { user } = useAuth();
@@ -104,7 +107,9 @@ export default function ChatPage() {
     }
   };
 
-  const back = () => (window.history.length > 1 ? nav(-1) : nav(chat?.mine ? '/landlord' : '/rooms/' + (chat?.room_id || '')));
+  const back = onBack || (() => (window.history.length > 1 ? nav(-1) : nav(chat?.mine ? '/landlord' : '/rooms/' + (chat?.room_id || ''))));
+  // inside a room's pop-up, the phone's Back returns to the room
+  useBack(() => onBack?.(), !!onBack);
   const o = chat?.other;
   const first = o?.name.split(' ')[0];
   const initials = o ? o.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() : '';
@@ -112,7 +117,7 @@ export default function ChatPage() {
   const offline = o && !o.online && msgs.some((m) => String(m.sender_id) === me && m.kind === 'text' && !m.delivered_at);
 
   return (
-    <div className="lc-page">
+    <div className={'lc-page' + (onBack ? ' lc-in' : '')}>
       {/* top: back, who, online or last seen, call */}
       <div className="lc-head">
         <button className="ib gh" onClick={back} aria-label="Back">
@@ -139,7 +144,7 @@ export default function ChatPage() {
       {chat && (
         <>
           {/* the room this chat is about */}
-          <button className="lc-room" onClick={() => nav(chat.mine ? '/landlord/rooms/' + chat.room_id : '/rooms/' + chat.room_id)}>
+          <button className="lc-room" onClick={() => (onBack ? onBack() : nav(chat.mine ? '/landlord/rooms/' + chat.room_id : '/rooms/' + chat.room_id))}>
             {chat.cover ? <img src={chat.cover} alt="" /> : <span className="lc-noimg"><Icon name="door" /></span>}
             <span>
               <b>{chat.type}</b>

@@ -7,6 +7,7 @@ import Logo from '../../components/Logo.jsx';
 import PhotoSlider from '../../components/PhotoSlider.jsx';
 import RoomArt from '../../components/RoomArt.jsx';
 import RoomsMap from '../../components/RoomsMap.jsx';
+import { useMapDark } from '../../lib/mapTheme.js';
 import ShareBox from '../../components/ShareBox.jsx';
 import { api } from '../../lib/api.js';
 import { useToast } from '../../lib/toast.jsx';
@@ -18,6 +19,9 @@ import { AiSheet, FilterSheet, ListSheet, RegionSheet } from './FindSheets.jsx';
 
 // "6 months advance · Landlord lives elsewhere"
 const advLine = (r) => months(r.advance_months) + ' advance · ' + (r.landlord_on_site ? 'Landlord lives here' : 'Landlord lives elsewhere');
+
+// the middle of some rooms (where a searched town's pin goes)
+const midOf = (rs) => [rs.reduce((t, r) => t + r.lat, 0) / rs.length, rs.reduce((t, r) => t + r.lng, 0) / rs.length];
 
 // Find a room: search bar, choice buttons and the map of Ghana. A room's page opens over it.
 export default function FindRooms() {
@@ -36,6 +40,20 @@ export default function FindRooms() {
   const [saved, setSaved] = useState(savedIds);
   const [me, setMe] = useState(null); // [lat, lng] once the tenant shares their location
   const [route, setRoute] = useState(null); // { km, min, line, roomId }
+  const [sat, setSat] = useState(false); // satellite map
+  const [mapDark, flipMap] = useMapDark(); // the map's own light or dark look
+  const [found, setFound] = useState(null); // the searched place: its pin and name on the map
+  const [fit, setFit] = useState(0); // All of Ghana: zoom out again even if no region was picked
+  const [typeOpen, setTypeOpen] = useState(false); // the map key's four room types showing
+  // the room types fold back in on a tap anywhere else, or Esc
+  useEffect(() => {
+    if (!typeOpen) return;
+    const out = (e) => !e.target.closest?.('.tkey') && setTypeOpen(false);
+    const esc = (e) => e.key === 'Escape' && setTypeOpen(false);
+    document.addEventListener('pointerdown', out);
+    document.addEventListener('keydown', esc);
+    return () => (document.removeEventListener('pointerdown', out), document.removeEventListener('keydown', esc));
+  }, [typeOpen]);
   const [routing, setRouting] = useState(false);
 
   // load the rooms once
@@ -60,6 +78,7 @@ export default function FindRooms() {
     setPlace({ region, area });
     setSelId(selectId);
     setRoute(null);
+    setFound(null);
     setQ('');
     if (!keepSheet) setSheet('');
   };
@@ -77,12 +96,12 @@ export default function FindRooms() {
     if (s.length < 2) return null;
     const areas = [...new Set(rooms.map((r) => r.area + '|' + r.region))].map((x) => x.split('|'));
     const places = [
-      ...areas.map(([a, r]) => ({ icon: 'pin', label: a, sub: r + ' Region', text: a, pick: () => zoomTo(r, a) })),
-      ...REGION_NAMES.map((n) => ({ icon: 'map', label: n + ' Region', sub: 'Capital: ' + CAPITALS[n], text: n + ' ' + CAPITALS[n], pick: () => zoomTo(n) })),
+      ...areas.map(([a, r]) => ({ icon: 'pin', label: a, sub: r + ' Region', text: a, pick: () => (zoomTo(r, a), setFound({ at: midOf(rooms.filter((x) => x.area === a && x.region === r)), label: a })) })),
+      ...REGION_NAMES.map((n) => ({ icon: 'map', label: n + ' Region', sub: 'Capital: ' + CAPITALS[n], text: n + ' ' + CAPITALS[n], pick: () => (zoomTo(n), setFound({ at: REGION_MID[n], label: n + ' Region' })) })),
     ];
     const gps = rooms
       .filter((r) => (r.gps_address || '').toLowerCase().startsWith(s.replace(/\s/g, '')))
-      .map((r) => ({ icon: 'home', label: r.gps_address, sub: r.type + ' · ' + r.area, pick: () => zoomTo(r.region, '', false, r.id) }));
+      .map((r) => ({ icon: 'home', label: r.gps_address, sub: r.type + ' · ' + r.area, pick: () => (zoomTo(r.region, '', false, r.id), setFound({ at: [r.lat, r.lng], label: r.gps_address })) }));
     const list = [...rank(q, places, (p) => p.text), ...gps].slice(0, 6);
     // nothing matched: guess the place they meant
     list.guess = list.length ? '' : didYouMean(q, [...areas.map(([a]) => a), ...REGION_NAMES, ...REGION_NAMES.map((n) => CAPITALS[n])]);
@@ -240,30 +259,72 @@ export default function FindRooms() {
           onTap={() => setSelId(null)}
           route={route}
           me={me}
+          sat={sat}
+          dark={mapDark}
+          found={found}
+          fit={fit}
         />
 
-        {/* map key: tap a type to show only that type */}
-        <div className="tkey">
-          {TYPES.map((t) => {
-            const on = f.type === t.v;
+        {/* map key: one Room type button; it opens the four types (tap one to show only that type, again to show all) */}
+        {/* --d: letters in the count ("1 room"), so on PCs the key sits just past the Rooms list button */}
+        <div className={'tkey' + (typeOpen ? ' open' : '')} style={{ '--d': count.length }}>
+          {(() => {
+            const cur = TYPES.find((t) => t.v === f.type);
             return (
               <button
-                key={t.v}
-                onClick={() => setFilter('type', on ? '' : t.v)}
-                style={{ background: on ? TYPE_COLOR[t.v] : 'rgba(255,255,255,.95)', color: on ? '#fff' : '#14212a' }}
-                aria-pressed={on}
+                className="tk-main"
+                onClick={() => setTypeOpen((o) => !o)}
+                aria-expanded={typeOpen}
+                aria-label={typeOpen ? 'Close room types' : 'Room type'}
+                style={cur ? { background: TYPE_COLOR[cur.v], color: '#fff' } : undefined}
               >
-                <span className="dot" style={{ background: on ? '#fff' : TYPE_COLOR[t.v] }} />
-                {t.short}
+                {/* while the types are open it shrinks to its arrow, so all four fit in one row */}
+                {!typeOpen && (cur ? <span className="dot" style={{ background: '#fff' }} /> : <Icon name="home" size={14} />)}
+                {!typeOpen && (cur ? cur.short : 'Room type')}
+                <Icon name="down" size={14} />
               </button>
             );
-          })}
+          })()}
+          {typeOpen &&
+            TYPES.map((t, i) => {
+              const on = f.type === t.v;
+              return (
+                <button
+                  key={t.v}
+                  className="tk-opt"
+                  onClick={() => (setFilter('type', on ? '' : t.v), setTypeOpen(false))}
+                  style={{ ...(on && { background: TYPE_COLOR[t.v], color: '#fff' }), animationDelay: i * 50 + 'ms' }}
+                  aria-pressed={on}
+                >
+                  <span className="dot" style={{ background: on ? '#fff' : TYPE_COLOR[t.v] }} />
+                  {t.short}
+                </button>
+              );
+            })}
         </div>
-        {place.region && (
-          <button className="btn sec sm allgh" onClick={() => zoomTo('')} aria-label="Show all of Ghana">
-            <Icon name="globe" size={16} />
+        {/* top right: the map's light / dark look next to All of Ghana, and the Map / Satellite switch under them */}
+        <div className="map-tr">
+          <div className="map-tr-row">
+            {/* satellite photos have no light or dark look */}
+            {!sat && (
+              <button className="btn sec sm allgh" onClick={flipMap} aria-label={mapDark ? 'Light map' : 'Dark map'} title={mapDark ? 'Light map' : 'Dark map'}>
+                <Icon name={mapDark ? 'sun' : 'moon'} size={16} />
+              </button>
+            )}
+            <button className="btn sec sm allgh" onClick={() => (zoomTo(''), setFit((n) => n + 1))} aria-label="Show all of Ghana" title="All of Ghana">
+              <Icon name="globe" size={16} />
+            </button>
+          </div>
+          <button
+            className="btn sec sm allgh"
+            onClick={() => setSat((s) => !s)}
+            aria-pressed={sat}
+            aria-label={sat ? 'Street map' : 'Satellite view'}
+            title={sat ? 'Street map' : 'Satellite view'}
+          >
+            <Icon name={sat ? 'map' : 'layers'} size={16} />
           </button>
-        )}
+        </div>
 
         {/* loading and errors */}
         {!all && !error && <div className="fx-msg">Loading rooms…</div>}

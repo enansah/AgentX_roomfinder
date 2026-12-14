@@ -426,8 +426,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   align-content: start;
-  scrollbar-width: thin;
-  scrollbar-color: #0e6e8c transparent;
 }
 
 /* phone: bottom bar; groups open a small list above it */
@@ -2587,8 +2585,6 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     padding-right: 4px;
-    scrollbar-width: thin;
-    scrollbar-color: #0e6e8c transparent;
   }
 }
 /* an account's line wraps on phones so the months left stay readable */

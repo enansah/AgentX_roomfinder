@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useOutletContext, useParams } from 'react-router-dom';
+import { useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import ShareBox from '../../components/ShareBox.jsx';
 import { AgreementSheet, RoomBody } from '../../components/RoomDetail.jsx';
@@ -11,10 +11,15 @@ import RequestSheet from '../tenant/RequestSheet.jsx';
 import { useAuth } from '../../lib/auth.jsx';
 import { useLive } from '../../lib/realtime.jsx';
 import ReportSheet from '../tenant/ReportSheet.jsx';
+import WhoSheet from './WhoSheet.jsx';
+import ChatPage from '../chat/ChatPage.jsx';
 
 // A room as tenants see it: photos, price, landlord, facts, nearby places and the agreement.
 // Opens over the map: full screen on phones, a panel on the right on tablets and PCs.
-// Booking, "I've moved in" and Report open their pop-ups. Chat and free calls need an account (signed-out people sign in first).
+// Booking, "I've moved in" and Report open their pop-ups. Chat and free calls need a renter identity: guests fill in
+// "Tell landlords who you are" once, then the chat opens inside this pop-up. On tablets and PCs the pop-up can be resized.
+const RP_W = 'agx-rp-w'; // the room pop-up's width on this device
+
 export default function TenantRoom() {
   const { id } = useParams();
   const nav = useNavigate();
@@ -25,14 +30,22 @@ export default function TenantRoom() {
   const [copied, setCopied] = useState(false);
   const [sheet, setSheet] = useState(''); // 'agreement' | 'share' | 'book' | 'movein' | 'report'
   const [saved, setSaved] = useState(() => savedIds().includes(String(id)));
+  // the chat open inside this pop-up, kept in the address (?chat=) so it stays open when signing in redraws the page
+  const [sp, setSp] = useSearchParams();
+  const chatId = sp.get('chat');
+  const setChatId = (c) => setSp(c ? { chat: c } : {}, { replace: true });
+  // guests: the button they tapped waits in the address (?do=) while they say who they are, then runs
+  const act = sp.get('do');
+  const [who, setWho] = useState(false); // the "Tell landlords who you are" pop-up
+  const [send, setSend] = useState(false); // the booking pop-up sends the request at once
+  const [w, setW] = useState(() => Number(localStorage.getItem(RP_W)) || 0); // the width they dragged it to (0: the usual)
 
   const close = useCallback(() => nav('/rooms'), [nav]);
   const { user } = useAuth();
-  const { startCall } = useLive();
+  const { startCall, socket } = useLive();
 
-  // open my chat with this room's landlord (sign in first if needed), then chat or call
+  // open my chat with this room's landlord, then show it or call
   const withChat = async (then) => {
-    if (!user) return nav('/sign-in?next=' + encodeURIComponent('/rooms/' + id));
     try {
       const d = await api('/chats/start', { method: 'POST', body: { roomId: r.id } });
       then(d.id);
@@ -40,20 +53,38 @@ export default function TenantRoom() {
       say(e.message);
     }
   };
-  const chat = () => withChat((cid) => nav('/chats/' + cid));
 
-  // "Tell me when it's free": one SMS when a room here is free (sign in first)
-  const watch = async () => {
-    if (!user) return nav('/sign-in?next=' + encodeURIComponent('/rooms/' + id));
-    try {
-      const { watching } = await api('/rooms/' + r.id + '/watch', { method: 'POST' });
-      setR((x) => ({ ...x, watching }));
-      say(watching ? 'We will send you an SMS when a room here is free.' : 'Okay, no alert for this room.');
-    } catch (e) {
-      say(e.message);
-    }
+  // what each button does for a signed-in renter
+  const RUN = {
+    chat: () => withChat((cid) => setChatId(cid)),
+    call: () => withChat((cid) => startCall?.({ chatId: cid, who: r.landlord, sub: r.type + ' · ' + r.area })),
+    // after the Who pop-up the booking goes straight through
+    book: (now) => (setSend(!!now), setSheet('book')),
+    // "Tell me when it's free": one SMS when a room here is free
+    watch: async () => {
+      try {
+        const { watching } = await api('/rooms/' + r.id + '/watch', { method: 'POST' });
+        setR((x) => ({ ...x, watching }));
+        say(watching ? 'We will send you an SMS when a room here is free.' : 'Okay, no alert for this room.');
+      } catch (e) {
+        say(e.message);
+      }
+    },
   };
-  const call = () => withChat((cid) => startCall?.({ chatId: cid, who: r.landlord, sub: r.type + ' · ' + r.area }));
+  // signed in: do it now; a guest says who they are first
+  const ask = (what) => {
+    if (user) return RUN[what]();
+    setSp({ do: what }, { replace: true });
+    setWho(true);
+  };
+
+  // once the guest is signed in (and, for a call, connected), run the button they tapped
+  useEffect(() => {
+    if (!user || !r || !RUN[act] || (act === 'call' && !socket)) return;
+    setSp({}, { replace: true });
+    RUN[act](true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, r, act, socket]);
 
   // load the room when the page opens
   useEffect(() => {
@@ -69,10 +100,25 @@ export default function TenantRoom() {
 
   // Esc closes the page (when no pop-up is open)
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && !sheet && close();
+    const onKey = (e) => e.key === 'Escape' && !sheet && !who && (chatId ? setChatId(null) : close());
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [sheet, close]);
+  }, [sheet, who, chatId, close]);
+
+  // drag the pop-up's left edge to make it wider or narrower (tablets and PCs); the width is kept on this device
+  const grip = (e) => {
+    e.preventDefault();
+    const el = e.currentTarget;
+    el.setPointerCapture(e.pointerId);
+    const move = (ev) => setW(Math.round(Math.min(Math.max(window.innerWidth - ev.clientX, 380), Math.min(960, window.innerWidth - 80))));
+    const up = () => {
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      setW((x) => (localStorage.setItem(RP_W, x), x));
+    };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+  };
 
   const copyGps = async () => {
     try {
@@ -99,7 +145,15 @@ export default function TenantRoom() {
   return (
     <>
       <div className="rp-scrim" onClick={close} aria-hidden="true" />
-      <div className="rp" role="dialog" aria-label="Room page">
+      <div className="rp" role="dialog" aria-label="Room page" style={w ? { '--rp-w': w + 'px' } : undefined}>
+        {/* tablets and PCs: drag this edge to resize */}
+        <span
+          className="rp-grip"
+          onPointerDown={grip}
+          onDoubleClick={() => (setW(0), localStorage.removeItem(RP_W))}
+          title="Drag to resize · double-click for the usual size"
+          aria-hidden="true"
+        />
         {/* top bar: back, area, save, share */}
         <div className="rp-top">
           <button className="ib gh" onClick={close} aria-label="Back">
@@ -134,7 +188,7 @@ export default function TenantRoom() {
             copied={copied}
             copyGps={copyGps}
             openAgreement={() => setSheet('agreement')}
-            tenant={r.mine ? null : { onChat: chat, onReport: () => setSheet('report'), onMovedIn: () => setSheet('movein') }}
+            tenant={r.mine ? null : { onChat: () => ask('chat'), onReport: () => setSheet('report'), onMovedIn: () => setSheet('movein') }}
           />
         )}
 
@@ -143,7 +197,7 @@ export default function TenantRoom() {
           <div className="hm-onl">
             <i className={'hm-dot' + (r.landlord_online ? ' on' : '')}></i>
             <span>
-              {r.landlord_online ? 'Online now · calls and chat are free over the internet' : 'Offline · send a chat, or ring their phone with call credit'}
+              {r.landlord_online ? 'Online now · calls and chat are free over the internet' : "Offline · send a chat and they'll see it when they're back"}
             </span>
           </div>
         )}
@@ -154,29 +208,32 @@ export default function TenantRoom() {
             <button className="btn sec callic" onClick={directions} aria-label="Directions" title="Directions">
               <Icon name="directions" />
             </button>
-            <button className="btn sec callic" onClick={chat} aria-label="Chat with landlord" title="Chat with landlord">
+            <button className="btn sec callic" onClick={() => ask('chat')} aria-label="Chat with landlord" title="Chat with landlord">
               <Icon name="chat" />
             </button>
             {full ? (
-              <button className={'btn watch grow' + (r.watching ? ' on' : '')} onClick={watch} aria-pressed={!!r.watching}>
+              <button className={'btn watch grow' + (r.watching ? ' on' : '')} onClick={() => ask('watch')} aria-pressed={!!r.watching}>
                 <Icon name="bell" /> {r.watching ? 'We will tell you' : "Tell me when it's free"}
               </button>
             ) : (
               <>
-                <button className="btn sec callic" onClick={call} aria-label="Call landlord" title="Call landlord">
+                <button className="btn sec callic" onClick={() => ask('call')} aria-label="Call landlord" title="Call landlord">
                   <Icon name="phone" />
                 </button>
-                <button className="btn pri grow" onClick={() => setSheet('book')}>
+                <button className="btn pri grow" onClick={() => ask('book')}>
                   <Icon name="calendar" /> Book this room
                 </button>
               </>
             )}
           </div>
         )}
+        {/* the chat with the landlord fills this pop-up; Back returns to the room */}
+        {chatId && <ChatPage chatId={chatId} onBack={() => setChatId(null)} />}
       </div>
 
       {sheet === 'agreement' && <AgreementSheet r={r} onClose={() => setSheet('')} />}
-      {(sheet === 'book' || sheet === 'movein') && <RequestSheet room={r} kind={sheet} onClose={() => setSheet('')} />}
+      {who && r && <WhoSheet onClose={() => (setWho(false), setSp({}, { replace: true }))} onDone={() => setWho(false)} />}
+      {(sheet === 'book' || sheet === 'movein') && <RequestSheet room={r} kind={sheet} send={send} onClose={() => (setSheet(''), setSend(false))} />}
       {sheet === 'report' && <ReportSheet roomId={r.id} onClose={() => setSheet('')} />}
       {sheet === 'share' && (
         <ShareBox

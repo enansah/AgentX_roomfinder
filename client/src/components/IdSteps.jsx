@@ -185,7 +185,7 @@ export function VerifyLater({ onLater }) {
       <button type="button" onClick={onLater}>
         Verify later
       </button>
-      <small>You can finish in Account. You need it before calling landlords, listing rooms, adding tenants or reporting.</small>
+      <small>You can finish later in Account.</small>
     </div>
   );
 }

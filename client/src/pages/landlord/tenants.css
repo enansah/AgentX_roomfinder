@@ -728,6 +728,27 @@
 .add-t {
   flex: 1;
 }
+/* on opening: the two choices slide up one after the other and their icons bounce in (same look as page entry) */
+.add-menu .add-opt {
+  animation: icFrame 0.5s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  animation-delay: 0.12s;
+}
+.add-menu .add-ic {
+  animation: icBounce 0.65s ease-out both;
+  animation-delay: 0.26s;
+}
+.add-menu .add-opt + .add-opt {
+  animation-delay: 0.2s;
+}
+.add-menu .add-opt + .add-opt .add-ic {
+  animation-delay: 0.34s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .add-menu .add-opt,
+  .add-menu .add-ic {
+    animation: none;
+  }
+}
 .add-t small {
   display: block;
   font-size: 12px;

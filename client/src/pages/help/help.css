@@ -326,3 +326,49 @@
 .hc-done .fb-star:hover {
   color: #f59e0b;
 }
+
+/* tablets and PCs: a chat button's pop-up slides up into the bottom corner where the button sits, like the prototype */
+@media (min-width: 768px) {
+  .sheet-bg.msgpop {
+    align-items: flex-end;
+    justify-content: flex-end;
+    padding: 24px;
+  }
+  .sheet-bg.msgpop > .sheet {
+    width: 100%;
+    max-width: 440px;
+    max-height: calc(100% - 24px);
+    animation: msgUp 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  /* menus fit their cards; Live chat keeps room for the messages */
+  .sheet-bg.msgpop > .sheet.hc-sheet {
+    height: min(560px, calc(100% - 24px));
+  }
+  .sheet-bg.msgpop > .sheet > .sheet-body {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  /* the next pop-up from it (Live chat, Help, Rate) shows in the same spot */
+  .sheet-bg.msgnext {
+    animation: none;
+  }
+  .sheet-bg.msgnext > .sheet {
+    animation: msgShow 0.3s ease-out;
+  }
+}
+@keyframes msgUp {
+  from {
+    transform: translateY(calc(100% + 40px));
+  }
+}
+@keyframes msgShow {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-bg.msgpop > .sheet {
+    animation: none;
+  }
+}

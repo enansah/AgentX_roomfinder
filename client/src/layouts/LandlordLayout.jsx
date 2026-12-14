@@ -42,7 +42,9 @@ export default function LandlordLayout() {
   const { user, signOut } = useAuth();
   const nav = useNavigate();
   const path = useLocation().pathname.replace(/\/$/, '');
-  const popRef = useIconPop(path, path === '/landlord' || path === '/rooms'); // Home (landlord) and Explore (tenant) are home pages
+  // the page under a pop-up (a room, a tenant, Boost): opening or closing the pop-up doesn't replay the page
+  const page = path.replace(/^(\/landlord\/rooms)\/(?!new$)[^/]+(\/boost)?$/, '$1').replace(/^(\/rooms|\/landlord\/tenants)\/[^/]+$/, '$1');
+  const popRef = useIconPop(page, page === '/landlord' || page === '/rooms'); // Home (landlord) and Explore (tenant) are home pages
   const [shut, setShut] = useState(readShut);
   const [askOut, setAskOut] = useState(false);
   const [addMenu, setAddMenu] = useState(false);

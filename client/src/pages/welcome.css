@@ -907,3 +907,20 @@
 .winv.wwait {
   visibility: hidden;
 }
+
+/* PCs: the Homes card sits in the middle of the page's right side, like the Hostels cover,
+   so Sign in moves to the page's top right corner; more room between the buttons */
+@media (min-width: 1100px) {
+  .wpanel {
+    margin: auto 40px auto 0;
+    padding: 40px;
+  }
+  .wtop {
+    top: 26px;
+    left: 32px;
+    right: -488px;
+  }
+  .wbtns {
+    gap: 16px;
+  }
+}

@@ -5,10 +5,31 @@ import { useIconPop } from '../lib/iconPop.js';
 
 // Shared frame for the sign-in and create-account steps:
 // teal header with title and progress, a step list on big screens, the form, and the buttons
-export default function AuthCard({ title, stepLabel, progress, steps, current, icon, error, children, onBack, nextLabel, onNext, busy, nextDisabled, footer, noNext, closeTo = '/' }) {
+// onStep(i): finished steps in the list become buttons that go back to them (canStep(i) can lock some)
+export default function AuthCard({
+  title,
+  stepLabel,
+  progress,
+  steps,
+  current,
+  icon,
+  error,
+  children,
+  onBack,
+  nextLabel,
+  onNext,
+  busy,
+  nextDisabled,
+  footer,
+  noNext,
+  closeTo = '/',
+  onStep,
+  canStep = () => true,
+}) {
   const popRef = useIconPop(title + '|' + stepLabel, false); // each step's pieces come in one after another
   return (
-    <main className="auth-page">
+    // tablets and PCs: the band becomes the page's header bar (auth-steps also shows the step list as a card)
+    <main className={'auth-page' + (steps ? ' auth-steps' : ' auth-solo')}>
       <form
         className="auth-card"
         onSubmit={(e) => {
@@ -27,6 +48,9 @@ export default function AuthCard({ title, stepLabel, progress, steps, current, i
                 <li key={s} className={i < current ? 'done' : i === current ? 'on' : ''}>
                   <span>{i < current ? <Icon name="check" size={14} /> : i + 1}</span>
                   {s}
+                  {onStep && i < current && !busy && canStep(i) && (
+                    <button type="button" className="auth-jump" onClick={() => onStep(i)} aria-label={'Go back to ' + s} title={'Go back to ' + s} />
+                  )}
                 </li>
               ))}
             </ol>

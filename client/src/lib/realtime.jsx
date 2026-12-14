@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
-import { useAuth, hasRole } from './auth.jsx';
+import { useAuth } from './auth.jsx';
 import { useToast } from './toast.jsx';
 import PaySheet from '../components/PaySheet.jsx';
 import { api } from './api.js';
@@ -129,16 +129,10 @@ export function LiveProvider({ children }) {
     [socket, hangUp],
   );
 
-  // the free call could not connect: renters see their call credit and can ring the normal phone instead
+  // the free call could not connect: say why, with Try again (calls are internet only, no call credit)
   const offWith = useCallback(
-    (why) => {
-      patch({ off: true, offWhy: why, phase: 'Could not connect' });
-      if (user && hasRole(user, 'tenant') && why !== 'mic')
-        api('/credit')
-          .then((d) => patch({ credit: d.minutes }))
-          .catch(() => {});
-    },
-    [user],
+    (why) => patch({ off: true, offWhy: why, phase: /offline|declined|noanswer/.test(why) ? 'Landlord unavailable' : 'Could not connect' }),
+    [],
   );
 
   // ring the landlord's normal phone with call credit (through the voice provider; a stand-in while developing)

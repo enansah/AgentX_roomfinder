@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
+import Logo from '../../components/Logo.jsx';
 import SignOutAsk from '../../components/SignOutAsk.jsx';
 import AppearanceBox from '../../components/AppearanceBox.jsx';
 import { api } from '../../lib/api.js';
@@ -163,12 +164,16 @@ function LeftPage({ L }) {
     nav('/hostels', { replace: true });
   };
   return (
-    <div className="hs-root">
+    // hs-join: AGENTX teal and the sign-in look, not the hostel's dashboard colour
+    <div className="hs-root hs-join">
       <div className="hs-page">
         <div className="hs-bar">
           <button className="hs-back" onClick={() => nav('/hostels')} aria-label="Back">
             <Icon name="back" />
           </button>
+          <span className="hs-jn-logo">
+            <Logo />
+          </span>
           <b>{L.hostel}</b>
         </div>
         <div className="hs-scroll hs-flow-wrap">
@@ -1012,7 +1017,7 @@ function Dash({ d, reload }) {
 
       {modal === 'me' && <EditMe h={{ me, role: 'student', name: h.name }} run={run} say={say} onClose={() => setModal('')} />}
       {modal === 'look' && <AppearanceBox onClose={() => setModal('')} />}
-      {modal === 'chat' && <HelpChat as="student" onClose={() => setModal('')} />}
+      {modal === 'chat' && <HelpChat as="student" onClose={() => setModal('')} corner="up" />}
       {modal === 'rate' && <RateSheet path="/student/feedback" onClose={() => setModal('')} />}
       {modal === 'pay' && <HsPaySheet h={h} me={me} amount={nextPay} waiting={waiting} onClose={() => setModal('')} onDone={reload} />}
       {modal === 'out' && <SignOutAsk onCancel={() => setModal('')} onOk={out} />}

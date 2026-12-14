@@ -94,6 +94,9 @@ export default function JoinLandlord() {
       nextLabel={['Next', 'Send code', 'Check code', 'Next', 'Next', 'Continue'][step]}
       nextDisabled={step === 4 && face < 100}
       onNext={next}
+      // the step list: go back to a finished step; once the account is made, name, phone and code are locked
+      onStep={(i) => (setError(''), setStep(i))}
+      canStep={(i) => step < 5 && (step < 3 || i >= 3)}
       footer={
         step === 0 && (
           <p className="auth-switch">

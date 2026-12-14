@@ -86,8 +86,8 @@ export default function HostelPage({ pop }) {
   const T = h.types.find((t) => t.beds === seeN);
   return (
     <div className={'hs-root' + (pop ? ' hs-pop' : '')}>
-      <div className="hs-modal-bg" onClick={close}>
-        <div className="hs-modal" onClick={(e) => e.stopPropagation()} style={hsLook(h)} ref={popRef}>
+      <div className="hs-modal-bg hs-view-bg" onClick={close}>
+        <div className="hs-modal hs-view" onClick={(e) => e.stopPropagation()} style={hsLook(h)} ref={popRef}>
           {/* logo, name and campus, with Share and Close */}
           <div className="hs-pubband">
             {h.logo_url ? <img className="hs-logo lg" src={h.logo_url} alt="" /> : <span className="hs-logo lg">{hsInitials(h.name)}</span>}

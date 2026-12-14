@@ -63,6 +63,7 @@ export default function JoinSheet({ onClose }) {
 
   return (
     <StepSheet
+      page
       label="Join from an invite"
       stepText={step === 3 ? 'All done' : 'Step ' + (step + 1) + ' of 3'}
       pct={[20, 55, 85, 100][step]}

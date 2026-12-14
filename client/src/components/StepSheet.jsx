@@ -5,7 +5,8 @@ import CodeBoxes from './CodeBoxes.jsx';
 import { useBack } from '../lib/back.js';
 
 // Steps pop-up with a teal band, step count and progress bar (Book this room, Join here). Esc closes it.
-export default function StepSheet({ label, stepText, pct, onClose, children, error, canBack, onBack, nextLabel, onNext, busy }) {
+// page: on tablets and PCs it fills the screen like the sign-in page, the band as the header bar with the title
+export default function StepSheet({ label, stepText, pct, onClose, children, error, canBack, onBack, nextLabel, onNext, busy, page = false }) {
   // phone Back closes it, or goes to the step before
   useBack(onClose);
   useBack(() => onBack(), canBack ? 'step-' + pct : false);
@@ -16,7 +17,7 @@ export default function StepSheet({ label, stepText, pct, onClose, children, err
   }, [onClose]);
 
   return (
-    <div className="sheet-bg ijbg" onClick={onClose}>
+    <div className={'sheet-bg ijbg' + (page ? ' ijpage' : '')} onClick={onClose}>
       <div className="sheet ijcard" role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}>
         <div className="ij-band">
           <div className="ij-top">
@@ -28,6 +29,7 @@ export default function StepSheet({ label, stepText, pct, onClose, children, err
               <Icon name="close" />
             </button>
           </div>
+          {page && <h1 className="ij-title">{label}</h1>}
           <div className="ij-bar">
             <i style={{ width: pct + '%' }} />
           </div>

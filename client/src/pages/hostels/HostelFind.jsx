@@ -3,11 +3,14 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import ClearX from '../../components/ClearX.jsx';
 import { api } from '../../lib/api.js';
+import { useToast } from '../../lib/toast.jsx';
 import { money } from '../../lib/rooms.js';
 import { HS_DIR, HS_TYPES, hsInitials, hsTypeName, sizeName } from '../../lib/hostels.js';
 import CampusPicker from './CampusPicker.jsx';
 import { score, rank, didYouMean } from '../../lib/guess.js';
 import HsMap from './HsMap.jsx';
+import { useMapDark } from '../../lib/mapTheme.js';
+import GreyHostel from './GreyHostel.jsx';
 import '../welcome.css';
 import './hostels.css';
 
@@ -135,6 +138,13 @@ export default function HostelFind() {
   const [sel, setSel] = useState(null);
   const [sugOn, setSugOn] = useState(false); // the list of guesses under the search box
   const [ghost, setGhost] = useState(null);
+  const [ghView, setGhView] = useState(null); // a grey hostel's pop-up, opened from the list
+  const [route, setRoute] = useState(null); // { km, min, line, to: the hostel } once Directions is tapped
+  const [me, setMe] = useState(null); // [lat, lng] of the student, for the route
+  const [routing, setRouting] = useState(false);
+  const [sat, setSat] = useState(false); // satellite map
+  const [mapDark, flipMap] = useMapDark(); // the map's own light or dark look
+  const say = useToast();
   const [picking, setPicking] = useState(false);
   const [area, setArea] = useState(kept.area || []); // schools a group bubble holds: the map zooms there and splits it
   const [ai, setAi] = useState({ open: false, q: '', msgs: [HELLO] });
@@ -222,7 +232,7 @@ export default function HostelFind() {
   const total = shown.length + ghAll.length;
 
   // filters and picks
-  const pickCampus = (names) => (setF((f) => ({ ...f, campus: names[0] || '', zoom: [] })), setArea([]), setSel(null), setGhost(null));
+  const pickCampus = (names) => (setF((f) => ({ ...f, campus: names[0] || '', zoom: [] })), setArea([]), setSel(null), setGhost(null), setRoute(null));
   // a bubble with one school opens it; a bubble with several zooms in until they split into their own bubbles
   // (schools too close to split even zoomed in show their hostels together)
   const tapBubble = (names, zoom) =>
@@ -264,7 +274,34 @@ export default function HostelFind() {
       <Icon name="search" size={16} /> Did you mean {guess}?
     </button>
   );
-  const allGhana = () => (setF((f) => ({ ...f, campus: '', zoom: [] })), setArea([]), setQ(''), setSel(null), setGhost(null));
+  const allGhana = () => (setF((f) => ({ ...f, campus: '', zoom: [] })), setArea([]), setQ(''), setSel(null), setGhost(null), setRoute(null));
+
+  // Directions: the road route from the student to the hostel on the map; Google Maps if we can't
+  const directions = async (to) => {
+    setRouting(true);
+    try {
+      const at = await new Promise((ok, no) =>
+        navigator.geolocation
+          ? navigator.geolocation.getCurrentPosition((p) => ok([p.coords.latitude, p.coords.longitude]), no, { enableHighAccuracy: true, timeout: 10000 })
+          : no(new Error('no location')),
+      );
+      const d = await api(`/route?from=${at[0].toFixed(5)},${at[1].toFixed(5)}&to=${to.lat},${to.lng}`);
+      setMe(at);
+      setRoute({ ...d, to });
+      setSel(null);
+      setGhost(null);
+    } catch (e) {
+      say(
+        e?.code === 1 || e?.message === 'no location'
+          ? 'Turn on location to see the way there. Opening Google Maps.'
+          : 'Opening Google Maps for the way there.',
+      );
+      window.open(dirUrl(to), '_blank', 'noreferrer');
+    } finally {
+      setRouting(false);
+    }
+  };
+  const closeRoute = () => (setRoute(null), setMe(null));
   const clearAi = (e) => (e.stopPropagation(), setF((f) => ({ ...f, max: 0, beds: 0, free: false, sort: '' })));
 
   // a hostel's row: brand, fees and free beds; View opens its page
@@ -368,7 +405,7 @@ export default function HostelFind() {
       aria: x.name + ', ' + (free > 0 ? free + ' beds free' : 'full'),
     };
   });
-  const ghosts = ghZoom.map((g) => ({ id: g.id, lat: g.lat, lng: g.lng, sel: ghost === g.id, aria: g.name + ', not on AGENTX yet' }));
+  const ghosts = ghZoom.map((g) => ({ id: g.id, lat: g.lat, lng: g.lng, sel: ghost === g.id, name: g.name, aria: g.name + ', not on AGENTX yet' }));
   const tags = zoomed
     ? zoomSet
         .map(geoOf)
@@ -479,8 +516,12 @@ export default function HostelFind() {
               blds={ghSel?.blds || []}
               tags={tags}
               onCampus={tapBubble}
-              onPin={(id) => (setSel(id), setGhost(null))}
-              onGhost={(id) => (setGhost(id), setSel(null))}
+              onPin={(id) => (setSel(id), setGhost(null), closeRoute())}
+              onGhost={(id) => (setGhost(id), setSel(null), closeRoute())}
+              route={route}
+              me={me}
+              sat={sat}
+              dark={mapDark}
               onTap={() => (setSel(null), setGhost(null))}
             />
             {ghZoom.length > 0 && (
@@ -501,11 +542,30 @@ export default function HostelFind() {
                 </a>
               </div>
             )}
-            {(zoomed || area.length > 0) && (
-              <button className="hs-fx-all" onClick={(e) => (e.stopPropagation(), allGhana())}>
-                <Icon name="globe" size={16} /> All of Ghana
+            {/* top right: the map's light / dark look next to All of Ghana (once zoomed in), and the Map / Satellite switch under them */}
+            <div className="hs-fx-tr">
+              <div className="hs-fx-tr-row">
+                {/* satellite photos have no light or dark look */}
+                {!sat && (
+                  <button
+                    className="hs-fx-all hs-fx-ic"
+                    onClick={(e) => (e.stopPropagation(), flipMap())}
+                    aria-label={mapDark ? 'Light map' : 'Dark map'}
+                    title={mapDark ? 'Light map' : 'Dark map'}
+                  >
+                    <Icon name={mapDark ? 'sun' : 'moon'} size={16} />
+                  </button>
+                )}
+                {(zoomed || area.length > 0) && (
+                  <button className="hs-fx-all" onClick={(e) => (e.stopPropagation(), allGhana())}>
+                    <Icon name="globe" size={16} /> All of Ghana
+                  </button>
+                )}
+              </div>
+              <button className="hs-fx-all" onClick={(e) => (e.stopPropagation(), setSat((s) => !s))} aria-pressed={sat}>
+                <Icon name={sat ? 'map' : 'layers'} size={16} /> {sat ? 'Map' : 'Satellite'}
               </button>
-            )}
+            </div>
             {aiBits.length > 0 && (
               <button className="hs-ai-pill" onClick={clearAi} aria-label="Clear the AI filters">
                 <Icon name="ai" size={16} />
@@ -515,7 +575,7 @@ export default function HostelFind() {
             )}
             {!ai.open && (
               <button
-                className={'hs-ai-fab' + (selH ? ' up' : ghSel ? ' up g' : '')}
+                className={'hs-ai-fab' + (selH || route ? ' up' : ghSel ? ' up g' : '')}
                 onClick={(e) => (e.stopPropagation(), setAi((a) => ({ ...a, open: true })), setSel(null))}
                 aria-label="Ask AI to narrow your search"
               >
@@ -565,7 +625,8 @@ export default function HostelFind() {
                 </div>
               </div>
             )}
-            {ghSel && (
+            {/* its card shows once its pop-up is closed */}
+            {ghSel && !ghView && (
               <div className="hs-fx-card hs-gcard" onClick={(e) => e.stopPropagation()} style={{ '--hc': GREY }}>
                 <div className="hs-gc-top">
                   <span className="hs-logo lg">
@@ -578,6 +639,9 @@ export default function HostelFind() {
                   </span>
                 </div>
                 <div className="hs-gc-btns">
+                  <button className="btn sec sm" onClick={() => directions({ ...ghSel, grey: true })} disabled={routing}>
+                    <Icon name="directions" size={16} /> {routing ? 'Finding…' : 'Directions'}
+                  </button>
                   <a className="btn sec sm" href={ghRow(ghSel).gmap} target="_blank" rel="noreferrer">
                     <Icon name="pin" size={16} /> See on Google Maps
                   </a>
@@ -596,11 +660,15 @@ export default function HostelFind() {
                   <small>{rowOf(selH).fromText}</small>
                 </span>
                 <span className={rowOf(selH).freeCls}>{rowOf(selH).freeText}</span>
+                <button className="ib hs-dir" onClick={() => directions(selH)} disabled={routing} aria-label="Directions" title="Directions">
+                  <Icon name="directions" size={18} />
+                </button>
                 <button className="btn sm hs-btn" onClick={rowOf(selH).open}>
                   View
                 </button>
               </div>
             )}
+            {route && !selH && !ghSel && <RouteCard route={route} onClose={closeRoute} onOpen={route.to.grey ? null : () => rowOf(route.to).open()} />}
           </div>
         )}
 
@@ -633,7 +701,15 @@ export default function HostelFind() {
                   {ghList.slice(0, 40).map((g) => {
                     const r = ghRow(g);
                     return (
-                      <div key={g.id} className="hs-find hs-gfind" style={{ '--hc': GREY }}>
+                      <div
+                        key={g.id}
+                        className="hs-find hs-gfind"
+                        style={{ '--hc': GREY }}
+                        onClick={(e) => !e.target.closest('a, button') && setGhView(g)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && setGhView(g)}
+                      >
                         <div className="hs-gc-top">
                           <span className="hs-logo">
                             <Icon name="home" size={16} />
@@ -672,6 +748,17 @@ export default function HostelFind() {
         )}
       </div>
 
+      {ghView && (
+        <GreyHostel
+          g={ghView}
+          near={ghRow(ghView).near}
+          gmap={ghRow(ghView).gmap}
+          onMap={() => (setGhView(null), pickCampus([ghView.home]), setView('map'), setGhost(ghView.id))}
+          onClaim={ghRow(ghView).claim}
+          onClose={() => setGhView(null)}
+        />
+      )}
+
       {picking && (
         <CampusPicker
           value={F.campus}
@@ -680,6 +767,44 @@ export default function HostelFind() {
           onClose={() => setPicking(false)}
         />
       )}
+    </div>
+  );
+}
+
+// Google Maps directions to a hostel (their app gives turn-by-turn)
+const dirUrl = (h) => `https://www.google.com/maps/dir/?api=1&destination=${h.lat},${h.lng}`;
+
+// the road route card: time and distance, Google Maps for turn-by-turn, View for AGENTX hostels
+function RouteCard({ route, onClose, onOpen }) {
+  const h = route.to;
+  const walk = route.km <= 3 ? Math.max(1, Math.round((route.km / 4.8) * 60)) : 0;
+  return (
+    <div className="hs-fx-card hs-rcard" onClick={(e) => e.stopPropagation()}>
+      <div className="hs-gc-top">
+        <span className="hs-rc-ic">
+          <Icon name="directions" />
+        </span>
+        <span className="hs-find-t">
+          <b>
+            {route.min} min <small>by road · {route.km} km</small>
+          </b>
+          <small>To {h.name}</small>
+          {walk > 0 && <small className="hs-rc-walk">About {walk} min on foot</small>}
+        </span>
+        <button className="ib gh" onClick={onClose} aria-label="Close directions">
+          <Icon name="close" size={16} />
+        </button>
+      </div>
+      <div className="hs-gc-btns">
+        <a className="btn pri sm" href={dirUrl(h)} target="_blank" rel="noreferrer">
+          <Icon name="pin" size={16} /> See on Google Maps
+        </a>
+        {onOpen && (
+          <button className="btn sec sm" onClick={onOpen}>
+            View hostel
+          </button>
+        )}
+      </div>
     </div>
   );
 }

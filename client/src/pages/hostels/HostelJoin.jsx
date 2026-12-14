@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
+import Logo from '../../components/Logo.jsx';
 import CodeField from '../../components/CodeField.jsx';
 import LegalBox from '../../components/LegalBox.jsx';
 import { api } from '../../lib/api.js';
@@ -106,14 +107,28 @@ export default function HostelJoin() {
     setErr('');
   };
 
+  // steps for the header bar on tablets and PCs (Log in here and Continue as have two)
+  const total = signin || cont ? 2 : 3;
+
   return (
-    <div className="hs-root">
+    // hs-join: AGENTX teal while signing in; the hostel's own colour shows on the dashboard
+    <div className="hs-root hs-join">
       <div className="hs-page">
+        {/* top bar; on tablets and PCs the page's teal header bar with the logo, step count and progress */}
         <div className="hs-bar">
           <button className="hs-back" onClick={back} aria-label="Back">
             <Icon name="back" />
           </button>
+          <span className="hs-jn-logo">
+            <Logo />
+          </span>
           <b>{signin ? 'Student sign in' : 'Join your hostel'}</b>
+          <small className="hs-jn-step">
+            Step {Math.min(step, total)} of {total}
+          </small>
+          <span className="hs-jn-bar">
+            <i style={{ width: Math.round((Math.min(step, total) / (total + 1)) * 100) + '%' }} />
+          </span>
         </div>
         <div className="hs-scroll hs-flow-wrap">
           <div className="hs-in hs-narrow hs-flow">

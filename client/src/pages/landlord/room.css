@@ -31,9 +31,10 @@
     animation: rpfade 0.25s ease-out;
   }
 }
-@media (min-width: 1100px) {
+/* laptops and PCs: a narrower panel, so more of the map shows beside it */
+@media (min-width: 1024px) {
   .rp {
-    width: 640px;
+    width: 480px;
   }
 }
 @keyframes rpside {
@@ -583,4 +584,94 @@
   display: block;
   font-size: 14px;
   color: #c0392b;
+}
+
+/* room photos sit in a white frame with round corners */
+.rp-photos {
+  height: 232px;
+  margin: 12px 12px 0;
+  border: 4px solid #fff;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(20, 33, 42, 0.14), 0 10px 24px rgba(14, 30, 40, 0.12);
+}
+
+/* the room pop-up keeps the width the renter dragged it to (tablets and PCs) */
+@media (min-width: 768px) {
+  .rp {
+    width: min(var(--rp-w, 600px), 100%);
+  }
+}
+@media (min-width: 1024px) {
+  .rp {
+    width: min(var(--rp-w, 480px), calc(100% - 80px));
+  }
+}
+/* its left edge: drag to resize */
+.rp-grip {
+  display: none;
+}
+@media (min-width: 768px) {
+  .rp-grip {
+    display: block;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -5px;
+    width: 10px;
+    z-index: 5;
+    cursor: ew-resize;
+    touch-action: none;
+  }
+  .rp-grip::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 3px;
+    width: 4px;
+    height: 44px;
+    margin-top: -22px;
+    border-radius: 4px;
+    background: rgba(20, 33, 42, 0.25);
+    transition: background 0.15s, height 0.15s;
+  }
+  .rp-grip:hover::after {
+    background: #0e6e8c;
+    height: 64px;
+    margin-top: -32px;
+  }
+}
+
+/* "Tell landlords who you are" pop-up: icon and title in the middle; the icon bounces in */
+.who-in .ij-hero {
+  align-self: center;
+  animation: whoBounce 0.7s cubic-bezier(0.28, 0.84, 0.42, 1) both;
+}
+.who-in .ij-h,
+.who-in .ij-p {
+  text-align: center;
+}
+@keyframes whoBounce {
+  0% {
+    opacity: 0;
+    transform: translateY(-28px) scale(0.6);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(0) scale(1.08);
+  }
+  65% {
+    transform: translateY(-8px) scale(0.97);
+  }
+  82% {
+    transform: translateY(0) scale(1.02);
+  }
+  100% {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .who-in .ij-hero {
+    animation: none;
+  }
 }

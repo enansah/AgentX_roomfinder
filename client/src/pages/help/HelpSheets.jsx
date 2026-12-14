@@ -9,12 +9,13 @@ export const SUPPORT_EMAIL = 'support@agentx.com.gh';
 const FB_WORDS = ['Tap a star to rate', 'Poor', 'Okay', 'Good', 'Very good', 'Excellent'];
 
 // Help & contact: email AGENTX, live chat with the AGENTX team, rent help
-export function HelpSheet({ onClose, helpPath }) {
+// onLeave: closes every pop-up when Rent help opens its page (defaults to onClose)
+export function HelpSheet({ onClose, onLeave = onClose, helpPath, corner = '' }) {
   const nav = useNavigate();
   const [chat, setChat] = useState(false);
-  if (chat) return <HelpChat onClose={() => setChat(false)} />;
+  if (chat) return <HelpChat onClose={() => setChat(false)} corner={corner && 'next'} />;
   return (
-    <Sheet title="Help & contact" onClose={onClose}>
+    <Sheet title="Help & contact" onClose={onClose} corner={corner}>
       <div className="card" style={{ overflow: 'hidden' }}>
         <a className="srow" href={'mailto:' + SUPPORT_EMAIL}>
           <Icon name="mail" />
@@ -29,7 +30,7 @@ export function HelpSheet({ onClose, helpPath }) {
           </span>
         </button>
         {helpPath && (
-          <button className="srow" onClick={() => (onClose(), nav(helpPath))}>
+          <button className="srow" onClick={() => (onLeave(), nav(helpPath))}>
             <Icon name="scale" />
             <span className="grow">
               Rent help<small>Your rights as a tenant or landlord</small>
@@ -42,12 +43,12 @@ export function HelpSheet({ onClose, helpPath }) {
 }
 
 // Help for hostel staff: live chat with the AGENTX team, Rate AGENTX, email
-export function HostelHelpSheet({ onClose }) {
+export function HostelHelpSheet({ onClose, corner = '' }) {
   const [sub, setSub] = useState('');
-  if (sub === 'chat') return <HelpChat onClose={() => setSub('')} />;
-  if (sub === 'rate') return <RateSheet onClose={() => setSub('')} />;
+  if (sub === 'chat') return <HelpChat onClose={() => setSub('')} corner={corner && 'next'} />;
+  if (sub === 'rate') return <RateSheet onClose={() => setSub('')} corner={corner && 'next'} />;
   return (
-    <Sheet title="Help" onClose={onClose}>
+    <Sheet title="Help" onClose={onClose} corner={corner}>
       <div className="card" style={{ overflow: 'hidden' }}>
         <button className="srow" onClick={() => setSub('chat')}>
           <Icon name="chat" />
@@ -73,7 +74,7 @@ export function HostelHelpSheet({ onClose }) {
 }
 
 // Rate AGENTX: stars and a note; saved for the AGENTX team (students send theirs to their own path)
-export function RateSheet({ onClose, path = '/account/feedback' }) {
+export function RateSheet({ onClose, path = '/account/feedback', corner = '' }) {
   const [stars, setStars] = useState(0);
   const [note, setNote] = useState('');
   const [err, setErr] = useState('');
@@ -97,7 +98,7 @@ export function RateSheet({ onClose, path = '/account/feedback' }) {
   };
 
   return (
-    <Sheet title="Rate AGENTX" onClose={onClose}>
+    <Sheet title="Rate AGENTX" onClose={onClose} corner={corner}>
       {sent ? (
         <div className="card fb-done">
           <span className="fb-done-ic">

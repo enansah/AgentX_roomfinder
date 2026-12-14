@@ -6,7 +6,7 @@ const clock = (s) => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(
 
 // why a free call could not connect, as the caller reads it
 const OFF = {
-  offline: (f) => f + ' is not on the internet right now, so the free call could not connect.',
+  offline: () => '', // the heading already says "Landlord unavailable"
   declined: (f) => f + " can't talk right now. Send a chat and they will reply when they can.",
   noanswer: (f) => f + ' did not answer. Try again in a little while, or send a chat.',
   mic: () => 'AGENTX needs your microphone for calls. Allow it in your browser, then try again.',
@@ -139,24 +139,7 @@ export default function CallWindow({ call: c, answer, decline, end, close, retry
       {/* the free call could not connect */}
       {c.off && (
         <div className="hm-off">
-          <p>{OFF[c.offWhy || 'offline'](first)}</p>
-          {/* renters: ring their normal phone with call credit (c.credit is set for renters only) */}
-          {c.credit != null && (
-            <>
-              <small>
-                {c.credit ? 'You have ' + c.credit + ' min of call credit. Ringing their normal phone uses it.' : 'Get call credit to ring their normal phone. Your number stays private.'}
-              </small>
-              {c.credit ? (
-                <button className="btn pri block" onClick={phoneCall}>
-                  <Icon name="phone" /> Ring their phone · uses credit
-                </button>
-              ) : (
-                <button className="btn pri block" onClick={getCredit}>
-                  <Icon name="phone" /> Get call credit
-                </button>
-              )}
-            </>
-          )}
+          {OFF[c.offWhy || 'offline'](first) && <p>{OFF[c.offWhy || 'offline'](first)}</p>}
           <button className="btn block hm-off-sec" onClick={retry}>
             Try the free call again
           </button>

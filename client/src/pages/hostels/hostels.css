@@ -927,7 +927,6 @@
   padding: 5px 4px 8px;
   scroll-snap-type: x proximity;
   overscroll-behavior-x: contain;
-  scrollbar-width: thin;
   -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent);
   mask-image: linear-gradient(90deg, #000 88%, transparent);
 }
@@ -3975,10 +3974,6 @@ button.hs-srow:hover {
 .hs-compose {
   min-width: 0;
 }
-.hs-sws {
-  scrollbar-width: thin;
-  scrollbar-color: var(--hc, #0e6e8c) transparent;
-}
 .hs-sws::-webkit-scrollbar {
   display: block;
   height: 5px;
@@ -4182,8 +4177,6 @@ button.hs-navme:hover {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--hc, #0e6e8c) transparent;
 }
 .hs-fixed .hs-ddbody::-webkit-scrollbar {
   width: 5px;
@@ -4325,8 +4318,6 @@ button.hs-navme:hover {
   gap: 4px;
   max-height: 320px;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--hc, #0e6e8c) transparent;
 }
 .hs-na-row {
   display: flex;
@@ -4406,8 +4397,6 @@ button.hs-navme:hover {
   max-height: 400px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--hc, #0e6e8c) transparent;
 }
 .hs-yrs.scroll::-webkit-scrollbar {
   width: 5px;
@@ -4433,8 +4422,6 @@ button.hs-navme:hover {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--hc, #0e6e8c) transparent;
 }
 .hs-fixed .hs-slist::-webkit-scrollbar {
   width: 5px;
@@ -6149,8 +6136,6 @@ button.hs-navme:hover {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-right: 4px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--hc, #0e6e8c) transparent;
 }
 .hs-stu .hs-gatex .hs-gate-h,
 .hs-stu .hs-gatex .hs-agree,
@@ -6370,8 +6355,6 @@ button.hs-navme:hover {
   max-height: 304px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--hc, #0e6e8c) transparent;
 }
 .hs-phist .hs-pays:has(> sc-for > :nth-child(6)),
 .hs-phist .hs-pays:has(> :nth-child(6)) {
@@ -7252,8 +7235,6 @@ button.hs-navme:hover {
   scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
   padding: 2px 2px 10px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--hc, #0e6e8c) transparent;
 }
 .hs-pics.hs-pics > .hs-pic {
   flex: 0 0 auto;
@@ -7413,8 +7394,6 @@ button.hs-navme:hover {
 .hs-bp-list.hs-bp-list {
   max-height: 216px;
   padding: 2px 6px 2px 2px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--hc, #0e6e8c) transparent;
 }
 .hs-bp-cq {
   container-type: inline-size;
@@ -7422,8 +7401,6 @@ button.hs-navme:hover {
 .hs-bp-rooms.hs-bp-rooms {
   max-height: var(--m2);
   padding: 2px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--hc, #0e6e8c) transparent;
 }
 .hs-bp-list::-webkit-scrollbar,
 .hs-bp-rooms::-webkit-scrollbar {
@@ -7443,8 +7420,6 @@ button.hs-navme:hover {
   max-height: 564px;
   overflow-y: auto;
   padding: 1px 6px 1px 1px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--hc, #0e6e8c) transparent;
 }
 .hs-owes-scroll::-webkit-scrollbar {
   width: 4px;
@@ -7475,8 +7450,6 @@ button.hs-navme:hover {
   align-content: start;
   padding: 2px 6px 2px 2px;
   margin: -2px -6px -2px -2px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--hc, #0e6e8c) transparent;
 }
 .hs-in > .hs-rooms::-webkit-scrollbar {
   width: 4px;
@@ -7522,8 +7495,6 @@ button.hs-navme:hover {
   max-height: 640px;
   overflow-y: auto;
   padding: 1px 6px 1px 1px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--hc, #0e6e8c) transparent;
 }
 .hs-rl-scroll::-webkit-scrollbar {
   width: 4px;
@@ -7573,8 +7544,6 @@ button.hs-navme:hover {
   overflow-y: auto;
   padding: 2px 6px 2px 2px;
   margin: -2px -6px -2px -2px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--hc, #0e6e8c) transparent;
 }
 .hs-nlist > * {
   flex: 0 0 auto;
@@ -7626,17 +7595,17 @@ button.hs-navme:hover {
   }
 }
 .hs-ai-fab.hs-ai-fab {
-  right: 16px;
-  bottom: 84px;
-  width: 54px;
-  height: 54px;
+  right: 40px;
+  bottom: 87px;
+  width: 40px;
+  height: 40px;
 }
 .hs-ai-fab.hs-ai-fab.up {
   bottom: 176px;
 }
 .hs-ai-fab.hs-ai-fab .icon {
-  width: 26px;
-  height: 26px;
+  width: 19px;
+  height: 19px;
 }
 .hs-mspage {
   z-index: 40;
@@ -7831,8 +7800,6 @@ button.hs-navme:hover {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 2px 6px 2px 2px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--hc, #0e6e8c) transparent;
 }
 .hs-ovnotes > *,
 .hs-ovnotes > sc-for > * {
@@ -8098,8 +8065,6 @@ button.hs-navme:hover {
 .hs-main {
   min-height: 0;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--hc, #0e6e8c) transparent;
 }
 .hs-main::-webkit-scrollbar {
   width: 6px;
@@ -8119,8 +8084,6 @@ button.hs-navme:hover {
 @media (min-width: 1100px) {
   .hs-navs {
     min-height: 0;
-    scrollbar-width: thin;
-    scrollbar-color: var(--hc, #0e6e8c) transparent;
   }
 }
 @media (min-width: 1100px) {
@@ -8477,32 +8440,32 @@ button.hs-navme:hover {
 /* the Ask AI button is bigger on tablets and PCs; the PC search box is wider (Tablet.html, PC.html) */
 @media (min-width: 768px) and (max-width: 1099px) {
   .hs-ai-fab.hs-ai-fab {
-    right: 57px;
-    bottom: 79px;
-    width: 87px;
-    height: 87px;
+    right: 36px;
+    bottom: 86px;
+    width: 48px;
+    height: 48px;
   }
   .hs-ai-fab.hs-ai-fab.up {
     bottom: 185px;
   }
   .hs-ai-fab.hs-ai-fab .icon {
-    width: 32px;
-    height: 32px;
+    width: 22px;
+    height: 22px;
   }
 }
 @media (min-width: 1100px) {
   .hs-ai-fab.hs-ai-fab {
-    right: 74px;
-    bottom: 30px;
-    width: 90px;
-    height: 89px;
+    right: 36px;
+    bottom: 37px;
+    width: 48px;
+    height: 48px;
   }
   .hs-ai-fab.hs-ai-fab.up {
     bottom: 136px;
   }
   .hs-ai-fab.hs-ai-fab .icon {
-    width: 32px;
-    height: 32px;
+    width: 22px;
+    height: 22px;
   }
   .hs-fx-top .hs-fx-q {
     width: 630px;
@@ -8903,4 +8866,555 @@ button.hs-navme:hover {
 :root[data-theme='dark'] .hs-root.hs-pop {
   z-index: 30;
   background: transparent;
+}
+
+/* hostel view on tablets and PCs: docked full height on the right and drives in from the right edge, like the room view */
+@media (min-width: 768px) {
+  .hs-modal-bg.hs-view-bg {
+    align-items: stretch;
+    justify-content: flex-end;
+    animation: hsViewFade 0.25s ease-out;
+  }
+  .hs-modal.hs-view {
+    width: min(600px, 100%);
+    max-height: none;
+    height: 100%;
+    border-radius: 22px 0 0 22px;
+    box-shadow: -24px 0 50px rgba(8, 20, 28, 0.22);
+    animation: hsViewIn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@media (min-width: 1100px) {
+  .hs-modal.hs-view {
+    width: 640px;
+  }
+}
+/* rows keep their size and the view scrolls (the photos were squashed); photos keep their 16:10 shape */
+.hs-modal.hs-view > * {
+  flex-shrink: 0;
+}
+.hs-modal.hs-view .hs-gal {
+  align-items: flex-start;
+}
+.hs-modal.hs-view .hs-gal img {
+  min-width: 0;
+}
+@keyframes hsViewIn {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes hsViewFade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hs-modal-bg.hs-view-bg,
+  .hs-modal.hs-view {
+    animation: none;
+  }
+}
+
+/* a grey hostel row opens its own pop-up (GreyHostel.jsx): Google Maps first, then the map and Claim it */
+.hs-find.hs-gfind {
+  cursor: pointer;
+}
+.hs-gview {
+  --hc: #9aa6ad;
+}
+.hs-gview .hs-pubband .hs-logo {
+  background: #eef1f3;
+  color: #5b6b74;
+}
+.hs-gv-note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #f3f5f7;
+}
+.hs-gv-note p {
+  margin: 0;
+  font-size: 14px;
+  color: #52626c;
+}
+.hs-gview .btn {
+  width: 100%;
+  justify-content: center;
+}
+.hs-gview .btn.hs-gv-go {
+  background: #0e6e8c;
+  color: #fff;
+}
+
+/* laptops (also 125% zoomed ones): kind of school buttons and the search sit on one row (buttons first, Map | List next to the search) */
+@media (min-width: 1040px) {
+  .hs-fx-top {
+    height: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 32px;
+  }
+  .hs-fx-top .hs-fx-camp {
+    order: -1;
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  /* the search takes the space left over, so typing (and its clear x) doesn't squeeze the buttons */
+  .hs-fx-top .hs-row {
+    flex: 1 1 0;
+    min-width: 260px;
+    justify-content: flex-end;
+  }
+  /* the search keeps to the right next to Map | List, leaving a gap after the buttons */
+  .hs-fx-top .hs-row .hs-fx-q {
+    width: auto;
+    max-width: 520px;
+  }
+  /* the guesses can be wider than a narrow search box: they open towards the left */
+  .hs-fx-top .hs-sug {
+    left: auto;
+    min-width: 360px;
+  }
+}
+
+/* Map | List are rounded squares, not pills (like the other buttons with words) */
+.hs-fx-seg .seg {
+  border-radius: 9px;
+}
+
+/* Directions: the route card, the round Directions button and "you are here" */
+.hs-fx-card .hs-dir {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 10px;
+  background: #fff1e3;
+  color: #c26510;
+}
+.hs-fx-card .hs-dir:hover {
+  background: #ffe3c6;
+}
+.hs-rcard {
+  flex-direction: column;
+  align-items: stretch;
+}
+.hs-rcard .hs-gc-top .hs-find-t {
+  flex: 1;
+}
+.hs-rcard .hs-find-t b small {
+  font-weight: 700;
+  color: #5b6b74;
+}
+.hs-rc-ic {
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: #fff1e3;
+  color: #c26510;
+}
+.hs-rc-walk {
+  color: #0e6e8c !important;
+  font-weight: 700;
+}
+.hs-me {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #1a73e8;
+  animation: hsMePulse 2s ease-out infinite;
+}
+@keyframes hsMePulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(26, 115, 232, 0.5);
+  }
+  100% {
+    box-shadow: 0 0 0 16px rgba(26, 115, 232, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hs-me {
+    animation: none;
+  }
+}
+
+/* Find a hostel list: a grey hostel's button and Claim it line up under its name (logo 40px + 10px gap) */
+.hs-gfind .hs-gc-btns {
+  justify-content: flex-start;
+  padding-left: 50px;
+}
+.hs-gfind .hs-claim {
+  align-self: flex-start;
+  margin-left: 50px;
+}
+/* tablets and PCs: one compact row like the AGENTX hostels, Google Maps on the right */
+@media (min-width: 768px) {
+  .hs-find.hs-gfind {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 16px;
+    row-gap: 4px;
+  }
+  .hs-gfind .hs-gc-top {
+    grid-column: 1;
+  }
+  .hs-gfind .hs-gc-btns {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    padding-left: 0;
+  }
+  .hs-gfind .hs-claim {
+    grid-column: 1;
+    justify-self: start;
+  }
+}
+
+/* grey pin hover label: the name and a "Not on AGENTX yet" tag */
+.leaflet-tooltip.hs-tt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: #fff;
+  color: #14212a;
+  font: inherit;
+  box-shadow: 0 6px 18px rgba(14, 30, 40, 0.2);
+}
+/* no pointer arrow: Leaflet's stays white in dark mode */
+.leaflet-tooltip.hs-tt::before {
+  display: none;
+}
+.hs-tt b {
+  font-size: 13px;
+  font-weight: 800;
+}
+.hs-tt-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eef1f3;
+  color: #5b6b74;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* top right of the hostel map: All of Ghana, then the Map / Satellite switch under it */
+.hs-fx-tr {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.hs-fx-tr .hs-fx-all {
+  position: static;
+}
+
+/* the map's light / dark button: a round icon only */
+.hs-fx-all.hs-fx-ic {
+  width: 34px;
+  padding: 0;
+  justify-content: center;
+}
+/* the light / dark button sits next to All of Ghana */
+.hs-fx-tr-row {
+  display: flex;
+  gap: 8px;
+}
+/* the map hint wraps beside the top-right buttons instead of running under them */
+.hs-fx-hint {
+  max-width: calc(100% - 196px);
+  border-radius: 14px;
+}
+/* the Satellite / Map button keeps one width, so the Ask AI button below lines up under its centre */
+.hs-fx-tr > .hs-fx-all {
+  width: 96px;
+  justify-content: center;
+}
+
+/* PCs: more room between the cover buttons, like Homes */
+@media (min-width: 1100px) {
+  .hsw-btns {
+    gap: 16px;
+  }
+}
+/* Join your hostel / Student sign in: AGENTX teal while signing in (the hostel's colour shows on the dashboard) */
+.hs-root.hs-join {
+  --hc: #0e6e8c;
+  --hg: #0e6e8c;
+}
+/* the logo, step count and progress show on tablets and PCs only */
+.hs-jn-logo,
+.hs-jn-step,
+.hs-jn-bar {
+  display: none;
+}
+/* tablets and PCs: like the sign-in page, the teal bar is the page's header and the white card rises over it */
+@media (min-width: 768px) {
+  .hs-join .hs-page {
+    display: block;
+    overflow-y: auto;
+    background: #eef3f5;
+  }
+  .hs-join .hs-bar {
+    --w: min(560px, calc(100% - 48px));
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--w) minmax(0, 1fr);
+    align-items: center;
+    gap: 0;
+    min-height: 0;
+    padding: 20px 0 100px;
+    border: 0;
+    color: #fff;
+    background: linear-gradient(135deg, #083f52 0%, #0e6e8c 30%, #1592b8 50%, #0e6e8c 70%, #0b5870 85%, #083f52 100%);
+    background-size: 300% 300%;
+    animation: hsJnFlow2 12s ease-in-out infinite;
+  }
+  .hs-join .hs-bar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1.2px, transparent 1.2px);
+    background-size: 18px 18px;
+    pointer-events: none;
+  }
+  .hs-join .hs-bar::after {
+    content: '';
+    position: absolute;
+    right: -120px;
+    top: -160px;
+    width: 420px;
+    height: 420px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(240, 138, 36, 0.35) 0%, rgba(240, 138, 36, 0) 65%);
+    pointer-events: none;
+  }
+  .hs-join .hs-bar > * {
+    position: relative;
+    z-index: 1;
+    grid-column: 2;
+  }
+  /* back and the logo on the left edge */
+  .hs-join .hs-back {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+    margin-left: 20px;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.14);
+  }
+  .hs-join .hs-back:hover {
+    background: rgba(255, 255, 255, 0.24);
+  }
+  .hs-join .hs-jn-logo {
+    display: block;
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+    margin-left: 72px;
+    white-space: nowrap;
+  }
+  .hs-join .hs-jn-logo .logo {
+    font-size: 22px;
+  }
+  .hs-join .hs-bar > b {
+    grid-row: 2;
+    margin-top: 36px;
+    font-size: 32px;
+    line-height: 1.2;
+    letter-spacing: -0.5px;
+  }
+  .hs-join .hs-jn-step {
+    display: block;
+    grid-row: 3;
+    margin-top: 2px;
+    font-size: 14px;
+    font-weight: 600;
+    opacity: 0.85;
+  }
+  .hs-join .hs-jn-bar {
+    display: block;
+    grid-row: 4;
+    height: 6px;
+    margin-top: 14px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.2);
+  }
+  .hs-join .hs-jn-bar i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: #f08a24;
+    transition: width 0.3s;
+  }
+  /* the white card rises over the bar */
+  .hs-join .hs-scroll.hs-flow-wrap {
+    display: block;
+    overflow: visible;
+    padding: 0 24px 48px;
+    background: none;
+    animation: none;
+  }
+  .hs-join .hs-flow-wrap > .hs-in.hs-flow {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 560px;
+    margin: -64px auto 0;
+    padding: 32px 36px;
+    border: 0;
+    border-radius: 26px;
+    box-shadow: 0 24px 50px rgba(8, 40, 54, 0.16);
+    animation: hsJnRise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .hs-join .hs-in.hs-flow::before {
+    display: none;
+  }
+}
+@keyframes hsJnFlow2 {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+@keyframes hsJnRise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hs-join .hs-bar,
+  .hs-join .hs-flow-wrap > .hs-in.hs-flow {
+    animation: none;
+  }
+}
+/* List my hostel on tablets and PCs: the same widths as Add a room (640px, then 900px),
+   with the title bar and step dots lined up over the form */
+@media (min-width: 768px) {
+  .hs-setup {
+    --form: 640px;
+  }
+  .hs-setup .hs-bar,
+  .hs-setup .hs-steps.lr-steps {
+    padding-left: max(12px, calc((100% - var(--form)) / 2));
+    padding-right: max(12px, calc((100% - var(--form)) / 2));
+  }
+  .hs-setup .hs-in.hs-narrow {
+    max-width: calc(var(--form) + 32px);
+    padding: 24px 16px 16px;
+  }
+}
+/* PCs: the fields sit side by side in two columns, like Add a room */
+@media (min-width: 1100px) {
+  .hs-setup {
+    --form: 900px;
+  }
+  .hs-setup .hs-in.hs-narrow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 24px;
+    align-items: start;
+    align-content: start;
+  }
+  .hs-setup .hs-in.hs-narrow > * {
+    grid-column: 1 / -1;
+  }
+  /* step 2: logo beside colour */
+  .hs-setup .hs-in.hs-narrow > .hs-prev ~ .hs-f {
+    grid-column: auto;
+  }
+}
+
+/* PCs: cards side by side are the same height, and all the colours show without scrolling */
+@media (min-width: 1100px) {
+  .hs-setup .hs-in.hs-narrow > .hs-prev ~ .hs-f {
+    align-self: stretch;
+  }
+  .hs-setup .hs-in.hs-narrow > .hs-prev ~ .hs-f .hs-sws {
+    flex-wrap: wrap;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
+/* step 1 of List my hostel: on phones and tablets the fields stack as before */
+.hs-loc {
+  display: contents;
+}
+/* PCs: the map on the left at Add a room's map width, and every field in a narrow column on the right */
+@media (min-width: 1100px) {
+  .hs-setup .hs-loc {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+    gap: 0 24px;
+    align-items: start;
+  }
+  .hs-setup .hs-loc > .hs-col {
+    display: contents;
+  }
+  .hs-setup .hs-loc > .hs-col > * {
+    grid-column: 2;
+    margin-bottom: 12px;
+  }
+  .hs-setup .hs-loc > .hs-col:last-child > :last-child {
+    margin-bottom: 0;
+  }
+  /* a big map card that stays in view while the fields beside it scroll */
+  .hs-setup .hs-loc > .hs-col > .hs-loc-map {
+    grid-column: 1;
+    grid-row: 1 / span 30;
+    position: sticky;
+    top: 16px;
+    margin-bottom: 0;
+  }
+  .hs-setup .hs-loc-map .hs-lmap {
+    aspect-ratio: auto;
+    height: clamp(330px, calc(100vh - 330px), 620px);
+  }
+}
+
+/* hostels cover on PCs: the card is as wide as the Homes card (480px) */
+@media (min-width: 1100px) {
+  .hsw-panel {
+    width: 480px;
+  }
+}
+
+/* hostels cover on PCs: the ring is as wide as the Homes map (438px); the pop-up cards keep their size */
+@media (min-width: 1100px) {
+  .hsw-orb {
+    transform: scale(1.2);
+  }
+  /* the cards move out with the ring so they don't cover the phone (less on narrow PCs, so they stay on screen) */
+  .hsw-stage .hsw-card.c1,
+  .hsw-stage .hsw-card.c3 {
+    translate: calc(-50% - clamp(170px, 50vw - 367px, 205px)) 0;
+  }
+  .hsw-stage .hsw-card.c2,
+  .hsw-stage .hsw-card.c4 {
+    translate: calc(-50% + clamp(170px, 50vw - 367px, 205px)) 0;
+  }
 }
