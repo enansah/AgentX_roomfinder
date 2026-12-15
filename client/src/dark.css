@@ -496,6 +496,22 @@
     color: #ffd9d2;
   }
 }
+@media (min-width: 768px) {
+  :root[data-theme='dark'] .ll-nav .ll-railbtn {
+    border: 0;
+    background: none;
+  }
+  :root[data-theme='dark'] .ll-nav .ll-railbtn {
+    color: rgba(255, 255, 255, 0.82);
+  }
+  :root[data-theme='dark'] .ll-nav .ll-railbtn:hover {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+  }
+  :root[data-theme='dark'] .ll-nav .ll-railbtn:focus-visible {
+    outline: 2px solid currentColor;
+  }
+}
 :root[data-theme='dark'] .ll-fab {
   color: #fff;
   background: linear-gradient(135deg, #083f52 0%, #0e6e8c 40%, #1592b8 60%, #0b5870 100%);
@@ -5548,6 +5564,36 @@
 :root[data-theme='dark'] .hs-spot-sh {
   background: rgba(0, 0, 0, 0.35);
 }
+@media (min-width: 768px) {
+  :root[data-theme='dark'] .hs-mgr .hs-rbtn,
+  :root[data-theme='dark'] .hs-mgr > .hs-head .hs-out {
+    border: 0;
+    background: none;
+  }
+  :root[data-theme='dark'] .hs-mgr .hs-rbtn:hover,
+  :root[data-theme='dark'] .hs-mgr > .hs-head .hs-out:hover {
+    background: #1b1c1f;
+  }
+  :root[data-theme='dark'] .hs-mgr .hs-navfoot .nav-sep,
+  :root[data-theme='dark'] .hs-stu .hs-snfoot .nav-sep {
+    background: #2e2a35;
+  }
+}
+@media (min-width: 768px) {
+  :root[data-theme='dark'] .hs-stu:has(.hs-stabs) .hs-rbtn,
+  :root[data-theme='dark'] .hs-stu .hs-shead .hs-out {
+    border: 0;
+    background: none;
+  }
+  :root[data-theme='dark'] .hs-stu:has(.hs-stabs) .hs-rbtn {
+    color: rgba(255, 255, 255, 0.85);
+  }
+  :root[data-theme='dark'] .hs-stu:has(.hs-stabs) .hs-rbtn:hover,
+  :root[data-theme='dark'] .hs-stu .hs-shead .hs-out:hover {
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+  }
+}
 /* ---------- pages/staff/staff.css ---------- */
 :root[data-theme='dark'] .sx-root {
   background: #1a1f22;
@@ -5672,8 +5718,17 @@
 }
 :root[data-theme='dark'] .sp-out-m {
   border: 0;
+  background: none;
+}
+:root[data-theme='dark'] .sp-out-m {
+  color: rgba(255, 255, 255, 0.82);
+}
+:root[data-theme='dark'] .sp-out-m:hover {
   background: rgba(255, 255, 255, 0.14);
   color: #fff;
+}
+:root[data-theme='dark'] .sp-out-m:focus-visible {
+  outline: 2px solid currentColor;
 }
 :root[data-theme='dark'] .snav {
   background: #141414;
@@ -5755,7 +5810,21 @@
   }
 }
 @media (min-width: 1100px) {
-  :root[data-theme='dark'] .nsub {
+  :root[data-theme='dark'] .sx-root .snav .rail-logo .ll-railbtn {
+    border: 0;
+    background: none;
+  }
+  :root[data-theme='dark'] .sx-root .snav .rail-logo .ll-railbtn {
+    color: rgba(255, 255, 255, 0.82);
+  }
+  :root[data-theme='dark'] .sx-root .snav .rail-logo .ll-railbtn:hover {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+  }
+  :root[data-theme='dark'] .sx-root .snav .rail-logo .ll-railbtn:focus-visible {
+    outline: 2px solid currentColor;
+  }
+  :root[data-theme='dark'] .sx-root:not(.rail-shut) .nsub {
     border-left: 2px solid rgba(255, 255, 255, 0.28);
   }
 }
@@ -6361,6 +6430,12 @@
 }
 :root[data-theme='dark'] .mk-failw {
   color: #eb8c80;
+}
+:root[data-theme='dark'] .sx-macts .sx-del {
+  color: #eb9b91;
+}
+:root[data-theme='dark'] .sx-delf .lbl {
+  color: #c8d2da;
 }
 /* ---------- pages/partners/partners.css ---------- */
 :root[data-theme='dark'] .mp2-page {

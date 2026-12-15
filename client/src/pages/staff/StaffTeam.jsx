@@ -117,7 +117,7 @@ export default function StaffTeam({ me }) {
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
               onKeyDown={(e) => e.key === 'Enter' && send()}
-              placeholder="ama@agentx.com.gh"
+              placeholder="ama@myagentxrent.com"
             />
           </label>
           <div className="sx-f">
@@ -209,6 +209,11 @@ export default function StaffTeam({ me }) {
                   >
                     {m.active ? 'Remove' : 'Give back'}
                   </button>
+                  {!m.active && (
+                    <button className="btn ghost sm sx-del" onClick={() => setAsk({ kind: 'delete', m })}>
+                      Delete
+                    </button>
+                  )}
                 </span>
               )}
             </div>
@@ -283,6 +288,51 @@ export default function StaffTeam({ me }) {
           We email them a link to set a new password. It works for 30 minutes, and they are signed out everywhere.
         </Dialog>
       )}
+      {ask?.kind === 'delete' && (
+        <DeleteMember m={ask.m} onClose={() => setAsk(null)} onDone={(n) => (setAsk(null), say(n + ' was deleted for good.'), load())} />
+      )}
     </>
+  );
+}
+
+// delete a removed member for good: type their name to confirm. Their details are wiped; history shows "Removed member".
+function DeleteMember({ m, onClose, onDone }) {
+  const [typed, setTyped] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const first = m.name.split(' ')[0];
+  const ok = async () => {
+    if (typed.trim().toLowerCase() !== m.name.trim().toLowerCase()) return setErr('Type ' + m.name + ' exactly as shown.');
+    setErr('');
+    setBusy(true);
+    try {
+      await api(`/staff/members/${m.id}/delete`, { method: 'POST', body: { name: typed.trim() } });
+      onDone(m.name);
+    } catch (e) {
+      setErr(e.message);
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog title={'Delete ' + first + ' for good?'} okLabel="Delete for good" danger busy={busy} onCancel={onClose} onOk={ok}>
+      <span className="sx-delmsg">
+        Their name, email, phone and photo are wiped and they leave this list. The activity log, chats and payments stay, shown as &quot;Removed member&quot;.
+        This can&apos;t be undone. Their email can be invited again later.
+      </span>
+      <label className="sx-delf">
+        <span className="lbl">
+          Type <b>{m.name}</b> to confirm
+        </span>
+        <input
+          className="in"
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && ok()}
+          placeholder={m.name}
+          autoComplete="off"
+        />
+      </label>
+      {err && <span className="err">{err}</span>}
+    </Dialog>
   );
 }

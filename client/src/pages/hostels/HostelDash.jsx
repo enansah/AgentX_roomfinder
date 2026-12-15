@@ -4,6 +4,7 @@ import Icon from '../../components/Icon.jsx';
 import ClearX from '../../components/ClearX.jsx';
 import SignOutAsk from '../../components/SignOutAsk.jsx';
 import { api } from '../../lib/api.js';
+import { shortName } from '../../lib/names.js';
 import { useAuth, hasSide } from '../../lib/auth.jsx';
 import { toHomes as switchHomes } from '../../lib/sides.js';
 import { useToast } from '../../lib/toast.jsx';
@@ -20,6 +21,7 @@ import { StaffTab } from './HsStaff.jsx';
 import { RecordCard, SemesterTab } from './HsSemester.jsx';
 import { EditMe, MeAva, MeTab } from './HsProfile.jsx';
 import { HsBuySheet, PlanTab } from './HsPlan.jsx';
+import { SemesterSheet } from './SemesterFields.jsx';
 import { HostelHelpSheet } from '../help/HelpSheets.jsx';
 import { useFabDrag } from '../../lib/fabDrag.js';
 import '../../layouts/landlord.css';
@@ -151,7 +153,12 @@ function Dash() {
       setH(d.hostel);
       const m = d.hostel.me;
       if (m && (m.name !== user.name || m.phone !== user.phone || m.photo_url !== user.photo_url))
-        setUser({ ...user, name: m.name, phone: m.phone, photo_url: m.photo_url });
+        setUser({
+          ...user,
+          name: m.name,
+          phone: m.phone,
+          photo_url: m.photo_url,
+        });
     }
     return d;
   };
@@ -212,8 +219,14 @@ function Dash() {
     if (name === editing.name) return setModal('');
     setRename({ ...rename, busy: true, err: '' });
     try {
-      const d = await api('/hostels/' + h.id + '/rooms/' + editing.id, { method: 'PATCH', body: { name } });
-      setH({ ...h, rooms: h.rooms.map((r) => (r.id === editing.id ? { ...r, name: d.room.name } : r)) });
+      const d = await api('/hostels/' + h.id + '/rooms/' + editing.id, {
+        method: 'PATCH',
+        body: { name },
+      });
+      setH({
+        ...h,
+        rooms: h.rooms.map((r) => (r.id === editing.id ? { ...r, name: d.room.name } : r)),
+      });
       say('Room ' + editing.name + ' is now called ' + d.room.name + '.');
       setModal('');
     } catch (e) {
@@ -252,9 +265,14 @@ function Dash() {
               {h.semester} · {role}
             </small>
           </button>
-          <button className={'hs-ucard' + (tab === 'me' ? ' on' : '')} onClick={() => go('me')} aria-label="Open your profile">
+          <button
+            className={'hs-ucard' + (tab === 'me' ? ' on' : '')}
+            onClick={() => go('me')}
+            title={h.me.name + ' · Your profile'}
+            aria-label={'Open your profile, ' + h.me.name}
+          >
             <span className="hs-ucard-t">
-              <b>{h.me.name}</b>
+              <b>{shortName(h.me.name)}</b>
               <small>{role}</small>
             </span>
             {ava}
@@ -269,10 +287,15 @@ function Dash() {
         <nav className="hs-navs">
           {tools.map(navBtn)}
           <div className="hs-navfoot">
-            <button className={'hs-navme' + (tab === 'me' ? ' on' : '')} onClick={() => go('me')} aria-label="Open your profile">
+            <button
+              className={'hs-navme' + (tab === 'me' ? ' on' : '')}
+              onClick={() => go('me')}
+              title={h.me.name + ' · Your profile'}
+              aria-label={'Open your profile, ' + h.me.name}
+            >
               {ava}
               <span className="hs-navme-t">
-                <b>{h.me.name}</b>
+                <b>{shortName(h.me.name)}</b>
                 <small>
                   {role} · {h.name}
                 </small>
@@ -542,7 +565,14 @@ function Dash() {
                             <button
                               className="ib gh hs-room-ed"
                               onClick={() =>
-                                can.rooms ? (setModal(String(r.id)), setRename({ value: r.name, err: '', busy: false })) : blocked('editing room names')
+                                can.rooms
+                                  ? (setModal(String(r.id)),
+                                    setRename({
+                                      value: r.name,
+                                      err: '',
+                                      busy: false,
+                                    }))
+                                  : blocked('editing room names')
                               }
                               aria-label={'Edit the name of room ' + r.name}
                               title="Edit room name"
@@ -664,6 +694,14 @@ function Dash() {
                 </button>
               ))}
             </div>
+            {isMgr && (
+              <button className="winv" onClick={() => setModal('sem')}>
+                <Icon name="calendar" size={16} />
+                <span>
+                  {h.semester} · <b>Edit semester</b>
+                </span>
+              </button>
+            )}
             <button className="winv" onClick={() => nav('/hostels/list')}>
               <Icon name="plus" size={16} />
               <span>
@@ -679,6 +717,9 @@ function Dash() {
           </div>
         </div>
       )}
+
+      {/* the manager fixes this semester's year, number or dates */}
+      {modal === 'sem' && <SemesterSheet h={h} run={run} say={say} onClose={() => setModal('')} />}
 
       {/* rename a room */}
       {editing && (
@@ -742,7 +783,12 @@ function Dash() {
           say={say}
           sid={stu.sid}
           onClose={() => setStu(null)}
-          onBed={() => setStu({ add: true, mover: h.students.find((x) => String(x.id) === String(stu.sid)) })}
+          onBed={() =>
+            setStu({
+              add: true,
+              mover: h.students.find((x) => String(x.id) === String(stu.sid)),
+            })
+          }
         />
       )}
       {/* a saved semester from Records by year */}

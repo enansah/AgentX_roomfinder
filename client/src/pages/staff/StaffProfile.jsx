@@ -5,11 +5,13 @@ import { api } from '../../lib/api.js';
 import { useToast } from '../../lib/toast.jsx';
 import { uploadFile } from '../../lib/upload.js';
 import { staffInitials } from './staffUtil.js';
+import { OtpBoxes } from './StaffSignIn.jsx';
 
 // Your profile: photo, name and Online/Away; your details; change password; appearance; sign out
 export default function StaffProfile({ me, setMe, toggleAway, askOut }) {
   const say = useToast();
   const [pw, setPw] = useState(null);
+  const [em, setEm] = useState(null);
   const [busy, setBusy] = useState(false);
   const isMgr = me.role === 'manager';
   const picBtn = me.photo ? 'Change photo' : 'Add a photo';
@@ -38,6 +40,32 @@ export default function StaffProfile({ me, setMe, toggleAway, askOut }) {
       say('Password changed. Your other devices were signed out.');
     } catch (err) {
       setPw({ ...pw, error: err.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // change the work email: step 1 sends a code to their phone, step 2 saves it
+  const sendEmCode = async () => {
+    setBusy(true);
+    try {
+      const d = await api('/staff/email/code', { method: 'POST', body: { email: em.email, pw: em.pw } });
+      setEm({ ...em, step: 2, code: '', devCode: d.devCode || '', phoneEnd: d.phoneEnd, error: '' });
+    } catch (err) {
+      setEm({ ...em, error: err.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const saveEm = async () => {
+    setBusy(true);
+    try {
+      const d = await api('/staff/email', { method: 'POST', body: { email: em.email, pw: em.pw, smsCode: em.code } });
+      setMe({ ...me, email: d.me.email });
+      setEm(null);
+      say(`Your work email is now ${d.me.email}. Use it to sign in.`);
+    } catch (err) {
+      setEm({ ...em, error: err.message });
     } finally {
       setBusy(false);
     }
@@ -77,89 +105,153 @@ export default function StaffProfile({ me, setMe, toggleAway, askOut }) {
         </label>
       </div>
 
-      <div className="card spf-det">
-        <h3 className="h3">Your details</h3>
-        {rows.map(([ic, k, v]) => (
-          <div key={k} className="spf-row">
-            <Icon name={ic} size={18} />
-            <span>{k}</span>
-            <b>{v}</b>
+      {/* two columns on tablet and PC: your details and pay, then email, password, appearance and sign out */}
+      <div className="spf-cols">
+        <div className="spf-col">
+          <div className="card spf-det">
+            <h3 className="h3">Your details</h3>
+            {rows.map(([ic, k, v]) => (
+              <div key={k} className="spf-row">
+                <Icon name={ic} size={18} />
+                <span>{k}</span>
+                <b>{v}</b>
+                {k === 'Work email' && !em && (
+                  <button className="btn sec sm spf-chg" onClick={() => setEm({ step: 1, email: '', pw: '', error: '' })}>
+                    Change
+                  </button>
+                )}
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
 
-      {!isMgr && <YourPay />}
-
-      {/* change password */}
-      <div className="card spf-pw">
-        <div className="ap-in-h">
-          <span className="ap-in-ic">
-            <Icon name="lock" />
-          </span>
-          <span>
-            <b>Password</b>
-            <small>Change it any time. Your other devices are signed out.</small>
-          </span>
-          {!pw && (
-            <button className="btn sec sm spf-pwb" onClick={() => setPw({ current: '', pw: '', pw2: '', error: '' })}>
-              Change
-            </button>
-          )}
+          {!isMgr && <YourPay />}
         </div>
-        {pw && (
-          <>
-            <label className="sx-f">
-              <span className="lbl">Current password</span>
-              <input
-                className="in"
-                type="password"
-                value={pw.current}
-                onChange={(e) => setPw({ ...pw, current: e.target.value })}
-                autoComplete="current-password"
-                autoFocus
-              />
-            </label>
-            <label className="sx-f">
-              <span className="lbl">New password</span>
-              <input
-                className="in"
-                type="password"
-                value={pw.pw}
-                onChange={(e) => setPw({ ...pw, pw: e.target.value })}
-                placeholder="At least 8 characters"
-                autoComplete="new-password"
-              />
-            </label>
-            <label className="sx-f">
-              <span className="lbl">Type the new password again</span>
-              <input
-                className="in"
-                type="password"
-                value={pw.pw2}
-                onChange={(e) => setPw({ ...pw, pw2: e.target.value })}
-                onKeyDown={(e) => e.key === 'Enter' && savePw()}
-                autoComplete="new-password"
-              />
-            </label>
-            {pw.error && <span className="err">{pw.error}</span>}
-            <div className="sx-btns">
-              <button className="btn ghost" onClick={() => setPw(null)}>
-                Cancel
-              </button>
-              <button className="btn pri grow" onClick={savePw} disabled={busy}>
-                {busy ? 'Please wait…' : 'Save new password'}
-              </button>
+
+        <div className="spf-col">
+          {/* change work email */}
+          {em && (
+            <div className="card spf-pw">
+              <div className="ap-in-h">
+                <span className="ap-in-ic">
+                  <Icon name="mail" />
+                </span>
+                <span>
+                  <b>Change work email</b>
+                  <small>{em.step === 1 ? 'You will sign in with the new email.' : `Enter the code sent to your phone ending ${em.phoneEnd}.`}</small>
+                </span>
+              </div>
+              {em.step === 1 ? (
+                <>
+                  <label className="sx-f">
+                    <span className="lbl">New work email</span>
+                    <input
+                      className="in"
+                      type="email"
+                      value={em.email}
+                      onChange={(e) => setEm({ ...em, email: e.target.value })}
+                      autoComplete="email"
+                      autoFocus
+                    />
+                  </label>
+                  <label className="sx-f">
+                    <span className="lbl">Current password</span>
+                    <input
+                      className="in"
+                      type="password"
+                      value={em.pw}
+                      onChange={(e) => setEm({ ...em, pw: e.target.value })}
+                      onKeyDown={(e) => e.key === 'Enter' && sendEmCode()}
+                      autoComplete="current-password"
+                    />
+                  </label>
+                </>
+              ) : (
+                <OtpBoxes value={em.code} onChange={(code) => setEm({ ...em, code })} devCode={em.devCode} onResend={sendEmCode} />
+              )}
+              {em.error && <span className="err">{em.error}</span>}
+              <div className="sx-btns">
+                <button className="btn ghost" onClick={() => setEm(null)}>
+                  Cancel
+                </button>
+                <button className="btn pri grow" onClick={em.step === 1 ? sendEmCode : saveEm} disabled={busy || (em.step === 2 && em.code.length < 6)}>
+                  {busy ? 'Please wait…' : em.step === 1 ? 'Send code' : 'Save new email'}
+                </button>
+              </div>
             </div>
-          </>
-        )}
+          )}
+
+          {/* change password */}
+          <div className="card spf-pw">
+            <div className="ap-in-h">
+              <span className="ap-in-ic">
+                <Icon name="lock" />
+              </span>
+              <span>
+                <b>Password</b>
+                <small>Change it any time. Your other devices are signed out.</small>
+              </span>
+              {!pw && (
+                <button className="btn sec sm spf-pwb" onClick={() => setPw({ current: '', pw: '', pw2: '', error: '' })}>
+                  Change
+                </button>
+              )}
+            </div>
+            {pw && (
+              <>
+                <label className="sx-f">
+                  <span className="lbl">Current password</span>
+                  <input
+                    className="in"
+                    type="password"
+                    value={pw.current}
+                    onChange={(e) => setPw({ ...pw, current: e.target.value })}
+                    autoComplete="current-password"
+                    autoFocus
+                  />
+                </label>
+                <label className="sx-f">
+                  <span className="lbl">New password</span>
+                  <input
+                    className="in"
+                    type="password"
+                    value={pw.pw}
+                    onChange={(e) => setPw({ ...pw, pw: e.target.value })}
+                    placeholder="At least 8 characters"
+                    autoComplete="new-password"
+                  />
+                </label>
+                <label className="sx-f">
+                  <span className="lbl">Type the new password again</span>
+                  <input
+                    className="in"
+                    type="password"
+                    value={pw.pw2}
+                    onChange={(e) => setPw({ ...pw, pw2: e.target.value })}
+                    onKeyDown={(e) => e.key === 'Enter' && savePw()}
+                    autoComplete="new-password"
+                  />
+                </label>
+                {pw.error && <span className="err">{pw.error}</span>}
+                <div className="sx-btns">
+                  <button className="btn ghost" onClick={() => setPw(null)}>
+                    Cancel
+                  </button>
+                  <button className="btn pri grow" onClick={savePw} disabled={busy}>
+                    {busy ? 'Please wait…' : 'Save new password'}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+
+          <AppearanceCard />
+
+          <button className="btn sec spf-out" onClick={askOut}>
+            <Icon name="logout" size={18} />
+            Sign out
+          </button>
+        </div>
       </div>
-
-      <AppearanceCard />
-
-      <button className="btn sec spf-out" onClick={askOut}>
-        <Icon name="logout" size={18} />
-        Sign out
-      </button>
     </div>
   );
 }

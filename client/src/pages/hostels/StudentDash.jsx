@@ -5,6 +5,7 @@ import Logo from '../../components/Logo.jsx';
 import SignOutAsk from '../../components/SignOutAsk.jsx';
 import AppearanceBox from '../../components/AppearanceBox.jsx';
 import { api } from '../../lib/api.js';
+import { shortName } from '../../lib/names.js';
 import { useTheme } from '../../lib/theme.jsx';
 import { useToast } from '../../lib/toast.jsx';
 import { uploadFile } from '../../lib/upload.js';
@@ -435,9 +436,14 @@ function Dash({ d, reload }) {
               <b>{h.name}</b>
               <small>{h.campus}</small>
             </span>
-            <button className={'hs-ucard hs-stucard' + (tab === 'profile' ? ' on' : '')} onClick={() => go('profile')} aria-label="Open your profile">
+            <button
+              className={'hs-ucard hs-stucard' + (tab === 'profile' ? ' on' : '')}
+              onClick={() => go('profile')}
+              title={me.name + ' · Your profile'}
+              aria-label={'Open your profile, ' + me.name}
+            >
               <span className="hs-ucard-t">
-                <b>{me.name}</b>
+                <b>{shortName(me.name)}</b>
                 <small>{me.room ? 'Room ' + me.room + ' · bed ' + me.bed : 'No room yet'}</small>
               </span>
               {ava()}
@@ -992,10 +998,15 @@ function Dash({ d, reload }) {
             </button>
           ))}
           <div className="hs-snfoot">
-            <button className={'hs-navme' + (tab === 'profile' ? ' on' : '')} onClick={() => go('profile')} aria-label="My profile">
+            <button
+              className={'hs-navme' + (tab === 'profile' ? ' on' : '')}
+              onClick={() => go('profile')}
+              title={me.name + ' · My profile'}
+              aria-label={'My profile, ' + me.name}
+            >
               {ava()}
               <span className="hs-navme-t">
-                <b>{me.name}</b>
+                <b>{shortName(me.name)}</b>
                 <small>Student · {h.name}</small>
               </span>
             </button>

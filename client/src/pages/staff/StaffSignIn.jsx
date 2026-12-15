@@ -230,7 +230,7 @@ export default function StaffSignIn({ onIn, wait }) {
                 value={f.email}
                 onChange={set('email')}
                 onKeyDown={enter}
-                placeholder={role === 'manager' ? 'kwesi@agentx.com.gh' : 'akosua@agentx.com.gh'}
+                placeholder={role === 'manager' ? 'kwesi@myagentxrent.com' : 'akosua@myagentxrent.com'}
                 autoComplete="username"
               />
             </label>
@@ -263,7 +263,7 @@ export default function StaffSignIn({ onIn, wait }) {
                 value={f.email}
                 onChange={set('email')}
                 onKeyDown={enter}
-                placeholder="akosua@agentx.com.gh"
+                placeholder="akosua@myagentxrent.com"
                 autoComplete="username"
               />
               <span className="hint">We send a 6-digit code to the phone on your staff account.</span>
@@ -338,7 +338,7 @@ export default function StaffSignIn({ onIn, wait }) {
                 value={f.email}
                 onChange={set('email')}
                 onKeyDown={enter}
-                placeholder="name@agentx.com.gh"
+                placeholder="name@myagentxrent.com"
                 autoComplete="email"
               />
               <span className="hint">Must be the email the invite was sent to.</span>

@@ -5,7 +5,8 @@ import Icon from '../../components/Icon.jsx';
 import { api } from '../../lib/api.js';
 import HelpChat from '../../components/HelpChat.jsx';
 
-export const SUPPORT_EMAIL = 'support@agentx.com.gh';
+// the help address people email: VITE_SUPPORT_EMAIL in client/.env (the project Gmail while testing)
+export const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL || 'support@myagentxrent.com';
 const FB_WORDS = ['Tap a star to rate', 'Poor', 'Okay', 'Good', 'Very good', 'Excellent'];
 
 // Help & contact: email AGENTX, live chat with the AGENTX team, rent help

@@ -3,6 +3,7 @@ import Icon from '../../components/Icon.jsx';
 import { money } from '../../lib/rooms.js';
 import { hsInitials, hsOwed, hsRoomOf } from '../../lib/hostels.js';
 import { useBack } from '../../lib/back.js';
+import SemesterFields, { semLabel, semProblem } from './SemesterFields.jsx';
 
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0) + '%';
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
@@ -177,6 +178,10 @@ export function SemesterTab({ h, run, say, onRecord, onBill }) {
   const [ask, setAsk] = useState(false);
   const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
+  // the next semester follows this one (Semester 1 → 2, Semester 2 → Semester 1 of the next year); its dates are optional
+  const next = h.sem.no === 1 ? { year: h.sem.year, no: 2 } : { year: h.sem.year + 1, no: 1 };
+  const [dates, setDates] = useState({ start: '', end: '' });
+  const nv = { ...next, ...dates };
   const [err, setErr] = useState('');
   const S = h.students;
   const yes = S.filter((s) => s.coming_back === 'yes');
@@ -201,15 +206,19 @@ export function SemesterTab({ h, run, say, onRecord, onBill }) {
       const d = await run('/semester/ask', 'POST');
       say('Asked all ' + plural(d.n, 'student') + ' by app and SMS. ' + d.left + ' SMS left.');
     });
-  const end = () =>
-    act(async () => {
-      const d = await run('/semester/end', 'POST', { sure: true });
+  const end = () => {
+    const bad = semProblem(nv);
+    if (bad) return setErr(bad[0]);
+    return act(async () => {
+      const d = await run('/semester/end', 'POST', { sure: true, sem_start: dates.start, sem_end: dates.end });
+      setDates({ start: '', end: '' });
       setAsk(false);
       setSure(false);
       say('New semester started. ' + plural(d.left, 'student') + ' removed, ' + plural(d.left, 'bed') + ' free.');
       // after the free semester, the plan bill for the new one
       if (d.hostel?.plan_info?.paused) onBill?.();
     });
+  };
 
   return (
     <>
@@ -289,6 +298,11 @@ export function SemesterTab({ h, run, say, onRecord, onBill }) {
             {stayOwe ? ' ' + money(stayOwe) + ' still unpaid by students who stay moves to the new semester as old debt.' : ''}
             {leaveOwe ? ' ' + money(leaveOwe) + ' owed by leaving students stays on the record.' : ''}
           </span>
+          {/* the next semester's dates, optional */}
+          <div className="hs-f hs-nextsem">
+            <span className="lbl">Dates for the next semester, {semLabel(next.year, next.no)}</span>
+            <SemesterFields datesOnly v={nv} set={(o) => setDates((x) => ({ ...x, ...o }))} />
+          </div>
           <button className={'hs-agree hs-keep' + (sure ? ' on' : '')} onClick={() => setSure(!sure)} role="checkbox" aria-checked={sure}>
             <span className="hs-tick">
               <Icon name="check" size={16} />

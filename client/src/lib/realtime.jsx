@@ -9,7 +9,7 @@ import CallWindow from '../components/CallWindow.jsx';
 const LiveContext = createContext(null);
 
 // Free public STUN server finds a path between two phones. Before going live, add our own TURN relay here too
-// (some mobile networks block direct paths), e.g. { urls: 'turn:turn.agentx.com.gh', username, credential }.
+// (some mobile networks block direct paths), e.g. { urls: 'turn:turn.myagentxrent.com', username, credential }.
 const ICE = [{ urls: 'stun:stun.l.google.com:19302' }];
 
 // The live connection for signed-in users: new messages, unread count, typing, who is online, and calls.

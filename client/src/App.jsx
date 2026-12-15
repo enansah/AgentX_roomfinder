@@ -101,10 +101,10 @@ export default function App() {
             {/* inside the router, so the call window's pay sheet can change pages */}
             <LiveProvider>
               <Pages>
-                {/* the staff address (staff.agentxrent.com, or staff.localhost while developing) has only the staff site */}
+                {/* the staff address (staff.myagentxrent.com, or staff.localhost while developing) has only the staff site */}
                 {onStaffHost && <Route path="/:view?" element={<StaffSite />} />}
                 {onStaffHost && <Route path="*" element={<ToMain />} />}
-                {/* the partners address (partners.agentxrent.com, or partners.localhost while developing) has only the Partners site */}
+                {/* the partners address (partners.myagentxrent.com, or partners.localhost while developing) has only the Partners site */}
                 {onPartnersHost && <Route path="/:tab?" element={<Partners />} />}
                 {onPartnersHost && <Route path="*" element={<ToMain />} />}
                 {!onStaffHost && !onPartnersHost && (

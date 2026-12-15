@@ -10,14 +10,22 @@ export const HS_NAME = { basic: 'Basic', pro: 'Pro' };
 export const billFor = (plan, beds) => (HS_PRICE[plan] || HS_PRICE.basic) * beds;
 // one number per semester ("2026/27 · Semester 2" is 20262), kept on its payments
 export const semKey = (h) => h.sem_year * 10 + h.sem_no;
-// a semester ends around mid-December (Semester 1) or the end of May the next year (Semester 2)
-export const semEnd = (h) => (h.sem_no === 2 ? new Date(Date.UTC(h.sem_year + 1, 4, 31)) : new Date(Date.UTC(h.sem_year, 11, 15)));
+// a semester ends on the date the hostel gave, else around mid-December (Semester 1) or the end of May the next year (Semester 2)
+const utcDay = (d) => (d instanceof Date ? new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) : new Date(String(d).slice(0, 10) + 'T00:00:00Z'));
+export const semEnd = (h) =>
+  h.sem_end ? utcDay(h.sem_end) : h.sem_no === 2 ? new Date(Date.UTC(h.sem_year + 1, 4, 31)) : new Date(Date.UTC(h.sem_year, 11, 15));
 // paid tools pause while this semester's bill is unpaid
 export const paused = (h) => h.bill != null;
 
 const DAY = 864e5;
 const daysTo = (d) => Math.ceil((d.getTime() - Date.now()) / DAY);
-const endText = (h) => semEnd(h).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const endText = (h) =>
+  semEnd(h).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 
 // which reminder is due now: 17 days (2 weeks and 3 days) before the free semester ends, 3 days before a bill
 export function reminderDue(h) {

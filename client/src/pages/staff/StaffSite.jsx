@@ -18,12 +18,14 @@ import StaffChat from './StaffChat.jsx';
 import StaffMoney from './StaffMoney.jsx';
 import StaffMarketers from './StaffMarketers.jsx';
 import { staffInitials } from './staffUtil.js';
+import { shortName } from '../../lib/names.js';
 import '../../layouts/landlord.css';
 import '../landlord/roomform.css';
 import '../auth/auth.css';
 import '../help/help.css';
 import './staff.css';
 import { useBack } from '../../lib/back.js';
+import { useRailShut } from '../../lib/railShut.js';
 import { enterSound } from '../../lib/sound.js';
 import { onStaffHost, staffPath, mainUrl, useNoIndex } from '../../lib/site.js';
 
@@ -75,15 +77,17 @@ export default function StaffSite() {
   // a reset link from the manager always opens "a new password", even on a signed-in device
   const [resetLink, setResetLink] = useState(() => new URLSearchParams(window.location.search).has('reset'));
   // the sign-in shows at once; its button waits while we check who is signed in
+  // the PC side menu folded to icons gives the page more room (remembered on this device)
+  const [shut, toggleRail] = useRailShut('agx-staff-rail');
   return (
-    <div className="sx-root">
-      {me && !resetLink ? <StaffShell me={me} setMe={setMe} /> : <StaffSignIn wait={me === undefined} onIn={(m) => (setResetLink(false), setMe(m))} />}
+    <div className={'sx-root' + (shut ? ' rail-shut' : '')}>
+      {me && !resetLink ? <StaffShell me={me} setMe={setMe} shut={shut} toggleRail={toggleRail} /> : <StaffSignIn wait={me === undefined} onIn={(m) => (setResetLink(false), setMe(m))} />}
     </div>
   );
 }
 
 // Signed-in frame: header with the page title, Online/Away and the name card; bottom bar on phones, side menu on tablets and PCs
-function StaffShell({ me, setMe }) {
+function StaffShell({ me, setMe, shut, toggleRail }) {
   const nav = useNavigate();
   useEffect(enterSound, []); // signed in to the staff site: the entry sound
   const say = useToast();
@@ -204,12 +208,13 @@ function StaffShell({ me, setMe }) {
           ]),
   ];
   const ini = staffInitials(me.name);
+  const short = shortName(me.name); // beside the photo: first name, other names as initials
   const av = <span className="sp-av">{me.photo ? <img className="av-img" src={me.photo} alt="" /> : ini}</span>;
   const roleText = isMgr ? 'Manager' : 'Support team';
 
   return (
     <div className={'sx-shell' + (wide && view === 'chat' ? ' chatsplit' : '')}>
-      {/* header: page title, Online/Away, name card (and sign out on phones) */}
+      {/* header: page title, Online/Away, name card and the sign-out icon at the far right (asks first) */}
       <div className="sx-hero sx-top">
         <span className="sx-tic" key={view}>
           <Icon name={icon} size={18} />
@@ -222,10 +227,10 @@ function StaffShell({ me, setMe }) {
           <i className={me.away ? '' : 'on'} />
           {me.away ? 'Away' : 'Online'}
         </button>
-        <button className="sp-card" onClick={() => go('profile')} title="Your profile" aria-label="Open your profile">
+        <button className="sp-card" onClick={() => go('profile')} title={me.name + ' · Your profile'} aria-label={'Open your profile, ' + me.name}>
           {av}
           <span className="sp-card-t">
-            <b>{me.name}</b>
+            <b>{short}</b>
             <small>{roleText}</small>
           </span>
         </button>
@@ -250,7 +255,11 @@ function StaffShell({ me, setMe }) {
       {/* the menu */}
       {menu && !wide && <div className="nscrim" onClick={() => setMenu('')} />}
       <nav className="snav" aria-label="Staff" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+        {/* fold button (PC only, as on the user side) and logo */}
         <div className="rail-logo">
+          <button className="ll-railbtn" onClick={toggleRail} aria-label={shut ? 'Open the menu' : 'Fold the menu'} aria-expanded={!shut} title={shut ? 'Open the menu' : 'Fold the menu'}>
+            <Icon name="menu" size={20} />
+          </button>
           <Logo />
         </div>
         {items.map((x) => {
@@ -287,10 +296,15 @@ function StaffShell({ me, setMe }) {
           );
         })}
         <div className="snav-foot">
-          <button className={'snav-user' + (view === 'profile' ? ' on' : '')} onClick={() => go('profile')} title="Your profile" aria-label="Open your profile">
+          <button
+            className={'snav-user' + (view === 'profile' ? ' on' : '')}
+            onClick={() => go('profile')}
+            title={me.name + ' · Your profile'}
+            aria-label={'Open your profile, ' + me.name}
+          >
             {av}
             <span className="nt">
-              <b>{me.name}</b>
+              <b>{short}</b>
               <small>{roleText}</small>
             </span>
           </button>

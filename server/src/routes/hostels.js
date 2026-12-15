@@ -15,11 +15,41 @@ const router = Router();
 
 // room names use the floor's letter: Ground G1, First F1 ...; with more than one block the block letter goes first (AG1, BF2)
 const FLOOR_CODE = ['G', 'F', 'S', 'T', 'FO', 'FI', 'SI', 'SE', 'E', 'N'];
-const SEM_YEAR = 2026;
-const SEM_NO = 1;
 // "2026/27 · Semester 1"
 const semLabel = (y, n) => y + '/' + String(y + 1).slice(-2) + ' · Semester ' + n;
-const SEMESTER = semLabel(SEM_YEAR, SEM_NO);
+// the academic year starts in August; June and July already count as the coming year
+const yearNow = () => {
+  const d = new Date();
+  return d.getUTCMonth() >= 5 ? d.getUTCFullYear() : d.getUTCFullYear() - 1;
+};
+// a date typed as 2026-01-12, or empty
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const dayOk = (s) => ISO.test(s) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s;
+const today = () => new Date().toISOString().slice(0, 10);
+// 7 months on from a day, as 2026-08-12
+const plus7m = (s) => {
+  const d = new Date(s + 'T00:00:00Z');
+  d.setUTCMonth(d.getUTCMonth() + 7);
+  return d.toISOString().slice(0, 10);
+};
+// what's wrong with a semester: year near now, Semester 1 or 2, then its dates
+function semProblem(b) {
+  const y = Number(b.sem_year);
+  if (!Number.isInteger(y) || Math.abs(y - yearNow()) > 1) return 'Pick the academic year you are in now';
+  if (![1, 2].includes(Number(b.sem_no))) return 'Pick Semester 1 or Semester 2';
+  return datesProblem(b);
+}
+// optional dates: the end after the start, ahead of today and at most 7 months on
+function datesProblem(b) {
+  const st = String(b.sem_start || '');
+  const en = String(b.sem_end || '');
+  if (st && !dayOk(st)) return 'Check the date the semester started';
+  if (en && !dayOk(en)) return 'Check the date the semester ends';
+  if (st && en && en <= st) return 'The semester must end after it starts';
+  if (en && en <= today()) return 'The semester end date must be in the future';
+  if (en && en > plus7m(st || today())) return 'A semester can be at most 7 months long. Check the end date.';
+  return '';
+}
 const COLOR = /^#[0-9a-f]{6}$/i;
 const GRAD = /^linear-gradient\(135deg, #[0-9a-f]{6}, #[0-9a-f]{6}\)$/i;
 const GPS = /^[A-Z]{2}-\d{3,4}-\d{4}$/;
@@ -59,7 +89,9 @@ router.post('/code', async (req, res) => {
       const { rows: wait } = await query('select name from hostels where pending and owner_phone = $1 limit 1', [phone]);
       if (!wait.length) return res.status(404).json({ error: 'Hostel not found' });
       if ((await purposeFor(phone)) === 'signup')
-        return res.status(404).json({ error: 'Open the link in the SMS we sent you to approve ' + wait[0].name + '.' });
+        return res.status(404).json({
+          error: 'Open the link in the SMS we sent you to approve ' + wait[0].name + '.',
+        });
     }
   }
   const out = await sendCode(phone, req.body.for === 'signin' ? 'signin' : await purposeFor(phone));
@@ -84,7 +116,13 @@ function buildRooms(layout, fees) {
         if (!Number.isInteger(rooms) || rooms < 0 || rooms > 60 || !Number.isInteger(beds) || beds < 1 || beds > 8) return null;
         for (let j = 0; j < rooms; j++) {
           r++;
-          out.push({ block: bl, floor: f, name: (many ? bl : '') + FLOOR_CODE[f] + r, beds, fee: Number(fees?.[beds]) || 0 });
+          out.push({
+            block: bl,
+            floor: f,
+            name: (many ? bl : '') + FLOOR_CODE[f] + r,
+            beds,
+            fee: Number(fees?.[beds]) || 0,
+          });
         }
       }
     }
@@ -112,6 +150,9 @@ function problem(b, rooms) {
   if (!Array.isArray(b.rules) || !b.rules.some((t) => clean(t, 200))) return 'Keep at least one house rule';
   if (![1, 2, 3].includes(Number(b.parts))) return 'Pick how students pay';
   if (!staff && !['basic', 'pro'].includes(b.plan)) return 'Pick a plan';
+  // the semester they are in now, with dates if they gave them
+  const semBad = semProblem(b);
+  if (semBad) return semBad;
   if (b.agreed !== true) return 'Tick the box to agree to the AGENTX terms';
   return '';
 }
@@ -143,7 +184,10 @@ router.post('/', async (req, res) => {
   if (bad) return res.status(400).json({ error: bad });
   const marketerId = await marketerFor(clean(b.mk, 12));
   if (marketerId === false) return res.status(400).json({ error: BAD_CODE });
-  if (rooms.length > 1000) return res.status(400).json({ error: 'That is more than 1,000 rooms. Check the numbers of rooms.' });
+  if (rooms.length > 1000)
+    return res.status(400).json({
+      error: 'That is more than 1,000 rooms. Check the numbers of rooms.',
+    });
   const phone = cleanPhone(b.phone);
 
   // the account: the one signed in here if it's the same number, otherwise check the code
@@ -169,6 +213,10 @@ router.post('/', async (req, res) => {
   // listed by staff: the owner gets an SMS link to approve it
   const byStaff = b.by === 'staff';
   const token = byStaff ? newToken() : null;
+  // the semester they are in now; dates left empty use the usual ones
+  const semY = Number(b.sem_year);
+  const semN = Number(b.sem_no);
+  const semAt = [b.sem_start || null, b.sem_end || null];
 
   // hostel, manager (or the porter who listed it), rooms and rules in one go
   const db = await pool.connect();
@@ -193,7 +241,7 @@ router.post('/', async (req, res) => {
           b.grad || '',
           byStaff ? 'pro' : b.plan,
           Number(b.parts),
-          SEMESTER,
+          semLabel(semY, semN),
           clean(b.mk, 12).toUpperCase() || null,
           userId,
           await freeSlug(db, clean(b.name, 60)),
@@ -217,9 +265,9 @@ router.post('/', async (req, res) => {
     placesAt = 0;
     // the first semester; payments go into it
     await db.query(
-      `with s as (insert into hostel_semesters (hostel_id, label, year, sem_no) values ($1, $2, $3, $4) returning id)
-       update hostels set cur_sem = (select id from s), sem_year = $3, sem_no = $4 where id = $1`,
-      [hostel.id, SEMESTER, SEM_YEAR, SEM_NO],
+      `with s as (insert into hostel_semesters (hostel_id, label, year, sem_no, start_on, end_on) values ($1, $2, $3, $4, $5, $6) returning id)
+       update hostels set cur_sem = (select id from s), sem_year = $3, sem_no = $4, sem_start = $5, sem_end = $6 where id = $1`,
+      [hostel.id, semLabel(semY, semN), semY, semN, ...semAt],
     );
     for (const [i, r] of rooms.entries())
       await db.query('insert into hostel_rooms (hostel_id, block, floor, name, beds, fee, position) values ($1, $2, $3, $4, $5, $6, $7)', [
@@ -237,7 +285,15 @@ router.post('/', async (req, res) => {
       .slice(0, 30);
     for (const [i, t] of rules.entries()) await db.query('insert into hostel_rules (hostel_id, text, position) values ($1, $2, $3)', [hostel.id, t, i]);
     await db.query('commit');
-    if (byStaff) await ownerSms({ name: hostel.name, owner_phone: cleanPhone(b.ownPhone), approve_token: token }, clean(b.mgr, 60));
+    if (byStaff)
+      await ownerSms(
+        {
+          name: hostel.name,
+          owner_phone: cleanPhone(b.ownPhone),
+          approve_token: token,
+        },
+        clean(b.mgr, 60),
+      );
     res.status(201).json({ hostel, pending: byStaff });
   } catch (e) {
     await db.query('rollback');
@@ -281,7 +337,15 @@ router.get('/find', async (req, res) => {
       group by h.id order by h.name`,
   );
   res.json({
-    hostels: rows.map((h) => ({ ...h, id: Number(h.id), types: h.types.map((t) => ({ beds: t.beds, fee: num(t.fee), free: Math.max(0, num(t.free)) })) })),
+    hostels: rows.map((h) => ({
+      ...h,
+      id: Number(h.id),
+      types: h.types.map((t) => ({
+        beds: t.beds,
+        fee: num(t.fee),
+        free: Math.max(0, num(t.free)),
+      })),
+    })),
     places,
   });
 });
@@ -305,7 +369,10 @@ const byToken = async (req, res) => {
   );
   const h = rows[0];
   if (!h) res.status(404).json({ error: 'This link was already used or does not exist.' });
-  else if (new Date(h.approve_exp) < new Date()) res.status(410).json({ error: 'This link has expired. Ask ' + first(h.by_name) + ' to send it again.' });
+  else if (new Date(h.approve_exp) < new Date())
+    res.status(410).json({
+      error: 'This link has expired. Ask ' + first(h.by_name) + ' to send it again.',
+    });
   else return h;
 };
 
@@ -341,7 +408,10 @@ router.post('/approve/:token', async (req, res) => {
   const { rows: sizes } = await query('select distinct beds from hostel_rooms where hostel_id = $1 order by beds', [h.id]);
   const fees = b.fees || {};
   const noFee = sizes.find((r) => !(Number(fees[r.beds]) > 0) || Number(fees[r.beds]) > 100000);
-  if (noFee) return res.status(400).json({ error: 'Enter the fee for ' + (noFee.beds === 1 ? '1 in a room' : noFee.beds + ' in a room') });
+  if (noFee)
+    return res.status(400).json({
+      error: 'Enter the fee for ' + (noFee.beds === 1 ? '1 in a room' : noFee.beds + ' in a room'),
+    });
   if (!['basic', 'pro'].includes(b.plan)) return res.status(400).json({ error: 'Pick a plan' });
   if (b.agreed !== true) return res.status(400).json({ error: 'Tick the box to confirm you own or manage this hostel' });
   const po = b.payout ? readPayout(b.payout) : null;
@@ -415,8 +485,18 @@ const staffOnly = async (req, res, next) => {
   next();
 };
 // the manager can always; a porter only when the manager left that duty on
-const DUTY_OFF = { fees: 'recording payments', notices: 'posting notices', add: 'adding students', rooms: 'editing room names' };
-const allow = (k) => (req, res, next) => (req.can[k] ? next() : res.status(403).json({ error: 'Your manager has turned off ' + DUTY_OFF[k] + ' for you' }));
+const DUTY_OFF = {
+  fees: 'recording payments',
+  notices: 'posting notices',
+  add: 'adding students',
+  rooms: 'editing room names',
+};
+const allow = (k) => (req, res, next) =>
+  req.can[k]
+    ? next()
+    : res.status(403).json({
+        error: 'Your manager has turned off ' + DUTY_OFF[k] + ' for you',
+      });
 // paid tools pause while this semester's plan is unpaid; Pro tools need Pro
 const PAUSED = 'Pay your plan to turn this back on. You can pay on the Plan page.';
 const notPaused = async (req, res, next) => {
@@ -426,7 +506,11 @@ const notPaused = async (req, res, next) => {
 };
 const proOnly = (what) => async (req, res, next) => {
   const { rows } = await query('select plan from hostels where id = $1', [req.params.id]);
-  if (rows[0]?.plan !== 'pro') return res.status(403).json({ error: what + ' comes with Pro. Switch to Pro on the Plan page.', code: 'pro' });
+  if (rows[0]?.plan !== 'pro')
+    return res.status(403).json({
+      error: what + ' comes with Pro. Switch to Pro on the Plan page.',
+      code: 'pro',
+    });
   next();
 };
 const idOk = (req, res, next) => (/^\d+$/.test(req.params.id) ? next() : res.status(404).json({ error: 'Hostel not found' }));
@@ -467,7 +551,7 @@ async function load(id, req) {
   ] = await Promise.all([
     query(
       `select id, code, name, campus, lat, lng, gps, color, grad, logo_url, plan, pay_parts, semester, trial, sms_used, sms_extra, join_bulk_at, join_bulk_n,
-              payout_kind, payout_network, payout_bank, payout_number, cur_sem, sem_year, sem_no, asked_at, slug, bill, plan_next, reminded,
+              payout_kind, payout_network, payout_bank, payout_number, cur_sem, sem_year, sem_no, sem_start::text, sem_end::text, asked_at, slug, bill, plan_next, reminded,
               pending, owner_name, owner_phone, approve_sent_at from hostels where id = $1`,
       [id],
     ),
@@ -540,7 +624,14 @@ async function load(id, req) {
       pays: now.slice(0, 5).map((p) => ({ ...p, amount: num(p.amount) })),
     };
   });
-  const payout = x.payout_kind ? { kind: x.payout_kind, network: x.payout_network, bank: x.payout_bank, number: x.payout_number } : null;
+  const payout = x.payout_kind
+    ? {
+        kind: x.payout_kind,
+        network: x.payout_network,
+        bank: x.payout_bank,
+        number: x.payout_number,
+      }
+    : null;
   return {
     id: x.id,
     code: x.code,
@@ -557,7 +648,14 @@ async function load(id, req) {
     plan_next: x.plan_next,
     pay_parts: x.pay_parts,
     semester: x.semester,
-    sem: { label: x.semester, year: x.sem_year, no: x.sem_no, asked: !!x.asked_at },
+    sem: {
+      label: x.semester,
+      year: x.sem_year,
+      no: x.sem_no,
+      start: x.sem_start,
+      end: x.sem_end,
+      asked: !!x.asked_at,
+    },
     // the most recent ended semester can be reopened (not one that was itself cancelled)
     records: sems.map((r, i) => ({
       ...r,
@@ -567,7 +665,13 @@ async function load(id, req) {
       can_reopen: isMgr && i === 0 && !r.cancelled && r.has_snap,
     })),
     trial: x.trial,
-    pending: x.pending ? { owner: x.owner_name, phone: x.owner_phone, sent_at: x.approve_sent_at } : null,
+    pending: x.pending
+      ? {
+          owner: x.owner_name,
+          phone: x.owner_phone,
+          sent_at: x.approve_sent_at,
+        }
+      : null,
     join_bulk_at: x.join_bulk_at,
     join_bulk_n: x.join_bulk_n,
     role,
@@ -604,7 +708,12 @@ async function load(id, req) {
               where hostel_id = $1 and purpose in ('hbill', 'hpro', 'hsms') and status = 'success' order by paid_at desc limit 12`,
             [id],
           )
-        ).rows.map((r) => ({ ...r, amount: num(r.amount), charge: num(r.charge), total: num(r.total) }))
+        ).rows.map((r) => ({
+          ...r,
+          amount: num(r.amount),
+          charge: num(r.charge),
+          total: num(r.total),
+        }))
       : [],
   };
 }
@@ -618,7 +727,13 @@ const staffRow = (u) =>
     photo_url: u.photo_url,
     role: u.role,
     joined: !!u.joined_at,
-    duties: { fees: u.can_fees, totals: u.can_totals, notices: u.can_notices, add: u.can_add, rooms: u.can_rooms },
+    duties: {
+      fees: u.can_fees,
+      totals: u.can_totals,
+      notices: u.can_notices,
+      add: u.can_add,
+      rooms: u.can_rooms,
+    },
   };
 
 // GET /api/hostels/:id: everything the dashboard shows; a porter's first visit marks their invite as accepted
@@ -648,7 +763,7 @@ const phoneTaken = async (id, phone, exceptStudent = 0) => {
   return rows.length > 0;
 };
 const joinText = (h, s, roomName) =>
-  `AGENTX: ${s.name.split(' ')[0]}, you have bed ${s.bed} in room ${roomName} at ${h.name}. Join with the hostel code ${h.code} on agentx.app.`;
+  `AGENTX: ${s.name.split(' ')[0]}, you have bed ${s.bed} in room ${roomName} at ${h.name}. Join with the hostel code ${h.code} on myagentxrent.com.`;
 const roomName = async (roomId) => (await query('select name from hostel_rooms where id = $1', [roomId])).rows[0]?.name || '';
 
 // POST /api/hostels/:id/students: add a student to a free bed, and send the join SMS if asked
@@ -739,7 +854,10 @@ router.post('/:id/students/:sid/join-sms', requireUser(), idOk, staffOnly, notPa
 // POST /api/hostels/:id/join-sms: the join SMS to every student who hasn't had it; goes once
 router.post('/:id/join-sms', requireUser(), idOk, staffOnly, notPaused, async (req, res) => {
   const h = await hostelRow(req.params.id);
-  if (h.join_bulk_at) return res.status(409).json({ error: "The join SMS to everyone was already sent. Send it from a student's card." });
+  if (h.join_bulk_at)
+    return res.status(409).json({
+      error: "The join SMS to everyone was already sent. Send it from a student's card.",
+    });
   const { rows } = await query(
     `update hostel_students s set sent_to = phone from hostel_rooms r
       where s.hostel_id = $1 and r.id = s.room_id and s.left_at is null and not s.joined and s.sent_to = '' returning s.name, s.phone, s.bed, r.name as room`,
@@ -812,7 +930,12 @@ router.post('/:id/claims/:cid', requireUser(), idOk, staffOnly, allow('fees'), a
       c.phone,
       `AGENTX: ${h.name} could not find your bank payment of GH₵${num(c.amount).toLocaleString('en-GB')} (ref ${c.ref}) in their account. Check the reference, or talk to the hostel.`,
     );
-  res.json({ hostel: await load(h.id, req), ok, first, amount: num(c.amount) });
+  res.json({
+    hostel: await load(h.id, req),
+    ok,
+    first,
+    amount: num(c.amount),
+  });
 });
 
 // POST /api/hostels/:id/issues/:iid: mark a complaint as seen or fixed; the student is told by SMS (if they want complaint alerts)
@@ -855,7 +978,12 @@ router.post('/:id/remind', requireUser(), idOk, staffOnly, allow('fees'), async 
       await sendSms(s.phone, `AGENTX: ${s.name.split(' ')[0]}, you still owe GH₵${num(s.owed).toLocaleString('en-GB')} for your bed at ${h.name}.`);
   }
   // in the app only: students see it once they have the app
-  res.json({ hostel: await load(h.id, req), sms: bySms, n: owing.length, left: bySms ? sms.left - owing.length : sms.left });
+  res.json({
+    hostel: await load(h.id, req),
+    sms: bySms,
+    n: owing.length,
+    left: bySms ? sms.left - owing.length : sms.left,
+  });
 });
 
 // POST /api/hostels/:id/notices: a notice to everyone or one block, in the app or also by SMS
@@ -875,13 +1003,19 @@ router.post('/:id/notices', requireUser(), idOk, staffOnly, allow('notices'), as
   if (bySms && h.bill != null) return res.status(402).json({ error: PAUSED, code: 'paused' });
   const sms = smsOf(h, h.beds);
   if (bySms && sms.left < list.length)
-    return res.status(400).json({ error: 'Not enough SMS. You need ' + list.length + ' and have ' + sms.left + '. Buy more SMS or send in the app.' });
+    return res.status(400).json({
+      error: 'Not enough SMS. You need ' + list.length + ' and have ' + sms.left + '. Buy more SMS or send in the app.',
+    });
   await query('insert into hostel_notices (hostel_id, text, to_block, sms) values ($1, $2, $3, $4)', [h.id, text, to, bySms]);
   if (bySms) {
     await takeSms(pool, h.id, sms, list.length);
     for (const s of list) await sendSms(s.phone, `${h.name}: ${text}`);
   }
-  res.status(201).json({ hostel: await load(h.id, req), n: list.length, left: bySms ? sms.left - list.length : sms.left });
+  res.status(201).json({
+    hostel: await load(h.id, req),
+    n: list.length,
+    left: bySms ? sms.left - list.length : sms.left,
+  });
 });
 
 // PUT /api/hostels/:id/parts: pay in full, 2 or 3 parts
@@ -988,7 +1122,13 @@ router.patch('/:id/rooms/:roomId', requireUser(), idOk, staffOnly, allow('rooms'
 // ---------- staff and visitors ----------
 
 const first = (n) => String(n || '').split(' ')[0];
-const DUTY_COL = { fees: 'can_fees', totals: 'can_totals', notices: 'can_notices', add: 'can_add', rooms: 'can_rooms' };
+const DUTY_COL = {
+  fees: 'can_fees',
+  totals: 'can_totals',
+  notices: 'can_notices',
+  add: 'can_add',
+  rooms: 'can_rooms',
+};
 // the porter this request is about, or a 404
 const porterOf = async (req, res) => {
   const { rows } = await query(
@@ -1010,7 +1150,10 @@ router.post('/:id/owner-sms', requireUser(), idOk, staffOnly, async (req, res) =
   );
   if (!rows.length) {
     const { rows: h } = await query('select pending from hostels where id = $1', [req.params.id]);
-    if (h[0]?.pending) return res.status(429).json({ error: 'The SMS was just sent. Wait a minute before sending it again.' });
+    if (h[0]?.pending)
+      return res.status(429).json({
+        error: 'The SMS was just sent. Wait a minute before sending it again.',
+      });
     return res.status(400).json({ error: 'This hostel is already approved.' });
   }
   await ownerSms(rows[0], req.user.name);
@@ -1031,7 +1174,7 @@ router.post('/:id/staff', requireUser(), idOk, staffOnly, managerOnly('invite st
   const h = await hostelRow(req.params.id);
   await sendSms(
     phone,
-    `AGENTX: ${first(req.user.name)} added you as a porter at ${h.name}. Open agentx.app, tap Hostels, then Manage my hostel and sign in with this number.`,
+    `AGENTX: ${first(req.user.name)} added you as a porter at ${h.name}. Open myagentxrent.com, tap Hostels, then Manage my hostel and sign in with this number.`,
   );
   res.status(201).json({ hostel: await load(req.params.id, req) });
 });
@@ -1097,9 +1240,14 @@ router.post('/:id/marketer', requireUser(), idOk, staffOnly, porterOnly, async (
   if (now.state === 'asked') return res.status(400).json({ error: 'You already asked. The AGENTX team will add you.' });
   if (now.state === 'declined') return res.status(400).json({ error: 'You can ask again after 30 days.' });
   if (!networkOf(req.user.phone))
-    return res.status(400).json({ error: 'Marketers are paid by MoMo. Change your number to an MTN, Telecel or AirtelTigo number first.' });
+    return res.status(400).json({
+      error: 'Marketers are paid by MoMo. Change your number to an MTN, Telecel or AirtelTigo number first.',
+    });
   const { rows } = await query('select 1 from marketers where phone = $1', [req.user.phone]);
-  if (rows.length) return res.status(400).json({ error: 'A marketer already uses your number. Ask the AGENTX team in Help.' });
+  if (rows.length)
+    return res.status(400).json({
+      error: 'A marketer already uses your number. Ask the AGENTX team in Help.',
+    });
   await query('insert into marketer_asks (user_id, hostel_id) values ($1, $2) on conflict do nothing', [req.user.id, req.params.id]);
   res.json(await porterState(req.user.id));
 });
@@ -1237,7 +1385,11 @@ router.post('/:id/plan', requireUser(), idOk, staffOnly, managerOnly('change the
   } else if (k === 'basic') {
     await query("update hostels set plan_next = 'basic' where id = $1", [h.id]);
     say = 'Basic starts next semester. You keep Pro until then.';
-  } else return res.status(402).json({ error: 'Pay the difference to move up to Pro now.', code: 'pay' });
+  } else
+    return res.status(402).json({
+      error: 'Pay the difference to move up to Pro now.',
+      code: 'pay',
+    });
   res.json({ hostel: await load(h.id, req), say });
 });
 
@@ -1261,8 +1413,18 @@ router.post('/:id/plan/pay', requireUser(), idOk, staffOnly, managerOnly('pay fo
   if (!(amount > 0)) return res.status(400).json({ error: 'Nothing to pay.' });
   const momo = momoOf(b, res);
   if (!momo) return;
-  const p = await startPayment({ user: req.user, purpose, qty, amount, ...momo, sim: b.sim, hostelId: h.id });
-  res.status(201).json({ payment: { ref: p.ref, status: p.status, total: Number(p.total) } });
+  const p = await startPayment({
+    user: req.user,
+    purpose,
+    qty,
+    amount,
+    ...momo,
+    sim: b.sim,
+    hostelId: h.id,
+  });
+  res.status(201).json({
+    payment: { ref: p.ref, status: p.status, total: Number(p.total) },
+  });
 });
 
 // POST /api/hostels/:id/semester/ask: ask every student, in the app and by SMS, if they are coming back next year
@@ -1271,26 +1433,43 @@ router.post('/:id/semester/ask', requireUser(), idOk, staffOnly, managerOnly('as
   const { rows: list } = await query('select phone from hostel_students where hostel_id = $1 and left_at is null', [h.id]);
   if (!list.length) return res.status(400).json({ error: 'Add students first' });
   const sms = smsOf(h, h.beds);
-  if (sms.left < list.length) return res.status(400).json({ error: 'Not enough SMS. You need ' + list.length + ' and have ' + sms.left + '.' });
+  if (sms.left < list.length)
+    return res.status(400).json({
+      error: 'Not enough SMS. You need ' + list.length + ' and have ' + sms.left + '.',
+    });
   const text = 'Are you staying with us next academic year? Answer Coming back or Leaving in the app before the semester ends, so we can keep your bed.';
   await query('insert into hostel_notices (hostel_id, text, to_block, sms) values ($1, $2, $3, true)', [h.id, text, 'all']);
   await takeSms(pool, h.id, sms, list.length);
   await query('update hostels set asked_at = now() where id = $1', [h.id]);
   for (const s of list) await sendSms(s.phone, `${h.name}: ${text}`);
-  res.json({ hostel: await load(h.id, req), n: list.length, left: sms.left - list.length });
+  res.json({
+    hostel: await load(h.id, req),
+    n: list.length,
+    left: sms.left - list.length,
+  });
 });
 
 // POST /api/hostels/:id/semester/end: save this semester in Records by year and start the next.
 // Leaving students go (kept on record), everyone else starts from GH₵0 paid with anything unpaid as old debt.
 router.post('/:id/semester/end', requireUser(), idOk, staffOnly, managerOnly('end the semester'), async (req, res) => {
   if (req.body.sure !== true) return res.status(400).json({ error: 'Tick the box to say the semester is really over' });
+  // the new semester's dates, if given; empty uses the usual ones
+  const badDates = datesProblem(req.body);
+  if (badDates) return res.status(400).json({ error: badDates });
+  const at = [req.body.sem_start || null, req.body.sem_end || null];
   const out = await inTx(async (db) => {
     const { rows: hr } = await db.query('select * from hostels where id = $1 for update', [req.params.id]);
     const h = hr[0];
     const list = await semRows(db, h.id, h.cur_sem);
     const rec = semRecord(list);
     const snap = {
-      students: list.map((s) => ({ id: s.id, debt: num(s.debt), coming_back: s.coming_back, room_id: s.room_id, bed: s.bed })),
+      students: list.map((s) => ({
+        id: s.id,
+        debt: num(s.debt),
+        coming_back: s.coming_back,
+        room_id: s.room_id,
+        bed: s.bed,
+      })),
       trial: h.trial,
       asked_at: h.asked_at,
       sms_used: h.sms_used,
@@ -1314,12 +1493,10 @@ router.post('/:id/semester/end', requireUser(), idOk, staffOnly, managerOnly('en
     // Semester 1 is followed by Semester 2; Semester 2 by Semester 1 of the next year
     const no = h.sem_no === 1 ? 2 : 1;
     const year = h.sem_no === 1 ? h.sem_year : h.sem_year + 1;
-    const { rows: ns } = await db.query('insert into hostel_semesters (hostel_id, label, year, sem_no) values ($1, $2, $3, $4) returning id', [
-      h.id,
-      semLabel(year, no),
-      year,
-      no,
-    ]);
+    const { rows: ns } = await db.query(
+      'insert into hostel_semesters (hostel_id, label, year, sem_no, start_on, end_on) values ($1, $2, $3, $4, $5, $6) returning id',
+      [h.id, semLabel(year, no), year, no, ...at],
+    );
     // the plan bill for the new semester, unless it was already paid (a semester that was reopened and started again)
     const plan = h.plan_next || h.plan;
     const { rows: bed } = await db.query('select coalesce(sum(beds), 0)::int as n from hostel_rooms where hostel_id = $1', [h.id]);
@@ -1329,16 +1506,59 @@ router.post('/:id/semester/end', requireUser(), idOk, staffOnly, managerOnly('en
     ]);
     const bill = paidAlready.length || !bed[0].n ? null : billFor(plan, bed[0].n);
     await db.query('update hostels set plan = $1, plan_next = null, bill = $2 where id = $3', [plan, bill, h.id]);
-    await db.query('update hostels set cur_sem = $2, semester = $3, sem_year = $4, sem_no = $5, asked_at = null, trial = false, sms_used = 0 where id = $1', [
-      h.id,
-      ns[0].id,
-      semLabel(year, no),
-      year,
-      no,
-    ]);
+    // the new semester's dates, or the usual ones when left empty
+    await db.query(
+      'update hostels set cur_sem = $2, semester = $3, sem_year = $4, sem_no = $5, sem_start = $6, sem_end = $7, asked_at = null, trial = false, sms_used = 0 where id = $1',
+      [h.id, ns[0].id, semLabel(year, no), year, no, ...at],
+    );
     return gone.length;
   });
   res.json({ hostel: await load(req.params.id, req), left: out });
+});
+
+// PATCH /api/hostels/:id/semester: fix this semester. The year and number change only in the free first semester with
+// no plan paid; after that only the dates. Bills, prices and the free semester rule stay as they are.
+router.patch('/:id/semester', requireUser(), idOk, staffOnly, managerOnly('change the semester'), async (req, res) => {
+  const b = req.body || {};
+  const bad = semProblem(b);
+  if (bad) return res.status(400).json({ error: bad });
+  const out = await inTx(async (db) => {
+    const { rows: hr } = await db.query('select * from hostels where id = $1 for update', [req.params.id]);
+    const h = hr[0];
+    const y = Number(b.sem_year);
+    const n = Number(b.sem_no);
+    if (y !== h.sem_year || n !== h.sem_no) {
+      // payments are kept under the semester's number, so it is locked once anything is paid or a semester has ended
+      const { rows: paid } = await db.query("select 1 from payments where hostel_id = $1 and purpose in ('hbill', 'hpro') and status = 'success' limit 1", [
+        h.id,
+      ]);
+      const { rows: ended } = await db.query('select 1 from hostel_semesters where hostel_id = $1 and ended_at is not null limit 1', [h.id]);
+      if (!h.trial || paid.length || ended.length)
+        return {
+          error: 'The year and semester can only change in your first, free semester. You can still change the dates.',
+        };
+    }
+    const at = [b.sem_start || null, b.sem_end || null];
+    await db.query('update hostel_semesters set label = $2, year = $3, sem_no = $4, start_on = $5, end_on = $6 where id = $1', [
+      h.cur_sem,
+      semLabel(y, n),
+      y,
+      n,
+      ...at,
+    ]);
+    await db.query('update hostels set semester = $2, sem_year = $3, sem_no = $4, sem_start = $5, sem_end = $6 where id = $1', [
+      h.id,
+      semLabel(y, n),
+      y,
+      n,
+      ...at,
+    ]);
+    return { label: semLabel(y, n) };
+  });
+  if (out.error) return res.status(400).json({ error: out.error });
+  const dates = b.sem_end ? ', ends ' + b.sem_end : ', usual end date';
+  await logChange(req.params.id, `${req.user.name} (Manager) set the semester to ${out.label}${dates}`);
+  res.json({ hostel: await load(req.params.id, req) });
 });
 
 // POST /api/hostels/:id/semester/reopen: reopen the most recent ended semester. The running one is cancelled and kept in
@@ -1389,8 +1609,8 @@ router.post('/:id/semester/reopen', requireUser(), idOk, staffOnly, managerOnly(
     await db.query("update hostel_semesters set ended_at = null, expected = 0, collected = 0, owed = 0, rows = '[]', snap = null where id = $1", [rec.id]);
     // SMS sent in both semesters count again for the reopened one
     await db.query(
-      'update hostels set cur_sem = $2, semester = $3, sem_year = $4, sem_no = $5, trial = $6, asked_at = $7, sms_used = sms_used + $8 where id = $1',
-      [h.id, rec.id, rec.label, rec.year, rec.sem_no, !!rec.snap.trial, rec.snap.asked_at || null, Number(rec.snap.sms_used) || 0],
+      'update hostels set cur_sem = $2, semester = $3, sem_year = $4, sem_no = $5, trial = $6, asked_at = $7, sms_used = sms_used + $8, sem_start = $9, sem_end = $10 where id = $1',
+      [h.id, rec.id, rec.label, rec.year, rec.sem_no, !!rec.snap.trial, rec.snap.asked_at || null, Number(rec.snap.sms_used) || 0, rec.start_on, rec.end_on],
     );
     if ('bill' in rec.snap)
       await db.query('update hostels set bill = $2, plan = $3, plan_next = $4 where id = $1', [h.id, rec.snap.bill, rec.snap.plan, rec.snap.plan_next || null]);
@@ -1430,7 +1650,15 @@ const freeBedsOf = async (db, hostelId) => {
   const taken = new Set(used.map((u) => u.room_id + ':' + u.bed));
   const out = [];
   for (const r of rooms)
-    for (let b = 1; b <= r.beds; b++) if (!taken.has(r.id + ':' + b)) out.push({ room_id: r.id, room: r.name, beds: r.beds, bed: b, fee: num(r.fee) });
+    for (let b = 1; b <= r.beds; b++)
+      if (!taken.has(r.id + ':' + b))
+        out.push({
+          room_id: r.id,
+          room: r.name,
+          beds: r.beds,
+          bed: b,
+          fee: num(r.fee),
+        });
   return out;
 };
 
@@ -1492,7 +1720,10 @@ router.post('/public/:slug/requests', async (req, res) => {
   if (!sizes.length) return res.status(400).json({ error: 'Pick a room type' });
   if (await phoneTaken(h.id, phone)) return res.status(409).json({ error: 'This number already has a bed in this hostel' });
   const { rows: open } = await query('select count(*)::int as n from hostel_requests where hostel_id = $1', [h.id]);
-  if (open[0].n >= 200) return res.status(429).json({ error: 'This hostel has too many requests right now. Try again later.' });
+  if (open[0].n >= 200)
+    return res.status(429).json({
+      error: 'This hostel has too many requests right now. Try again later.',
+    });
   await query(
     `insert into hostel_requests (hostel_id, name, phone, beds) values ($1, $2, $3, $4)
      on conflict (hostel_id, phone) do update set name = excluded.name, beds = excluded.beds, created_at = now()`,
@@ -1514,7 +1745,10 @@ router.post('/:id/requests/:rid/accept', requireUser(), idOk, staffOnly, allow('
   if (!q) return;
   if (await phoneTaken(req.params.id, q.phone)) {
     await query('delete from hostel_requests where id = $1', [q.id]);
-    return res.status(409).json({ error: 'This number is already in the hostel', hostel: await load(req.params.id, req) });
+    return res.status(409).json({
+      error: 'This number is already in the hostel',
+      hostel: await load(req.params.id, req),
+    });
   }
   const free = await freeBedsOf(pool, req.params.id);
   const fb = free.find((b) => b.beds === q.beds) || free[0];
@@ -1534,7 +1768,11 @@ router.post('/:id/requests/:rid/accept', requireUser(), idOk, staffOnly, allow('
   }
   await query('delete from hostel_requests where id = $1', [q.id]);
   await sendSms(q.phone, joinText(await hostelRow(req.params.id), { name: q.name, bed: fb.bed }, fb.room));
-  res.json({ hostel: await load(req.params.id, req), room: fb.room, bed: fb.bed });
+  res.json({
+    hostel: await load(req.params.id, req),
+    room: fb.room,
+    bed: fb.bed,
+  });
 });
 
 // POST /api/hostels/:id/requests/:rid/decline: say no; the student gets an SMS
@@ -1543,7 +1781,7 @@ router.post('/:id/requests/:rid/decline', requireUser(), idOk, staffOnly, async 
   if (!q) return;
   const h = await hostelRow(req.params.id);
   await query('delete from hostel_requests where id = $1', [q.id]);
-  await sendSms(q.phone, `AGENTX: ${q.name.split(' ')[0]}, ${h.name} has no bed for you this time. Find another hostel on agentx.app.`);
+  await sendSms(q.phone, `AGENTX: ${q.name.split(' ')[0]}, ${h.name} has no bed for you this time. Find another hostel on myagentxrent.com.`);
   res.json({ hostel: await load(req.params.id, req) });
 });
 

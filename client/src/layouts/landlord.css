@@ -96,7 +96,7 @@
     left: var(--rail);
   }
   :root {
-    --rail: 76px;
+    --rail: 64px;
   }
   .ll {
     padding: 0 0 0 var(--rail);
@@ -125,9 +125,10 @@
     gap: 10px;
     margin-bottom: 10px;
   }
+  /* a smaller AGENTX in the side menu, so it sits well clear of the 184px menu's edge */
   .ll-top .logo {
     color: #fff;
-    font-size: 19px;
+    font-size: 16px;
     white-space: nowrap;
   }
   .ll-railbtn {
@@ -258,11 +259,13 @@
 
 /* PC: wide menu with labels, unless the landlord folds it */
 @media (min-width: 1100px) {
+  /* open menu 184px; folded 64px, and the page grows by what the menu gave up (184 - 64 = 120px) */
   :root {
-    --rail: 232px;
+    --rail: 184px;
   }
   .ll.rail-shut {
-    --rail: 76px;
+    --rail: 64px;
+    --col: calc(1080px + 120px);
   }
   .ll:not(.rail-shut) .nt,
   .ll:not(.rail-shut) .ll-me-t {
@@ -275,7 +278,84 @@
     display: inline-flex;
   }
   .ll:not(.rail-shut) .ll-railbtn {
-    margin-left: 0;
+    margin-left: 8px;
+  }
+}
+
+/* tablet and PC: the same smaller menu as the staff site (36px items, 13px labels, 18px icons); every icon's middle is 32px in, under the ☰ */
+@media (min-width: 768px) {
+  .ll-nav {
+    gap: 2px;
+    padding: 8px 8px 14px;
+  }
+  .ll-nav .ll-top {
+    height: 32px;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .ll-nav .ll-railbtn {
+    width: 32px;
+    height: 32px;
+    margin-left: 8px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    transition: background-color 0.18s ease, color 0.18s ease;
+  }
+  /* its colour on its own, so dark mode keeps it white on the teal menu */
+  .ll-nav .ll-railbtn {
+    color: rgba(255, 255, 255, 0.82);
+  }
+  .ll-nav .ll-railbtn:hover {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+  }
+  .ll-nav .ll-railbtn:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+  .ll-nav .nb,
+  .ll-nav .nb.on,
+  .ll-nav .nb.mid {
+    flex: 0 0 auto;
+    gap: 10px;
+    height: 36px;
+    padding: 0 5px;
+    border-radius: 11px;
+    font-size: 13px;
+  }
+  .ll-nav .nb .pill,
+  .ll-nav .nb.on .pill,
+  .ll-nav .nb.mid .pill {
+    height: 24px;
+  }
+  .ll-nav .nb .pill svg {
+    width: 18px;
+    height: 18px;
+  }
+  .ll-nav .ll-me {
+    gap: 2px;
+    padding-top: 10px;
+  }
+  .ll-nav .ll-me-card {
+    gap: 8px;
+    padding: 4px 10px;
+    border-radius: 11px;
+  }
+  .ll-nav .ll-av {
+    width: 28px;
+    height: 28px;
+    font-size: 11px;
+  }
+  .ll-nav .ll-me-t b {
+    font-size: 12px;
+  }
+  .ll-nav .ll-me-t small {
+    font-size: 11px;
+  }
+  /* a thin line between the name card and Sign out, 8px clear of each */
+  .ll-me .nav-sep {
+    margin: 6px 8px;
   }
 }
 

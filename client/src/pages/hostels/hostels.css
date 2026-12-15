@@ -9577,3 +9577,283 @@ button.hs-navme:hover {
     animation: none;
   }
 }
+
+/* manager and porter, tablet and PC: the smaller menu used on every side (36px items, 13px labels, 18px icons, 184px open, 64px folded),
+   a 48px header, and every menu icon's middle 32px in, under the ☰ */
+@media (min-width: 768px) {
+  .hs-mgr,
+  .hs-rshut .hs-mgr,
+  .hs-rdraw .hs-mgr {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  .hs-mgr > .hs-head {
+    box-sizing: border-box;
+    height: 48px;
+    min-height: 48px;
+    padding: 1px 14px 0 16px;
+    gap: 10px;
+  }
+  .hs-mgr > .hs-head .hs-logo {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    font-size: 12px;
+  }
+  .hs-mgr > .hs-head .hs-head-t {
+    line-height: 1.15;
+  }
+  .hs-mgr > .hs-head .hs-head-t b {
+    font-size: 14px;
+  }
+  .hs-mgr > .hs-head .hs-head-t small {
+    font-size: 11px;
+  }
+  .hs-mgr > .hs-head .hs-ucard {
+    gap: 8px;
+    padding: 2px 2px 2px 10px;
+  }
+  .hs-mgr > .hs-head .hs-ucard-t b {
+    font-size: 12px;
+  }
+  .hs-mgr > .hs-head .hs-ava,
+  .hs-mgr .hs-navme .hs-ava {
+    width: 28px;
+    height: 28px;
+    font-size: 11px;
+  }
+  .hs-mgr .hs-rbtn,
+  .hs-mgr > .hs-head .hs-out {
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+  }
+  .hs-mgr .hs-rbtn svg,
+  .hs-mgr > .hs-head .hs-out svg {
+    width: 20px;
+    height: 20px;
+  }
+  .hs-mgr .hs-rbtn:hover,
+  .hs-mgr > .hs-head .hs-out:hover {
+    background: #f4f6f9;
+  }
+  .hs-mgr > .hs-navs {
+    gap: 2px;
+    padding: 28px 8px 14px;
+  }
+  .hs-mgr .hs-nav {
+    gap: 10px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 11px;
+    font-size: 13px;
+  }
+  .hs-mgr .hs-nav svg,
+  .hs-mgr .hs-navout svg {
+    width: 18px;
+    height: 18px;
+  }
+  .hs-mgr .hs-nav em {
+    min-width: 16px;
+    height: 16px;
+    font-size: 11px;
+  }
+  .hs-mgr .hs-navfoot {
+    gap: 2px;
+    padding-top: 10px;
+  }
+  .hs-mgr .hs-navme {
+    gap: 8px;
+    padding: 4px 8px 4px 10px;
+    border-radius: 11px;
+  }
+  .hs-mgr .hs-navme-t b {
+    font-size: 12px;
+  }
+  .hs-mgr .hs-navout {
+    height: 36px;
+    padding: 0 15px;
+    border-radius: 11px;
+    font-size: 13px;
+  }
+  /* a thin line between the name card and Sign out, 8px clear of each, on tablet too */
+  .hs-mgr .hs-navfoot .nav-sep,
+  .hs-stu .hs-snfoot .nav-sep {
+    margin: 6px 8px;
+    background: #e6e1ee;
+  }
+  /* tablet: the menu slides out at the same 184px */
+  .hs-rdraw .hs-mgr > .hs-navs {
+    width: 184px;
+  }
+}
+/* PC: 184px open; folded, the page column grows by what the menu gave up (1000 + 120px) */
+@media (min-width: 1100px) {
+  .hs-root:not(.hs-rshut) .hs-mgr {
+    grid-template-columns: 184px minmax(0, 1fr);
+  }
+  .hs-rshut .hs-mgr .hs-main > .hs-in {
+    max-width: 1120px;
+  }
+}
+
+/* student, tablet and PC: the same smaller menu (36px items, 13px labels, 18px icons, 184px open, 64px folded) and a 48px header in the hostel colour */
+@media (min-width: 768px) {
+  .hs-stu:has(.hs-stabs),
+  .hs-rshut .hs-stu:has(.hs-stabs),
+  .hs-rdraw .hs-stu:has(.hs-stabs) {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  .hs-stu .hs-shead > .hs-head {
+    box-sizing: border-box;
+    height: 48px;
+    min-height: 48px;
+    padding: 0 14px 0 16px;
+    gap: 10px;
+  }
+  .hs-stu .hs-shead .hs-head .hs-logo {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    font-size: 12px;
+  }
+  .hs-stu .hs-shead .hs-head-t {
+    line-height: 1.15;
+  }
+  .hs-stu .hs-shead .hs-head-t b {
+    font-size: 14px;
+  }
+  .hs-stu .hs-shead .hs-head-t small {
+    font-size: 11px;
+  }
+  .hs-stu .hs-shead .hs-ucard {
+    gap: 8px;
+    padding: 2px 2px 2px 10px;
+  }
+  .hs-stu .hs-shead .hs-ucard-t b {
+    font-size: 12px;
+  }
+  .hs-stu .hs-shead .hs-ucard .hs-ava,
+  .hs-stu .hs-snfoot .hs-navme .hs-ava {
+    width: 28px;
+    height: 28px;
+    font-size: 11px;
+  }
+  .hs-stu:has(.hs-stabs) .hs-rbtn,
+  .hs-stu .hs-shead .hs-out {
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+  }
+  /* the ☰ colour on its own, so dark mode keeps it white on the hostel colour */
+  .hs-stu:has(.hs-stabs) .hs-rbtn {
+    color: rgba(255, 255, 255, 0.85);
+  }
+  .hs-stu:has(.hs-stabs) .hs-rbtn svg,
+  .hs-stu .hs-shead .hs-out svg {
+    width: 20px;
+    height: 20px;
+  }
+  .hs-stu:has(.hs-stabs) .hs-rbtn:hover,
+  .hs-stu .hs-shead .hs-out:hover {
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+  }
+  .hs-stu .hs-stabs {
+    gap: 2px;
+    margin-top: 0;
+    padding: 24px 8px 14px;
+  }
+  .hs-stu .hs-stab {
+    gap: 10px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 15px;
+    border-radius: 11px;
+    font-size: 13px;
+  }
+  .hs-stu .hs-stab svg,
+  .hs-stu .hs-snfoot .hs-navout svg {
+    width: 18px;
+    height: 18px;
+  }
+  .hs-stu .hs-stab em {
+    min-width: 16px;
+    height: 16px;
+    font-size: 11px;
+  }
+  .hs-stu .hs-snfoot {
+    gap: 2px;
+    padding-top: 10px;
+  }
+  .hs-stu .hs-snfoot .hs-navme {
+    gap: 8px;
+    padding: 4px 8px 4px 10px;
+    border-radius: 11px;
+  }
+  .hs-stu .hs-snfoot .hs-navme-t b {
+    font-size: 12px;
+  }
+  .hs-stu .hs-snfoot .hs-navout {
+    height: 36px;
+    padding: 0 15px;
+    border-radius: 11px;
+    font-size: 13px;
+  }
+  .hs-rdraw .hs-stu .hs-stabs {
+    width: 184px;
+  }
+}
+/* PC: 184px open; folded, the page column grows by what the menu gave up (1100 + 120px) */
+@media (min-width: 1100px) {
+  .hs-root:not(.hs-rshut) .hs-stu:has(.hs-stabs) {
+    grid-template-columns: 184px minmax(0, 1fr);
+  }
+  .hs-rshut .hs-stu .hs-main > .hs-in {
+    max-width: 1220px;
+  }
+}
+
+/* the semester picker (List my hostel and Edit semester): two fields a row, one on phones */
+.hs-semf {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.hs-semrow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+/* Semester 1 and 2 share the row evenly, on one line */
+.hs-semf .segs {
+  flex-wrap: nowrap;
+}
+.hs-semf .segs .seg {
+  flex: 1 1 0;
+  justify-content: center;
+  white-space: nowrap;
+  padding-inline: 8px;
+}
+/* locked in Edit semester once the free semester is over */
+.hs-semf .segs .seg:disabled,
+.hs-semf select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+/* Edit semester pop-up: buttons side by side, a fixed width from tablets up */
+.hs-sempop .hs-so-f {
+  display: flex;
+  gap: 8px;
+}
+@media (min-width: 768px) {
+  .hs-sempop {
+    width: 520px;
+  }
+}

@@ -289,13 +289,14 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 16px 16px 14px;
+  padding: 10px 16px;
   color: #fff;
 }
+/* page icon and title kept small so the page starts higher */
 .sx-tic {
   flex: 0 0 auto;
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   border-radius: 11px;
   display: grid;
   place-items: center;
@@ -305,16 +306,17 @@
 .sx-tt {
   flex: 1;
   min-width: 0;
+  line-height: 1.15;
 }
 .sx-tt small {
-  font-size: 11px;
+  font-size: 8px;
   font-weight: 800;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.08em;
   opacity: 0.75;
 }
 .sx-tt b {
   display: block;
-  font-size: 20px;
+  font-size: 17px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -388,16 +390,29 @@
   font-size: 10px;
   opacity: 0.8;
 }
+/* sign-out icon at the far right of the header: no box, like the menu's fold button */
 .sp-out-m {
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   border: 0;
-  border-radius: 50%;
+  border-radius: 12px;
+  background: none;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+/* its colour on its own, so dark mode keeps it white on the teal bar */
+.sp-out-m {
+  color: rgba(255, 255, 255, 0.82);
+}
+.sp-out-m:hover {
   background: rgba(255, 255, 255, 0.14);
   color: #fff;
+}
+.sp-out-m:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 .sx-scroll {
   flex: 1 1 0;
@@ -549,13 +564,63 @@
     background-size: 300% 300%;
     animation: bgflow 12s ease-in-out infinite;
   }
+  /* tablet and PC header: a slim 48px teal bar, middle at 24px, level with the menu's logo row */
   .sx-shell > .sx-top {
     box-sizing: border-box;
-    height: 70px;
+    height: 48px;
     padding-top: 0;
     padding-bottom: 0;
     background: transparent;
     animation: none;
+  }
+  /* small label on top, page title under it, the pair centred in the 48px bar */
+  .sx-tt {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    line-height: 1.1;
+  }
+  .sx-tt small {
+    display: block;
+    white-space: nowrap;
+  }
+  .sx-tt b {
+    min-width: 0;
+    font-size: 14px;
+  }
+  /* smaller page icon, Online/Away pill, name card and sign-out so they fit the short header */
+  .sx-tic {
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+  }
+  .sx-tic .icon {
+    width: 14px;
+    height: 14px;
+  }
+  .sx-duty {
+    height: 22px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .sp-card .sp-av {
+    width: 24px;
+    height: 24px;
+    font-size: 11px;
+  }
+  .sp-card {
+    gap: 6px;
+    padding: 2px 10px 2px 2px;
+  }
+  .sp-card-t b {
+    font-size: 12px;
+  }
+  .sp-card-t small {
+    font-size: 11px;
+  }
+  .sp-out-m {
+    width: 32px;
+    height: 32px;
   }
   .sx-shell > .sx-scroll {
     margin: 0 8px 8px 0;
@@ -569,9 +634,6 @@
   .sp-card-t {
     display: flex;
   }
-  .sp-out-m {
-    display: none;
-  }
   .snav {
     top: 0;
     bottom: 0;
@@ -582,26 +644,28 @@
     display: flex;
     flex-direction: column;
     gap: 3px;
-    padding: 14px 10px;
+    padding: 8px 10px 14px;
     box-sizing: border-box;
     overflow: hidden auto;
     border: 0;
     background: transparent;
     color: #fff;
   }
+  /* logo row: 32px tall from 8px down, so its middle is the header's (24px); menu items start where the page content does (62px) */
   .rail-logo {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 2px 0 20px;
+    padding: 0;
+    margin-bottom: 19px;
   }
   .rail-logo {
-    height: 38px;
+    height: 32px;
   }
-  /* the name only fits on the wide PC menu */
+  /* the name only fits on the wide PC menu; a smaller AGENTX so it sits well clear of the 184px menu's edge */
   .rail-logo .logo {
     display: none;
-    font-size: 19px;
+    font-size: 16px;
     color: #fff;
     white-space: nowrap;
   }
@@ -712,40 +776,179 @@
   }
 }
 
-/* PC: wide menu with labels */
-@media (min-width: 1100px) {
-  .rail-logo {
-    justify-content: flex-start;
-    padding-left: 14px;
+/* tablet and PC: a smaller side menu (64px icon rail, 36px items, 13px labels, 18px icons); each icon's middle is at 32px, under the ☰ */
+@media (min-width: 768px) {
+  .sx-root {
+    --rail: 64px;
   }
-  .rail-logo .logo {
+  .snav {
+    gap: 2px;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .snav .rail-logo {
+    margin-bottom: 20px;
+  }
+  .sx-root .snav .nb {
+    gap: 10px;
+    height: 36px;
+    border-radius: 11px;
+    font-size: 13px;
+  }
+  .sx-root .snav .nb .pill {
+    height: 24px;
+  }
+  .sx-root .snav .nb .pill svg {
+    width: 18px;
+    height: 18px;
+  }
+  .snav .nchev {
+    width: 14px;
+    height: 14px;
+  }
+  .snav .snav-n {
+    top: -5px;
+    right: 1px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    font-size: 11px;
+  }
+  .nsub button {
+    min-height: 32px;
+    font-size: 13px;
+  }
+  .nsub button svg {
+    width: 16px;
+    height: 16px;
+  }
+  .snav-user {
+    gap: 8px;
+    padding: 4px 0;
+    border-radius: 11px;
+  }
+  .snav-user .sp-av {
+    width: 28px;
+    height: 28px;
+    font-size: 11px;
+  }
+  .snav-user b {
+    font-size: 12px;
+  }
+  .nav-sep {
+    margin: 4px 8px;
+  }
+  .snav-out {
+    gap: 10px;
+    height: 36px;
+    padding: 0;
+    border-radius: 11px;
+    font-size: 13px;
+  }
+  .snav-out svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+/* the fold button shows only on PC, where the menu can be folded */
+.sx-root .rail-logo .ll-railbtn {
+  display: none;
+}
+
+/* PC: wide menu with labels, unless it is folded to icons; folded, the page grows by the room the menu gave up */
+@media (min-width: 1100px) {
+  /* open menu 184px, just wide enough for the logo row and name card; folded, the page grows by what the menu gave up (184 - 64 = 120px) */
+  .sx-root {
+    --rail: 184px;
+  }
+  .sx-root.rail-shut {
+    --rail: 64px;
+    --col: calc(1080px + 120px);
+  }
+  .sx-shell,
+  .snav,
+  .sx-root > .sx-thread {
+    transition: left 0.2s ease, width 0.2s ease;
+  }
+  .sx-root .rail-logo .ll-railbtn {
+    display: grid;
+    margin-left: 0;
+  }
+  /* the fold button: no box, its icon in the same column as the menu icons (open: 8px in, so its middle is at 32px like each item icon) */
+  .sx-root .snav .rail-logo .ll-railbtn {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    background: none;
+    transition: background-color 0.18s ease, color 0.18s ease;
+  }
+  /* its colour on its own, so dark mode keeps it white on the teal menu */
+  .sx-root .snav .rail-logo .ll-railbtn {
+    color: rgba(255, 255, 255, 0.82);
+  }
+  .sx-root .snav .rail-logo .ll-railbtn:hover {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+  }
+  .sx-root .snav .rail-logo .ll-railbtn:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+  .sx-root:not(.rail-shut) .snav .rail-logo .ll-railbtn {
+    margin-left: 8px;
+  }
+  .rail-logo {
+    gap: 10px;
+  }
+  .sx-root:not(.rail-shut) .rail-logo {
+    justify-content: flex-start;
+    padding-left: 0;
+  }
+  .sx-root:not(.rail-shut) .rail-logo .logo {
     display: inline-flex;
   }
-  .sx-root .snav .nt,
-  .sx-root .snav-user .nt {
+  .sx-root:not(.rail-shut) .snav .nt,
+  .sx-root:not(.rail-shut) .snav-user .nt {
     display: flex;
   }
-  .snav .nb {
+  .sx-root:not(.rail-shut) .snav .nb {
     justify-content: flex-start;
-    padding: 0 9px;
+    padding: 0 5px;
   }
-  .nb .nchev {
+  .sx-root:not(.rail-shut) .nb .nchev {
     display: block;
     margin-left: auto;
     opacity: 0.75;
   }
-  .nsub {
+  .sx-root:not(.rail-shut) .nsub {
     margin-left: 22px;
     padding-left: 10px;
     border-left: 2px solid rgba(255, 255, 255, 0.28);
     align-items: stretch;
   }
-  .sx-root .nsub .nt {
+  .sx-root:not(.rail-shut) .nsub .nt {
     display: inline;
   }
-  .snav-user,
-  .snav-out {
+  .sx-root:not(.rail-shut) .snav-user,
+  .sx-root:not(.rail-shut) .snav-out {
     justify-content: flex-start;
+  }
+  /* open: avatar and sign-out icon start where their middles land at 32px, like the menu icons; long sub-menu names wrap in the narrow menu */
+  .sx-root:not(.rail-shut) .snav-user {
+    padding: 4px 8px 4px 10px;
+  }
+  .sx-root:not(.rail-shut) .snav-out {
+    padding: 0 8px 0 15px;
+  }
+  .sx-root:not(.rail-shut) .nsub {
+    margin-left: 23px;
+  }
+  .sx-root:not(.rail-shut) .nsub button {
+    padding: 6px 8px;
+    white-space: normal;
+    line-height: 1.25;
+    text-align: left;
   }
 }
 
@@ -1252,8 +1455,22 @@
   flex-direction: column;
   gap: 12px;
   width: 100%;
-  max-width: 760px;
-  margin: 0 auto;
+}
+/* the cards under the top card: one column on phones, two side by side on tablet and PC */
+.spf-cols,
+.spf-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+@media (min-width: 768px) {
+  .spf-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    align-items: start;
+  }
 }
 .card.spf-top {
   display: flex;
@@ -1369,8 +1586,13 @@
   flex: 1;
   min-width: 0;
 }
-.spf-pwb {
+.spf-pwb,
+.btn.spf-chg {
   flex: 0 0 auto;
+}
+/* the Change button beside the work email */
+.btn.spf-chg {
+  margin: -4px 0;
 }
 .btn.spf-out {
   align-self: flex-start;
@@ -2385,6 +2607,15 @@
     grid-column: auto;
   }
 }
+/* Marketers has four totals: two a row on phones, four equal ones across on tablet and PC */
+@media (min-width: 768px) {
+  .mx-kpis.mk-kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .mk-kpis .mx-kpi:nth-child(n) {
+    grid-column: auto;
+  }
+}
 @media (max-width: 767px) {
   .mx-det {
     padding-left: 16px;
@@ -2649,11 +2880,13 @@
   white-space: normal;
 }
 /* Team: pay and chat access (bonus rule, one card per Support member) */
+/* bonus card and each person's pay card: room inside so text and buttons don't touch the edges */
 .pay-rule {
   display: flex;
   align-items: center;
   gap: 12px;
   margin-bottom: 10px;
+  padding: 14px 16px;
 }
 .pay-rule .mx-mid small {
   white-space: normal;
@@ -2677,6 +2910,7 @@
 .pay-card {
   display: flex;
   flex-direction: column;
+  padding: 14px 16px 6px;
 }
 .pay-top {
   display: flex;
@@ -2789,4 +3023,28 @@
 .mk-failw {
   color: #c0392b;
   font-weight: 700;
+}
+
+/* Team: Delete for a removed member, in red */
+.sx-macts .sx-del {
+  color: var(--danger);
+}
+/* Delete for good pop-up: the message, then the name to type */
+.sx-delmsg {
+  display: block;
+}
+.sx-delf {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+}
+.sx-delf .lbl {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.sx-delf + .err {
+  display: block;
+  margin-top: 8px;
 }

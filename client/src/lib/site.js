@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-// Where the staff site lives. Live: its own address, set as VITE_STAFF_URL (e.g. https://staff.agentxrent.com).
+// Where the staff site lives. Live: its own address, set as VITE_STAFF_URL (e.g. https://staff.myagentxrent.com).
 // Any address that starts with "staff." is the staff site, so https://staff.localhost:5173 works while developing.
 // Without VITE_STAFF_URL, /staff on the main address keeps working as before.
 export const STAFF_URL = (import.meta.env.VITE_STAFF_URL || '').replace(/\/$/, '');
@@ -12,7 +12,7 @@ export const staffPath = (view) => {
   return view && view !== 'home' ? base + '/' + view : base || '/';
 };
 
-// Where the marketer (Partners) site lives, the same way. Live: VITE_PARTNERS_URL (e.g. https://partners.agentxrent.com).
+// Where the marketer (Partners) site lives, the same way. Live: VITE_PARTNERS_URL (e.g. https://partners.myagentxrent.com).
 // Any address that starts with "partners." is the Partners site, so https://partners.localhost:5173 works while developing.
 // Without VITE_PARTNERS_URL, /partners on the main address keeps working as before.
 export const PARTNERS_URL = (import.meta.env.VITE_PARTNERS_URL || '').replace(/\/$/, '');

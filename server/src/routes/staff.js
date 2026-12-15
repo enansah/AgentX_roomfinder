@@ -1,16 +1,17 @@
 import { Router } from 'express';
 import crypto from 'node:crypto';
-import { query } from '../db.js';
+import { query, pool } from '../db.js';
 import { cleanPhone } from '../lib/phone.js';
 import { sendCode, checkCode } from '../lib/codes.js';
 import { hash } from '../lib/session.js';
 import { sendEmail } from '../lib/email.js';
 import { releaseChats, sayTeam } from '../lib/helpLive.js';
+import { shareOf } from '../lib/staffPay.js';
 import { hashPw, checkPw, pwProblem, startStaff, endStaff, logStaff, requireStaff } from '../lib/staffSession.js';
 
 const router = Router();
 const isDev = process.env.NODE_ENV !== 'production';
-// the staff site: its own address when STAFF_URL is set (e.g. https://staff.agentxrent.com), else /staff on the main one
+// the staff site: its own address when STAFF_URL is set (e.g. https://staff.myagentxrent.com), else /staff on the main one
 const SITE = (process.env.STAFF_URL || (process.env.CLIENT_URL || 'http://localhost:5173') + '/staff').replace(/\/$/, '');
 const MAX_FAILS = 5;
 const LOCK_MIN = 15;
@@ -25,7 +26,8 @@ const roleName = (r) => (r === 'manager' ? 'Manager' : 'Support team');
 const phoneEnd = (p) => String(p).slice(-2);
 // average reply this week: "Under 1 min", "4 min", "2 h 10 min", or '' with no chats yet
 const replyText = (m) => (m == null ? '' : m < 1 ? 'Under 1 min' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''));
-const byEmail = async (email) => (await query('select * from staff where lower(email) = $1', [email])).rows[0];
+// a deleted member is never found, so they can't sign in, reset a password or be invited by their old row
+const byEmail = async (email) => (await query('select * from staff where lower(email) = $1 and deleted_at is null', [email])).rows[0];
 
 // what the staff site needs about the signed-in person
 const meOf = (s) => ({ id: s.id, name: s.name, email: s.email, phone: s.phone, role: s.role, photo: s.photo_url, away: s.away });
@@ -264,6 +266,55 @@ router.post('/password', requireStaff(), async (req, res) => {
   res.json({ ok: true });
 });
 
+// check a new work email and the current password; wrong passwords count toward the sign-in lock. Returns the new email or sends the error.
+async function emailChangeOk(req, res) {
+  const email = cleanEmail(req.body.email);
+  const old = req.staff.email.toLowerCase();
+  if (!emailOk(email)) return void res.status(400).json({ error: 'Enter your new work email' });
+  if (email === old) return void res.status(400).json({ error: 'This is already your work email.' });
+  const have = await byEmail(email);
+  if (have && have.id !== req.staff.id) return void res.status(409).json({ error: 'Another staff account uses this email.' });
+  const { rows: f } = await query('select count(*)::int as n from staff_fails where lower(email) = $1 and at > now() - make_interval(mins => $2)', [
+    old,
+    LOCK_MIN,
+  ]);
+  if (f[0].n >= MAX_FAILS) return void res.status(429).json({ error: `Too many wrong tries. Try again in ${LOCK_MIN} minutes.` });
+  const { rows } = await query('select pw_hash from staff where id = $1', [req.staff.id]);
+  if (!(await checkPw(String(req.body.pw || ''), rows[0].pw_hash))) {
+    await query('insert into staff_fails (email) values ($1)', [old]);
+    return void res.status(400).json({ error: 'Your current password is not right.' });
+  }
+  return email;
+}
+
+// POST /api/staff/email/code: new work email and current password; a code goes to their phone
+router.post('/email/code', requireStaff(), async (req, res) => {
+  const email = await emailChangeOk(req, res);
+  if (!email) return;
+  const out = await sendCode(req.staff.phone, 'staff');
+  if (out.error) return res.status(out.status).json({ error: out.error });
+  res.json({ phoneEnd: phoneEnd(req.staff.phone), devCode: out.devCode });
+});
+
+// POST /api/staff/email: the phone code, then the work email changes; both addresses get a notice
+router.post('/email', requireStaff(), async (req, res) => {
+  const email = await emailChangeOk(req, res);
+  if (!email) return;
+  const bad = await checkCode(req.staff.phone, 'staff', String(req.body.smsCode || '').trim());
+  if (bad) return res.status(400).json({ error: bad });
+  const old = req.staff.email;
+  const { rows } = await query('update staff set email = $2 where id = $1 returning *', [req.staff.id, email]).catch((e) => {
+    if (e.code === '23505') return { rows: null };
+    throw e;
+  });
+  if (rows === null) return res.status(409).json({ error: 'Another staff account uses this email.' });
+  await query('delete from staff_fails where lower(email) = $1', [old.toLowerCase()]);
+  await logStaff(req.staff.id, `Changed their work email from ${old} to ${email}`);
+  await sendEmail(old, 'Your AGENTX work email was changed', `Your AGENTX staff work email was changed to ${email}.\nIf this was not you, tell your manager now.`);
+  await sendEmail(email, 'Your new AGENTX work email', `This is now your AGENTX staff work email. Use it to sign in at ${SITE}.`);
+  res.json({ me: meOf(rows[0]) });
+});
+
 // GET /api/staff/overview: number tiles, the team this week (manager) and what needs attention
 router.get('/overview', requireStaff(), async (req, res) => {
   const { rows: k } = await query(
@@ -313,7 +364,7 @@ router.get('/team', requireStaff(true), async (req, res) => {
     `select s.id, s.name, s.email, s.role, s.photo_url as photo, s.active, s.chat_access, ${ONLINE} as online,
             (select count(*)::int from staff_log l where l.staff_id = s.id and l.at > now() - interval '7 days'
                and l.what !~ '^(Signed|Set to|Joined|Reset their|Changed their)') as done
-       from staff s order by s.active desc, s.role = 'manager' desc, s.name`,
+       from staff s where s.deleted_at is null order by s.active desc, s.role = 'manager' desc, s.name`,
   );
   const { rows: invites } = await query(
     `select id, code, email, name, role, sent_at, expires_at, joined_at,
@@ -375,7 +426,7 @@ router.post('/members/:id/access', requireStaff(true), async (req, res) => {
   const id = Number(req.params.id);
   if (String(id) === String(req.staff.id)) return res.status(400).json({ error: 'You cannot change your own access.' });
   const active = req.body.active === true;
-  const { rows } = await query('update staff set active = $2, away = false where id = $1 returning name', [id, active]).catch((e) => {
+  const { rows } = await query('update staff set active = $2, away = false where id = $1 and deleted_at is null returning name', [id, active]).catch((e) => {
     if (e.code === '23505') return { rows: null };
     throw e;
   });
@@ -386,6 +437,52 @@ router.post('/members/:id/access', requireStaff(true), async (req, res) => {
     await releaseChats(id);
   }
   await logStaff(req.staff.id, (active ? 'Gave access back to ' : 'Removed access for ') + rows[0].name);
+  res.json({ ok: true });
+});
+
+// POST /api/staff/members/:id/delete: delete a removed member for good. Their details are wiped and the row stays,
+// so the activity log, chats and payments still point at "Removed member". Not while money is still open for them.
+router.post('/members/:id/delete', requireStaff(true), async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id === Number(req.staff.id)) return res.status(400).json({ error: 'You cannot delete yourself.' });
+  const { rows: found } = await query('select id, name, email, active from staff where id = $1 and deleted_at is null', [id]);
+  const s = found[0];
+  if (!s) return res.status(404).json({ error: 'This is no longer here. Go back and try again.' });
+  if (s.active) return res.status(400).json({ error: 'Remove their access first, then you can delete them.' });
+  // the typed name must match, so nobody is deleted by a slip
+  const typed = String(req.body.name || '').trim();
+  if (typed.toLowerCase() !== s.name.trim().toLowerCase())
+    return res.status(400).json({ error: 'Type their name exactly as shown to delete them.' });
+  const sh = await shareOf(id);
+  if (sh.owed > 0)
+    return res.status(409).json({ error: `${s.name} is still owed GH₵${sh.owed.toFixed(2)} from marketer and porter shares. Pay it first, then delete them.` });
+  const db = await pool.connect();
+  try {
+    await db.query('begin');
+    const { rows: lock } = await db.query('select id from staff where id = $1 and not active and deleted_at is null for update', [id]);
+    const { rows: wait } = lock.length ? await db.query("select 1 from staff_payouts where staff_id = $1 and status = 'pending' limit 1", [id]) : { rows: [] };
+    if (!lock.length || wait.length) {
+      await db.query('rollback');
+      if (!lock.length) return res.status(404).json({ error: 'This is no longer here. Go back and try again.' });
+      return res.status(409).json({ error: `A payment to ${s.name} is still being sent. Wait until it goes through or fails, then delete them.` });
+    }
+    // wipe the details: the password can never match, and the old email is free for a new invite
+    await db.query(
+      `update staff set name = 'Removed member', email = 'deleted-' || id || '@removed.invalid', phone = '', photo_url = null,
+              pw_hash = 'deleted', away = false, chat_access = false, deleted_at = now() where id = $1`,
+      [id],
+    );
+    await db.query('delete from staff_sessions where staff_id = $1', [id]);
+    await db.query('delete from staff_resets where staff_id = $1', [id]);
+    await db.query("update staff_invites set status = 'cancelled' where lower(email) = lower($1) and status = 'sent'", [s.email]);
+    await db.query('insert into staff_log (staff_id, what) values ($1, $2)', [req.staff.id, 'Deleted a removed member for good']);
+    await db.query('commit');
+  } catch (e) {
+    await db.query('rollback');
+    throw e;
+  } finally {
+    db.release();
+  }
   res.json({ ok: true });
 });
 

@@ -28,6 +28,7 @@ import {
   HS_DIR,
 } from '../../lib/hostels.js';
 import CampusPicker from './CampusPicker.jsx';
+import SemesterFields, { dayText, semNow, semProblem, usualEnd } from './SemesterFields.jsx';
 import PhotoEditor, { roomPics } from './PhotoEditor.jsx';
 import './hostels.css';
 import { goToError } from '../../lib/goToError.js';
@@ -38,7 +39,11 @@ const STEPS = ['Hostel', 'Logo', 'Rooms', 'Photos', 'Rules', 'Fees', 'Plan'];
 const TITLES = ['Your hostel', 'Logo and colour', 'Blocks, floors, rooms and beds', 'Photos', 'House rules', 'Fees', 'Choose a plan'];
 const TITLE_ICON = ['home', 'sparkle', 'door', 'camera', 'file', 'cash', 'tag'];
 const BL = (i) => String.fromCharCode(65 + i);
-const groups = (fl) => fl.types.map((g) => ({ rooms: Number(g.rooms) || 0, beds: Number(g.beds) || 1 }));
+const groups = (fl) =>
+  fl.types.map((g) => ({
+    rooms: Number(g.rooms) || 0,
+    beds: Number(g.beds) || 1,
+  }));
 const fRooms = (fl) => groups(fl).reduce((c, g) => c + g.rooms, 0);
 const fBeds = (fl) => groups(fl).reduce((c, g) => c + g.rooms * g.beds, 0);
 const roomsOf = (b) => b.floors.reduce((c, fl) => c + fRooms(fl), 0);
@@ -81,6 +86,7 @@ export default function ListHostel() {
     photos: { hostel: [], rooms: {} },
     rules: HS_RULES0.map((t) => ({ t, on: true })),
     newRule: '',
+    sem: { ...semNow(), start: '', end: '' }, // the semester they are in now; dates optional
     parts: 2,
     plan: 'pro',
     terms: false,
@@ -115,18 +121,28 @@ export default function ListHostel() {
   const fee = usedSizes.length ? Math.min(...usedSizes.map(feeOf)) : 0;
   const setLay = (L, extra) => set({ layout: L, ...extra });
   const setBlock = (fn) => setLay(LAY.map((b, j) => (j === bi ? fn(b) : b)));
-  const setFloor = (i, fn) => setBlock((b) => ({ ...b, floors: b.floors.map((fl, k) => (k === i ? { types: fn(groups(fl)) } : fl)) }));
+  const setFloor = (i, fn) =>
+    setBlock((b) => ({
+      ...b,
+      floors: b.floors.map((fl, k) => (k === i ? { types: fn(groups(fl)) } : fl)),
+    }));
   const firstSize = (b) => (b?.floors.length ? groups(b.floors[0])[0] : { rooms: 4, beds: 4 });
 
   // ---- where the hostel is ----
   const school = f.campus ? [f.campus.lat, f.campus.lng] : null;
   const center = useMemo(() => (f.campus ? [f.campus.lat, f.campus.lng] : [7.95, -1.03]), [f.campus]);
   const useMyLocation = () => {
-    if (!navigator.geolocation) return setLoc({ busy: false, err: "This browser can't find your location. Try another browser." });
+    if (!navigator.geolocation)
+      return setLoc({
+        busy: false,
+        err: "This browser can't find your location. Try another browser.",
+      });
     setLoc({ busy: true, err: '' });
     navigator.geolocation.getCurrentPosition(
       (p) => {
-        set({ pin: { lat: p.coords.latitude, lng: p.coords.longitude, here: true } });
+        set({
+          pin: { lat: p.coords.latitude, lng: p.coords.longitude, here: true },
+        });
         setLoc({ busy: false, err: '' });
         say('Pin placed where you are now.');
       },
@@ -173,6 +189,7 @@ export default function ListHostel() {
       if (n) return ['Enter the fee for ' + sizeName(n), 'fee' + n];
     }
     if (step === 4 && !f.rules.some((r) => r.on)) return ['Keep at least one house rule', 'rules'];
+    if (step === 5) return semProblem(f.sem);
     return null;
   };
   // show the problem and take them to the field it is about
@@ -194,7 +211,10 @@ export default function ListHostel() {
   // ---- create: check a number that isn't signed in here, then upload the pictures ----
   const phone = f.phone.replace(/\s/g, '');
   const sendCode = async () => {
-    const d = await api('/hostels/code', { method: 'POST', body: { phone, for: 'list' } });
+    const d = await api('/hostels/code', {
+      method: 'POST',
+      body: { phone, for: 'list' },
+    });
     setCodeBox((b) => ({ code: b?.code || '', devCode: d.devCode || '' }));
   };
   const create = async (code) => {
@@ -221,10 +241,20 @@ export default function ListHostel() {
         fees: f.fees,
         rules: f.rules.filter((r) => r.on).map((r) => r.t),
         parts: f.parts,
+        sem_year: f.sem.year,
+        sem_no: f.sem.no,
+        sem_start: f.sem.start,
+        sem_end: f.sem.end,
         plan: f.plan,
         agreed: true,
         code,
-        ...(staff ? { by: 'staff', ownName: f.ownName.trim(), ownPhone: f.ownPhone.replace(/\s/g, '') } : {}),
+        ...(staff
+          ? {
+              by: 'staff',
+              ownName: f.ownName.trim(),
+              ownPhone: f.ownPhone.replace(/\s/g, ''),
+            }
+          : {}),
       };
       const { hostel } = await api('/hostels', { method: 'POST', body });
       setCodeBox(null);
@@ -250,13 +280,24 @@ export default function ListHostel() {
     for (const n of usedSizes) {
       const R = roomPics(f.photos, n);
       photos.push({ slot: 'bed', beds: n, url: await up(R.bed) });
-      photos.push({ slot: 'kitchen', beds: n, use: R.kitchenUse, url: R.kitchenUse === 'none' ? null : await up(R.kitchen) });
-      photos.push({ slot: 'bath', beds: n, use: R.bathUse, url: R.bathUse === 'none' ? null : await up(R.bath) });
+      photos.push({
+        slot: 'kitchen',
+        beds: n,
+        use: R.kitchenUse,
+        url: R.kitchenUse === 'none' ? null : await up(R.kitchen),
+      });
+      photos.push({
+        slot: 'bath',
+        beds: n,
+        use: R.bathUse,
+        url: R.bathUse === 'none' ? null : await up(R.bath),
+      });
     }
     const logo = await up(f.logo);
-    await api('/hostels/' + id + '/media', { method: 'PUT', body: { logo, photos } }).catch(() =>
-      say('Some pictures did not upload. Add them again in Photos.'),
-    );
+    await api('/hostels/' + id + '/media', {
+      method: 'PUT',
+      body: { logo, photos },
+    }).catch(() => say('Some pictures did not upload. Add them again in Photos.'));
   };
 
   // the picked colour shows on the hostel's own parts; the page's scrollbar stays AGENTX teal
@@ -399,7 +440,11 @@ export default function ListHostel() {
                     <input
                       className="in"
                       value={f.mk}
-                      onChange={(e) => set({ mk: e.target.value.toUpperCase().replace(/\s/g, '').slice(0, 8) })}
+                      onChange={(e) =>
+                        set({
+                          mk: e.target.value.toUpperCase().replace(/\s/g, '').slice(0, 8),
+                        })
+                      }
                       placeholder="MK-YAW24"
                     />
                     <span className="hint">Did an AGENTX marketer help you? Type their code.</span>
@@ -536,7 +581,12 @@ export default function ListHostel() {
                           {arr.length > 1 && (
                             <button
                               className="hs-fx-x"
-                              onClick={() => setBlock((b) => ({ ...b, floors: b.floors.filter((_, k) => k !== i) }))}
+                              onClick={() =>
+                                setBlock((b) => ({
+                                  ...b,
+                                  floors: b.floors.filter((_, k) => k !== i),
+                                }))
+                              }
                               aria-label="Remove floor"
                             >
                               <Icon name="close" />
@@ -571,7 +621,11 @@ export default function ListHostel() {
                                     className="in hs-rooms-in"
                                     inputMode="numeric"
                                     value={g.rooms ? String(g.rooms) : ''}
-                                    onChange={(e) => setG({ rooms: Math.min(60, Number(e.target.value.replace(/\D/g, '')) || 0) })}
+                                    onChange={(e) =>
+                                      setG({
+                                        rooms: Math.min(60, Number(e.target.value.replace(/\D/g, '')) || 0),
+                                      })
+                                    }
                                     placeholder="0"
                                   />
                                 </label>
@@ -589,7 +643,18 @@ export default function ListHostel() {
                           );
                         })}
                         {free.length > 0 && G.length < 5 && (
-                          <button className="hs-addsize" onClick={() => setFloor(i, (L) => [...L, { rooms: 1, beds: free.includes(2) ? 2 : free[0] }])}>
+                          <button
+                            className="hs-addsize"
+                            onClick={() =>
+                              setFloor(i, (L) => [
+                                ...L,
+                                {
+                                  rooms: 1,
+                                  beds: free.includes(2) ? 2 : free[0],
+                                },
+                              ])
+                            }
+                          >
                             <Icon name="plus" /> Add rooms with a different number of beds
                           </button>
                         )}
@@ -600,7 +665,17 @@ export default function ListHostel() {
                 {cur.floors.length < 10 && (
                   <button
                     className="btn block ghost"
-                    onClick={() => setBlock((b) => ({ ...b, floors: [...b.floors, { types: [{ ...groups(b.floors[b.floors.length - 1])[0] }] }] }))}
+                    onClick={() =>
+                      setBlock((b) => ({
+                        ...b,
+                        floors: [
+                          ...b.floors,
+                          {
+                            types: [{ ...groups(b.floors[b.floors.length - 1])[0] }],
+                          },
+                        ],
+                      }))
+                    }
                   >
                     <Icon name="plus" /> Add a floor to Block {BL(bi)}
                   </button>
@@ -616,7 +691,14 @@ export default function ListHostel() {
                           <input
                             inputMode="numeric"
                             value={f.fees[n] || ''}
-                            onChange={(e) => set({ fees: { ...f.fees, [n]: e.target.value.replace(/\D/g, '').slice(0, 6) } })}
+                            onChange={(e) =>
+                              set({
+                                fees: {
+                                  ...f.fees,
+                                  [n]: e.target.value.replace(/\D/g, '').slice(0, 6),
+                                },
+                              })
+                            }
                             placeholder="0"
                             aria-label={'Fee for ' + sizeName(n)}
                           />
@@ -654,7 +736,11 @@ export default function ListHostel() {
                     <button
                       key={i}
                       className={'hs-rule' + (r.on ? ' on' : '')}
-                      onClick={() => set({ rules: f.rules.map((x, j) => (j === i ? { ...x, on: !x.on } : x)) })}
+                      onClick={() =>
+                        set({
+                          rules: f.rules.map((x, j) => (j === i ? { ...x, on: !x.on } : x)),
+                        })
+                      }
                     >
                       <span className="hs-tick">
                         <Icon name="check" size={14} />
@@ -668,11 +754,27 @@ export default function ListHostel() {
                     className="in"
                     value={f.newRule}
                     onChange={(e) => set({ newRule: e.target.value })}
-                    onKeyDown={(e) => e.key === 'Enter' && f.newRule.trim() && set({ rules: [...f.rules, { t: f.newRule.trim(), on: true }], newRule: '' })}
+                    onKeyDown={(e) =>
+                      e.key === 'Enter' &&
+                      f.newRule.trim() &&
+                      set({
+                        rules: [...f.rules, { t: f.newRule.trim(), on: true }],
+                        newRule: '',
+                      })
+                    }
                     placeholder="Add your own rule"
                     maxLength={200}
                   />
-                  <button className="btn sec" onClick={() => f.newRule.trim() && set({ rules: [...f.rules, { t: f.newRule.trim(), on: true }], newRule: '' })}>
+                  <button
+                    className="btn sec"
+                    onClick={() =>
+                      f.newRule.trim() &&
+                      set({
+                        rules: [...f.rules, { t: f.newRule.trim(), on: true }],
+                        newRule: '',
+                      })
+                    }
+                  >
                     Add
                   </button>
                 </div>
@@ -682,6 +784,10 @@ export default function ListHostel() {
             {/* 6. how students pay the semester fee */}
             {step === 5 && (
               <>
+                <div className="hs-f hs-full">
+                  <span className="lbl">Which semester are you in now?</span>
+                  <SemesterFields v={f.sem} set={(o) => setF((x) => ({ ...x, sem: { ...x.sem, ...o } }))} />
+                </div>
                 <p className="hs-lead">Students pay by MoMo in the app and get a receipt. You see who owes at a glance.</p>
                 <div className="hs-f hs-full">
                   <span className="lbl">How students pay the semester fee</span>
@@ -724,7 +830,8 @@ export default function ListHostel() {
                   <div className="hs-free">
                     <Icon name="sparkle" />
                     <span>
-                      <b>Your first semester is free.</b> Your first bill comes when you start the next semester. Launch prices below.
+                      <b>Your first semester is free, until {dayText(f.sem.end || usualEnd(f.sem.year, f.sem.no))}.</b> Your first bill comes when you start the
+                      next semester. Launch prices below.
                     </span>
                   </div>
                 )}
@@ -762,7 +869,13 @@ export default function ListHostel() {
                     })}
                   </div>
                 )}
-                <button data-err="terms" className={'hs-agree' + (f.terms ? ' on' : '')} onClick={() => set({ terms: !f.terms })} role="checkbox" aria-checked={f.terms}>
+                <button
+                  data-err="terms"
+                  className={'hs-agree' + (f.terms ? ' on' : '')}
+                  onClick={() => set({ terms: !f.terms })}
+                  role="checkbox"
+                  aria-checked={f.terms}
+                >
                   <span className="hs-tick">
                     <Icon name="check" size={14} />
                   </span>

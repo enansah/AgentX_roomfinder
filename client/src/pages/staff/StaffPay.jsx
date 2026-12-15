@@ -93,11 +93,11 @@ export default function StaffPay({ chat }) {
           <small>
             {r.amount > 0
               ? `${money2(r.amount)} a month to each person with ${r.stars}★ or more and a ${r.reply} min reply or faster, on their live chats`
-              : 'Off. Set an amount to reward good support.'}
+              : 'Off · set an amount to reward good support'}
           </small>
         </span>
         <button className="btn ghost sm" onClick={() => setEdit({ rule: true, amount: r.amount, stars: r.stars, reply: r.reply, err: '' })}>
-          <Icon name="edit" size={16} /> Edit
+          <Icon name="edit" size={16} /> {r.amount > 0 ? 'Edit' : 'Set amount'}
         </button>
       </div>
 

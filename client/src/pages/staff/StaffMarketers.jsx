@@ -99,7 +99,7 @@ export default function StaffMarketers({ me }) {
   return (
     <>
       {/* totals */}
-      <div className="mx-kpis">
+      <div className="mx-kpis mk-kpis">
         {kpis.map(([label, value, ic, bg, fg]) => (
           <div key={label} className="mx-kpi">
             <span className="mx-ic" style={{ background: bg, color: fg }}>

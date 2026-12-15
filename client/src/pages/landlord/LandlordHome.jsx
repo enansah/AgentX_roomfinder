@@ -9,12 +9,7 @@ import { money } from '../../lib/rooms.js';
 import { tStat, initialsOf } from '../../lib/tenants.js';
 import { planText } from '../../lib/plan.js';
 import { useAuth } from '../../lib/auth.jsx';
-
-// "Kofi A. M." from "Kofi Asante Mensah"
-const shortName = (n) => {
-  const w = n.trim().split(/\s+/);
-  return w[0] + (w.length > 1 ? ' ' + w.slice(1).map((x) => x[0].toUpperCase() + '.').join(' ') : '');
-};
+import { shortName } from '../../lib/names.js';
 
 // Landlord Home: this month's rent, who needs attention, the plan and rooms
 export default function LandlordHome() {
@@ -93,7 +88,7 @@ export default function LandlordHome() {
             ) : (
               <span className="lh-av">{initialsOf(user.name)}</span>
             )}
-            <div className="lh-grow">
+            <div className="lh-grow" title={user.name}>
               <b>{shortName(user.name)}</b>
               <small>Landlord</small>
             </div>

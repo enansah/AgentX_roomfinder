@@ -8,6 +8,8 @@ import { useAuth } from '../lib/auth.jsx';
 import { useLive } from '../lib/realtime.jsx';
 import MessagesSheet from '../components/MessagesSheet.jsx';
 import { useFabDrag } from '../lib/fabDrag.js';
+import { useRailShut } from '../lib/railShut.js';
+import { shortName } from '../lib/names.js';
 import { useIconPop } from '../lib/iconPop.js';
 import { agxSound, enterSound } from '../lib/sound.js';
 
@@ -29,15 +31,6 @@ const ITEMS = {
 };
 const ROLE_TEXT = { landlord: 'Landlord', tenant: 'Tenant', both: 'Tenant & landlord' };
 
-// remember if the side menu was folded on this device
-const readShut = () => {
-  try {
-    return localStorage.getItem('agx-rail') === 'shut';
-  } catch {
-    return false;
-  }
-};
-
 // Frame for every signed-in page (landlord, tenant or both): bottom bar on phones, side menu on tablets and PCs
 export default function LandlordLayout() {
   const { user, signOut } = useAuth();
@@ -46,7 +39,7 @@ export default function LandlordLayout() {
   // the page under a pop-up (a room, a tenant, Boost): opening or closing the pop-up doesn't replay the page
   const page = path.replace(/^(\/landlord\/rooms)\/(?!new$)[^/]+(\/boost)?$/, '$1').replace(/^(\/rooms|\/landlord\/tenants)\/[^/]+$/, '$1');
   const popRef = useIconPop(page, page === '/landlord' || page === '/rooms' || page === '/landlord/plan'); // every icon bounces on Home (landlord), Explore (tenant) and Your plan
-  const [shut, setShut] = useState(readShut);
+  const [shut, toggleRail] = useRailShut('agx-rail'); // the folded side menu is remembered on this device
   const [askOut, setAskOut] = useState(false);
   const [addMenu, setAddMenu] = useState(false);
   const [msgs, setMsgs] = useState(false);
@@ -62,14 +55,6 @@ export default function LandlordLayout() {
     nav(user.verified ? '/landlord/tenants/new' : '/landlord/verify', { state: { for: 'addTenant', from: path || '/landlord' } });
   };
 
-  // fold or open the side menu
-  const toggleRail = () => {
-    setShut(!shut);
-    try {
-      localStorage.setItem('agx-rail', shut ? 'open' : 'shut');
-    } catch {}
-  };
-
   const out = async () => {
     await signOut();
     nav('/sign-in', { replace: true });
@@ -83,7 +68,7 @@ export default function LandlordLayout() {
     .toUpperCase();
   const role = ITEMS[user.role] ? user.role : 'landlord';
   const acct = role === 'tenant' ? '/account' : '/landlord/account';
-  const shortName = user.name.split(' ')[0] + (user.name.split(' ')[1] ? ' ' + user.name.split(' ')[1][0] + '.' : '');
+  const short = shortName(user.name); // beside the photo: first name, other names as initials
 
   return (
     <div className={'ll' + (shut ? ' rail-shut' : '')}>
@@ -122,13 +107,14 @@ export default function LandlordLayout() {
 
         {/* name card and sign out at the bottom (side menu only) */}
         <div className="ll-me">
-          <Link to={acct} className="ll-me-card" title="Your account">
+          <Link to={acct} className="ll-me-card" title={user.name + ' · Your account'} aria-label={'Your account, ' + user.name}>
             <span className="ll-av">{user.photo_url ? <img src={user.photo_url} alt="" /> : initials}</span>
             <span className="ll-me-t nt">
-              <b>{shortName}</b>
+              <b>{short}</b>
               <small>{ROLE_TEXT[role]}</small>
             </span>
           </Link>
+          <i className="nav-sep" aria-hidden="true" />
           <button className="nb ll-out" onClick={() => setAskOut(true)} title="Sign out">
             <span className="pill">
               <Icon name="logout" size={20} />
