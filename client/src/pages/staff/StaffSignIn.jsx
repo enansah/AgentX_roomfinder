@@ -78,7 +78,8 @@ export default function StaffSignIn({ onIn, wait }) {
   const linkToken = new URLSearchParams(window.location.search).get('reset') || '';
   const [mode, setMode] = useState(linkToken ? 'reset' : 'in');
   const [step, setStep] = useState(linkToken ? 2 : 0);
-  const popRef = useIconPop(mode + step, false); // each step's pieces come in one after another
+  const popRef = useIconPop(mode + step, true); // each step's pieces come in one after another and their icons bounce
+  const heroRef = useIconPop('hero', true); // on opening, the words on the left come in and the shield bounces
   const [token, setToken] = useState(linkToken);
   const [role, setRole] = useState('support');
   const [f, setF] = useState({ email: '', pw: '', pw2: '', code: '', invite: '', name: '', phone: '' });
@@ -180,7 +181,7 @@ export default function StaffSignIn({ onIn, wait }) {
 
   return (
     <div className="sx-out">
-      <div className="sx-hero">
+      <div className="sx-hero" ref={heroRef}>
         <div className="sx-brand">
           <span className="sx-shield">
             <Icon name="shield" />

@@ -23,7 +23,7 @@ async function payOf(s, key, rule, stats, last) {
 }
 
 // GET /api/staff/pay (manager): the bonus rule and every Support member's pay this month
-router.get('/pay', requireStaff(true), async (req, res) => {
+router.get('/pay', requireStaff('money'), async (req, res) => {
   const key = monthKey();
   const [rule, stats, last] = await Promise.all([payRule(), chatStats(key), lastPayouts(key)]);
   const { rows } = await query(
@@ -44,7 +44,7 @@ router.get('/pay', requireStaff(true), async (req, res) => {
 });
 
 // PUT /api/staff/pay/rule {amount, stars, reply} (manager): the support bonus rule for everyone
-router.put('/pay/rule', requireStaff(true), async (req, res) => {
+router.put('/pay/rule', requireStaff('money'), async (req, res) => {
   const amount = Math.round(Number(req.body.amount) * 100) / 100;
   const stars = Math.round(Number(req.body.stars) * 10) / 10;
   const reply = Math.round(Number(req.body.reply));
@@ -57,7 +57,7 @@ router.put('/pay/rule', requireStaff(true), async (req, res) => {
 });
 
 // PUT /api/staff/pay/:id {monthly, on, pct} (manager): a Support member's monthly pay and % share
-router.put('/pay/:id', requireStaff(true), async (req, res) => {
+router.put('/pay/:id', requireStaff('money'), async (req, res) => {
   const { rows } = await query("select id, name, pay_monthly, pay_on from staff where id = $1 and role = 'support' and active", [req.params.id]);
   const s = rows[0];
   if (!s) return res.status(404).json({ error: 'Support member not found.' });
@@ -80,7 +80,7 @@ router.put('/pay/:id', requireStaff(true), async (req, res) => {
 });
 
 // POST /api/staff/pay/:id/:kind (manager): pay monthly pay, the bonus or the shares now, by MoMo
-router.post('/pay/:id/:kind', requireStaff(true), async (req, res) => {
+router.post('/pay/:id/:kind', requireStaff('money'), async (req, res) => {
   if (!['monthly', 'bonus', 'share'].includes(req.params.kind)) return res.status(404).json({ error: 'This is no longer here. Go back and try again.' });
   try {
     const r = await payStaff(req.params.id, req.params.kind, req.staff.id);

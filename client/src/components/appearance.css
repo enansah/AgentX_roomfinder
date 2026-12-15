@@ -109,3 +109,27 @@
 .ap-prev.dark .ap-l {
   display: none;
 }
+
+/* opened from a button: no dark cover, the box sits by the button (placed in AppearanceBox) */
+.shr-bg.ap-pop {
+  display: block;
+  padding: 0;
+  background: transparent;
+}
+.ap-pop .ap-box {
+  position: fixed;
+  width: min(460px, calc(100vw - 16px));
+  animation: apdrop 0.16s ease-out;
+}
+/* a short drop-in as it opens */
+@keyframes apdrop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ap-pop .ap-box {
+    animation: none;
+  }
+}

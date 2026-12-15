@@ -52,8 +52,9 @@ export default function StaffOverview({ me, go }) {
           </div>
           {d.team.map((m) => (
             <div key={m.id} className="sx-wrow">
+              {/* their picture when they have set one, else their initials */}
               <span className="sx-wav">
-                {staffInitials(m.name)}
+                {m.photo ? <img className="av-img" src={m.photo} alt="" /> : staffInitials(m.name)}
                 <i className={m.online ? 'on' : ''} />
               </span>
               <span className="sx-wt">

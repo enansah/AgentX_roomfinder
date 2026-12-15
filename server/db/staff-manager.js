@@ -23,8 +23,9 @@ async function ask(q, hidden) {
 }
 
 try {
+  // up to two managers; add more people from the Team page
   const { rows: m } = await pool.query("select name, email from staff where role = 'manager' and active");
-  if (m.length) throw new Error(`AGENTX already has a manager: ${m[0].name} (${m[0].email}).`);
+  if (m.length >= 2) throw new Error(`AGENTX already has two managers: ${m.map((x) => `${x.name} (${x.email})`).join(' and ')}.`);
 
   const email = (await ask('Work email: ')).toLowerCase();
   if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error('That email is not right.');

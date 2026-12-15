@@ -251,6 +251,7 @@ function Dash({ d, reload }) {
   const [tab, setTab] = useBackTab('home'); // phone Back goes to the tab before
   const popRef = useIconPop(tab, tab === 'home');
   const [modal, setModal] = useState(''); // 'out', 'me', 'look', 'chat', 'rate' or 'pay'
+  const [lookAt, setLookAt] = useState(null); // the Appearance button, so its pop-up opens by it
   const fab = useFabDrag('stu');
   useEffect(enterSound, []); // the student's page opened: the entry sound
   // the bank deposit form and the complaint form
@@ -1011,7 +1012,7 @@ function Dash({ d, reload }) {
               </span>
             </button>
             <i className="nav-sep" aria-hidden="true" />
-            <button className="hs-navout hs-navtheme" onClick={() => setModal('look')}>
+            <button className="hs-navout hs-navtheme" onClick={(e) => (setLookAt(e.currentTarget), setModal('look'))}>
               <Icon name={dark ? 'moon' : 'sun'} />
               <span>Appearance</span>
             </button>
@@ -1029,7 +1030,7 @@ function Dash({ d, reload }) {
       </button>
 
       {modal === 'me' && <EditMe h={{ me, role: 'student', name: h.name }} run={run} say={say} onClose={() => setModal('')} />}
-      {modal === 'look' && <AppearanceBox onClose={() => setModal('')} />}
+      {modal === 'look' && <AppearanceBox at={lookAt} onClose={() => setModal('')} />}
       {modal === 'chat' && <HelpChat as="student" onClose={() => (agxSound('exit'), setModal(''))} corner="up" />}
       {modal === 'rate' && <RateSheet path="/student/feedback" onClose={() => setModal('')} />}
       {modal === 'pay' && <HsPaySheet h={h} me={me} amount={nextPay} waiting={waiting} onClose={() => setModal('')} onDone={reload} />}

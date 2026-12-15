@@ -40,8 +40,10 @@ const VIEWS = {
   ratings: ['Ratings', 'star'],
   log: ['Activity log', 'file'],
   profile: ['Your profile', 'user'],
+  more: ['More', 'list'],
 };
-const MGR_ONLY = ['money', 'team'];
+// manager pages, each behind its area switch (the main manager can turn areas off for the other manager)
+const MGR_ONLY = { money: 'money', team: 'team' };
 
 // true on tablets and PCs (the menu becomes a side menu)
 function useWide() {
@@ -93,9 +95,11 @@ function StaffShell({ me, setMe, shut, toggleRail }) {
   const say = useToast();
   const wide = useWide();
   const isMgr = me.role === 'manager';
+  const can = (area) => isMgr && me.can?.[area] !== false;
   const loc = useLocation();
   const param = useParams().view || 'home';
-  const view = VIEWS[param] && (isMgr || !MGR_ONLY.includes(param)) ? param : 'home';
+  // the More page is for phones only; on tablets and PCs its pages are in the side menu
+  const view = VIEWS[param] && (!MGR_ONLY[param] || can(MGR_ONLY[param])) && !(param === 'more' && wide) ? param : 'home';
   const popRef = useIconPop(view, view === 'home'); // page entry: every icon on Overview, cards slide in on every page
   const [menu, setMenu] = useState('');
   useBack(() => setMenu(''), !!menu); // phone Back closes the menu
@@ -187,12 +191,18 @@ function StaffShell({ me, setMe, shut, toggleRail }) {
     it('chat', 'Chat', 'chat', chatNew),
     ...(isMgr
       ? wide
-        ? [MONEY, it('marketers', 'Marketers', 'speaker'), it('team', 'Team', 'user'), it('ratings', 'Ratings', 'star'), it('log', 'Log', 'file')]
+        ? [
+            ...(can('money') ? [MONEY] : []),
+            it('marketers', 'Marketers', 'speaker'),
+            ...(can('team') ? [it('team', 'Team', 'user')] : []),
+            it('ratings', 'Ratings', 'star'),
+            it('log', 'Log', 'file'),
+          ]
         : [
-            MONEY,
+            ...(can('money') ? [MONEY] : []),
             more([
               ['marketers', 'Marketers', 'speaker'],
-              ['team', 'Team', 'user'],
+              ...(can('team') ? [['team', 'Team', 'user']] : []),
               ['ratings', 'Ratings', 'star'],
               ['log', 'Activity log', 'file'],
             ]),
@@ -207,6 +217,7 @@ function StaffShell({ me, setMe, shut, toggleRail }) {
             ]),
           ]),
   ];
+  const moreKids = items.find((x) => x.v === 'more')?.kids || [];
   const ini = staffInitials(me.name);
   const short = shortName(me.name); // beside the photo: first name, other names as initials
   const av = <span className="sp-av">{me.photo ? <img className="av-img" src={me.photo} alt="" /> : ini}</span>;
@@ -250,6 +261,20 @@ function StaffShell({ me, setMe, shut, toggleRail }) {
         {view === 'ratings' && <StaffRatings />}
         {view === 'money' && <StaffMoney />}
         {view === 'marketers' && <StaffMarketers me={me} />}
+        {view === 'more' && (
+          // phone More page: the pages that don't fit in the bottom bar
+          <div className="card sx-more">
+            {moreKids.map(([k, label, ic]) => (
+              <button key={k} onClick={() => go(k)}>
+                <span className="sx-mi">
+                  <Icon name={ic} size={18} />
+                </span>
+                {label}
+                <Icon name="next" size={16} className="nchev" />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* the menu */}
@@ -263,8 +288,9 @@ function StaffShell({ me, setMe, shut, toggleRail }) {
           <Logo />
         </div>
         {items.map((x) => {
-          const kids = x.kids || null;
-          const on = kids ? kids.some(([k]) => k.split('?')[0] === view) : view === x.v;
+          const page = x.v === 'more'; // More opens its own page; Money still opens a small list
+          const kids = page ? null : x.kids || null;
+          const on = x.kids ? x.v === view || x.kids.some(([k]) => k.split('?')[0] === view) : view === x.v;
           const open = !!kids && menu === x.v;
           return (
             <div key={x.v} className="snav-it">

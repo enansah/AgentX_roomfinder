@@ -50,28 +50,45 @@ export async function endStaff(req, res) {
   res.clearCookie(COOKIE, { path: '/' });
 }
 
+// Manager areas the main manager can switch off for the other manager (migration 037). The main manager is the
+// earliest active manager; they always have everything. Before migration 037 there is no switch, so all stay on.
+export const AREAS = ['team', 'money', 'marketers', 'chats', 'log'];
+export const MAIN_SQL = "(select m.id from staff m where m.role = 'manager' and m.active order by m.created_at, m.id limit 1)";
+const STAFF_COLS = `s.id, s.email, s.name, s.phone, s.role, s.photo_url, s.away, s.chat_access, s.team_read_at, s.created_at,
+                    to_jsonb(s) -> 'perms' as perms, s.id = ${MAIN_SQL} as main`;
+// may this person use a manager area? (no area: any manager)
+export const canDo = (s, area) => !!s && s.role === 'manager' && (!!s.main || !area || s.perms?.[area] !== false);
+// what the staff site may show this person
+export const canList = (s) => Object.fromEntries(AREAS.map((a) => [a, canDo(s, a)]));
+
 // the signed-in staff member for this request, or null (removed people are signed out)
 export async function currentStaff(req) {
   const token = readCookie(req);
   if (!token) return null;
   const { rows } = await query(
-    `select s.id, s.email, s.name, s.phone, s.role, s.photo_url, s.away, s.chat_access, s.team_read_at, s.created_at
-       from staff_sessions ss join staff s on s.id = ss.staff_id
+    `select ${STAFF_COLS} from staff_sessions ss join staff s on s.id = ss.staff_id
       where ss.token_hash = $1 and ss.expires_at > now() and s.active`,
     [hash(token)],
   );
+  return rows[0] || null;
+}
+// the same, by id (for the live chat socket, so switches count straight away)
+export async function staffById(id) {
+  const { rows } = await query(`select ${STAFF_COLS} from staff s where s.id = $1 and s.active`, [id]);
   return rows[0] || null;
 }
 
 // add a line to the activity log
 export const logStaff = (staffId, what) => query('insert into staff_log (staff_id, what) values ($1, $2)', [staffId, what]);
 
-// route guard: signed-in staff (managers only when asked); also notes when they were last seen
-export const requireStaff = (managerOnly) => async (req, res, next) => {
+// route guard: signed-in staff; `need` true = any manager, or an area name = a manager with that area on.
+// Also notes when they were last seen.
+export const requireStaff = (need) => async (req, res, next) => {
   try {
     const s = await currentStaff(req);
     if (!s) return res.status(401).json({ error: 'Please sign in first.' });
-    if (managerOnly && s.role !== 'manager') return res.status(403).json({ error: 'Only the manager can do this.' });
+    if (need && !canDo(s, need === true ? null : need))
+      return res.status(403).json({ error: s.role === 'manager' ? 'The main manager has turned this off for you.' : 'Only the manager can do this.' });
     req.staff = s;
     query("update staff set last_seen = now() where id = $1 and (last_seen is null or last_seen < now() - interval '1 minute')", [s.id]).catch(() => {});
     next();

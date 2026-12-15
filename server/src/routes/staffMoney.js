@@ -75,7 +75,7 @@ function shape(p) {
 }
 
 // GET /api/staff/money?side=all|homes|hostels&kind=…&q=… (manager only): totals, the types present and the payments
-router.get('/money', requireStaff(true), async (req, res) => {
+router.get('/money', requireStaff('money'), async (req, res) => {
   const side = ['homes', 'hostels'].includes(req.query.side) ? req.query.side : 'all';
   const purposes = side === 'homes' ? HOMES : side === 'hostels' ? HOSTELS : [...HOMES, ...HOSTELS];
   const { rows } = await query(

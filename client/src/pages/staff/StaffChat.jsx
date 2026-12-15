@@ -5,6 +5,7 @@ import Icon from '../../components/Icon.jsx';
 import { api } from '../../lib/api.js';
 import { useToast } from '../../lib/toast.jsx';
 import { staffInitials } from './staffUtil.js';
+import { agxSound } from '../../lib/sound.js';
 
 const hm = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const first = (n) => String(n || '').split(/\s+/)[0];
@@ -32,7 +33,7 @@ function Ava({ name, photo, cls = '' }) {
 // Chat: Team chat and people's help chats (Mine, Waiting, All open for the manager, Solved), and the open chat
 export default function StaffChat({ me, socket, wide, onChange }) {
   const say = useToast();
-  const isMgr = me.role === 'manager';
+  const isMgr = me.role === 'manager' && me.can?.chats !== false; // sees all chats and can move them
   const [params, setParams] = useSearchParams();
   const openId = params.get('c') || '';
   const [tab, setTab] = useState('mine');
@@ -87,8 +88,8 @@ export default function StaffChat({ me, socket, wide, onChange }) {
   // the manager's list of teammates for "Assign to" (fresh each time a chat opens, so online/away is current)
   useEffect(() => {
     if (isMgr && openId && openId !== 'team')
-      api('/staff/team')
-        .then((d) => setPeople(d.members.filter((m) => m.active && (m.chat_access || m.role === 'manager'))))
+      api('/staff/chat-people')
+        .then((d) => setPeople(d.people))
         .catch(() => {});
   }, [isMgr, openId, me.away]);
 
@@ -128,8 +129,9 @@ export default function StaffChat({ me, socket, wide, onChange }) {
     end.current?.scrollIntoView({ block: 'end' });
   }, [th, typing]);
 
-  const open = (id) => setParams({ c: id }, { replace: !!openId });
-  const close = () => setParams({}, { replace: true });
+  // opening a chat pops and closing it falls, the same sounds as the chat on the user side
+  const open = (id) => (id !== openId && agxSound('msg'), setParams({ c: id }, { replace: !!openId }));
+  const close = () => (agxSound('exit'), setParams({}, { replace: true }));
 
   // Take, Mark as solved, Assign to
   const act = async (path, body, done) => {

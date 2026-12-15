@@ -19,7 +19,8 @@ const monthsLeft = (at) => 12 - Math.floor((Date.now() - new Date(at)) / (30.4 *
 // Marketers: who brings landlords and hostels to AGENTX, what they earned and paying them (paying is manager only)
 export default function StaffMarketers({ me }) {
   const say = useToast();
-  const isMgr = me.role === 'manager';
+  const isMgr = me.role === 'manager' && me.can?.marketers !== false; // sees every marketer
+  const canPay = me.role === 'manager' && me.can?.money !== false;
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
   const [open, setOpen] = useState(null);
@@ -170,7 +171,7 @@ export default function StaffMarketers({ me }) {
                     {m.failed && <span className="mk-failw">{m.failed.reason || 'The MoMo payment did not go through.'}</span>}
                   </div>
                   <div className="mk-acts">
-                    {isMgr && m.owed > 0 && (
+                    {canPay && m.owed > 0 && (
                       <button className="btn pri sm" onClick={() => setAsk(m)}>
                         <Icon name="cash" size={16} /> {m.failed ? 'Try again' : 'Pay ' + money2(m.owed) + ' by MoMo'}
                       </button>
@@ -208,7 +209,9 @@ export default function StaffMarketers({ me }) {
                 </div>
               );
             })}
-            {d.list.length === 0 && <div className="card sx-none">No marketers yet. Add the first one.</div>}
+            {d.list.length === 0 && (
+              <div className="card sx-none">{isMgr ? 'No marketers yet. Add the first one.' : 'You have no marketers yet. Add your first one.'}</div>
+            )}
           </div>
         </div>
 

@@ -65,7 +65,7 @@ export default function Partners() {
   const say = useToast();
   const { dark } = useTheme();
   const [d, setD] = useState(null); // { me, pays } or false when signed out
-  const [look, setLook] = useState(false);
+  const [look, setLook] = useState(false); // the Appearance button while its pop-up is open
   const [askOut, setAskOut] = useState(false); // asking before signing out
   useNoIndex(); // search engines leave the marketer page out
 
@@ -104,7 +104,7 @@ export default function Partners() {
             <small>{HOST}</small>
           </span>
           <span className="mp2-acts">
-            <button className="mp-link" onClick={() => setLook(true)} aria-haspopup="dialog" aria-label="Appearance" title="Appearance">
+            <button className="mp-link" onClick={(e) => setLook(e.currentTarget)} aria-haspopup="dialog" aria-label="Appearance" title="Appearance">
               <Icon name={dark ? 'moon' : 'sun'} /> <span className="mp-lbl">Appearance</span>
             </button>
             {d && (
@@ -118,7 +118,7 @@ export default function Partners() {
         {!d && <Gate wait={d === null} onIn={() => load().then(() => say('Signed in.'))} />}
         {d && <Pages d={d} tab={tab} go={(t) => nav(partnersPath(t))} />}
       </div>
-      {look && <AppearanceBox onClose={() => setLook(false)} />}
+      {look && <AppearanceBox at={look} onClose={() => setLook(false)} />}
       {askOut && (
         <SignOutAsk
           text="You will need your MoMo number and a code to sign back in. Your code and earnings stay safe."

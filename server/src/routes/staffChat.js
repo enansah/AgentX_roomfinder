@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import { query } from '../db.js';
 import { sendSms } from '../lib/sms.js';
-import { logStaff, requireStaff } from '../lib/staffSession.js';
-import { firstName, isPersonOn, releaseChats, sayTeam, systemLine, toPerson, toStaff, toTeam } from '../lib/helpLive.js';
+import { canDo, logStaff, requireStaff } from '../lib/staffSession.js';
+import { SEES, canSee, firstName, isPersonOn, releaseChats, sayTeam, systemLine, toChatStaff, toPerson, toStaff, toTeam } from '../lib/helpLive.js';
 
 // Staff site: Chat (people's help chats and Team chat), and the manager's chat access switch
 const router = Router();
@@ -31,6 +31,8 @@ const view = (c) => ({
   lastAt: c.last_at,
 });
 const chatOf = async (id) => (await query(CHAT + ' where c.id = $1', [id])).rows[0];
+// a chat this staff member may see (see SEES), or nothing, so others' chats answer "Chat not found."
+const myChat = async (staff, id) => ((await canSee(staff, id)) ? chatOf(id) : null);
 
 // open chats with no message for 24 hours close by themselves
 async function closeQuiet() {
@@ -40,7 +42,8 @@ async function closeQuiet() {
   for (const c of rows) await systemLine(c, 'This chat closed by itself after 24 hours with no reply.');
 }
 
-// GET /api/staff/chats: Team chat and every chat this person may see, newest first, with the last message and unread dot
+// GET /api/staff/chats: Team chat and the chats this person may see (all for the manager), newest first, with the last
+// message and unread dot
 router.get('/chats', requireStaff(), async (req, res) => {
   const me = req.staff;
   const { rows: team } = await query(
@@ -57,8 +60,9 @@ router.get('/chats', requireStaff(), async (req, res) => {
       `select c.*, (select row_to_json(l) from (select kind, body, created_at from support_messages where chat_id = c.id order by id desc limit 1) l) as last,
               exists (select 1 from support_messages m where m.chat_id = c.id and m.kind = 'user' and m.created_at > coalesce(c.staff_read_at, 'epoch')) as unread_any,`,
     )}
-      where c.status <> 'solved' or c.solved_at > now() - interval '30 days'
+      where (c.status <> 'solved' or c.solved_at > now() - interval '30 days') and ($2::boolean or ${SEES})
       order by c.last_at desc limit 300`,
+    [me.id, canDo(me, 'chats')],
   );
   res.json({
     team: team[0],
@@ -75,7 +79,7 @@ router.get('/chats', requireStaff(), async (req, res) => {
 // GET /api/staff/chats/:id: one chat with its messages and notes; marks it read
 router.get('/chats/:id', requireStaff(), async (req, res) => {
   if (!canChat(req.staff)) return noAccess(res);
-  const c = await chatOf(req.params.id);
+  const c = await myChat(req.staff, req.params.id);
   if (!c) return res.status(404).json({ error: 'Chat not found.' });
   const { rows: msgs } = await query(
     `select m.id, m.kind, m.body, m.created_at, m.staff_id, s.name as by from support_messages m left join staff s on s.id = m.staff_id
@@ -89,11 +93,11 @@ router.get('/chats/:id', requireStaff(), async (req, res) => {
 // POST /api/staff/chats/:id/take: a waiting chat becomes mine
 router.post('/chats/:id/take', requireStaff(), async (req, res) => {
   if (!canChat(req.staff)) return noAccess(res);
-  const c = await chatOf(req.params.id);
+  const c = await myChat(req.staff, req.params.id);
   if (!c) return res.status(404).json({ error: 'Chat not found.' });
   const { rowCount } = await query("update support_chats set status = 'open', assignee = $2 where id = $1 and status = 'waiting'", [c.id, req.staff.id]);
   if (!rowCount) return res.status(400).json({ error: 'Someone else already took this chat.' });
-  await systemLine(c, firstName(req.staff.name) + ' joined the chat.');
+  await systemLine(c, firstName(req.staff.name) + ' joined the chat.', req.staff.id);
   await logStaff(req.staff.id, 'Took the chat with ' + view(c).name);
   res.json({ ok: true });
 });
@@ -103,15 +107,25 @@ router.post('/chats/:id/solve', requireStaff(), async (req, res) => {
   if (!canChat(req.staff)) return noAccess(res);
   const c = await chatOf(req.params.id);
   if (!c || c.status !== 'open') return res.status(400).json({ error: 'Only an open chat can be marked as solved.' });
-  if (String(c.assignee) !== String(req.staff.id) && req.staff.role !== 'manager') return res.status(403).json({ error: 'This chat is with someone else.' });
+  if (String(c.assignee) !== String(req.staff.id) && !canDo(req.staff, 'chats')) return res.status(403).json({ error: 'This chat is with someone else.' });
   await query("update support_chats set status = 'solved', solved_by = $2, solved_at = now() where id = $1", [c.id, req.staff.name]);
   await systemLine(c, 'Chat ended by ' + firstName(req.staff.name) + '. Marked as solved.');
   await logStaff(req.staff.id, 'Marked the chat with ' + view(c).name + ' as solved');
   res.json({ ok: true });
 });
 
+// GET /api/staff/chat-people: teammates a chat can be moved to (managers with the chats area on)
+router.get('/chat-people', requireStaff('chats'), async (req, res) => {
+  const { rows } = await query(
+    `select s.id, s.name, s.role, s.photo_url as photo, (not s.away and s.last_seen > now() - interval '10 minutes'
+              and exists (select 1 from staff_sessions ss where ss.staff_id = s.id and ss.expires_at > now())) as online
+       from staff s where s.active and s.deleted_at is null and (s.chat_access or s.role = 'manager') order by s.name`,
+  );
+  res.json({ people: rows });
+});
+
 // POST /api/staff/chats/:id/assign { staffId }: the manager moves a chat to a teammate with chat access
-router.post('/chats/:id/assign', requireStaff(true), async (req, res) => {
+router.post('/chats/:id/assign', requireStaff('chats'), async (req, res) => {
   const c = await chatOf(req.params.id);
   if (!c || c.status === 'solved') return res.status(400).json({ error: 'This chat has ended.' });
   const { rows } = await query("select id, name from staff where id = $1 and active and (chat_access or role = 'manager')", [req.body?.staffId]);
@@ -119,7 +133,7 @@ router.post('/chats/:id/assign', requireStaff(true), async (req, res) => {
   const to = rows[0];
   if (String(c.assignee) === String(to.id)) return res.json({ ok: true });
   await query("update support_chats set status = 'open', assignee = $2 where id = $1", [c.id, to.id]);
-  await systemLine(c, firstName(to.name) + ' joined the chat.');
+  await systemLine(c, firstName(to.name) + ' joined the chat.', to.id);
   toStaff(to.id, 'help:new', { chatId: String(c.id) });
   await logStaff(req.staff.id, 'Moved the chat with ' + view(c).name + ' to ' + to.name);
   res.json({ ok: true });
@@ -133,13 +147,13 @@ router.post('/chats/:id/send', requireStaff(), async (req, res) => {
     .slice(0, 2000);
   if (!text) return res.status(400).json({ error: 'Type a message first.' });
   const note = !!req.body?.note;
-  let c = await chatOf(req.params.id);
+  let c = await myChat(req.staff, req.params.id);
   if (!c) return res.status(404).json({ error: 'Chat not found.' });
   if (c.status === 'solved' && !note) return res.status(400).json({ error: 'This chat has ended.' });
   // replying to a waiting chat takes it
   if (!note && c.status === 'waiting') {
     await query("update support_chats set status = 'open', assignee = $2 where id = $1", [c.id, req.staff.id]);
-    await systemLine(c, firstName(req.staff.name) + ' joined the chat.');
+    await systemLine(c, firstName(req.staff.name) + ' joined the chat.', req.staff.id);
     await logStaff(req.staff.id, 'Took the chat with ' + view(c).name);
     c = await chatOf(c.id);
   }
@@ -161,7 +175,7 @@ router.post('/chats/:id/send', requireStaff(), async (req, res) => {
       if (rowCount) await sendSms(c.phone, `${firstName(req.staff.name)} from the AGENTX team replied to your chat. Open AGENTX to read it.`);
     }
   }
-  toTeam('help:chat', { chatId: String(c.id), msg });
+  await toChatStaff(c, 'help:chat', { chatId: String(c.id), msg }); // only staff who may see this chat get the words
   res.status(201).json({ msg });
 });
 
@@ -179,7 +193,7 @@ router.post('/chats/start', requireStaff(), async (req, res) => {
   if (!c) c = (await query("insert into support_chats (user_id, status, assignee) values ($1, 'open', $2) returning *", [r.user_id, req.staff.id])).rows[0];
   else if (c.status === 'waiting') await query("update support_chats set status = 'open', assignee = $2 where id = $1", [c.id, req.staff.id]);
   await systemLine(c, `About a report: ${r.reason}` + (r.type ? ` (${r.type} in ${r.area})` : '') + '.');
-  if (String(c.assignee) !== String(req.staff.id)) await systemLine(c, firstName(req.staff.name) + ' joined the chat.');
+  if (String(c.assignee) !== String(req.staff.id)) await systemLine(c, firstName(req.staff.name) + ' joined the chat.', req.staff.id);
   await logStaff(req.staff.id, 'Started a chat about a report with ' + view(await chatOf(c.id)).name);
   res.json({ id: c.id });
 });
@@ -209,7 +223,7 @@ router.post('/team-chat', requireStaff(), async (req, res) => {
 });
 
 // POST /api/staff/members/:id/chat { on }: the manager turns a Support member's chat access on or off
-router.post('/members/:id/chat', requireStaff(true), async (req, res) => {
+router.post('/members/:id/chat', requireStaff('team'), async (req, res) => {
   const on = !!req.body?.on;
   const { rows } = await query("update staff set chat_access = $2 where id = $1 and role = 'support' returning id, name", [req.params.id, on]);
   if (!rows.length) return res.status(404).json({ error: 'Team member not found.' });

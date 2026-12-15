@@ -46,6 +46,7 @@ export default function Account() {
   const [data, setData] = useState(null);
   const [loadErr, setLoadErr] = useState('');
   const [sheet, setSheet] = useState('');
+  const [lookAt, setLookAt] = useState(null); // the Appearance row, so its pop-up opens beneath it
   const [legal, setLegal] = useState('');
   const [askOut, setAskOut] = useState(false);
   const [push, setPush] = useState(null);
@@ -195,7 +196,7 @@ export default function Account() {
           <div className="card acc-set">
             <SetRow icon="user" title="Edit profile" sub="Name, photo and phone number" onClick={() => setSheet('profile')} />
             {isLandlord && <SetRow icon="cash" title="Where rent is paid to" sub={payoutLine(data.payout)} onClick={() => setSheet('payout')} />}
-            <SetRow icon={dark ? 'moon' : 'sun'} title="Appearance" sub={THEME_NAMES[pref]} onClick={() => setSheet('look')} />
+            <SetRow icon={dark ? 'moon' : 'sun'} title="Appearance" sub={THEME_NAMES[pref]} onClick={(e) => (setLookAt(e.currentTarget), setSheet('look'))} />
             <SetRow icon="bell" title="Notifications" sub={notifText} onClick={() => setSheet('notifs')} />
             <SetRow
               icon="flag"
@@ -274,7 +275,7 @@ export default function Account() {
             ))}
         </Sheet>
       )}
-      {sheet === 'look' && <AppearanceBox onClose={() => setSheet('')} />}
+      {sheet === 'look' && <AppearanceBox at={lookAt} onClose={() => setSheet('')} />}
       {sheet === 'delete' && <DeleteSheet onClose={() => setSheet('')} />}
       {legal && <LegalBox start={legal.start} who={legal.who} onClose={() => setLegal('')} />}
 

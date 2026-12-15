@@ -7,7 +7,7 @@ import { hash } from '../lib/session.js';
 import { sendEmail } from '../lib/email.js';
 import { releaseChats, sayTeam } from '../lib/helpLive.js';
 import { shareOf } from '../lib/staffPay.js';
-import { hashPw, checkPw, pwProblem, startStaff, endStaff, logStaff, requireStaff } from '../lib/staffSession.js';
+import { AREAS, MAIN_SQL, canDo, canList, hashPw, checkPw, pwProblem, startStaff, endStaff, logStaff, requireStaff } from '../lib/staffSession.js';
 
 const router = Router();
 const isDev = process.env.NODE_ENV !== 'production';
@@ -23,6 +23,10 @@ const cleanEmail = (e) =>
     .toLowerCase();
 const emailOk = (e) => /^\S+@\S+\.\S+$/.test(e);
 const roleName = (r) => (r === 'manager' ? 'Manager' : 'Support team');
+// AGENTX can have up to two managers at once (the database holds this too, migration 036)
+const MAX_MGRS = 2;
+const TOO_MANY = 'AGENTX can have at most two managers.';
+const mgrCount = async (db = { query }) => (await db.query("select count(*)::int as n from staff where role = 'manager' and active")).rows[0].n;
 const phoneEnd = (p) => String(p).slice(-2);
 // average reply this week: "Under 1 min", "4 min", "2 h 10 min", or '' with no chats yet
 const replyText = (m) => (m == null ? '' : m < 1 ? 'Under 1 min' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''));
@@ -30,7 +34,18 @@ const replyText = (m) => (m == null ? '' : m < 1 ? 'Under 1 min' : m < 60 ? m + 
 const byEmail = async (email) => (await query('select * from staff where lower(email) = $1 and deleted_at is null', [email])).rows[0];
 
 // what the staff site needs about the signed-in person
-const meOf = (s) => ({ id: s.id, name: s.name, email: s.email, phone: s.phone, role: s.role, photo: s.photo_url, away: s.away });
+// `main`: the main manager; `can`: which manager areas the staff site shows them
+const meOf = (s) => ({
+  id: s.id,
+  name: s.name,
+  email: s.email,
+  phone: s.phone,
+  role: s.role,
+  photo: s.photo_url,
+  away: s.away,
+  main: !!s.main,
+  can: canList(s),
+});
 
 // online: signed in on a device in the last 10 minutes and not set to Away
 const ONLINE = `(s.active and not s.away and s.last_seen > now() - interval '10 minutes'
@@ -207,14 +222,17 @@ router.post('/join', async (req, res) => {
   if (d.error) return res.status(400).json({ error: d.error });
   const bad = await checkCode(d.phone, 'staff', String(req.body.smsCode || '').trim());
   if (bad) return res.status(400).json({ error: bad });
-  if (r.inv.role === 'manager') {
-    const { rows: m } = await query("select 1 from staff where role = 'manager' and active");
-    if (m.length) return res.status(409).json({ error: 'AGENTX already has a manager. Ask for a Support team invite.' });
-  }
+  if (r.inv.role === 'manager' && (await mgrCount()) >= MAX_MGRS)
+    return res.status(409).json({ error: 'AGENTX already has two managers. Ask for a Support team invite.' });
   const { rows } = await query(
     'insert into staff (email, name, phone, role, pw_hash, invited_by) values ($1, $2, $3, $4, $5, $6) on conflict do nothing returning *',
     [r.email, d.name, d.phone, r.inv.role, await hashPw(req.body.pw), r.inv.invited_by],
-  );
+  ).catch((e) => {
+    // two managers joined at the same moment: the database lets only one through
+    if (e.code === '23505' && /managers/.test(e.message)) return { rows: null };
+    throw e;
+  });
+  if (rows === null) return res.status(409).json({ error: 'AGENTX already has two managers. Ask for a Support team invite.' });
   if (!rows.length) return res.status(409).json({ error: 'This email already has a staff account. Sign in instead.' });
   const s = rows[0];
   await query("update staff_invites set status = 'joined', joined_at = now(), staff_id = $2 where id = $1", [r.inv.id, s.id]);
@@ -342,10 +360,10 @@ router.get('/overview', requireStaff(), async (req, res) => {
       at: r.created_at,
     })),
   };
-  if (req.staff.role === 'manager') {
+  if (canDo(req.staff, 'team')) {
     // "done" counts their work in the activity log this week (not signing in or out)
     const { rows: team } = await query(
-      `select s.id, s.name, ${ONLINE} as online,
+      `select s.id, s.name, s.photo_url as photo, ${ONLINE} as online,
               (select count(*)::int from staff_log l where l.staff_id = s.id and l.at > now() - interval '7 days'
                  and l.what !~ '^(Signed|Set to|Joined|Reset their|Changed their)') as done
          from staff s where s.active order by s.role = 'manager' desc, s.name`,
@@ -359,9 +377,10 @@ router.get('/overview', requireStaff(), async (req, res) => {
 
 // ---------- the team (manager only) ----------
 // GET /api/staff/team: members, invites and the three numbers
-router.get('/team', requireStaff(true), async (req, res) => {
+router.get('/team', requireStaff('team'), async (req, res) => {
   const { rows: members } = await query(
     `select s.id, s.name, s.email, s.role, s.photo_url as photo, s.active, s.chat_access, ${ONLINE} as online,
+            to_jsonb(s) -> 'perms' as perms, s.id = ${MAIN_SQL} as main,
             (select count(*)::int from staff_log l where l.staff_id = s.id and l.at > now() - interval '7 days'
                and l.what !~ '^(Signed|Set to|Joined|Reset their|Changed their)') as done
        from staff s where s.deleted_at is null order by s.active desc, s.role = 'manager' desc, s.name`,
@@ -374,8 +393,8 @@ router.get('/team', requireStaff(true), async (req, res) => {
   res.json({ members, invites });
 });
 
-// POST /api/staff/invites: invite a teammate by email (only one manager is allowed)
-router.post('/invites', requireStaff(true), async (req, res) => {
+// POST /api/staff/invites: invite a teammate by email (a manager only while there are fewer than two)
+router.post('/invites', requireStaff('team'), async (req, res) => {
   const email = cleanEmail(req.body.email);
   const role = req.body.role === 'manager' ? 'manager' : 'support';
   const name = String(req.body.name || '').trim() || null;
@@ -383,7 +402,7 @@ router.post('/invites', requireStaff(true), async (req, res) => {
   const have = await byEmail(email);
   if (have && have.active) return res.status(409).json({ error: 'This person is already on the team' });
   if (have) return res.status(409).json({ error: 'This email had access before. Give it back from Team members.' });
-  if (role === 'manager') return res.status(409).json({ error: 'AGENTX can have only one manager, and you are the manager.' });
+  if (role === 'manager' && (await mgrCount()) >= MAX_MGRS) return res.status(409).json({ error: TOO_MANY });
   const { rows: w } = await query("select 1 from staff_invites where lower(email) = $1 and status = 'sent' and expires_at > now()", [email]);
   if (w.length) return res.status(409).json({ error: 'An invite is already waiting for this email. Resend it below.' });
   let inv;
@@ -401,7 +420,7 @@ router.post('/invites', requireStaff(true), async (req, res) => {
 });
 
 // POST /api/staff/invites/:id/resend: email it again; it now lasts another 7 days
-router.post('/invites/:id/resend', requireStaff(true), async (req, res) => {
+router.post('/invites/:id/resend', requireStaff('team'), async (req, res) => {
   const { rows } = await query(
     `update staff_invites set status = 'sent', sent_at = now(), expires_at = now() + make_interval(days => $2)
       where id = $1 and status = 'sent' returning *`,
@@ -414,7 +433,7 @@ router.post('/invites/:id/resend', requireStaff(true), async (req, res) => {
 });
 
 // POST /api/staff/invites/:id/cancel: the code stops working
-router.post('/invites/:id/cancel', requireStaff(true), async (req, res) => {
+router.post('/invites/:id/cancel', requireStaff('team'), async (req, res) => {
   const { rows } = await query("update staff_invites set status = 'cancelled' where id = $1 and status = 'sent' returning email", [req.params.id]);
   if (!rows.length) return res.status(404).json({ error: 'This invite was already used or cancelled.' });
   await logStaff(req.staff.id, 'Cancelled the invite for ' + rows[0].email);
@@ -422,15 +441,18 @@ router.post('/invites/:id/cancel', requireStaff(true), async (req, res) => {
 });
 
 // POST /api/staff/members/:id/access: remove someone's access, or give it back
-router.post('/members/:id/access', requireStaff(true), async (req, res) => {
+router.post('/members/:id/access', requireStaff('team'), async (req, res) => {
   const id = Number(req.params.id);
   if (String(id) === String(req.staff.id)) return res.status(400).json({ error: 'You cannot change your own access.' });
   const active = req.body.active === true;
+  // the other manager can't be removed; only they can step down
+  const { rows: who } = await query('select role from staff where id = $1', [id]);
+  if (!active && who[0]?.role === 'manager') return res.status(403).json({ error: "You can't remove the other manager. Only they can step down." });
   const { rows } = await query('update staff set active = $2, away = false where id = $1 and deleted_at is null returning name', [id, active]).catch((e) => {
     if (e.code === '23505') return { rows: null };
     throw e;
   });
-  if (rows === null) return res.status(409).json({ error: 'AGENTX can have only one manager.' });
+  if (rows === null) return res.status(409).json({ error: TOO_MANY });
   if (!rows.length) return res.status(404).json({ error: 'This is no longer here. Go back and try again.' });
   if (!active) {
     await query('delete from staff_sessions where staff_id = $1', [id]);
@@ -442,7 +464,7 @@ router.post('/members/:id/access', requireStaff(true), async (req, res) => {
 
 // POST /api/staff/members/:id/delete: delete a removed member for good. Their details are wiped and the row stays,
 // so the activity log, chats and payments still point at "Removed member". Not while money is still open for them.
-router.post('/members/:id/delete', requireStaff(true), async (req, res) => {
+router.post('/members/:id/delete', requireStaff('team'), async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id === Number(req.staff.id)) return res.status(400).json({ error: 'You cannot delete yourself.' });
   const { rows: found } = await query('select id, name, email, active from staff where id = $1 and deleted_at is null', [id]);
@@ -451,8 +473,7 @@ router.post('/members/:id/delete', requireStaff(true), async (req, res) => {
   if (s.active) return res.status(400).json({ error: 'Remove their access first, then you can delete them.' });
   // the typed name must match, so nobody is deleted by a slip
   const typed = String(req.body.name || '').trim();
-  if (typed.toLowerCase() !== s.name.trim().toLowerCase())
-    return res.status(400).json({ error: 'Type their name exactly as shown to delete them.' });
+  if (typed.toLowerCase() !== s.name.trim().toLowerCase()) return res.status(400).json({ error: 'Type their name exactly as shown to delete them.' });
   const sh = await shareOf(id);
   if (sh.owed > 0)
     return res.status(409).json({ error: `${s.name} is still owed GH₵${sh.owed.toFixed(2)} from marketer and porter shares. Pay it first, then delete them.` });
@@ -487,10 +508,12 @@ router.post('/members/:id/delete', requireStaff(true), async (req, res) => {
 });
 
 // POST /api/staff/members/:id/reset: email them a link to set a new password (30 minutes); signs them out everywhere
-router.post('/members/:id/reset', requireStaff(true), async (req, res) => {
+router.post('/members/:id/reset', requireStaff('team'), async (req, res) => {
   const id = Number(req.params.id);
-  const { rows } = await query('select id, name, email from staff where id = $1 and active and id <> $2', [id, req.staff.id]);
+  const { rows } = await query('select id, name, email, role from staff where id = $1 and active and id <> $2', [id, req.staff.id]);
   if (!rows.length) return res.status(404).json({ error: 'This is no longer here. Go back and try again.' });
+  // signing the other manager out with a reset is not allowed; they use "Forgot password?" themselves
+  if (rows[0].role === 'manager') return res.status(403).json({ error: "You can't reset the other manager's password. They can use Forgot password." });
   const token = await newReset(id, 30);
   await query('delete from staff_sessions where staff_id = $1', [id]);
   const link = SITE + (process.env.STAFF_URL ? '/' : '') + '?reset=' + token;
@@ -499,17 +522,88 @@ router.post('/members/:id/reset', requireStaff(true), async (req, res) => {
   res.json({ email: rows[0].email, ...(isDev ? { devLink: link } : {}) });
 });
 
-// GET /api/staff/log?who=ID: the activity log, newest first (everyone on the team can read it)
+// POST /api/staff/members/:id/promote: make an active Support member a manager, while there are fewer than two.
+// The lock makes two at once wait in turn, so both can't pass the count.
+router.post('/members/:id/promote', requireStaff('team'), async (req, res) => {
+  const id = Number(req.params.id);
+  const db = await pool.connect();
+  let name;
+  try {
+    await db.query('begin');
+    await db.query("select pg_advisory_xact_lock(hashtext('staff_managers'))");
+    const { rows } = await db.query("select name from staff where id = $1 and role = 'support' and active and deleted_at is null for update", [id]);
+    if (!rows.length) throw Object.assign(new Error('Only an active Support member can be made a manager.'), { status: 400 });
+    if ((await mgrCount(db)) >= MAX_MGRS) throw Object.assign(new Error(TOO_MANY), { status: 409 });
+    await db.query("update staff set role = 'manager' where id = $1", [id]);
+    await db.query('commit');
+    name = rows[0].name;
+  } catch (e) {
+    await db.query('rollback');
+    const full = e.code === '23505'; // the database's own limit (before migration 036: one manager only)
+    if (e.status || full) return res.status(e.status || 409).json({ error: full ? TOO_MANY : e.message });
+    throw e;
+  } finally {
+    db.release();
+  }
+  await logStaff(req.staff.id, 'Made ' + name + ' a manager');
+  res.json({ ok: true, name });
+});
+
+// POST /api/staff/members/:id/perms { perms }: the main manager picks which manager areas the other manager sees.
+// They count on the other manager's next request (and straight away in live chat).
+const AREA_NAMES = { team: 'Team', money: 'Money and pay', marketers: 'All marketers', chats: 'All live chats', log: "Everyone's log" };
+router.post('/members/:id/perms', requireStaff(true), async (req, res) => {
+  if (!req.staff.main) return res.status(403).json({ error: 'Only the main manager can change this.' });
+  const perms = Object.fromEntries(AREAS.map((a) => [a, req.body?.perms?.[a] !== false]));
+  const { rows } = await query("update staff set perms = $2 where id = $1 and role = 'manager' and active and id <> $3 returning name", [
+    req.params.id,
+    perms,
+    req.staff.id,
+  ]).catch((e) => {
+    if (e.code === '42703') return { rows: null }; // no perms column yet
+    throw e;
+  });
+  if (rows === null) return res.status(503).json({ error: 'Run the database update first (npm run migrate -w server).' });
+  if (!rows.length) return res.status(404).json({ error: 'Only the other manager has these switches.' });
+  const off = AREAS.filter((a) => !perms[a]).map((a) => AREA_NAMES[a]);
+  await logStaff(req.staff.id, `Changed what ${rows[0].name} sees as manager: ` + (off.length ? off.join(', ') + ' off' : 'everything on'));
+  res.json({ perms });
+});
+
+// POST /api/staff/step-down: a manager becomes Support team. Not the last one: AGENTX always keeps a manager.
+router.post('/step-down', requireStaff(true), async (req, res) => {
+  const db = await pool.connect();
+  try {
+    await db.query('begin');
+    await db.query("select pg_advisory_xact_lock(hashtext('staff_managers'))");
+    if ((await mgrCount(db)) < 2)
+      throw Object.assign(new Error("You're the only manager, so you can't step down. Make someone else a manager first."), { status: 400 });
+    await db.query("update staff set role = 'support' where id = $1", [req.staff.id]);
+    await db.query('commit');
+  } catch (e) {
+    await db.query('rollback');
+    if (e.status) return res.status(e.status).json({ error: e.message });
+    throw e;
+  } finally {
+    db.release();
+  }
+  await logStaff(req.staff.id, 'Stepped down from manager to Support team');
+  res.json({ ok: true });
+});
+
+// GET /api/staff/log?who=ID: the last month of the activity log, newest first. The manager sees everyone's; support staff only
+// their own. Older entries are kept in the database, just not shown.
 router.get('/log', requireStaff(), async (req, res) => {
-  const who = Number(req.query.who) || null;
+  const mgr = canDo(req.staff, 'log');
+  const who = mgr ? Number(req.query.who) || null : req.staff.id;
   const { rows: log } = await query(
     `select l.id, l.what, l.at, s.id as staff_id, s.name, s.role, s.photo_url as photo
        from staff_log l left join staff s on s.id = l.staff_id
-      where ($1::bigint is null or l.staff_id = $1) order by l.at desc, l.id desc limit 300`,
+      where ($1::bigint is null or l.staff_id = $1) and l.at > now() - interval '30 days' order by l.at desc, l.id desc limit 300`,
     [who],
   );
-  const { rows: people } = await query('select id, name from staff order by name');
-  res.json({ log, people });
+  const { rows: people } = mgr ? await query('select id, name from staff order by name') : { rows: [] };
+  res.json({ log, people, all: mgr });
 });
 
 export default router;

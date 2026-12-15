@@ -6,6 +6,15 @@ import { useToast } from '../../lib/toast.jsx';
 import { staffInitials, staffWhen } from './staffUtil.js';
 import StaffPay from './StaffPay.jsx';
 
+// manager areas the main manager can switch off for the other manager
+const AREAS = [
+  ['team', 'Team', 'Invite, remove and reset members'],
+  ['money', 'Money and pay', 'Payments, staff pay and paying marketers'],
+  ['marketers', 'All marketers', 'Off: only marketers they added'],
+  ['chats', 'All live chats', 'Off: only chats they took part in'],
+  ['log', "Everyone's log", 'Off: only their own actions'],
+];
+
 const INV_LOOK = { sent: ['Sent', 'org'], joined: ['Joined', 'grn'], expired: ['Expired', 'grey'], cancelled: ['Cancelled', 'red'] };
 
 // Team (manager only): numbers, invite a teammate, team members, pay and chat access, and invites
@@ -55,6 +64,19 @@ export default function StaffTeam({ me }) {
     }
   };
 
+  // the main manager turns one of the other manager's areas on or off
+  const setArea = async (m, area, on) => {
+    const perms = Object.fromEntries(AREAS.map(([a]) => [a, m.perms?.[a] !== false]));
+    perms[area] = on;
+    try {
+      await api(`/staff/members/${m.id}/perms`, { method: 'POST', body: { perms } });
+      say(m.name.split(' ')[0] + (on ? ' can now see ' : ' no longer sees ') + AREAS.find(([a]) => a === area)[1] + '.');
+      load();
+    } catch (e) {
+      say(e.message);
+    }
+  };
+
   // chat access: who may answer people's chats (the manager always can)
   const chat = async (m, on) => {
     try {
@@ -73,7 +95,10 @@ export default function StaffTeam({ me }) {
   if (!d) return null;
   const active = d.members.filter((m) => m.active);
   const waiting = d.invites.filter((i) => i.status === 'sent').length;
-  const mgr = active.find((m) => m.role === 'manager');
+  // up to two managers at once
+  const mgrs = active.filter((m) => m.role === 'manager');
+  const full = mgrs.length >= 2;
+  const FULL = 'AGENTX can have at most two managers.';
 
   return (
     <>
@@ -128,18 +153,24 @@ export default function StaffTeam({ me }) {
                 Support team
               </button>
               <button
-                className={'seg off'}
-                onClick={() =>
-                  setForm({ ...form, role: 'support', error: 'AGENTX can have only one manager, and ' + (mgr ? mgr.name : 'someone') + ' is the manager.' })
-                }
+                className={'seg' + (form.role === 'manager' ? ' on' : '') + (full ? ' off' : '')}
+                onClick={() => setForm({ ...form, role: full ? 'support' : 'manager', error: full ? FULL : '' })}
               >
                 <Icon name="shield" size={16} />
                 Manager
               </button>
             </div>
-            <span className="hint">Can check reports and use live chat. Cannot invite anyone.</span>
+            <span className="hint">
+              {form.role === 'manager'
+                ? 'Can do everything you can: invite and remove Support members, pay, and see all chats.'
+                : 'Can check reports and use live chat. Cannot invite anyone.'}
+            </span>
           </div>
-          <span className="sx-onemgr">Only one manager is allowed. {mgr ? mgr.name : 'You'} is the manager, so new people join as Support team.</span>
+          {full && (
+            <span className="sx-onemgr">
+              {FULL} {mgrs.map((m) => m.name).join(' and ')} are the managers, so new people join as Support team.
+            </span>
+          )}
           {form.error && <span className="err">{form.error}</span>}
           <button className="btn pri block" onClick={send} disabled={busy}>
             {busy ? 'Please wait…' : 'Send invite by email'}
@@ -192,8 +223,25 @@ export default function StaffTeam({ me }) {
                 </span>
                 <small>{!m.active ? 'Access removed' : (m.online ? 'Online' : 'Away') + ' · ' + m.done + ' done this week'}</small>
               </span>
-              {!mine && (
+              {/* you, as one of two managers: step down to Support team */}
+              {mine && m.role === 'manager' && (
                 <span className="sx-macts">
+                  <button
+                    className="btn ghost sm"
+                    onClick={() => (mgrs.length > 1 ? setAsk({ kind: 'down', m }) : say("You're the only manager. Make someone else a manager first."))}
+                  >
+                    Step down
+                  </button>
+                </span>
+              )}
+              {/* the other manager gets no buttons here; only they can step down */}
+              {!mine && !(m.role === 'manager' && m.active) && (
+                <span className="sx-macts">
+                  {m.active && (
+                    <button className="btn ghost sm" onClick={() => (full ? say(FULL) : setAsk({ kind: 'promote', m }))} title={full ? FULL : undefined}>
+                      Make manager
+                    </button>
+                  )}
                   {m.active && (
                     <button className="btn ghost sm" onClick={() => setAsk({ kind: 'reset', m })}>
                       Reset password
@@ -222,7 +270,35 @@ export default function StaffTeam({ me }) {
       </div>
       {d.members.length > 3 && <span className="sx-more">Showing 3 of {d.members.length}. Scroll the list to see everyone.</span>}
 
-      <StaffPay chat={chat} />
+      {/* the main manager sets what the other manager sees */}
+      {me.main &&
+        d.members
+          .filter((m) => m.role === 'manager' && m.active && String(m.id) !== String(me.id))
+          .map((m) => (
+            <div key={'p' + m.id} className="card sx-mperm">
+              <b>What {m.name.split(' ')[0]} sees as manager</b>
+              <small>Only you, the main manager, can change this. It counts from their next tap.</small>
+              {AREAS.map(([a, label, hint]) => (
+                <div key={a} className="pay-line">
+                  <span className="pay-k">
+                    <b>{label}</b>
+                    <small>{hint}</small>
+                  </span>
+                  <label className="sx-chatsw">
+                    <input
+                      type="checkbox"
+                      checked={m.perms?.[a] !== false}
+                      onChange={(e) => setArea(m, a, e.target.checked)}
+                      aria-label={label + ' for ' + m.name}
+                    />
+                    <i aria-hidden="true" />
+                  </label>
+                </div>
+              ))}
+            </div>
+          ))}
+
+      {me.can?.money !== false && <StaffPay chat={chat} />}
 
       <h3 className="h3">Invites</h3>
       {d.invites.length === 0 && <div className="card sx-none">No invites yet.</div>}
@@ -286,6 +362,36 @@ export default function StaffTeam({ me }) {
           )}
         >
           We email them a link to set a new password. It works for 30 minutes, and they are signed out everywhere.
+        </Dialog>
+      )}
+      {ask?.kind === 'promote' && (
+        <Dialog
+          title={'Make ' + ask.m.name.split(' ')[0] + ' a manager?'}
+          okLabel="Make manager"
+          onCancel={() => setAsk(null)}
+          onOk={() => (setAsk(null), act(`/staff/members/${ask.m.id}/promote`, ask.m.name.split(' ')[0] + ' is now a manager.'))}
+        >
+          They can do everything you can, except remove you. AGENTX can have at most two managers.
+        </Dialog>
+      )}
+      {ask?.kind === 'down' && (
+        <Dialog
+          title="Step down to Support team?"
+          okLabel="Step down"
+          danger
+          onCancel={() => setAsk(null)}
+          onOk={async () => {
+            setAsk(null);
+            try {
+              await api('/staff/step-down', { method: 'POST' });
+              say('You are now on the Support team.');
+              window.location.reload(); // the site opens again with Support pages
+            } catch (e) {
+              say(e.message);
+            }
+          }}
+        >
+          You will no longer see Team or Money, or manage others. The other manager stays.
         </Dialog>
       )}
       {ask?.kind === 'delete' && (

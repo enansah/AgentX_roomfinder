@@ -1,7 +1,7 @@
 import { query } from '../db.js';
 import { currentUser } from './session.js';
 import { currentStudent } from './studentSession.js';
-import { currentStaff } from './staffSession.js';
+import { MAIN_SQL, canDo, currentStaff, staffById } from './staffSession.js';
 
 // Help live chat over the "/help" socket: people in the app (accounts and hostel students) and the staff team.
 // Rooms: "p:u:<id>" / "p:s:<id>" for a person, "x:<id>" for one staff member, "staff" for the whole team.
@@ -34,9 +34,43 @@ export async function sayTeam() {
   nsp.except('staff').emit('help:team', { on: await teamOn() });
 }
 
-// a line like "Kwesi joined the chat." in the chat, sent to the person and the team
-export async function systemLine(chat, body) {
-  const { rows } = await query("insert into support_messages (chat_id, kind, body) values ($1, 'system', $2) returning *", [chat.id, body]);
+// Which help chats a staff member may see. The manager sees all. A Support member sees chats waiting for anyone, chats
+// they have now, and chats they took part in (replied, wrote a note or joined), also after a teammate carried them on.
+// $1 is the staff member's id; use it inside "where" on support_chats c.
+export const SEES = `(c.status = 'waiting' or c.assignee = $1 or exists (select 1 from support_messages m where m.chat_id = c.id and m.staff_id = $1))`;
+export async function canSee(staff, chatId) {
+  if (!('main' in staff)) staff = (await staffById(staff.id)) || {}; // the socket: read their switches fresh
+  if (canDo(staff, 'chats')) return true;
+  const { rows } = await query(`select 1 from support_chats c where c.id = $2 and ${SEES}`, [staff.id, chatId]);
+  return rows.length > 0;
+}
+
+// send a chat's messages only to the staff who may see it: managers with the chats area on, whoever has it and anyone who took part.
+// A waiting chat goes to the whole team.
+export async function toChatStaff(chat, event, data) {
+  if (!nsp) return;
+  const { rows } = await query(
+    `select c.status, array(select s.id from staff s where s.role = 'manager' and s.active
+                                    and (s.id = ${MAIN_SQL} or coalesce((to_jsonb(s) -> 'perms' ->> 'chats')::boolean, true))
+                            union select c.assignee where c.assignee is not null
+                            union select m.staff_id from support_messages m where m.chat_id = c.id and m.staff_id is not null) as ids
+       from support_chats c where c.id = $1`,
+    [chat.id],
+  );
+  const r = rows[0];
+  if (!r) return;
+  if (r.status === 'waiting') return toTeam(event, data);
+  if (r.ids.length) nsp.to(r.ids.map((id) => 'x:' + id)).emit(event, data); // (an empty list would reach everyone)
+}
+
+// a line like "Kwesi joined the chat." in the chat, sent to the person and the team (to the team only as "refresh",
+// with no words). A joining staff member's id is kept on the line, so the chat stays in their list later.
+export async function systemLine(chat, body, staffId = null) {
+  const { rows } = await query("insert into support_messages (chat_id, kind, body, staff_id) values ($1, 'system', $2, $3) returning *", [
+    chat.id,
+    body,
+    staffId,
+  ]);
   await query('update support_chats set last_at = now() where id = $1', [chat.id]);
   toPerson(chat, 'help:msg', rows[0]);
   toTeam('help:chat', { chatId: String(chat.id) });
@@ -52,7 +86,7 @@ export async function assignChat(chat) {
   const pick = ready.sort((a, b) => n(a.id) - n(b.id) || Number(a.id) - Number(b.id))[0];
   const { rowCount } = await query("update support_chats set status = 'open', assignee = $2 where id = $1 and status = 'waiting'", [chat.id, pick.id]);
   if (!rowCount) return null;
-  await systemLine(chat, firstName(pick.name) + ' joined the chat.');
+  await systemLine(chat, firstName(pick.name) + ' joined the chat.', pick.id);
   toStaff(pick.id, 'help:new', { chatId: String(chat.id) });
   return pick;
 }
@@ -69,7 +103,7 @@ async function whoIs(socket) {
   const as = socket.handshake.auth?.as;
   if (as === 'staff') {
     const s = await currentStaff(socket.request);
-    return s && { kind: 'staff', id: String(s.id) };
+    return s && { kind: 'staff', id: String(s.id), role: s.role };
   }
   if (as === 'student') {
     const s = await currentStudent(socket.request);
@@ -105,7 +139,7 @@ export function startHelp(io) {
       // staff typing in a chat: the person sees "typing…"
       socket.on('help:typing', async ({ chatId } = {}) => {
         const c = await chatById(chatId).catch(() => null);
-        if (c && c.status !== 'solved') toPerson(c, 'help:typing', { chatId: String(c.id) });
+        if (c && c.status !== 'solved' && (await canSee(w, c.id).catch(() => false))) toPerson(c, 'help:typing', { chatId: String(c.id) });
       });
       socket.on('disconnect', () => {
         const left = (staffOn.get(w.id) || 1) - 1;

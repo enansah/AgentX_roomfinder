@@ -1855,6 +1855,9 @@
   background: #0e6e8c;
   color: #fff;
 }
+:root[data-theme='dark'] .shr-bg.ap-pop {
+  background: transparent;
+}
 /* ---------- pages/welcome.css ---------- */
 :root[data-theme='dark'] .welcome {
   background: #083f52;
@@ -6436,6 +6439,27 @@
 }
 :root[data-theme='dark'] .sx-delf .lbl {
   color: #c8d2da;
+}
+:root[data-theme='dark'] .sx-more button {
+  border: 0;
+  background: none;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .sx-more button + button {
+  border-top: 1px solid #242a2d;
+}
+:root[data-theme='dark'] .sx-more button:active {
+  background: #1a1f22;
+}
+:root[data-theme='dark'] .sx-mi {
+  background: #1a2427;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .sx-more .nchev {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .sx-mperm > small {
+  color: #8f9da5;
 }
 /* ---------- pages/partners/partners.css ---------- */
 :root[data-theme='dark'] .mp2-page {

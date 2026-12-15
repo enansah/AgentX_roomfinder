@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { query, pool } from '../db.js';
-import { logStaff, requireStaff } from '../lib/staffSession.js';
+import { canDo, logStaff, requireStaff } from '../lib/staffSession.js';
 import { cleanPhone } from '../lib/phone.js';
 import { marketersNow, networkOf, newCode } from '../lib/marketers.js';
 import { payMarketer } from '../lib/staffPay.js';
@@ -12,9 +12,15 @@ const PARTNERS = (process.env.PARTNERS_URL || (process.env.CLIENT_URL || 'http:/
 const router = Router();
 const n2 = (v) => Math.round(Number(v || 0) * 100) / 100;
 
-// GET /api/staff/marketers: totals and every marketer (whole team)
+// GET /api/staff/marketers: totals and marketers. A manager (with the marketers area on) sees every marketer; others only
+// their own (ones they added, or porters whose share goes to them), and the totals count only those.
 router.get('/marketers', requireStaff(), async (req, res) => {
-  const list = await marketersNow();
+  let list = await marketersNow();
+  if (!canDo(req.staff, 'marketers')) {
+    const { rows } = await query('select id from marketers where added_by = $1 or share_staff_id = $1', [req.staff.id]);
+    const mine = new Set(rows.map((r) => String(r.id)));
+    list = list.filter((m) => mine.has(String(m.id)));
+  }
   res.json({
     kpis: {
       marketers: list.length,
@@ -124,7 +130,7 @@ router.post('/marketers', requireStaff(), async (req, res) => {
 });
 
 // POST /api/staff/marketers/:id/pay (manager): send what they are owed now (the Monday run does it on its own)
-router.post('/marketers/:id/pay', requireStaff(true), async (req, res) => {
+router.post('/marketers/:id/pay', requireStaff('money'), async (req, res) => {
   try {
     const r = await payMarketer(req.params.id, req.staff.id);
     if (r.status === 'failed') return res.status(502).json({ error: 'The MoMo payment did not go through. ' + (r.reason || '') });

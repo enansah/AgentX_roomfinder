@@ -21,7 +21,7 @@ const kindOf = (what) => {
               : 'info';
 };
 
-// Activity log: every staff action, newest first, for everyone or one person
+// Activity log, newest first: the manager sees everyone's (or one person's), support staff only their own
 export default function StaffLog() {
   const [who, setWho] = useState('');
   const [d, setD] = useState(null);
@@ -37,14 +37,16 @@ export default function StaffLog() {
   if (!d) return null;
   return (
     <>
-      {/* whose actions to show */}
-      <div className="sx-who" role="group" aria-label="Show actions by">
-        {[{ id: '', name: 'Everyone' }, ...d.people].map((p) => (
-          <button key={p.id} className={'seg' + (String(who) === String(p.id) ? ' on' : '')} onClick={() => setWho(p.id)}>
-            {p.name}
-          </button>
-        ))}
-      </div>
+      {/* whose actions to show (manager only) */}
+      {d.all && (
+        <div className="sx-who" role="group" aria-label="Show actions by">
+          {[{ id: '', name: 'Everyone' }, ...d.people].map((p) => (
+            <button key={p.id} className={'seg' + (String(who) === String(p.id) ? ' on' : '')} onClick={() => setWho(p.id)}>
+              {p.name}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="sx-loglist fitlist">
         {d.log.length === 0 && <div className="card sx-none">Nothing here yet.</div>}
         {d.log.map((e) => (
@@ -66,7 +68,11 @@ export default function StaffLog() {
           </div>
         ))}
       </div>
-      <span className="sx-fine">Every staff action is saved and can't be deleted, so mistakes can be traced.</span>
+      <span className="sx-fine">
+        {d.all
+          ? "Every staff action from the last month. Older entries aren't shown, but nothing is deleted."
+          : "Your own actions on the staff site from the last month. Older entries aren't shown."}
+      </span>
     </>
   );
 }
