@@ -6,7 +6,7 @@ import { marketersNow } from '../lib/marketers.js';
 import { AUTO_MIN } from '../lib/staffPay.js';
 import { endMarketer, requireMarketer, startMarketer } from '../lib/marketerSession.js';
 
-// Partners site (later partners.agentx.com.gh): marketers sign in and see their accounts and money (paid every Monday)
+// Partners site (its own address when PARTNERS_URL is set, else /partners on the main one): marketers sign in and see their accounts and money (paid every Monday)
 const router = Router();
 const NO_MK = 'No marketer with that number. Ask the AGENTX team to add you.';
 

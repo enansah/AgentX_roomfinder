@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { onStaffHost } from './site.js';
+import { onStaffHost, onPartnersHost } from './site.js';
 
 // Pages a pull can refresh: dashboards and lists. Forms (add a room or tenant, list a hostel, sign up) and chat threads are left out,
 // so nothing typed is lost.
 const OK = /^\/(landlord(\/(tenants|rooms|account|plan|help))?|rooms|saved|rent|account|help|hostel|hostels\/student|hostels\/find|staff|partners)(\/|$)/;
 const NO = /^\/(landlord\/rooms\/(new|[^/]+\/edit)|landlord\/tenants\/new|landlord\/join|landlord\/verify|hostels\/list)(\/|$)/;
-export const canPull = (path) => onStaffHost || (OK.test(path) && !NO.test(path)); // every page on the staff address
+export const canPull = (path) => onStaffHost || onPartnersHost || (OK.test(path) && !NO.test(path)); // every page on the staff and partners addresses
 
 const PULL_MAX = 110; // how far the icon can come down (px)
 const PULL_GO = 70; // let go past this to refresh

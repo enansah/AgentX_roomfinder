@@ -39,7 +39,7 @@ import StaffSite from './pages/staff/StaffSite.jsx';
 import Partners from './pages/partners/Partners.jsx';
 import JoinCode from './pages/partners/JoinCode.jsx';
 import { usePullRefresh } from './lib/pullRefresh.jsx';
-import { onStaffHost, STAFF_URL, mainUrl } from './lib/site.js';
+import { onStaffHost, STAFF_URL, onPartnersHost, PARTNERS_URL, mainUrl } from './lib/site.js';
 
 // the map and Saved: inside the menu for signed-in tenants, full screen for everyone else
 function MenuIfTenant() {
@@ -78,7 +78,13 @@ function ToStaff() {
   useEffect(() => window.location.replace(STAFF_URL + loc.pathname.replace(/^\/staff/, '') + loc.search), [loc]);
   return null;
 }
-// a page that isn't part of the staff site, opened on the staff address: the main site has it
+// /partners on the main address once the Partners site has its own (VITE_PARTNERS_URL): go there, keeping the tab asked for
+function ToPartners() {
+  const loc = useLocation();
+  useEffect(() => window.location.replace(PARTNERS_URL + loc.pathname.replace(/^\/partners/, '') + loc.search), [loc]);
+  return null;
+}
+// a page that isn't part of the staff or Partners site, opened on that site's address: the main site has it
 function ToMain() {
   const loc = useLocation();
   useEffect(() => window.location.replace(mainUrl() + loc.pathname + loc.search), [loc]);
@@ -98,7 +104,10 @@ export default function App() {
                 {/* the staff address (staff.agentxrent.com, or staff.localhost while developing) has only the staff site */}
                 {onStaffHost && <Route path="/:view?" element={<StaffSite />} />}
                 {onStaffHost && <Route path="*" element={<ToMain />} />}
-                {!onStaffHost && (
+                {/* the partners address (partners.agentxrent.com, or partners.localhost while developing) has only the Partners site */}
+                {onPartnersHost && <Route path="/:tab?" element={<Partners />} />}
+                {onPartnersHost && <Route path="*" element={<ToMain />} />}
+                {!onStaffHost && !onPartnersHost && (
                   <>
                     {/* front page (and /join, which opens Join here on it) */}
                     <Route path="/" element={<Welcome />} />
@@ -117,8 +126,9 @@ export default function App() {
 
                     {/* AGENTX staff site: here until it has its own address (VITE_STAFF_URL), then this sends people there */}
                     <Route path="/staff/:view?" element={STAFF_URL ? <ToStaff /> : <StaffSite />} />
-                    {/* Partners site for marketers (later partners.agentx.com.gh), and a marketer's join link */}
-                    <Route path="/partners/:tab?" element={<Partners />} />
+                    {/* Partners site for marketers: here until it has its own address (VITE_PARTNERS_URL), then this sends people there */}
+                    <Route path="/partners/:tab?" element={PARTNERS_URL ? <ToPartners /> : <Partners />} />
+                    {/* a marketer's join link (always on the main site) */}
                     <Route path="/join/:code" element={<JoinCode />} />
 
                     {/* Find a room and Saved (open to everyone); a room's page opens over the map */}

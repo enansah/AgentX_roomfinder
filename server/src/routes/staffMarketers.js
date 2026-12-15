@@ -6,6 +6,9 @@ import { marketersNow, networkOf, newCode } from '../lib/marketers.js';
 import { payMarketer } from '../lib/staffPay.js';
 import { sendSms } from '../lib/sms.js';
 
+// the Partners site, for the welcome SMS: its own address when PARTNERS_URL is set, else /partners on the main one
+const PARTNERS = (process.env.PARTNERS_URL || (process.env.CLIENT_URL || 'http://localhost:5173') + '/partners').replace(/\/$/, '').replace(/^https?:\/\//, '');
+
 const router = Router();
 const n2 = (v) => Math.round(Number(v || 0) * 100) / 100;
 
@@ -91,7 +94,7 @@ router.post('/marketer-asks/:id/:act', requireStaff(), async (req, res) => {
     return res.json({ ok: true, name: out.name });
   }
   await logStaff(req.staff.id, `Added porter ${out.name} as a marketer (${out.code})`);
-  sendSms(out.phone, `You are now an AGENTX marketer. Your code is ${out.code}. See what you earn at partners.agentx.com.gh`).catch(() => {});
+  sendSms(out.phone, `You are now an AGENTX marketer. Your code is ${out.code}. See what you earn at ${PARTNERS}`).catch(() => {});
   res.status(201).json({ ok: true, name: out.name, code: out.code });
 });
 

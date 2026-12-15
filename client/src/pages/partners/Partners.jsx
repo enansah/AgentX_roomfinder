@@ -18,7 +18,7 @@ import '../tenant/tenant.css';
 import '../staff/staff.css';
 import './partners.css';
 import { enterSound } from '../../lib/sound.js';
-import { useNoIndex } from '../../lib/site.js';
+import { useNoIndex, onPartnersHost, partnersPath, PARTNERS_URL, mainUrl } from '../../lib/site.js';
 
 const money2 = (n) => 'GH₵' + Number(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const ago = (t) => {
@@ -36,7 +36,6 @@ const initials = (n) =>
     .toUpperCase();
 // months of the 12 an account has used
 const usedOf = (at) => Math.min(12, Math.max(0, Math.floor((Date.now() - new Date(at)) / (30.4 * 864e5))));
-const SITE = 'https://agentx.com.gh';
 
 const TABS = [
   ['home', 'Home', 'home'],
@@ -44,6 +43,8 @@ const TABS = [
   ['money', 'Money', 'cash'],
   ['tips', 'Tips', 'sparkle'],
 ];
+// the address shown under the logo: the Partners site's own once it has one
+const HOST = onPartnersHost ? window.location.host : PARTNERS_URL ? PARTNERS_URL.replace(/^https?:\/\//, '') : window.location.host + '/partners';
 const TIPS = [
   ['Start with people you know', 'Landlords, caretakers and hostel owners in your area trust you most. Begin there.'],
   ['Show it on your phone', 'Open AGENTX and show a room on the map. Most owners get it in a minute.'],
@@ -52,9 +53,14 @@ const TIPS = [
   ['Visit near the start of a semester', 'Hostels are busiest just before students arrive, and students search for rooms then too.'],
 ];
 
-// Partners site (later partners.agentx.com.gh): marketers sign in with their MoMo number and see what they earn
+// Partners site (its own address when VITE_PARTNERS_URL is set, else /partners): marketers sign in with their MoMo number and see what they earn
 export default function Partners() {
   const { tab = 'home' } = useParams();
+  // on the partners address, a page that isn't a Partners tab (a room or hostel page) opens on the main site
+  const notOurs = onPartnersHost && !TABS.some(([k]) => k === tab);
+  useEffect(() => {
+    if (notOurs) window.location.replace(mainUrl() + window.location.pathname + window.location.search);
+  }, [notOurs]);
   const nav = useNavigate();
   const say = useToast();
   const { dark } = useTheme();
@@ -82,7 +88,7 @@ export default function Partners() {
     await api('/partners/sign-out', { method: 'POST' }).catch(() => {});
     setAskOut(false);
     setD(false);
-    nav('/partners');
+    nav(partnersPath('home'));
     say('Signed out of the marketer page.');
   };
 
@@ -95,7 +101,7 @@ export default function Partners() {
               <Logo />
               <span className="mp2-tagname">Partners</span>
             </span>
-            <small>partners.agentx.com.gh</small>
+            <small>{HOST}</small>
           </span>
           <span className="mp2-acts">
             <button className="mp-link" onClick={() => setLook(true)} aria-haspopup="dialog" aria-label="Appearance" title="Appearance">
@@ -110,7 +116,7 @@ export default function Partners() {
         </div>
         {/* the sign-in shows at once; its button waits while we check who is signed in */}
         {!d && <Gate wait={d === null} onIn={() => load().then(() => say('Signed in.'))} />}
-        {d && <Pages d={d} tab={tab} go={(t) => nav(t === 'home' ? '/partners' : '/partners/' + t)} />}
+        {d && <Pages d={d} tab={tab} go={(t) => nav(partnersPath(t))} />}
       </div>
       {look && <AppearanceBox onClose={() => setLook(false)} />}
       {askOut && (
@@ -250,7 +256,7 @@ function Pages({ d, tab, go }) {
   const popRef = useIconPop(tab, tab === 'home'); // page entry: every icon on Home, cards slide in on every page
   const { me, pays, autoMin } = d;
   const phone = typePhone(me.phone);
-  const link = SITE + '/join/' + me.code;
+  const link = mainUrl() + '/join/' + me.code; // join links always open the main site
   const rows = me.accts.map((a) => {
     const used = usedOf(a.at);
     const on = used < 12;
@@ -302,7 +308,7 @@ function Pages({ d, tab, go }) {
               </h2>
               <span className="mk-code mp-big">{me.code}</span>
               <p className="mp2-sub">
-                Landlords and hostel owners type this code when they sign up, or open your link: <b>{link.replace('https://', '')}</b>
+                Landlords and hostel owners type this code when they sign up, or open your link: <b>{link.replace(/^https?:\/\//, '')}</b>
               </p>
               <div className="mk-acts">
                 <button className="btn pri sm" onClick={copy}>
