@@ -130,14 +130,14 @@ export async function payStaff(staffId, kind, by) {
     db.release();
   }
 
-  // send it, then save how it went
+  // send it, then save how it went (a webhook or check that answered first wins)
   const out = await sendMomo({ name: s.name, phone: s.phone, network: networkOf(s.phone), amount, ref: payout.ref, reason: 'AGENTX ' + KIND_WORD[kind] });
-  await query(`update staff_payouts set status = $2, transfer = $3, fail_reason = $4, paid_at = case when $2 = 'success' then now() end where id = $1`, [
-    payout.id,
-    out.status,
-    out.transfer || null,
-    out.reason || null,
-  ]);
+  await query(
+    `update staff_payouts set transfer = $3,
+    status = case when status = 'pending' then $2 else status end, fail_reason = case when status = 'pending' then $4 else fail_reason end,
+    paid_at = case when status = 'pending' and $2 = 'success' then now() else paid_at end where id = $1`,
+    [payout.id, out.status, out.transfer || null, out.reason || null],
+  );
   const what = (kind === 'share' ? 'share' : monthName(key) + ' ' + KIND_WORD[kind]) + (by ? '' : ', Monday run');
   if (out.status === 'failed') {
     await logStaff(by, `MoMo payout to ${s.name} (${what}) did not go through`);
@@ -172,12 +172,12 @@ export async function payMarketer(id, by) {
   }
 
   const out = await sendMomo({ name: m.name, phone: m.phone, network: m.network, amount: m.owed, ref: payout.ref, reason: 'AGENTX marketer earnings' });
-  await query(`update marketer_payouts set status = $2, transfer = $3, fail_reason = $4, paid_at = case when $2 = 'success' then now() end where id = $1`, [
-    payout.id,
-    out.status,
-    out.transfer || null,
-    out.reason || null,
-  ]);
+  await query(
+    `update marketer_payouts set transfer = $3,
+    status = case when status = 'pending' then $2 else status end, fail_reason = case when status = 'pending' then $4 else fail_reason end,
+    paid_at = case when status = 'pending' and $2 = 'success' then now() else paid_at end where id = $1`,
+    [payout.id, out.status, out.transfer || null, out.reason || null],
+  );
   const what = 'marketer earnings' + (by ? '' : ', Monday run');
   if (out.status === 'failed') {
     await logStaff(by, `MoMo payout to ${m.name} (${what}) did not go through`);

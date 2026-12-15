@@ -1806,6 +1806,13 @@
 :root[data-theme='dark'] .lpp-wait > span:last-child {
   color: #8f9da5;
 }
+:root[data-theme='dark'] .momo-otp-ic {
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .momo-otp small {
+  color: #8f9da5;
+}
 :root[data-theme='dark'] .spin {
   border: 6px solid #172327;
   border-top-color: #5cadc6;

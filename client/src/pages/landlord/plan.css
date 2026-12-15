@@ -399,6 +399,38 @@
   font-size: 14px;
   color: #52626c;
 }
+/* the network's one-time code (Telecel Cash) before the MoMo prompt */
+.momo-otp {
+  gap: 10px;
+}
+.momo-otp-ic {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+.momo-otp-ic .icon {
+  width: 26px;
+  height: 26px;
+}
+.momo-otp small {
+  font-size: 14px;
+  color: #52626c;
+  max-width: 340px;
+}
+.momo-otp .otp {
+  margin-top: 4px;
+}
+.momo-otp .err {
+  font-size: 13px;
+}
+.momo-otp .btn {
+  width: 100%;
+  max-width: 340px;
+}
 .spin {
   width: 64px;
   height: 64px;

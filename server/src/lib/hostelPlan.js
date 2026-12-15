@@ -3,6 +3,7 @@ import { query } from '../db.js';
 import { sendSms } from './sms.js';
 import { cedis } from './rent.js';
 import { runMondayPayouts } from './staffPay.js';
+import { checkPayouts } from './payments.js';
 
 // Hostel plans: a price per bed each semester. The semester a hostel joins in is free.
 export const HS_PRICE = { basic: 4, pro: 8 };
@@ -73,7 +74,8 @@ export async function sendPlanReminders() {
   return n;
 }
 
-// the job queue: starts with the server; reminders every morning at 8, payouts every Monday at 9 (Ghana time is UTC)
+// the job queue: starts with the server; reminders every morning at 8, payouts every Monday at 9 (Ghana time is UTC),
+// and a payout check every 15 minutes
 let boss = null;
 export async function startJobs() {
   if (!process.env.DATABASE_URL || boss) return;
@@ -92,5 +94,12 @@ export async function startJobs() {
   await boss.work('monday-payouts', async () => {
     const done = await runMondayPayouts();
     if (done.length) console.log(`monday payouts: ${done.length} sent, ${done.filter((d) => d.status === 'failed').length} failed`);
+  });
+  // every 15 minutes: ask the provider about payouts still pending, in case its webhook never came
+  await boss.createQueue('payout-check');
+  await boss.schedule('payout-check', '*/15 * * * *', null, { tz: 'UTC' });
+  await boss.work('payout-check', async () => {
+    const n = await checkPayouts();
+    if (n) console.log(`payout check: ${n} settled`);
   });
 }

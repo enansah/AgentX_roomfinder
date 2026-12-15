@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from '../../components/Icon.jsx';
+import MomoOtp from '../../components/MomoOtp.jsx';
 import { FAILS } from '../../components/PaySheet.jsx';
 import { api } from '../../lib/api.js';
 import { typePhone } from '../../lib/phone.js';
@@ -215,6 +216,7 @@ export function HsBuySheet({ h, kind, me, onClose, onPaid, say }) {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const ref = useRef(null);
+  const [otp, setOtp] = useState(false); // the network asked for a one-time code first
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -253,7 +255,7 @@ export function HsBuySheet({ h, kind, me, onClose, onPaid, say }) {
           ref.current = null;
           setFail(p.status === 'checking' ? 'check' : FAILS[p.reason] ? p.reason : 'declined');
           setStep(2);
-        } else poll();
+        } else (setOtp(p.status === 'otp'), poll());
       } catch {
         poll();
       }
@@ -273,6 +275,7 @@ export function HsBuySheet({ h, kind, me, onClose, onPaid, say }) {
       const sim = import.meta.env.DEV ? localStorage.getItem('agxSim') || undefined : undefined;
       const { payment } = await api('/hostels/' + h.id + '/plan/pay', { method: 'POST', body: { kind, k, phone: d, network, sim } });
       ref.current = payment.ref;
+      setOtp(false);
       setStep(1);
       poll();
     } catch (e) {
@@ -283,6 +286,7 @@ export function HsBuySheet({ h, kind, me, onClose, onPaid, say }) {
   const cancel = () => {
     if (ref.current) api('/payments/' + ref.current + '/cancel', { method: 'POST' }).catch(() => {});
     ref.current = null;
+    setOtp(false);
     clearTimeout(timer.current);
     setStep(0);
     say('Payment cancelled. No money was taken.');
@@ -362,7 +366,8 @@ export function HsBuySheet({ h, kind, me, onClose, onPaid, say }) {
         )}
 
         {/* waiting for the MoMo PIN */}
-        {step === 1 && (
+        {step === 1 && otp && <MomoOtp url={'/payments/' + ref.current} phone={phone} onSent={() => setOtp(false)} onCancel={cancel} />}
+        {step === 1 && !otp && (
           <div className="hs-smswait">
             <span className="spin"></span>
             <b>Check your phone</b>

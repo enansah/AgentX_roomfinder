@@ -14,7 +14,7 @@ export const PAY_FEE = 0.0195; // the provider's charge in Ghana; the one paying
 export const SMS_PRICE = 0.05; // GH₵5 for 100
 // boost prices by days (placeholders until the owner sets them)
 export const BOOSTS = { 7: 10, 14: 18, 30: 30 };
-export const SIMS = ['declined', 'low', 'timeout', 'check']; // stand-in answers for testing failures
+export const SIMS = ['declined', 'low', 'timeout', 'check', 'otp']; // stand-in answers for testing failures ('otp': asks for a code, 123456 works)
 
 const PROVIDER = { mtn: 'mtn', telecel: 'vod', at: 'atl' }; // the provider's names for the networks
 const NET_NAME = { mtn: 'MTN MoMo', telecel: 'Telecel Cash', at: 'AirtelTigo Money' }; // on receipts
@@ -32,15 +32,32 @@ export function momoOf(b, res) {
   return { phone, network: b.network };
 }
 
-// call the provider's API
+// call the provider's API (PAYSTACK_API_URL is only for tests against a fake server)
+const API = process.env.PAYSTACK_API_URL || 'https://api.paystack.co';
 async function provider(path, body) {
-  const res = await fetch('https://api.paystack.co' + path, {
+  const res = await fetch(API + path, {
     method: body ? 'POST' : 'GET',
     headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
     body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(15000),
   });
   return res.json().catch(() => ({}));
 }
+
+// payments waiting for a one-time code (Telecel Cash can text one before the MoMo prompt).
+// Kept in memory like sign-in tries: fine for one server. Lost on a restart, so the payment then goes on as "checking".
+const OTP_TRIES = 3;
+const OTP_MS = 5 * 60 * 1000;
+const otpWait = new Map(); // ref -> { tries, until }
+function waitForOtp(ref) {
+  for (const [r, w] of otpWait) if (w.until < Date.now()) otpWait.delete(r);
+  otpWait.set(ref, { tries: 0, until: Date.now() + OTP_MS });
+}
+// tries left when a pending payment is waiting for its code, else 0
+export const otpLeft = (ref) => {
+  const w = otpWait.get(ref);
+  return w && w.until > Date.now() ? OTP_TRIES - w.tries : 0;
+};
 
 // what went wrong, in the words the pay screen uses
 function reasonOf(text) {
@@ -106,7 +123,8 @@ export async function startPayment({
     const st = out.data?.status;
     if (!out.status || st === 'failed') await failPayment(ref, reasonOf(out.data?.gateway_response || out.message));
     else if (st === 'success') await settle(ref);
-  }
+    else if (st === 'send_otp') waitForOtp(ref);
+  } else if (sim === 'otp') waitForOtp(ref);
   return rows[0];
 }
 
@@ -259,7 +277,10 @@ async function subaccountOf(table, id) {
 // bring a pending payment up to date: ask the provider, or let the stand-in answer
 export async function refresh(p) {
   if (p.status !== 'pending') return p;
-  if (KEY) {
+  const w = otpWait.get(p.ref);
+  if (w && w.until > Date.now()) return p; // waiting for the payer's code: nothing to ask yet
+  if (w) (otpWait.delete(p.ref), await failPayment(p.ref, 'timeout'));
+  else if (KEY) {
     const out = await provider('/transaction/verify/' + encodeURIComponent(p.ref));
     const st = out.data?.status;
     if (st === 'success') await settle(p.ref);
@@ -270,6 +291,42 @@ export async function refresh(p) {
   }
   const { rows } = await query('select * from payments where ref = $1', [p.ref]);
   return rows[0];
+}
+
+// the payer typed the one-time code: pass it on. Returns {} when it went through (the screen's check shows what happens next),
+// or { error, status, done } when it did not (done: the payment has ended and must be started again)
+export async function submitOtp(p, code) {
+  const w = otpWait.get(p.ref);
+  if (p.status !== 'pending' || !w) return { error: 'This payment is not waiting for a code.', status: 409, done: true };
+  if (w.until <= Date.now()) {
+    otpWait.delete(p.ref);
+    await failPayment(p.ref, 'timeout');
+    return { error: 'The code has expired. Start the payment again.', status: 410, done: true };
+  }
+  if (KEY) {
+    const out = await provider('/charge/submit_otp', { otp: code, reference: p.ref }).catch(() => null);
+    if (!out || (!out.status && !out.message)) return { error: "We couldn't reach the network. Try the code again.", status: 502 };
+    const st = out.data?.status;
+    if (out.status && st && st !== 'send_otp') {
+      otpWait.delete(p.ref);
+      if (st === 'success') await settle(p.ref);
+      else if (st === 'failed') await failPayment(p.ref, reasonOf(out.data?.gateway_response || out.message));
+      return {}; // otherwise the MoMo prompt comes next
+    }
+  } else if (code === '123456') {
+    otpWait.delete(p.ref);
+    await settle(p.ref);
+    return {};
+  }
+  // a wrong code
+  w.tries++;
+  if (w.tries >= OTP_TRIES) {
+    otpWait.delete(p.ref);
+    await failPayment(p.ref, 'declined');
+    return { error: 'Too many wrong codes. Start the payment again.', status: 400, done: true };
+  }
+  const left = OTP_TRIES - w.tries;
+  return { error: `That code isn't right. ${left} ${left === 1 ? 'try' : 'tries'} left.`, status: 400 };
 }
 
 // the provider's message to our server (webhook): check it really came from the provider
@@ -300,3 +357,47 @@ export async function sendMomo({ name, phone, network, amount, ref, reason }) {
   if (!out.status || st === 'failed' || st === 'reversed') return { status: 'failed', reason: out.message || 'The transfer did not go through.' };
   return { status: st === 'success' ? 'success' : 'pending', transfer: out.data?.transfer_code };
 }
+
+// a payout's final answer, from the webhook or from the check below. Only a pending payout changes,
+// so when both arrive the second one does nothing. A failed payout counts as owed again.
+const PAYOUT_TABLES = ['marketer_payouts', 'staff_payouts'];
+export async function payoutDone(ref, ok, reason) {
+  let n = 0;
+  for (const table of PAYOUT_TABLES)
+    n += (
+      await query(
+        `update ${table} set status = $2, paid_at = case when $2 = 'success' then now() else paid_at end, fail_reason = $3
+          where ref = $1 and status = 'pending'`,
+        [ref, ok ? 'success' : 'failed', ok ? null : reason || 'The transfer did not go through.'],
+      )
+    ).rowCount;
+  return n;
+}
+
+// what the provider's transfer statuses mean for us; others (pending, otp, received, processing) are still on the way
+const TRANSFER_END = { success: true, failed: false, reversed: false, abandoned: false, blocked: false, rejected: false };
+export const transferReason = (d, st) => d?.gateway_response || 'Transfer ' + st;
+
+// ask the provider about payouts still pending after 2 minutes, in case its webhook never came.
+// Runs every 15 minutes, and when a pay or Money list opens (soon: at most once a minute). Returns how many it settled.
+let lastCheck = 0;
+export async function checkPayouts({ soon = false } = {}) {
+  if (!KEY || (soon && Date.now() - lastCheck < 60 * 1000)) return 0;
+  lastCheck = Date.now();
+  const { rows } = await query(
+    `(select ref from marketer_payouts where status = 'pending' and created_at < now() - interval '2 minutes'
+      union all select ref from staff_payouts where status = 'pending' and created_at < now() - interval '2 minutes')
+     limit 30`,
+  );
+  let n = 0;
+  for (const { ref } of rows) {
+    const out = await provider('/transfer/verify/' + encodeURIComponent(ref)).catch(() => null);
+    const st = out?.data?.status;
+    if (st in TRANSFER_END) n += await payoutDone(ref, TRANSFER_END[st], transferReason(out.data, st));
+  }
+  return n;
+}
+
+// before a pay list shows: check pending payouts, but never keep the list waiting more than 4 seconds
+export const freshPayouts = () =>
+  Promise.race([checkPayouts({ soon: true }).catch((e) => console.error('payout check:', e.message)), new Promise((ok) => setTimeout(ok, 4000))]);

@@ -3,7 +3,7 @@ import { query } from '../db.js';
 import { cleanPhone } from '../lib/phone.js';
 import { sendCode, checkCode } from '../lib/codes.js';
 import { currentStudent, endStudent, requireStudent, startStudent } from '../lib/studentSession.js';
-import { hostelSubaccount, momoOf, refresh, startPayment } from '../lib/payments.js';
+import { hostelSubaccount, momoOf, otpLeft, refresh, startPayment, submitOtp } from '../lib/payments.js';
 
 // The student side of a hostel: join with the hostel code, sign in with a number, and the student's own dashboard.
 const router = Router();
@@ -360,8 +360,21 @@ router.get('/pay/:ref', requireStudent(), async (req, res) => {
   if (!p) return res.status(404).json({ error: 'Payment not found.' });
   p = await refresh(p);
   // still waiting long after the prompt: say we are checking with the network
-  const late = p.status === 'pending' && (p.sim === 'check' || Date.now() - new Date(p.created_at).getTime() > 3 * 60 * 1000);
-  res.json({ payment: { ref: p.ref, total: Number(p.total), status: late ? 'checking' : p.status, reason: p.fail_reason, paid_at: p.paid_at } });
+  // waiting for the student's one-time code comes first ('otp')
+  const late = p.sim === 'check' || Date.now() - new Date(p.created_at).getTime() > 3 * 60 * 1000;
+  const status = p.status !== 'pending' ? p.status : otpLeft(p.ref) ? 'otp' : late ? 'checking' : 'pending';
+  res.json({ payment: { ref: p.ref, total: Number(p.total), status, reason: p.fail_reason, paid_at: p.paid_at } });
+});
+
+// POST /api/student/pay/:ref/otp { otp }: the one-time code some networks text before the MoMo prompt
+router.post('/pay/:ref/otp', requireStudent(), async (req, res) => {
+  const p = await myPay(req);
+  if (!p) return res.status(404).json({ error: 'Payment not found.' });
+  const code = String(req.body?.otp || '').trim();
+  if (!/^\d{4,8}$/.test(code)) return res.status(400).json({ error: 'Enter the code from the text message.' });
+  const out = await submitOtp(p, code);
+  if (out.error) return res.status(out.status).json({ error: out.error, done: !!out.done });
+  res.json({ ok: true });
 });
 
 // POST /api/student/pay/:ref/cancel: the student stopped waiting; if they approve later the payment still counts

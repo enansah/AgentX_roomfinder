@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Sheet from '../../components/Sheet.jsx';
 import Icon from '../../components/Icon.jsx';
+import MomoOtp from '../../components/MomoOtp.jsx';
 import { FAILS } from '../../components/PaySheet.jsx';
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../lib/auth.jsx';
@@ -40,6 +41,7 @@ export default function RentPaySheet({ t, onClose, onPaid }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const ref = useRef(null);
+  const [otp, setOtp] = useState(false); // the network asked for a one-time code first
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -80,7 +82,7 @@ export default function RentPaySheet({ t, onClose, onPaid }) {
           ref.current = null;
           setFail(p.status === 'checking' ? 'check' : FAILS[p.reason] ? p.reason : 'declined');
           setStep(2);
-        } else poll();
+        } else (setOtp(p.status === 'otp'), poll());
       } catch {
         poll();
       }
@@ -97,6 +99,7 @@ export default function RentPaySheet({ t, onClose, onPaid }) {
       const sim = import.meta.env.DEV ? localStorage.getItem('agxSim') || undefined : undefined;
       const { payment } = await api('/rent/pay', { method: 'POST', body: { months, network: net, phone, sim } });
       ref.current = payment.ref;
+      setOtp(false);
       setStep(1);
       poll();
     } catch (e) {
@@ -113,6 +116,7 @@ export default function RentPaySheet({ t, onClose, onPaid }) {
   const cancel = () => {
     if (ref.current) api('/payments/' + ref.current + '/cancel', { method: 'POST' }).catch(() => {});
     ref.current = null;
+    setOtp(false);
     clearTimeout(timer.current);
     setStep(0);
     say('Payment cancelled. No money was taken.');
@@ -273,7 +277,8 @@ export default function RentPaySheet({ t, onClose, onPaid }) {
         </div>
       )}
 
-      {step === 1 && (
+      {step === 1 && otp && <MomoOtp url={'/payments/' + ref.current} phone={phone} onSent={() => setOtp(false)} />}
+      {step === 1 && !otp && (
         <div className="lpp-wait">
           <span className="spin" />
           <b>Check your phone</b>

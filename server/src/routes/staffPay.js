@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { query } from '../db.js';
 import { logStaff, requireStaff } from '../lib/staffSession.js';
 import { networkOf } from '../lib/marketers.js';
+import { freshPayouts } from '../lib/payments.js';
 import { AUTO_MIN, bonusCheck, chatStats, lastPayouts, monthKey, monthName, payRule, payStaff, shareOf } from '../lib/staffPay.js';
 
 // Staff pay: the manager sets monthly pay, the support bonus and % shares on the Team page; Support members see theirs on Profile
@@ -24,6 +25,7 @@ async function payOf(s, key, rule, stats, last) {
 
 // GET /api/staff/pay (manager): the bonus rule and every Support member's pay this month
 router.get('/pay', requireStaff('money'), async (req, res) => {
+  await freshPayouts();
   const key = monthKey();
   const [rule, stats, last] = await Promise.all([payRule(), chatStats(key), lastPayouts(key)]);
   const { rows } = await query(
@@ -95,6 +97,7 @@ router.post('/pay/:id/:kind', requireStaff('money'), async (req, res) => {
 // GET /api/staff/my-pay (Support): your pay this month, your shares and the payments to you (the manager has none)
 router.get('/my-pay', requireStaff(), async (req, res) => {
   if (req.staff.role !== 'support') return res.json({ none: true });
+  await freshPayouts();
   const key = monthKey();
   const [rule, stats, last] = await Promise.all([payRule(), chatStats(key), lastPayouts(key)]);
   const { rows } = await query('select id, pay_monthly, pay_on from staff where id = $1', [req.staff.id]);

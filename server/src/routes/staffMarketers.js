@@ -4,6 +4,7 @@ import { canDo, logStaff, requireStaff } from '../lib/staffSession.js';
 import { cleanPhone } from '../lib/phone.js';
 import { marketersNow, networkOf, newCode } from '../lib/marketers.js';
 import { payMarketer } from '../lib/staffPay.js';
+import { freshPayouts } from '../lib/payments.js';
 import { sendSms } from '../lib/sms.js';
 
 // the Partners site, for the welcome SMS: its own address when PARTNERS_URL is set, else /partners on the main one
@@ -15,6 +16,7 @@ const n2 = (v) => Math.round(Number(v || 0) * 100) / 100;
 // GET /api/staff/marketers: totals and marketers. A manager (with the marketers area on) sees every marketer; others only
 // their own (ones they added, or porters whose share goes to them), and the totals count only those.
 router.get('/marketers', requireStaff(), async (req, res) => {
+  await freshPayouts();
   let list = await marketersNow();
   if (!canDo(req.staff, 'marketers')) {
     const { rows } = await query('select id from marketers where added_by = $1 or share_staff_id = $1', [req.staff.id]);

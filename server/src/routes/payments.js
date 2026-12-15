@@ -2,7 +2,7 @@ import { Router } from 'express';
 import express from 'express';
 import { query } from '../db.js';
 import { requireUser } from '../lib/session.js';
-import { refresh, settle, signedByProvider } from '../lib/payments.js';
+import { otpLeft, payoutDone, refresh, settle, signedByProvider, submitOtp, transferReason } from '../lib/payments.js';
 import { planFor, smsLeft } from '../lib/plan.js';
 import { creditLeft } from '../lib/credit.js';
 
@@ -21,13 +21,8 @@ router.post('/webhook', express.raw({ type: '*/*', limit: '1mb' }), async (req, 
   }
   // a marketer or staff payout went through or failed
   if (/^transfer\.(success|failed|reversed)$/.test(event.event) && event.data?.reference) {
-    const ok = event.event === 'transfer.success';
-    for (const table of ['marketer_payouts', 'staff_payouts'])
-      await query(
-        `update ${table} set status = $2, paid_at = case when $2 = 'success' then now() else paid_at end, fail_reason = $3
-          where ref = $1 and status = 'pending'`,
-        [event.data.reference, ok ? 'success' : 'failed', ok ? null : event.data.reason || event.event],
-      );
+    const st = event.event.slice(9);
+    await payoutDone(event.data.reference, st === 'success', transferReason(event.data, st));
   }
   res.sendStatus(200);
 });
@@ -44,7 +39,9 @@ router.get('/:ref', requireUser(), async (req, res) => {
   if (!p) return res.status(404).json({ error: 'Payment not found.' });
   p = await refresh(p);
   // still waiting a long time after the prompt: say we are checking with the network
-  const status = p.status === 'pending' && (p.sim === 'check' || Date.now() - new Date(p.created_at).getTime() > OLD) ? 'checking' : p.status;
+  // waiting for the payer's one-time code comes first ('otp')
+  const late = p.sim === 'check' || Date.now() - new Date(p.created_at).getTime() > OLD;
+  const status = p.status !== 'pending' ? p.status : otpLeft(p.ref) ? 'otp' : late ? 'checking' : 'pending';
   const out = { ref: p.ref, purpose: p.purpose, qty: p.qty, total: Number(p.total), status, reason: p.fail_reason };
   if (p.purpose === 'rent') out.receipt = p.rent_ref; // the receipt in My rent, once paid
   if (p.purpose === 'credit' && p.status === 'success') out.credit = await creditLeft(req.user.id); // minutes left after buying
@@ -53,6 +50,17 @@ router.get('/:ref', requireUser(), async (req, res) => {
     if (p.room_id) out.boostedUntil = (await query('select boosted_until from rooms where id = $1', [p.room_id])).rows[0]?.boosted_until;
   }
   res.json({ payment: out });
+});
+
+// POST /api/payments/:ref/otp { otp }: the one-time code some networks text before the MoMo prompt
+router.post('/:ref/otp', requireUser(), express.json(), async (req, res) => {
+  const p = await mine(req);
+  if (!p) return res.status(404).json({ error: 'Payment not found.' });
+  const code = String(req.body?.otp || '').trim();
+  if (!/^\d{4,8}$/.test(code)) return res.status(400).json({ error: 'Enter the code from the text message.' });
+  const out = await submitOtp(p, code);
+  if (out.error) return res.status(out.status).json({ error: out.error, done: !!out.done });
+  res.json({ ok: true });
 });
 
 // POST /api/payments/:ref/cancel: the payer stopped waiting. If they approve later, the webhook still adds it.

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from '../../components/Icon.jsx';
+import MomoOtp from '../../components/MomoOtp.jsx';
 import { FAILS } from '../../components/PaySheet.jsx';
 import { api } from '../../lib/api.js';
 import { useToast } from '../../lib/toast.jsx';
@@ -33,6 +34,7 @@ export default function HsPaySheet({ h, me, amount, waiting, onClose, onDone }) 
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const ref = useRef(null);
+  const [otp, setOtp] = useState(false); // the network asked for a one-time code first
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -76,7 +78,7 @@ export default function HsPaySheet({ h, me, amount, waiting, onClose, onDone }) 
           ref.current = null;
           setFail(p.status === 'checking' ? 'check' : FAILS[p.reason] ? p.reason : 'declined');
           setStep(2);
-        } else poll();
+        } else (setOtp(p.status === 'otp'), poll());
       } catch {
         poll();
       }
@@ -107,6 +109,7 @@ export default function HsPaySheet({ h, me, amount, waiting, onClose, onDone }) 
       const sim = import.meta.env.DEV ? localStorage.getItem('agxSim') || undefined : undefined;
       const { payment } = await api('/student/pay', { method: 'POST', body: { network: net, phone, sim } });
       ref.current = payment.ref;
+      setOtp(false);
       setStep(3);
       poll();
     } catch (e) {
@@ -121,6 +124,7 @@ export default function HsPaySheet({ h, me, amount, waiting, onClose, onDone }) 
   const cancel = () => {
     if (ref.current) api('/student/pay/' + ref.current + '/cancel', { method: 'POST' }).catch(() => {});
     ref.current = null;
+    setOtp(false);
     clearTimeout(timer.current);
     setStep(0);
     say('Payment cancelled. No money was taken.');
@@ -363,13 +367,17 @@ export default function HsPaySheet({ h, me, amount, waiting, onClose, onDone }) 
         {/* waiting for the MoMo PIN */}
         {step === 3 && (
           <>
-            <div className="lpp-wait">
-              <span className="spin" />
-              <b>Check your phone</b>
-              <span>
-                A prompt for {money2(total)} was sent to {phone}. Enter your MoMo PIN to approve.
-              </span>
-            </div>
+            {otp ? (
+              <MomoOtp url={'/student/pay/' + ref.current} phone={phone} onSent={() => setOtp(false)} />
+            ) : (
+              <div className="lpp-wait">
+                <span className="spin" />
+                <b>Check your phone</b>
+                <span>
+                  A prompt for {money2(total)} was sent to {phone}. Enter your MoMo PIN to approve.
+                </span>
+              </div>
+            )}
             <button className="btn sec block" onClick={cancel}>
               Cancel payment
             </button>

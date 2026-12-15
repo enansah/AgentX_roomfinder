@@ -21,6 +21,7 @@ import {
 } from "../lib/plan.js";
 import { money } from "../lib/rooms.js";
 import { CALL_PACKS } from "../lib/credit.js";
+import MomoOtp from "./MomoOtp.jsx";
 
 // what the network said when a MoMo prompt did not go through: [icon, colour, title, text, main button]
 export const FAILS = {
@@ -82,6 +83,7 @@ export default function PaySheet({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const ref = useRef(null);
+  const [otp, setOtp] = useState(false); // the network asked for a one-time code first
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -139,7 +141,7 @@ export default function PaySheet({
                 : "declined",
           );
           setStep(2);
-        } else poll();
+        } else (setOtp(p.status === "otp"), poll());
       } catch {
         poll();
       }
@@ -179,6 +181,7 @@ export default function PaySheet({
             : "/landlord/plan/sms";
       const { payment } = await api(url, { method: "POST", body });
       ref.current = payment.ref;
+      setOtp(false);
       setStep(1);
       poll();
     } catch (e) {
@@ -202,6 +205,7 @@ export default function PaySheet({
         () => {},
       );
     ref.current = null;
+    setOtp(false);
     clearTimeout(timer.current);
     setStep(0);
     say("Payment cancelled. No money was taken.");
@@ -411,7 +415,14 @@ export default function PaySheet({
         </div>
       )}
 
-      {step === 1 && (
+      {step === 1 && otp && (
+        <MomoOtp
+          url={"/payments/" + ref.current}
+          phone={phone}
+          onSent={() => setOtp(false)}
+        />
+      )}
+      {step === 1 && !otp && (
         <div className="lpp-wait">
           <span className="spin" />
           <b>Check your phone</b>
