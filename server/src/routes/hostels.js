@@ -11,6 +11,7 @@ import { HS_NAME, billFor, semKey, planState } from '../lib/hostelPlan.js';
 import { BAD_CODE, marketerFor, networkOf, porterState } from '../lib/marketers.js';
 import { APP_URL } from '../lib/rent.js';
 import { randomBytes } from 'node:crypto';
+import { isOurFile } from '../lib/storage.js';
 
 const router = Router();
 
@@ -1111,7 +1112,7 @@ router.post('/:id/rules/remind', requireUser(), idOk, staffOnly, notPaused, asyn
 // PUT /api/hostels/:id/media: the logo and pictures (set-up steps, or the Photos tab; porters can change pictures too)
 router.put('/:id/media', requireUser(), idOk, staffOnly, async (req, res) => {
   if ('logo' in req.body && req.staff !== 'manager') return res.status(403).json({ error: 'Only the manager can change the logo.' });
-  const url = (u) => (typeof u === 'string' && /^\/uploads\/[\w.-]+$/.test(u) ? u : null);
+  const url = (u) => (isOurFile(u) ? u : null);
   const list = (Array.isArray(req.body.photos) ? req.body.photos : []).slice(0, 60).filter((p) => ['hostel', 'bed', 'kitchen', 'bath'].includes(p?.slot));
   const db = await pool.connect();
   try {
@@ -1866,7 +1867,7 @@ router.put('/:id/look', requireUser(), idOk, staffOnly, managerOnly('change the 
     await query('update hostels set color = $2, grad = $3 where id = $1', [req.params.id, b.color, grad]);
   }
   if ('logo' in b) {
-    const url = typeof b.logo === 'string' && /^\/uploads\/[\w.-]+$/.test(b.logo) ? b.logo : null;
+    const url = isOurFile(b.logo) ? b.logo : null;
     await query('update hostels set logo_url = $2 where id = $1', [req.params.id, url]);
   }
   res.json({ hostel: await load(req.params.id, req) });

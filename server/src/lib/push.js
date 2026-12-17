@@ -1,5 +1,6 @@
 import { sendNotification, setVapidDetails } from 'web-push';
 import { query } from '../db.js';
+import { isOurFile } from './storage.js';
 
 // Phone alerts (web push): a short message that shows on the phone even when AGENTX is closed.
 // Needs VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY (made once with: npx web-push generate-vapid-keys) and the
@@ -30,7 +31,7 @@ export function fromHostel(h) {
   const color = hex(h.color) || hex(g[0]) || '#6b3fa0';
   return {
     name: String(h.name).slice(0, 60),
-    logo: typeof h.logo_url === 'string' && /^\/uploads\/[\w.-]+$/.test(h.logo_url) ? h.logo_url : null,
+    logo: isOurFile(h.logo_url) ? h.logo_url : null,
     color,
     color2: hex(g[1]) || null, // the gradient's second colour, if it has one
   };

@@ -333,6 +333,22 @@ router.post('/email', requireStaff(), async (req, res) => {
   res.json({ me: meOf(rows[0]) });
 });
 
+// How full the database is, for the managers' Overview, so they know when to move to a bigger one.
+// The limit is DB_SIZE_LIMIT_MB (default 1024: Neon's free plan is 1 GB a project; set it to your plan's size). Worked out at most every 5 minutes.
+let dbSpace = { at: 0, v: null };
+async function databaseSpace() {
+  if (Date.now() - dbSpace.at < 5 * 60 * 1000) return dbSpace.v;
+  const limitMb = Number(process.env.DB_SIZE_LIMIT_MB) > 0 ? Number(process.env.DB_SIZE_LIMIT_MB) : 1024;
+  const { rows } = await query('select pg_database_size(current_database())::bigint as used');
+  const { rows: big } = await query(
+    `select c.relname as name, pg_total_relation_size(c.oid)::bigint as bytes
+       from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where c.relkind = 'r' and n.nspname = 'public' order by bytes desc limit 5`,
+  );
+  dbSpace = { at: Date.now(), v: { used: Number(rows[0].used), limit: limitMb * 1024 * 1024, tables: big.map((t) => ({ name: t.name, bytes: Number(t.bytes) })) } };
+  return dbSpace.v;
+}
+
 // GET /api/staff/overview: number tiles, the team this week (manager) and what needs attention
 router.get('/overview', requireStaff(), async (req, res) => {
   const { rows: k } = await query(
@@ -396,6 +412,7 @@ router.get('/overview', requireStaff(), async (req, res) => {
     const { rows: inv } = await query("select count(*)::int as n from staff_invites where status = 'sent' and expires_at > now()");
     out.team = team.map(({ reply_min, ...m }) => ({ ...m, reply: replyText(reply_min) }));
     out.pending = inv[0].n;
+    out.db = await databaseSpace().catch(() => null); // how full the database is
   }
   res.json(out);
 });

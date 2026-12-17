@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { query } from '../db.js';
 import { canCheckIds, logStaff, requireStaff } from '../lib/staffSession.js';
 import { REJECT_REASONS, dropIdFiles, tellLandlord } from '../lib/idcheck.js';
-import { fileOnDisk } from './uploads.js';
+import { sendPrivate } from '../lib/storage.js';
 
 // Landlord checks on the staff site: landlords' Ghana Card photos and selfies, approved or sent back by staff.
 // Only managers (the second one with their Landlord checks switch on) and Support members switched on for it.
@@ -46,9 +46,7 @@ router.get('/ids/:id/:which', requireStaff(), mayCheck, async (req, res) => {
   if (!f || f.gone || !f.url.startsWith('/private/')) return res.status(404).json({ error: 'This photo was deleted.' });
   await logStaff(req.staff.id, `Looked at ${f.name}'s ${req.params.which === 'card' ? 'Ghana Card photo' : 'selfie'}`);
   res.set({ 'Cache-Control': 'no-store, private', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline' });
-  res.sendFile(fileOnDisk(f.url), (err) => {
-    if (err && !res.headersSent) res.status(404).json({ error: 'This photo was deleted.' });
-  });
+  await sendPrivate(res, f.url);
 });
 
 // POST /api/staff/ids/:id/approve: the landlord is verified (SMS and phone alert). The photos go after 30 days.

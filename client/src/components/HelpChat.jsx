@@ -20,7 +20,7 @@ const statusOf = (chat, on) =>
           : { text: "We're offline · Mon to Sat, 8am to 6pm. Leave a message.", cls: 'off' };
 
 // Live chat with the AGENTX team (app accounts, or hostel students with as="student")
-export default function HelpChat({ onClose, as = 'user', draft: firstDraft = '', corner = '' }) {
+export default function HelpChat({ onClose, onBack, as = 'user', draft: firstDraft = '', corner = '' }) {
   const q = as === 'student' ? '?as=student' : '';
   const [d, setD] = useState(null); // { chat, msgs, teamOn }
   const [draft, setDraft] = useState(firstDraft);
@@ -109,6 +109,7 @@ export default function HelpChat({ onClose, as = 'user', draft: firstDraft = '',
     <Sheet
       title="Live chat"
       onClose={onClose}
+      onBack={onBack}
       corner={corner}
       className="hc-sheet"
       foot={

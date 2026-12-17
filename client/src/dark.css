@@ -7060,6 +7060,40 @@
 :root[data-theme='dark'] .idc-r input {
   accent-color: #eb8787;
 }
+:root[data-theme='dark'] .sx-db-pct {
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .sx-db-n {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .sx-db-n b {
+  color: #c2d2db;
+}
+:root[data-theme='dark'] .sx-db-bar {
+  background: #1d2224;
+}
+:root[data-theme='dark'] .sx-db-bar > i {
+  background: #0e6e8c;
+}
+:root[data-theme='dark'] .sx-db.amber .sx-db-bar > i {
+  background: #e8930c;
+}
+:root[data-theme='dark'] .sx-db.amber .sx-db-pct {
+  color: #c48229;
+}
+:root[data-theme='dark'] .sx-db.red .sx-db-bar > i {
+  background: #c0392b;
+}
+:root[data-theme='dark'] .sx-db.red .sx-db-pct,
+:root[data-theme='dark'] .sx-db.red .sx-db-say {
+  color: #eb8c80;
+}
+:root[data-theme='dark'] .sx-db-say {
+  color: #c48229;
+}
+:root[data-theme='dark'] .sx-db-top {
+  color: #8f9da5;
+}
 /* ---------- pages/partners/partners.css ---------- */
 :root[data-theme='dark'] .mp2-page {
   background: linear-gradient(160deg, #083f52 0%, #0e6e8c 55%, #13917a 100%) fixed;

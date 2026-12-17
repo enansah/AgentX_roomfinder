@@ -4020,3 +4020,60 @@ html:has(.sx-out) body {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* Overview: Database space (managers) */
+.sx-db {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sx-db-pct {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0e6e8c;
+}
+.sx-db-n {
+  font-size: 13px;
+  color: #52626c;
+}
+.sx-db-n b {
+  font-size: 18px;
+  color: #10242e;
+  margin-right: 2px;
+}
+.sx-db-bar {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: #ebf1f4;
+  overflow: hidden;
+}
+.sx-db-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: #0e6e8c;
+}
+.sx-db.amber .sx-db-bar > i {
+  background: #e8930c;
+}
+.sx-db.amber .sx-db-pct {
+  color: #b86a00;
+}
+.sx-db.red .sx-db-bar > i {
+  background: #c0392b;
+}
+.sx-db.red .sx-db-pct,
+.sx-db.red .sx-db-say {
+  color: #c0392b;
+}
+.sx-db-say {
+  font-size: 13px;
+  font-weight: 600;
+  color: #b86a00;
+}
+.sx-db-top {
+  font-size: 12px;
+  color: #52626c;
+}

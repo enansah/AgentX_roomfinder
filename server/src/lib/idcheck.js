@@ -1,8 +1,7 @@
 // Landlord ID checks: the Ghana Card photo and the selfie are looked at by AGENTX staff (Landlord checks on the
 // staff site), who approve or send it back with a reason. An ID-check provider can plug in here later.
-import fs from 'node:fs/promises';
 import { query } from '../db.js';
-import { fileOnDisk } from '../routes/uploads.js';
+import { removeFile } from './storage.js';
 import { sendSms } from './sms.js';
 import { sendPush } from './push.js';
 
@@ -56,7 +55,7 @@ export async function tellLandlord(u, ok, reason) {
   }).catch(() => {});
 }
 
-// delete a landlord's card photo and selfie from the disk (the result and who reviewed it stay)
+// delete a landlord's card photo and selfie from storage (the result and who reviewed it stay)
 export async function dropIdFiles(userId) {
   const { rows } = await query(
     `select c.url as card, f.url as face from users u
@@ -65,7 +64,7 @@ export async function dropIdFiles(userId) {
       where u.id = $1`,
     [userId],
   );
-  for (const url of [rows[0]?.card, rows[0]?.face]) if (url) await fs.unlink(fileOnDisk(url)).catch(() => {});
+  for (const url of [rows[0]?.card, rows[0]?.face]) if (url) await removeFile(url);
   await query('update users set id_files_gone_at = now() where id = $1', [userId]);
 }
 

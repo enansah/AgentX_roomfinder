@@ -1,10 +1,9 @@
 import { Router } from 'express';
-import fs from 'node:fs/promises';
 import { query } from '../db.js';
 import { cleanPhone } from '../lib/phone.js';
 import { sendCode, checkCode } from '../lib/codes.js';
 import { requireUser, endSession } from '../lib/session.js';
-import { fileOnDisk } from './uploads.js';
+import { removeFile } from '../lib/storage.js';
 import { readPayout } from '../lib/payout.js';
 
 const router = Router();
@@ -134,7 +133,7 @@ router.delete('/', async (req, res) => {
   await endSession(req, res);
   await query('delete from users where id = $1', [req.user.id]);
   // payment receipts are kept for 6 years once payments exist; for now nothing else needs keeping
-  await Promise.all(files.map((f) => fs.unlink(fileOnDisk(f.url)).catch(() => {})));
+  await Promise.all(files.map((f) => removeFile(f.url)));
   res.json({ ok: true });
 });
 

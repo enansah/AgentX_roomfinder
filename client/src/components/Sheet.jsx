@@ -8,6 +8,8 @@ import { useBack } from '../lib/back.js';
 // trap: the keyboard starts on the close button and Tab stays inside the pop-up.
 // noClose: no ✕ in the head (the head has its own back button).
 // onDismiss: what tapping outside, Esc and ✕ do, when that's more than onClose (phone Back always uses onClose).
+// onBack: a ‹ before the title that goes back to the pop-up this one was opened from (phone Back does the same);
+// ✕, Esc and tapping outside still close everything.
 export default function Sheet({
   title,
   head,
@@ -20,6 +22,7 @@ export default function Sheet({
   corner = '',
   trap = false,
   noClose = false,
+  onBack,
 }) {
   const dismiss = onDismiss || onClose;
   const box = useRef(null);
@@ -34,8 +37,8 @@ export default function Sheet({
     if (e.shiftKey && document.activeElement === a) (e.preventDefault(), z.focus());
     else if (!e.shiftKey && document.activeElement === z) (e.preventDefault(), a.focus());
   };
-  // phone Back closes it
-  useBack(onClose);
+  // phone Back closes it (or goes back, when there is somewhere to go back to)
+  useBack(onBack || onClose);
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && dismiss();
     window.addEventListener('keydown', onKey);
@@ -46,7 +49,16 @@ export default function Sheet({
     <div className={'sheet-bg' + (corner ? ' msgpop' + (corner === 'next' ? ' msgnext' : '') : '')} onClick={dismiss}>
       <div ref={box} className={'sheet ' + className} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} onKeyDown={tab}>
         <div className="sheet-head">
-          {head || <h2>{title}</h2>}
+          {onBack ? (
+            <div className="sheet-lead">
+              <button className="ib gh sheet-back" onClick={onBack} aria-label="Back" title="Back">
+                <Icon name="back" />
+              </button>
+              {head || <h2>{title}</h2>}
+            </div>
+          ) : (
+            head || <h2>{title}</h2>
+          )}
           {!noClose && (
             <button className="ib gh" onClick={dismiss} aria-label={closeLabel}>
               <Icon name="close" />

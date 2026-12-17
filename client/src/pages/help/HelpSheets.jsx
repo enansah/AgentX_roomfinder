@@ -10,13 +10,14 @@ export const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL || 'support@myag
 const FB_WORDS = ['Tap a star to rate', 'Poor', 'Okay', 'Good', 'Very good', 'Excellent'];
 
 // Help & contact: email AGENTX, live chat with the AGENTX team, rent help
-// onLeave: closes every pop-up when Rent help opens its page (defaults to onClose)
-export function HelpSheet({ onClose, onLeave = onClose, helpPath, corner = '' }) {
+// onLeave: closes every pop-up when Rent help opens its page (defaults to onClose); onBack: back to the pop-up it came from
+// Live chat's ✕ closes everything; its ‹ comes back here.
+export function HelpSheet({ onClose, onBack, onLeave = onClose, helpPath, corner = '' }) {
   const nav = useNavigate();
   const [chat, setChat] = useState(false);
-  if (chat) return <HelpChat onClose={() => setChat(false)} corner={corner && 'next'} />;
+  if (chat) return <HelpChat onClose={onLeave} onBack={() => setChat(false)} corner={corner && 'next'} />;
   return (
-    <Sheet title="Help & contact" onClose={onClose} corner={corner}>
+    <Sheet title="Help & contact" onClose={onClose} onBack={onBack} corner={corner}>
       <div className="card" style={{ overflow: 'hidden' }}>
         <a className="srow" href={'mailto:' + SUPPORT_EMAIL}>
           <Icon name="mail" />
@@ -45,10 +46,11 @@ export function HelpSheet({ onClose, onLeave = onClose, helpPath, corner = '' })
 
 // Help for hostel staff: live chat with the AGENTX team, Rate AGENTX, email
 // as/ratePath: students chat and rate as themselves (as="student", ratePath="/student/feedback")
+// Live chat and Rate AGENTX: ✕ closes everything (just the chat button is left), ‹ comes back to this list.
 export function HostelHelpSheet({ onClose, corner = '', as, ratePath }) {
   const [sub, setSub] = useState('');
-  if (sub === 'chat') return <HelpChat as={as} onClose={() => setSub('')} corner={corner && 'next'} />;
-  if (sub === 'rate') return <RateSheet path={ratePath} onClose={() => setSub('')} corner={corner && 'next'} />;
+  if (sub === 'chat') return <HelpChat as={as} onClose={onClose} onBack={() => setSub('')} corner={corner && 'next'} />;
+  if (sub === 'rate') return <RateSheet path={ratePath} onClose={onClose} onBack={() => setSub('')} corner={corner && 'next'} />;
   return (
     <Sheet title="Help" onClose={onClose} corner={corner}>
       <div className="card" style={{ overflow: 'hidden' }}>
@@ -76,7 +78,7 @@ export function HostelHelpSheet({ onClose, corner = '', as, ratePath }) {
 }
 
 // Rate AGENTX: stars and a note; saved for the AGENTX team (students send theirs to their own path)
-export function RateSheet({ onClose, path = '/account/feedback', corner = '' }) {
+export function RateSheet({ onClose, onBack, path = '/account/feedback', corner = '' }) {
   const [stars, setStars] = useState(0);
   const [note, setNote] = useState('');
   const [err, setErr] = useState('');
@@ -100,7 +102,7 @@ export function RateSheet({ onClose, path = '/account/feedback', corner = '' }) 
   };
 
   return (
-    <Sheet title="Rate AGENTX" onClose={onClose} corner={corner}>
+    <Sheet title="Rate AGENTX" onClose={onClose} onBack={onBack} corner={corner}>
       {sent ? (
         <div className="card fb-done">
           <span className="fb-done-ic">

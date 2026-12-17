@@ -6,6 +6,37 @@ import { staffInitials, staffWhen } from './staffUtil.js';
 // what each kind of row in Needs attention looks like, and where a tap goes
 const ATT = { report: ['flag', 'red', 'reports'], chat: ['chat', 'org', 'chat'], porter: ['speaker', 'org', 'marketers'] };
 
+// sizes as people read them: 160 KB, 212 MB, 1 GB
+const size = (b) =>
+  b >= 1024 ** 3 ? +(b / 1024 ** 3).toFixed(b >= 10 * 1024 ** 3 ? 0 : 1) + ' GB' : b >= 1024 ** 2 ? Math.round(b / 1024 ** 2) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+// table names as words: support_messages → support messages
+const words = (t) => t.replace(/_/g, ' ');
+
+// Database space (managers): how full the database is, amber from 70%, red from 85%
+function DbSpace({ db }) {
+  const pct = Math.min(100, Math.round((db.used / db.limit) * 100));
+  const lvl = pct >= 85 ? 'red' : pct >= 70 ? 'amber' : 'ok';
+  return (
+    <div className={'card sx-db ' + lvl}>
+      <div className="sx-week-h">
+        <b>Database space</b>
+        <span className="sx-db-pct">{pct}%</span>
+      </div>
+      <span className="sx-db-n">
+        <b>{size(db.used)}</b> used of {size(db.limit)}
+      </span>
+      <i className="sx-db-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Database space used">
+        <i style={{ width: Math.max(pct, 2) + '%' }} />
+      </i>
+      {lvl === 'red' && <span className="sx-db-say">Getting full: plan to move to Render's database.</span>}
+      {lvl === 'amber' && <span className="sx-db-say">Filling up: keep an eye on it.</span>}
+      {db.tables?.length > 0 && (
+        <small className="sx-db-top">Biggest: {db.tables.slice(0, 3).map((t) => words(t.name) + ' ' + size(t.bytes)).join(' · ')}</small>
+      )}
+    </div>
+  );
+}
+
 // Overview: hello line, four number tiles, the team this week (manager) and what needs attention
 export default function StaffOverview({ me, go }) {
   const [d, setD] = useState(null);
@@ -113,6 +144,7 @@ export default function StaffOverview({ me, go }) {
                 </button>
               )}
             </div>
+            {d.db && <DbSpace db={d.db} />}
           </div>
         )}
 

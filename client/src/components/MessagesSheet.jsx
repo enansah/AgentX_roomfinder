@@ -65,9 +65,11 @@ export default function MessagesSheet({ onClose, helpPath }) {
   const mine = (chats || []).filter((c) => c.about_my_room);
   const theirs = (chats || []).filter((c) => !c.about_my_room);
 
-  if (sub === 'help') return <HelpSheet onClose={() => setSub('')} onLeave={onClose} helpPath={helpPath} corner="next" />;
-  if (sub === 'rate') return <RateSheet onClose={() => setSub('')} corner="next" />;
-  if (sub === 'chat') return <HelpChat onClose={() => setSub('')} corner="next" />;
+  // ✕ on these closes everything (just the chat button is left); ‹ comes back to this list
+  const back = () => setSub('');
+  if (sub === 'help') return <HelpSheet onClose={onClose} onBack={back} helpPath={helpPath} corner="next" />;
+  if (sub === 'rate') return <RateSheet onClose={onClose} onBack={back} corner="next" />;
+  if (sub === 'chat') return <HelpChat onClose={onClose} onBack={back} corner="next" />;
 
   return (
     <Sheet title="Messages & help" onClose={onClose} className="ms-sheet" corner="up">

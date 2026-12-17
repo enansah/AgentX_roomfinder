@@ -1,20 +1,16 @@
 import express, { Router } from 'express';
 import crypto from 'node:crypto';
-import fs from 'node:fs/promises';
-import path from 'node:path';
 import { query } from '../db.js';
 import { currentUser } from '../lib/session.js';
 import { currentStudent } from '../lib/studentSession.js';
 import { currentStaff } from '../lib/staffSession.js';
+import { saveFile } from '../lib/storage.js';
 
 const router = Router();
-export const UPLOAD_DIR = path.resolve(import.meta.dirname, '../../uploads');
-// Ghana Card and face photos: kept apart and never served to the web
-export const PRIVATE_DIR = path.resolve(import.meta.dirname, '../../private');
+// where files are kept (Cloudinary on the live site, the disk while developing): see lib/storage.js
+export { UPLOAD_DIR, PRIVATE_DIR, fileOnDisk } from '../lib/storage.js';
 const KINDS = ['photo', 'agreement', 'idcard', 'face', 'slip'];
 
-// where an upload's file sits on disk
-export const fileOnDisk = (url) => path.join(url.startsWith('/private/') ? PRIVATE_DIR : UPLOAD_DIR, path.basename(url));
 const MAX_BYTES = 8 * 1024 * 1024;
 
 // tell the file type from its first bytes (never trust the name or the browser's label)
@@ -56,10 +52,15 @@ router.post('/', uploader, express.raw({ type: () => true, limit: MAX_BYTES }), 
   }
 
   // random file name, so nobody can guess other people's files
-  const name = crypto.randomBytes(16).toString('hex') + '.' + type.ext;
-  const url = (kind === 'idcard' || kind === 'face' ? '/private/' : '/uploads/') + name;
-  await fs.mkdir(path.dirname(fileOnDisk(url)), { recursive: true });
-  await fs.writeFile(fileOnDisk(url), buf);
+  // Ghana Card and face photos are kept apart and never served to the web
+  const name = crypto.randomBytes(16).toString('hex');
+  let url;
+  try {
+    url = await saveFile(buf, { name, ext: type.ext, mime: type.mime, isPrivate: kind === 'idcard' || kind === 'face' });
+  } catch (e) {
+    console.warn('[uploads] could not store the file:', e?.message || e?.error?.message || 'unknown');
+    return res.status(502).json({ error: 'The file could not be saved. Try again.' });
+  }
 
   const { rows } = await query('insert into uploads (user_id, student_id, staff_id, kind, url, mime, bytes) values ($1, $2, $3, $4, $5, $6, $7) returning id', [
     req.user?.id || null,

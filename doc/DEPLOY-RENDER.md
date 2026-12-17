@@ -1,10 +1,11 @@
 # Putting AGENTX live on Render
 
-AGENTX runs on Render as **one web service** and **one Postgres database**:
+AGENTX runs on Render as **one web service**, with its Postgres database on **Neon**:
 
 - **Web service `agentx`.** The Express server runs the API (`/api`), the live socket for chat and calls (`/socket.io`) and uploaded files (`/uploads`). It also serves the built React app for every other address.
 - **Addresses.** The main site, `staff.` and `partners.` all point at the same service. The app picks the right site from the address.
-- **Database `agentx-db`.** Render's Postgres, linked to the service through `DATABASE_URL`.
+- **Database on Neon** (neon.tech), linked to the service through `DATABASE_URL`. Render's own Postgres also works (section 2b).
+- **Uploads on Cloudinary** (section 7).
 
 The setup is in `render.yaml` at the root of the repo (a Render "Blueprint").
 
@@ -14,37 +15,96 @@ The setup is in `render.yaml` at the root of the repo (a Render "Blueprint").
 
 - [ ] The code you want live is pushed to GitHub on `main`. Render deploys from `main`, which you can change in `render.yaml`.
 - [ ] You have a Render account. Sign up with GitHub so Render can see the repo.
+- [ ] You have a Neon database and its connection string (section 2a).
 - [ ] You have the keys listed in section 4 to hand.
 
-## 2. Create the service and database from the Blueprint
+## 2. Create the service from the Blueprint
 
 1. On Render, choose **New → Blueprint**.
-2. Pick the AGENTX GitHub repo. Render reads `render.yaml` and shows two things to create: the web service `agentx` and the database `agentx-db`.
-3. Render asks for every value marked `sync: false`. Fill them in from section 4. You can leave optional ones empty and add them later under **agentx → Environment**.
+2. Pick the AGENTX GitHub repo. Render reads `render.yaml` and shows the web service `agentx`.
+3. Render asks for every value marked `sync: false`. Paste Neon's connection string as `DATABASE_URL`, and fill in the rest from section 4. You can leave optional ones empty and add them later under **agentx → Environment**.
 4. Click **Apply**. Render will:
-   - create the database;
    - build the app with `npm ci --include=dev && npm run build`;
-   - run the database updates with `npm run migrate -w server`. This runs before every deploy, so new files in `server/db/migrations` are applied automatically.
-   - start the server with `npm run start -w server`;
+   - run the database updates with `npm run migrate -w server`, then start the server (`npm run start -w server`). The updates run on every start, so new files in `server/db/migrations` are applied automatically;
    - check `/api/health` until it answers.
 5. Open the `https://agentx.onrender.com` address Render gives you. The app should load. `/api/health` should show `"db": true`.
 
+## 2a. The database on Neon (free)
+
+1. Sign up at **neon.tech** (the free plan needs no card).
+2. Create a project: name `agentx`, region **AWS Europe Central (Frankfurt)** (the same place as the Render service), and the newest Postgres version Neon offers (your PC runs Postgres 19).
+3. Open **Connect** (Connection details). Choose database `neondb` (or create one called `agentx`) and **turn Connection pooling off**, so you copy the **direct** string, the one without `-pooler` in the address. The job queue and the database updates need the direct one.
+4. Copy the whole string, for example `postgresql://<user>:<password>@ep-xxxx.eu-central-1.aws.neon.tech/neondb?sslmode=require`. It contains the password: keep it secret, never put it in the repo. Tip: change `sslmode=require` to `sslmode=verify-full` (it works the same, a full certificate check, and stops a security warning in the logs).
+5. On Render, paste it as `DATABASE_URL`. The database updates create all the tables on the first start.
+
+**Free plan (roughly; Neon may change it):** 1 GB of storage per project and about 100 compute hours a month. The database sleeps after about 5 minutes with no queries and wakes in about a second.
+
+**Watch out when the server stays awake.** The background job queue (pg-boss: reminders, the payout check every 15 minutes, the hourly plan warnings) asks the database something every few seconds whenever the server is running. So:
+
+- on Render's **free** web plan, the server sleeps when nobody visits, so Neon sleeps too, and the free plan is enough for testing;
+- on Render's **paid** web plan (always awake), Neon would never sleep: that's about 180 compute hours a month, more than Neon's free plan, so you'd need Neon's paid plan (about US$19 a month). **Render's own database (`basic-256mb`, about US$6 a month) is then the cheaper choice** (section 2b).
+
+**Copying the data from your PC to Neon (optional, you run it):** in PowerShell, with Postgres's tools from `C:\Program Files\PostgreSQL\19\bin` (paste both addresses yourself, never in a chat):
+
+```powershell
+& "C:\Program Files\PostgreSQL\19\bin\pg_dump.exe" --no-owner --no-acl -Fc -f agentx.dump "<your local DATABASE_URL>"
+& "C:\Program Files\PostgreSQL\19\bin\pg_restore.exe" --no-owner --no-acl -d "<Neon direct connection string>" agentx.dump
+```
+
+Do it before the first deploy (on an empty Neon database), then delete `agentx.dump`: it holds everyone's data. If Neon's Postgres is older than 19, the restore can complain about settings it doesn't know; most of those are harmless, but check that the tables and rows arrived.
+
+## 2b. Render's own database instead (the cheaper paid choice)
+
+Add this to the end of `render.yaml`, and change `DATABASE_URL` back to the linked form:
+
+```yaml
+databases:
+  - name: agentx-db
+    databaseName: agentx
+    plan: basic-256mb # about US$6 a month; plan: free is deleted after 30 days
+    region: frankfurt
+    ipAllowList: [] # only Render services can reach it
+```
+
+```yaml
+      - key: DATABASE_URL
+        fromDatabase:
+          name: agentx-db
+          property: connectionString
+```
+
 ### Plans
 
-**render.yaml is set for the free trial now:** web service `plan: free`, database `plan: free`, no `preDeployCommand`, and the start command runs the database updates first (`npm run migrate -w server && npm run start -w server`). On the free trial:
+**render.yaml is set for the free trial now:** web service `plan: free`, no `preDeployCommand`, and the start command runs the database updates first (`npm run migrate -w server && npm run start -w server`). On the free trial:
 
 - the server sleeps after 15 minutes with no visitors; the next visit waits 30–60 s;
-- **the free database is deleted after 30 days**, so move to paid before then if you want to keep the data;
-- uploaded photos, logos and ID pictures vanish on every deploy, restart and sleep. That's fine for testing only (see section 7).
+- Neon's free database stays (it isn't deleted after 30 days like Render's free one);
+- set `CLOUDINARY_URL` (section 7) so uploaded photos, logos and ID pictures are kept; without it they vanish on every deploy, restart and sleep.
 
-**To go paid later,** in `render.yaml`: set the web service to `plan: starter` and the database to `plan: basic-256mb`, put back `preDeployCommand: npm run migrate -w server`, and change `startCommand` to `npm run start -w server`. Push, and Render applies it. You can also change the plans on Render's dashboard.
+**To go paid later (the plan: Render server + Render's own database, about US$13 a month):**
+
+1. In `render.yaml`, set the web service to `plan: starter` (about US$7 a month), put back `preDeployCommand: npm run migrate -w server`, and change `startCommand` to `npm run start -w server`.
+2. Add Render's database: paste the `databases:` block from section 2b at the end of `render.yaml` (`plan: basic-256mb`, about US$6 a month), but **keep `DATABASE_URL` pointing at Neon for now**. Push. Render creates the empty database `agentx-db`.
+3. Copy the data from Neon to it (you run these; paste the addresses yourself, never in a chat). Take Neon's direct string from Neon, and the new database's **External Database URL** from **agentx-db → Connect**; first allow your PC's address under **agentx-db → Networking**:
+
+   ```powershell
+   & "C:\Program Files\PostgreSQL\19\bin\pg_dump.exe" --no-owner --no-acl -Fc -f agentx.dump "<Neon direct connection string>"
+   & "C:\Program Files\PostgreSQL\19\bin\pg_restore.exe" --no-owner --no-acl -d "<Render External Database URL>" agentx.dump
+   ```
+
+   Do it at a quiet time (nobody using the site), check the tables and rows arrived, then delete `agentx.dump` (it holds everyone's data) and remove your PC's address from Networking again.
+4. Point the app at it: change `DATABASE_URL` in `render.yaml` to the `fromDatabase` form from section 2b (or paste the database's **Internal Database URL** under **agentx → Environment**). Push. Render restarts on the new database.
+5. Change `DB_SIZE_LIMIT_MB` to `1024` (basic-256mb has 1 GB) or to your new plan's size.
+6. Once everything works for a few days, you can delete the Neon project.
+
+The background jobs stay as they are (they keep the database busy all the time, which a flat-price Render database doesn't mind).
 
 The paid plans compared:
 
-| What | Plan in render.yaml | Why |
+| What | Plan | Why |
 |---|---|---|
-| Web service | `starter` (paid) | It stays awake. The free plan sleeps after 15 minutes with no visitors, and the next visit then waits 30–60 s. The free plan also can't run the database update before each deploy. |
-| Database | `basic-256mb` (paid) | Render deletes free databases after 30 days. |
+| Web service | `starter` (about US$7 a month) | It stays awake. The free plan sleeps after 15 minutes with no visitors, and the next visit then waits 30–60 s. The free plan also can't run the database update before each deploy. |
+| Database | Render `basic-256mb` (about US$6 a month) | Cheaper than Neon's paid plan once the server never sleeps. |
 
 Move to the paid plans before real users arrive.
 
@@ -52,7 +112,7 @@ Move to the paid plans before real users arrive.
 
 These need Render's **Shell** tab (agentx → Shell), which the paid plan has:
 
-> On the free trial there is no Shell tab. Run these from your PC instead, with `DATABASE_URL` set to the database's **External Database URL** (agentx-db → Connect), for example in PowerShell: `$env:DATABASE_URL='…'; npm run staff:manager -w server`. Paste that address yourself; it holds the database password. render.yaml blocks outside connections to the database (`ipAllowList: []`), so first add your PC's address under **agentx-db → Networking**, and remove it again when you're done.
+> On the free trial there is no Shell tab. Run these from your PC instead, with `DATABASE_URL` set to Neon's direct connection string, for example in PowerShell: `$env:DATABASE_URL='…'; npm run staff:manager -w server`. Paste that address yourself; it holds the database password. (With Render's own database, use its **External Database URL** and first allow your PC's address under **agentx-db → Networking**.)
 
 - **Make the first staff manager:** `npm run staff:manager -w server`. It asks for the details, and the password is not shown or saved anywhere else.
 - **Load the hostels that aren't on AGENTX yet** (from `data/`): `npm run load-places -w server`.
@@ -66,7 +126,8 @@ Set these on Render under **agentx → Environment**. Names only are listed here
 |---|---|---|
 | `NODE_ENV` | `production`, already set by render.yaml | Live mode: secure cookies, real SMS, and the server serves the app. |
 | `NODE_VERSION` | `24`, already set by render.yaml | The Node version Render uses. |
-| `DATABASE_URL` | Database address, already linked by render.yaml | Render fills it in from `agentx-db`. |
+| `DB_SIZE_LIMIT_MB` | The database's size limit, for the **Database space** card on the managers' Overview | `1024` (Neon free is 1 GB a project; already set by render.yaml). Change it when you change plans to match the new size. The card turns amber at 70% and red at 85%. |
+| ★ `DATABASE_URL` | Database address | Neon's **direct** connection string (Connection pooling off), section 2a. Secret: it holds the password. |
 | ★ `CLIENT_URL` | The main address | `https://myagentxrent.com` (use the `onrender.com` address until the domain is set up). |
 | ★ `STAFF_URL` | The staff site | `https://staff.myagentxrent.com` |
 | ★ `PARTNERS_URL` | The partners site | `https://partners.myagentxrent.com` |
@@ -83,6 +144,7 @@ Set these on Render under **agentx → Environment**. Names only are listed here
 | ★ `PAYSTACK_SECRET_KEY` | Paystack secret key (`sk_live_…`, or `sk_test_…` while testing) | Paystack → Settings → API Keys & Webhooks. |
 | `PAY_EMAIL_DOMAIN` | Domain for the payment emails Paystack needs | For example `myagentxrent.com` |
 | `GEOCODE_UA`, `OSRM_URL`, `OVERPASS_URL` | Maps and routes | Optional. The public servers are used when empty. |
+| ★ `CLOUDINARY_URL` | Where uploaded photos and ID pictures are kept | Cloudinary console → API environment variable (`cloudinary://…`). Secret. See section 7. |
 | ★ `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Phone alerts | Make them once with `npx web-push generate-vapid-keys` on your PC. Use the **same** pair everywhere, so phones that turned alerts on keep getting them. Keep the private key secret. |
 | `VAPID_SUBJECT` | Contact for phone alerts | `mailto:support@myagentxrent.com` |
 | `AI_PROVIDERS` | Order the AI search tries its providers in | Default: `groq,gemini,cerebras,openrouter,anthropic` |
@@ -129,24 +191,23 @@ https://myagentxrent.com/api/payments/webhook
 
 Until the domain works, use `https://agentx.onrender.com/api/payments/webhook`. Payments are confirmed through this address, so set it again after switching from test keys to live keys.
 
-## 7. Uploaded photos and files: read before real users
+## 7. Uploaded photos and files: Cloudinary
 
-Uploads are saved on the server's own disk:
+Render wipes its own disk on every deploy, restart and sleep, so the live site keeps uploads on **Cloudinary**:
 
-- `server/uploads/`: room photos, hostel logos, profile photos and agreements, served at `/uploads/…`;
-- `server/private/`: ID cards and face photos for landlord checks, never served publicly.
+- room photos, hostel logos, profile photos, payment slips and agreements are public files there (folder `agentx/uploads`);
+- Ghana Card and face photos for landlord checks are **authenticated** files (folder `agentx/private`). Nobody can open them by address: only the server fetches them, and it passes them to staff reviewers who may check IDs. They are deleted from Cloudinary when a check is sent back, 30 days after approval, and when an account is deleted.
 
-**Render wipes this disk on every deploy and restart.** The database keeps the file addresses, but the files themselves are gone. Photos and logos then show as broken, and saved ID checks lose their pictures.
+**How it switches:** with `CLOUDINARY_URL` set, new uploads go to Cloudinary. Without it (your PC by default), they stay on the disk in `server/uploads` and `server/private` as before. `STORAGE=local` forces the disk even when `CLOUDINARY_URL` is set. Files already on the disk stay there: nothing is moved.
 
-Options, from quickest to best long term:
+**Set it up (free):**
 
-1. **Render persistent disk.** About US$0.25 per GB a month on the paid plan, with no new service.
-   - It mounts one folder, so `uploads` and `private` would move under one folder. That's a small code change.
-   - The service can't do zero-downtime deploys or run more than one copy while a disk is attached.
-2. **Cloudinary.** It has a free tier and is made for photos, with resizing and fast delivery. Private ID files would use its "authenticated" delivery.
-3. **S3-style storage, for example Cloudflare R2 or Backblaze B2.** It's cheap with no download fees, and private files use short-lived signed links. It's the most work, but it scales best.
+1. Sign up at **cloudinary.com** (the free plan needs no card).
+2. In the Cloudinary console, open **Settings → API Keys** (or the Dashboard). Copy the **API environment variable**: it looks like `cloudinary://<api_key>:<api_secret>@<cloud_name>`. Keep it secret: it includes the API secret.
+3. On Render: **agentx → Environment → `CLOUDINARY_URL`**, paste the whole value (without a leading `CLOUDINARY_URL=`), Save.
+4. Optional, to test it on your PC: add the same line to `server/.env` as `CLOUDINARY_URL=cloudinary://…` and save. Uploads from your PC then go to Cloudinary too.
 
-Nothing has been changed for this yet. Choose an option before inviting real landlords and students.
+**Free plan limits (roughly; Cloudinary may change them):** about 25 credits a month, where one credit is about 1 GB stored, or 1 GB viewed, or 1,000 picture resizes; files up to 10 MB each (AGENTX already limits uploads to 8 MB). That's plenty for testing. Cloudinary's dashboard shows what's used; move to a paid Cloudinary plan when the credits run short.
 
 ## 8. Good to know
 
