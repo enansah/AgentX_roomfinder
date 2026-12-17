@@ -12,12 +12,18 @@ router.use(requireUser());
 // a few seconds after the call starts, so the screens and credit can be built and tested. No real call is made.
 const ANSWER_MS = 4000;
 
+// Ringing a normal phone is switched off until a real voice provider is set up (PHONE_CALLS=on turns it back on).
+// While off, credit can't be bought and phone calls can't start; payments already made are still handled as before.
+export const phoneCallsOn = () => process.env.PHONE_CALLS === 'on';
+const OFF = { error: 'Phone calls are not available. Use the free internet call instead.', code: 'phone_off' };
+router.use(['/buy', '/call'], (req, res, next) => (phoneCallsOn() ? next() : res.status(410).json(OFF)));
+
 // renters only (tenants, and tenant & landlord accounts)
 const renter = (req, res) => (hasRole(req.user, 'tenant') ? true : (res.status(403).json({ error: 'Call credit is for tenants.' }), false));
 
 // GET /api/credit: minutes left
 router.get('/', async (req, res) => {
-  res.json({ minutes: await creditLeft(req.user.id) });
+  res.json({ minutes: await creditLeft(req.user.id), on: phoneCallsOn() });
 });
 
 // POST /api/credit/buy { minutes, network, phone }: buy a pack by MoMo

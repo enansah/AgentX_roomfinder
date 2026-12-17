@@ -59,7 +59,7 @@ export default function Account() {
       .then(setData)
       .catch((e) => setLoadErr(e.message));
     api('/credit')
-      .then((d) => setCredit(d.minutes))
+      .then((d) => d.on && setCredit(d.minutes))
       .catch(() => {});
     // the plan page's Change button opens "Where rent is paid to" straight away
     if (loc.state?.sheet === 'payout') setSheet('payout');
@@ -226,7 +226,7 @@ export default function Account() {
         </div>
       </div>
 
-      {/* call credit, for ringing a landlord's normal phone (renters) */}
+      {/* call credit, for ringing a landlord's normal phone (renters; only while phone calls are switched on) */}
       {hasRole(u, 'tenant') && credit !== null && (
         <button className="card hm-crrow" onClick={() => setSheet('credit')}>
           <span className="hm-crrow-ic">

@@ -146,6 +146,8 @@ Set these on Render under **agentx → Environment**. Names only are listed here
 | `GEOCODE_UA`, `OSRM_URL`, `OVERPASS_URL` | Maps and routes | Optional. The public servers are used when empty. |
 | ★ `CLOUDINARY_URL` | Where uploaded photos and ID pictures are kept | Cloudinary console → API environment variable (`cloudinary://…`). Secret. See section 7. |
 | ★ `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Phone alerts | Make them once with `npx web-push generate-vapid-keys` on your PC. Use the **same** pair everywhere, so phones that turned alerts on keep getting them. Keep the private key secret. |
+| ★ `CLOUDFLARE_TURN_KEY_ID`, `CLOUDFLARE_TURN_API_TOKEN` | Relay for the free internet calls | See section 7a. Without them calls still work on most Wi-Fi but often fail on mobile data. Keep the token secret. |
+| `PHONE_CALLS` | Leave empty | Ringing a landlord's normal phone with call credit is off (no real voice provider yet): credit can't be bought and the option is hidden. |
 | `VAPID_SUBJECT` | Contact for phone alerts | `mailto:support@myagentxrent.com` |
 | `AI_PROVIDERS` | Order the AI search tries its providers in | Default: `groq,gemini,cerebras,openrouter,anthropic` |
 | `GROQ_API_KEY`, `GEMINI_API_KEY`, `CEREBRAS_API_KEY`, `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY` | AI search keys | Each provider's dashboard. One is enough, and any that have a key are tried in order. Empty means the AI search falls back to plain search. |
@@ -208,6 +210,22 @@ Render wipes its own disk on every deploy, restart and sleep, so the live site k
 4. Optional, to test it on your PC: add the same line to `server/.env` as `CLOUDINARY_URL=cloudinary://…` and save. Uploads from your PC then go to Cloudinary too.
 
 **Free plan limits (roughly; Cloudinary may change them):** about 25 credits a month, where one credit is about 1 GB stored, or 1 GB viewed, or 1,000 picture resizes; files up to 10 MB each (AGENTX already limits uploads to 8 MB). That's plenty for testing. Cloudinary's dashboard shows what's used; move to a paid Cloudinary plan when the credits run short.
+
+## 7a. Internet calls: Cloudflare relay (TURN)
+
+Calls between a tenant and a landlord go phone-to-phone over the internet and are free. Many mobile networks block that direct path, so the voice then goes through a **relay**. AGENTX uses Cloudflare's. The server asks Cloudflare for short-lived relay passwords and gives them to phones before each call; the secret token never leaves the server.
+
+**Set it up (free to start):**
+
+1. Sign up at **dash.cloudflare.com** (a free account; no domain needed).
+2. In the dashboard open **Realtime → TURN Server** and click **Create** (name it `agentx`).
+3. Copy the **Turn Token ID** and the **API Token**. The token is shown only once, so copy it straight away.
+4. On Render: **agentx → Environment**, set `CLOUDFLARE_TURN_KEY_ID` to the Token ID and `CLOUDFLARE_TURN_API_TOKEN` to the API token. Save.
+5. Optional, on your PC: add the same two lines to `server/.env`.
+
+**Cost:** the first 1,000 GB are free, then $0.05 per GB. A voice call uses about 0.5 MB a minute through the relay, and only calls that can't connect directly use it at all, so that's tens of thousands of call hours. Cloudflare's dashboard shows what's used.
+
+**If calls still fail:** the Render logs show `[calls] the Cloudflare relay did not answer: …` when the key is wrong.
 
 ## 8. Good to know
 

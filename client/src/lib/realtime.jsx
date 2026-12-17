@@ -8,9 +8,10 @@ import CallWindow from '../components/CallWindow.jsx';
 
 const LiveContext = createContext(null);
 
-// Free public STUN server finds a path between two phones. Before going live, add our own TURN relay here too
-// (some mobile networks block direct paths), e.g. { urls: 'turn:turn.myagentxrent.com', username, credential }.
-const ICE = [{ urls: 'stun:stun.l.google.com:19302' }];
+// Free public STUN servers find a path between two phones. Some mobile networks block the direct path, so before
+// each call the server also hands out short-lived passwords for a TURN relay (Cloudflare's) that carries the voice instead.
+const ICE = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
+const CONNECT_SECS = 25; // a call that hasn't connected by then shows "Could not connect"
 
 // The live connection for signed-in users: new messages, unread count, typing, who is online, and calls.
 export function LiveProvider({ children }) {
@@ -27,6 +28,8 @@ export function LiveProvider({ children }) {
   const audio = useRef(null);
   const tick = useRef(null);
   const queue = useRef(Promise.resolve());
+  const ice = useRef({ list: ICE, until: 0 });
+  const connectT = useRef(null);
   callRef.current = call;
 
   // count unread messages across my chats
@@ -57,6 +60,7 @@ export function LiveProvider({ children }) {
   // stop the microphone, the voice link and the timers
   const hangUp = useCallback(() => {
     clearInterval(tick.current);
+    clearTimeout(connectT.current);
     phoneT.current.forEach(clearTimeout);
     phoneT.current = [];
     pc.current?.close();
@@ -72,11 +76,35 @@ export function LiveProvider({ children }) {
     setTimeout(() => setCall((c) => (c?.ending ? null : c)), 900);
   }, [hangUp]);
 
+  // the servers a call connects through, kept until shortly before the relay passwords run out
+  const loadIce = useCallback(async () => {
+    if (ice.current.until > Date.now()) return;
+    try {
+      const d = await api('/calls/ice');
+      if (Array.isArray(d.iceServers) && d.iceServers.length) ice.current = { list: d.iceServers, until: Date.now() + (d.ttl || 600) * 1000 };
+    } catch {
+      // the free STUN servers still work on most Wi-Fi
+    }
+  }, []);
+
+  // the call never connected (the network blocked every path): say so, with Try again
+  const noPath = useCallback(
+    (callId) => {
+      if (callRef.current?.callId !== callId || callRef.current?.live) return;
+      socket?.emit('call:end', { callId });
+      hangUp();
+      patch({ off: true, offWhy: 'net', phase: 'Could not connect', incoming: false });
+    },
+    [socket, hangUp],
+  );
+
   // the voice link: sends network paths and the offer/answer through the socket, plays the other voice
   const link = useCallback(
     (callId) => {
-      const p = new RTCPeerConnection({ iceServers: ICE });
+      const p = new RTCPeerConnection({ iceServers: ice.current.list });
       pc.current = p;
+      clearTimeout(connectT.current);
+      connectT.current = setTimeout(() => noPath(callId), CONNECT_SECS * 1000);
       mic.current.getTracks().forEach((t) => p.addTrack(t, mic.current));
       p.onicecandidate = (e) => e.candidate && socket.emit('call:signal', { callId, data: { ice: e.candidate } });
       p.ontrack = (e) => {
@@ -87,17 +115,19 @@ export function LiveProvider({ children }) {
       };
       p.onconnectionstatechange = () => {
         if (p.connectionState === 'connected' && !callRef.current?.live) {
+          clearTimeout(connectT.current);
           patch({ live: true, secs: 0 });
           tick.current = setInterval(() => setCall((c) => (c && c.live ? { ...c, secs: c.secs + 1 } : c)), 1000);
         }
         if (p.connectionState === 'failed') {
+          if (!callRef.current?.live) return noPath(callId);
           socket.emit('call:end', { callId });
           ended();
         }
       };
       return p;
     },
-    [socket, ended],
+    [socket, ended, noPath],
   );
 
   // the microphone, or a clear message when it is blocked
@@ -117,6 +147,7 @@ export function LiveProvider({ children }) {
       hangUp();
       setCall({ chatId, who, sub, out: true, phase: 'Connecting over the internet…', live: false, off: false, secs: 0, muted: false, speaker: false, size: 'card' });
       if (!(await getMic())) return patch({ off: true, offWhy: 'mic', phase: 'Could not connect' });
+      await loadIce();
       socket.emit('call:start', { chatId }, (r) => {
         if (r?.error) return offWith('error');
         if (r?.off) {
@@ -126,7 +157,7 @@ export function LiveProvider({ children }) {
         patch({ callId: r.callId, phase: 'Ringing…' });
       });
     },
-    [socket, hangUp],
+    [socket, hangUp, loadIce],
   );
 
   // the free call could not connect: say why, with Try again (calls are internet only, no call credit)
@@ -239,6 +270,8 @@ export function LiveProvider({ children }) {
         return patch({ incoming: false, off: true, offWhy: 'mic', phase: 'Could not connect' });
       }
       patch({ incoming: false, phase: 'Connecting…' });
+      await loadIce();
+      if (callRef.current?.callId !== c.callId) return;
       socket.emit('call:answer', { callId: c.callId });
     },
     decline: () => {

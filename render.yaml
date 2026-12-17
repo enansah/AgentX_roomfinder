@@ -80,6 +80,11 @@ services:
       # uploaded photos and ID pictures (Render's disk is wiped on every deploy): cloudinary://<api_key>:<api_secret>@<cloud_name>
       - key: CLOUDINARY_URL
         sync: false
+      # relay for the free internet calls (Cloudflare → Realtime → TURN Server): the key's ID and its secret token
+      - key: CLOUDFLARE_TURN_KEY_ID
+        sync: false
+      - key: CLOUDFLARE_TURN_API_TOKEN
+        sync: false
       # phone alerts
       - key: VAPID_PUBLIC_KEY
         sync: false

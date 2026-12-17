@@ -11,6 +11,7 @@ const OFF = {
   noanswer: (f) => f + ' did not answer. Try again in a little while, or send a chat.',
   mic: () => 'AGENTX needs your microphone for calls. Allow it in your browser, then try again.',
   error: () => 'The call could not start. Check your connection and try again.',
+  net: () => 'Your network did not let the call through. Try again, or switch between Wi-Fi and mobile data.',
 };
 
 // The call window: a card in the corner, full screen, or a small strip. Drag it by the top bar.
@@ -105,7 +106,7 @@ export default function CallWindow({ call: c, answer, decline, end, close, retry
         </div>
       )}
 
-      {/* during the call: speaker, mute, phone call (not in use), end */}
+      {/* during the call: speaker, mute, end */}
       {!c.incoming && !c.off && (
         <>
           <div className="call-btns">
@@ -120,12 +121,6 @@ export default function CallWindow({ call: c, answer, decline, end, close, retry
                 <Icon name="mic" />
               </span>
               {c.muted ? 'Unmute' : 'Mute'}
-            </button>
-            <button className="cb" disabled style={{ opacity: 0.45 }}>
-              <span>
-                <Icon name="phone" />
-              </span>
-              Phone call
             </button>
           </div>
           <div className="call-endrow">
