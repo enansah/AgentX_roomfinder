@@ -26,7 +26,7 @@ import { HostelHelpSheet } from '../help/HelpSheets.jsx';
 import { useFabDrag } from '../../lib/fabDrag.js';
 import '../../layouts/landlord.css';
 import './hostels.css';
-import { typePhone } from '../../lib/phone.js';
+import { phoneOk, typePhone } from '../../lib/phone.js';
 import { useBack, useBackTab } from '../../lib/back.js';
 import { useIconPop } from '../../lib/iconPop.js';
 import { agxSound, enterSound } from '../../lib/sound.js';
@@ -122,6 +122,20 @@ function Dash() {
   useBack(() => setModal(''), !!modal && !['out', 'me', 'help'].includes(modal));
 
   // no hostel yet, but one is waiting for this owner: straight to its approve page
+  // the owner's approval SMS: sent at most once every 12 hours; the button says when it can go again
+  const OWNER_WAIT = 12 * 3600 * 1000;
+  const [sentAt, setSentAt] = useState(null); // when the owner's SMS last went, after a send from here
+  const lastSent = sentAt || h?.pending?.sent_at;
+  const againAt = lastSent ? new Date(new Date(lastSent).getTime() + OWNER_WAIT) : null;
+  const [, tickOwner] = useState(0);
+  const smsWait = !!againAt && againAt > new Date();
+  useEffect(() => {
+    if (!smsWait) return;
+    const t = setTimeout(() => tickOwner((n) => n + 1), Math.min(againAt - new Date() + 500, 60 * 60 * 1000));
+    return () => clearTimeout(t);
+  }, [smsWait, againAt?.getTime()]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the owner's number was typed wrong: { phone, err, busy } while that pop-up is open
+  const [own, setOwn] = useState(null); // { phone, err, busy } while the pop-up is open
   if (mine && !mine.length) return <Navigate to={approve.length ? '/hostels/approve/' + approve[0].token : '/hostels'} replace />;
   if (!h) return <div className="hs-root" />;
 
@@ -139,10 +153,10 @@ function Dash() {
     setMine([...mine]);
   };
   // leave first, so the page doesn't bounce to sign-in while signing out
-  const out = async () => {
+  const out = async (all) => {
     rememberManager(true);
     nav('/hostels', { replace: true });
-    await signOut();
+    await signOut(all);
   };
   // Switch to Homes: the same number's landlord or tenant account asks for its code first
   const toHomes = () => switchHomes(user, nav);
@@ -163,11 +177,28 @@ function Dash() {
     return d;
   };
   const can = h.can;
-  // listed by staff and waiting for the owner: send the owner's SMS link again (once a minute)
+  // listed by staff and waiting for the owner: send the owner's SMS link again (once every 12 hours)
+
   const resendOwner = () =>
     run('/owner-sms', 'POST')
-      .then(() => say('SMS sent again to ' + typePhone(h.pending.phone) + '.'))
+      .then((d) => {
+        setSentAt(d.sent_at || new Date().toISOString());
+        say('SMS sent again to ' + typePhone(h.pending.phone) + '.');
+      })
       .catch((e) => say(e.message));
+  // the owner's number was typed wrong: change it (the old link stops working; the new number gets the SMS)
+  const saveOwner = async () => {
+    if (!phoneOk(own.phone)) return setOwn({ ...own, err: 'Enter a 10-digit phone number starting with 0' });
+    setOwn({ ...own, busy: true, err: '' });
+    try {
+      await run('/owner-phone', 'PUT', { phone: own.phone.replace(/\s/g, '') });
+      setSentAt(new Date().toISOString());
+      say('Number changed. The SMS went to ' + typePhone(own.phone) + '.');
+      setOwn(null);
+    } catch (e) {
+      setOwn({ ...own, busy: false, err: e.message });
+    }
+  };
   const blocked = (what) => say('Your manager has turned off ' + what + ' for you');
   const addStudent = (bed) =>
     h.plan_info.paused
@@ -317,11 +348,18 @@ function Dash() {
                 <Icon name="shield" size={16} />
                 <span className="hs-grow">
                   <b>Waiting for {h.pending.owner} to approve</b>
-                  <small>They got an SMS with a link. Students can see the hostel but can&apos;t request a bed until it is approved.</small>
+                  <small>
+                    {h.pending.hidden
+                      ? 'Hidden from students until the owner approves. They got an SMS with a link; send it again if they lost it.'
+                      : 'They got an SMS with a link. Students can see the hostel but can\'t request a bed until it is approved. After a week it is hidden until then.'}
+                  </small>
                 </span>
                 <span className="hs-pend-b">
-                  <button className="btn sec sm" onClick={resendOwner}>
-                    Send the SMS again
+                  <button className="btn sec sm" onClick={resendOwner} disabled={smsWait}>
+                    {smsWait ? 'SMS sent' : 'Send the SMS again'}
+                  </button>
+                  <button className="hs-pend-x" onClick={() => setOwn({ phone: '', err: '' })}>
+                    Wrong number? <b>Change it</b>
                   </button>
                 </span>
               </div>
@@ -718,6 +756,46 @@ function Dash() {
         </div>
       )}
 
+      {/* the owner's number was typed wrong */}
+      {own && h.pending && (
+        <div className="hs-modal-bg" onClick={() => setOwn(null)}>
+          <div className="hs-modal hs-rnpop" role="dialog" aria-modal="true" aria-label="Change the owner's number" onClick={(e) => e.stopPropagation()}>
+            <div className="hs-mh">
+              <b>Change the owner&apos;s number</b>
+              <button className="ib gh" onClick={() => setOwn(null)} aria-label="Close">
+                <Icon name="close" />
+              </button>
+            </div>
+            <small className="hs-note">
+              Now: {typePhone(h.pending.phone)}. The SMS goes to the new number, and the link sent to the old one stops working.
+            </small>
+            <div className="hs-f">
+              <span className="lbl">{h.pending.owner}&apos;s phone number</span>
+              <input
+                className="in"
+                type="tel"
+                inputMode="tel"
+                value={own.phone}
+                onChange={(e) => setOwn({ ...own, phone: typePhone(e.target.value), err: '' })}
+                onKeyDown={(e) => e.key === 'Enter' && saveOwner()}
+                placeholder="024 000 0000"
+                aria-label="The owner's phone number"
+                autoFocus
+              />
+            </div>
+            {own.err && <span className="err">{own.err}</span>}
+            <div className="hs-so-f">
+              <button className="btn ghost grow" onClick={() => setOwn(null)}>
+                Cancel
+              </button>
+              <button className="btn grow hs-btn" onClick={saveOwner} disabled={own.busy}>
+                <Icon name="send" /> Save and send
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* the manager fixes this semester's year, number or dates */}
       {modal === 'sem' && <SemesterSheet h={h} run={run} say={say} onClose={() => setModal('')} />}
 
@@ -807,7 +885,7 @@ function Dash() {
       {modal === 'help' && <HostelHelpSheet onClose={() => (agxSound('exit'), setModal(''))} corner="up" />}
 
       {/* ask before signing out */}
-      {modal === 'out' && <SignOutAsk onCancel={() => setModal('')} onOk={out} />}
+      {modal === 'out' && <SignOutAsk all onCancel={() => setModal('')} onOk={out} />}
     </div>
   );
 }

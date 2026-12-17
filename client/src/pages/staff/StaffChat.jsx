@@ -169,7 +169,13 @@ export default function StaffChat({ me, socket, wide, onChange }) {
   };
 
   if (!list) return null;
-  const tabs = [['mine', 'Mine', 'user'], ['waiting', 'Waiting', 'bell'], ...(isMgr ? [['open', 'All open', 'chat']] : []), ['solved', 'Solved', 'check']];
+  const nWait = list.chats.filter((c) => c.status === 'waiting').length;
+  const tabs = [
+    ['mine', 'Mine', 'user'],
+    ['waiting', 'Waiting' + (nWait ? ' (' + nWait + ')' : ''), 'bell'],
+    ...(isMgr ? [['open', 'All open', 'chat']] : []),
+    ['solved', 'Solved', 'check'],
+  ];
   const shown = list.chats.filter((c) =>
     tab === 'waiting'
       ? c.status === 'waiting'
@@ -378,7 +384,17 @@ export default function StaffChat({ me, socket, wide, onChange }) {
         })}
       </div>
       {list.access && shown.length === 0 && <div className="card sx-none">{EMPTY[tab](me)}</div>}
-      {!list.access && <div className="card sx-none">Your manager has not given you chat access, so you only see Team chat.</div>}
+      {!list.access && (
+        <div className="card sxc-noacc">
+          <span className="sxc-noacc-ic">
+            <Icon name="info" size={18} />
+          </span>
+          <span>
+            <b>You can't answer users' chats yet</b>
+            You can use Team chat. Ask the manager to give you chat access.
+          </span>
+        </div>
+      )}
       <span className="sx-fine">New chats go to the online team member with the fewest open chats. If nobody is online they wait here.</span>
 
       {/* the open chat: over the page on phones, beside the list on tablet and PC */}

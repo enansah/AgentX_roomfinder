@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../lib/api.js';
+import { MemberMenu } from './StaffTeam.jsx';
 
 const TABS = [
   ['all', 'All'],
-  ['low', '1 to 3 stars'],
-  ['high', '4 and 5 stars'],
   ['hostels', 'Hostels'],
   ['homes', 'Homes'],
 ];
+// the ⋮ at the right: how many stars (0 = any)
+const STARS = [0, 5, 4, 3, 2, 1];
+const starText = (s) => (s ? s + (s === 1 ? ' star' : ' stars') : 'Any number of stars');
 
 // "5 min ago", "3 days ago", or a date
 const ago = (t) => {
@@ -38,6 +40,7 @@ function Stars({ k }) {
 export default function StaffRatings() {
   const [all, setAll] = useState(null);
   const [tab, setTab] = useState('all');
+  const [star, setStar] = useState(0);
   const [err, setErr] = useState('');
 
   useEffect(() => {
@@ -50,7 +53,7 @@ export default function StaffRatings() {
   if (!all) return null;
   const n = all.length;
   const avg = n ? all.reduce((a, x) => a + x.stars, 0) / n : 0;
-  const shown = all.filter((x) => tab === 'all' || (tab === 'low' ? x.stars <= 3 : tab === 'high' ? x.stars >= 4 : x.side === tab));
+  const shown = all.filter((x) => (tab === 'all' || x.side === tab) && (!star || x.stars === star));
   return (
     <>
       {/* average, bars and tabs stay on top while the list scrolls */}
@@ -85,6 +88,19 @@ export default function StaffRatings() {
               {label}
             </button>
           ))}
+          {/* the number of stars, from ⋮ at the right; the chosen one shows as a chip */}
+          {star > 0 && (
+            <button className="fb-tag on fb-starchip" onClick={() => setStar(0)} aria-label={'Showing ' + starText(star) + '. Show any number of stars'}>
+              {star}★ ✕
+            </button>
+          )}
+          <span className="fb-more">
+            <MemberMenu
+              label="Pick the number of stars"
+              dot={star > 0}
+              items={STARS.map((s) => ({ label: starText(s), on: star === s, onClick: () => setStar(s) }))}
+            />
+          </span>
         </div>
       </div>
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Icon from '../../components/Icon.jsx';
+import PwInput from './PwInput.jsx';
 import Logo from '../../components/Logo.jsx';
 import CodeBoxes from '../../components/CodeBoxes.jsx';
 import { useIconPop } from '../../lib/iconPop.js';
@@ -87,6 +88,12 @@ export default function StaffSignIn({ onIn, wait }) {
   const [end, setEnd] = useState('');
   const [devCode, setDevCode] = useState('');
   const [err, setErr] = useState('');
+  // signed out after an hour with nothing done (StaffSite): say so once
+  const [idle] = useState(() => {
+    const was = sessionStorage.getItem('agx-staff-idle') === '1';
+    sessionStorage.removeItem('agx-staff-idle');
+    return was;
+  });
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: k === 'phone' ? typePhone(e.target.value) : k === 'invite' ? typeInvite(e.target.value) : e.target.value });
 
@@ -237,15 +244,7 @@ export default function StaffSignIn({ onIn, wait }) {
             </label>
             <label className="sx-f">
               <span className="lbl">Password</span>
-              <input
-                className="in"
-                type="password"
-                value={f.pw}
-                onChange={set('pw')}
-                onKeyDown={enter}
-                placeholder="••••••••"
-                autoComplete="current-password"
-              />
+              <PwInput value={f.pw} onChange={set('pw')} onKeyDown={enter} placeholder="••••••••" autoComplete="current-password" />
             </label>
             <button className="sx-forgot" onClick={() => goMode('reset')}>
               Forgot password?
@@ -301,20 +300,12 @@ export default function StaffSignIn({ onIn, wait }) {
           <>
             <label className="sx-f">
               <span className="lbl">New password</span>
-              <input
-                className="in"
-                type="password"
-                value={f.pw}
-                onChange={set('pw')}
-                placeholder="At least 8 characters"
-                autoComplete="new-password"
-                autoFocus
-              />
+              <PwInput value={f.pw} onChange={set('pw')} placeholder="At least 8 characters" autoComplete="new-password" autoFocus />
             </label>
             <PwMeter pw={f.pw} />
             <label className="sx-f">
               <span className="lbl">Type the new password again</span>
-              <input className="in" type="password" value={f.pw2} onChange={set('pw2')} onKeyDown={enter} placeholder="••••••••" autoComplete="new-password" />
+              <PwInput value={f.pw2} onChange={set('pw2')} onKeyDown={enter} placeholder="••••••••" autoComplete="new-password" />
               <span className="hint">You will be signed out on every other device.</span>
             </label>
           </>
@@ -367,16 +358,21 @@ export default function StaffSignIn({ onIn, wait }) {
             </label>
             <label className="sx-f">
               <span className="lbl">Create a password</span>
-              <input className="in" type="password" value={f.pw} onChange={set('pw')} placeholder="At least 8 characters" autoComplete="new-password" />
+              <PwInput value={f.pw} onChange={set('pw')} placeholder="At least 8 characters" autoComplete="new-password" />
             </label>
             <PwMeter pw={f.pw} />
             <label className="sx-f">
               <span className="lbl">Type the password again</span>
-              <input className="in" type="password" value={f.pw2} onChange={set('pw2')} onKeyDown={enter} placeholder="••••••••" autoComplete="new-password" />
+              <PwInput value={f.pw2} onChange={set('pw2')} onKeyDown={enter} placeholder="••••••••" autoComplete="new-password" />
             </label>
           </>
         )}
 
+        {idle && !err && step === 0 && (
+          <span className="sx-idle" role="status">
+            You were signed out after an hour of no activity.
+          </span>
+        )}
         {err && <span className="err">{err}</span>}
 
         <div className="sx-btns">

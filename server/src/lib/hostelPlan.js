@@ -1,9 +1,11 @@
 import { PgBoss } from 'pg-boss';
 import { query } from '../db.js';
 import { sendSms } from './sms.js';
+import { pushHostelStaff } from './push.js';
 import { cedis } from './rent.js';
 import { runMondayPayouts } from './staffPay.js';
 import { checkPayouts } from './payments.js';
+import { sendPlanWarnings } from './plan.js';
 
 // Hostel plans: a price per bed each semester. The semester a hostel joins in is free.
 export const HS_PRICE = { basic: 4, pro: 8 };
@@ -68,6 +70,7 @@ export async function sendPlanReminders() {
     if (!due || h.reminded === due.key || !h.mphone) continue;
     const st = planState(h, h.beds);
     await sendSms(h.mphone, 'AGENTX: ' + h.name + '. ' + st.remind + ' See Plan in your dashboard.');
+    pushHostelStaff(h.id, { title: h.name + ': your plan', body: st.remind, url: '/hostel', tag: 'plan' });
     await query('update hostels set reminded = $2 where id = $1', [h.id, due.key]);
     n++;
   }
@@ -94,6 +97,14 @@ export async function startJobs() {
   await boss.work('monday-payouts', async () => {
     const done = await runMondayPayouts();
     if (done.length) console.log(`monday payouts: ${done.length} sent, ${done.filter((d) => d.status === 'failed').length} failed`);
+  });
+  // every hour: warn landlords whose plan is unpaid (read only) that their rooms may be removed from the map;
+  // the first SMS within the hour it is paused, then one every 3 days until they pay
+  await boss.createQueue('landlord-plan-warnings');
+  await boss.schedule('landlord-plan-warnings', '0 * * * *', null, { tz: 'UTC' });
+  await boss.work('landlord-plan-warnings', async () => {
+    const n = await sendPlanWarnings();
+    if (n) console.log(`landlord plan warnings sent: ${n}`);
   });
   // every 15 minutes: ask the provider about payouts still pending, in case its webhook never came
   await boss.createQueue('payout-check');

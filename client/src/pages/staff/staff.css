@@ -28,6 +28,59 @@
   flex-direction: column;
   gap: 6px;
 }
+/* a password box with the show/hide eye inside its right edge */
+/* the bonus rule's rating box: a gold star at its right, the number kept clear of it */
+.pay-star {
+  position: relative;
+  display: block;
+}
+.pay-star .in {
+  width: 100%;
+  padding-right: 42px;
+}
+.pay-star .icon {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  transform: translateY(-50%);
+  fill: #f5a623;
+  stroke: #f5a623;
+  pointer-events: none;
+}
+.sx-pw {
+  position: relative;
+  display: block;
+}
+.sx-pw .in {
+  padding-right: 48px;
+}
+.sx-pw-eye {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: #52626c;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.sx-pw-eye:hover {
+  background: #eef4f7;
+  color: #14212a;
+}
+.sx-pw-eye:focus-visible {
+  outline: 3px solid #e4f3f7;
+  color: #0e6e8c;
+}
+.sx-pw-eye .icon {
+  width: 20px;
+  height: 20px;
+}
 .sx-btns {
   display: flex;
   gap: 8px;
@@ -44,6 +97,30 @@
 }
 .sx-root .h3 {
   margin: 0;
+}
+/* Chat: no chat access yet (only Team chat) */
+.sxc-noacc {
+  padding: 16px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: #fff6e8;
+  font-size: 13px;
+  color: #14212a;
+}
+.sxc-noacc b {
+  display: block;
+  font-size: 14px;
+}
+.sxc-noacc-ic {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  background: #fff1e3;
+  color: #a3520b;
 }
 
 /* ---------- sign in, forgot password and set up ---------- */
@@ -1032,6 +1109,29 @@ html:has(.sx-out) body {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+/* two columns on tablet and PC (Overview, Team), one on phones; a lone column takes the full width */
+.sx-two {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sx-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+@media (min-width: 768px) {
+  .sx-two {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    align-items: start;
+  }
+  .sx-two:has(> .sx-col:only-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .sx-week {
   padding: 14px;
   display: flex;
@@ -1255,10 +1355,10 @@ html:has(.sx-out) body {
   color: #0e6e8c;
   font-weight: 700;
 }
-/* the member list keeps its height when the page is long (it scrolls inside after 3 people) */
+/* the member list shows up to 7 people, then scrolls inside; it keeps its height when the page is long */
 .sx-mem {
   height: max-content;
-  max-height: 196px;
+  max-height: 456px;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1322,6 +1422,69 @@ html:has(.sx-out) body {
 .sx-role.sup {
   background: #e4f3f7;
   color: #083f52;
+}
+/* a member card that opens a pop-up */
+/* a member's pop-up: pay and chat access, or what the other manager sees */
+.sheet.sx-msheet .pay-card,
+.sheet.sx-msheet .sx-mperm {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sheet.sx-msheet .sx-mperm > small {
+  color: #52626c;
+  margin-bottom: 4px;
+}
+/* a member's ⋮ button and its small menu (on top of the page), like the prototype:
+   a round 32px button with no box, and a white menu whose items each have an icon */
+.sx-mdots {
+  width: 32px;
+  height: 32px;
+  color: #52626c;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+.sx-mdots .icon {
+  stroke-width: 3;
+}
+.sx-mdots.open {
+  background: #d9eef4;
+  border-color: #0e6e8c;
+  color: #0e6e8c;
+}
+.sx-menu {
+  position: fixed;
+  z-index: 60;
+  min-width: 190px;
+  padding: 6px;
+  border: 1px solid #e1e8ec;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 12px 30px rgba(8, 20, 28, 0.18);
+  display: flex;
+  flex-direction: column;
+}
+.sx-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: #14212a;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.sx-menu button:hover,
+.sx-menu button:focus-visible {
+  background: #f2f6f8;
+  outline: none;
+}
+.sx-menu button.danger {
+  color: #c0392b;
 }
 .sx-macts {
   flex: 0 0 auto;
@@ -1405,6 +1568,15 @@ html:has(.sx-out) body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
+}
+/* tablet and PC: two entries side by side, newest first along each row (as in the prototype) */
+@media (min-width: 768px) {
+  .sx-loglist {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sx-loglist .sx-none {
+    grid-column: 1 / -1;
+  }
 }
 .sx-le {
   padding: 12px;
@@ -2325,9 +2497,6 @@ html:has(.sx-out) body {
     display: flex;
     flex-direction: column;
   }
-  .sxt-head .ib {
-    display: none;
-  }
 }
 /* quick replies and Assign to scroll sideways without a bar */
 .sxt-quick,
@@ -2350,19 +2519,67 @@ html:has(.sx-out) body {
     display: none;
   }
 }
-/* chat tabs: one even row; no icons below PC size so all four fit */
-.sxc-tabs {
+/* Chat page header: just the photo, no name and role beside it and no sign-out (it stays in the menu and on Profile) */
+.sx-shell.onchat .sp-card-t,
+.sx-shell.onchat .sp-out-m {
+  display: none;
+}
+/* where only the photo shows (phones, and the Chat page), no pill around it, so the photo has no ring */
+@media (max-width: 767px) {
+  .sp-card {
+    padding: 0;
+    background: none;
+  }
+}
+.sx-shell.onchat .sp-card {
+  padding: 0;
+  background: none;
+}
+/* the Online dot in the header blinks gently while you're online (Away stays still) */
+.sx-duty i.on {
+  animation: sxBlink 1.6s ease-in-out infinite;
+}
+@keyframes sxBlink {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(47, 179, 109, 0.55);
+  }
+  50% {
+    opacity: 0.35;
+    box-shadow: 0 0 0 4px rgba(47, 179, 109, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sx-duty i.on {
+    animation: none;
+  }
+}
+/* chat tabs, like the prototype: four even tiles, the icon above the label; the chosen one is solid teal */
+.segs.sxc-tabs {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
 }
-@media (max-width: 1023px) {
-  .sxc-tabs .seg .icon {
-    display: none;
-  }
-  .sxc-tabs .seg {
-    padding: 0 6px;
-  }
+.sxc-tabs .seg {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 4px;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+.sxc-tabs .seg.on {
+  background: #0e6e8c;
+  border-color: #0e6e8c;
+  color: #fff;
 }
 
 /* ---------- Money ---------- */
@@ -2850,40 +3067,62 @@ html:has(.sx-out) body {
   white-space: normal;
 }
 
-/* ---------- Marketers: porters asking to join ---------- */
-.mk-asks {
+/* ---------- Marketers: porters asking to join (like the prototype's card) ---------- */
+.mk-reqs {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-bottom: 6px;
+  gap: 10px;
+  padding: 14px;
 }
-.mk-ask {
+.mk-rnone {
+  margin: 0;
+  font-size: 13px;
+  color: #52626c;
+}
+.mk-rh {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px;
-  border-radius: 16px;
-  background: #fffaf2;
-  border: 1px solid #f6dcb8;
+  margin: 0;
+  font-size: 15px;
 }
-.mk-ask-b {
+.mk-req {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid #e1e8ec;
+  border-radius: 12px;
+}
+.mk-req .mx-mid {
+  flex: 1;
+  min-width: 0;
+}
+.mk-req .mx-mid small {
+  white-space: normal;
+}
+.mk-req .btn,
+.mk-req .ib {
+  flex: 0 0 auto;
+}
+/* the Monday payout line under the Marketers heading */
+.mk-auto {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: -4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #e4f3f7;
+  color: #083f52;
+  font-size: 13px;
+}
+.mk-auto svg {
   flex: 0 0 auto;
 }
 .mk-porter {
   background: #fff1e3;
   color: #a3520b;
-}
-/* phones and tablets: the two buttons go under the name */
-@media (max-width: 1100px) {
-  .mk-ask {
-    flex-wrap: wrap;
-  }
-  .mk-ask-b {
-    width: 100%;
-    justify-content: flex-end;
-  }
 }
 /* Overview: porters asking to be marketers */
 .sx-por {
@@ -2902,9 +3141,6 @@ html:has(.sx-out) body {
 .spf-tot span,
 .spf-tot b {
   font-weight: 800;
-}
-.mk-ask .mx-mid small {
-  white-space: normal;
 }
 /* Team: pay and chat access (bonus rule, one card per Support member) */
 /* bonus card and each person's pay card: room inside so text and buttons don't touch the edges */
@@ -3003,6 +3239,375 @@ html:has(.sx-out) body {
 }
 .pay-on {
   align-self: flex-start;
+}
+/* a Support member's account pop-up (like the prototype): a teal top with photo, name, role and status,
+   three numbers, their details, then Close and Edit payout. From the bottom on phones, centred on tablets and PCs */
+.sheet.acpop {
+  max-width: 440px;
+  max-height: calc(100% - 24px);
+  border-radius: 22px;
+  overflow: hidden;
+  padding: 0;
+}
+@media (max-width: 767px) {
+  .sheet.acpop {
+    border-radius: 22px 22px 0 0;
+  }
+}
+.acpop .sheet-head {
+  display: block;
+  padding: 0;
+  border-bottom: 0;
+  flex: 0 0 auto;
+}
+.acp-top {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: 14px 52px;
+  background: linear-gradient(160deg, #083f52 0%, #0e6e8c 60%, #0b5870 100%);
+  color: #fff;
+}
+.acp-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.acp-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  text-align: left;
+}
+.acp-l1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.acp-l1 b {
+  font-size: 17px;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.acp-txt small {
+  font-size: 12px;
+  line-height: 1.3;
+  color: #cfe6ee;
+}
+.acp-x.ib {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  transform: translateY(-50%);
+  border: 0;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+}
+.acp-x.ib:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.24);
+  border-color: transparent;
+}
+.acp-av {
+  position: relative;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  color: #083f52;
+  font-weight: 800;
+  font-size: 15px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+.acp-av .av-img {
+  border-radius: 50%;
+}
+.acp-av i {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: #b6c2c9;
+}
+.acp-av i.on {
+  background: #2fb36d;
+}
+.acp-role {
+  flex: 0 0 auto;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: 11px;
+  font-weight: 800;
+}
+.acpop .sheet-body {
+  padding: 0;
+  gap: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+.acp-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px 16px 2px;
+}
+.acp-stats div {
+  padding: 7px 4px;
+  border-radius: 12px;
+  background: #f2f6f8;
+  text-align: center;
+}
+.acp-stats b {
+  display: block;
+  font-size: 15px;
+  color: #083f52;
+}
+.acp-stats small {
+  font-size: 11px;
+  color: #52626c;
+}
+.acp-rows {
+  padding: 2px 16px 6px;
+}
+/* smaller rows so the whole account fits without scrolling */
+.acp-rows .spf-row {
+  gap: 8px;
+  padding: 7px 0;
+  font-size: 13px;
+}
+.acp-rows .spf-row .icon {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+}
+.acp-rows .spf-row b {
+  margin-left: auto;
+  text-align: right;
+  color: #14212a;
+}
+.acpop .sheet-foot {
+  display: flex;
+  gap: 8px;
+  padding: 10px 16px 14px;
+  border-top: 1px solid #e1e8ec;
+}
+
+/* Edit payout pop-up (like the prototype): back arrow and title, one person, switches, share with − and +, Done */
+.sheet.pe-sheet {
+  max-width: 440px;
+  border-radius: 22px;
+  overflow: hidden;
+}
+@media (max-width: 767px) {
+  .sheet.pe-sheet {
+    border-radius: 22px 22px 0 0;
+  }
+}
+.pe-sheet .sheet-head {
+  padding: 16px 16px 4px;
+  border-bottom: 0;
+}
+.pe-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.pe-head h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.pe-sheet .sheet-body {
+  padding: 10px 16px 12px;
+}
+.pe-sheet .sheet-foot {
+  display: flex;
+  padding: 12px 16px 16px;
+  border-top: 1px solid #e1e8ec;
+}
+.pe-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pe-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pe-who b {
+  display: block;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pe-who small {
+  display: block;
+  font-size: 12px;
+  color: #52626c;
+}
+.pe-av {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #e4f3f7;
+  color: #083f52;
+  font-size: 13px;
+  font-weight: 800;
+}
+.pe-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pe-k {
+  flex: 1;
+  min-width: 0;
+}
+.pe-k b {
+  display: block;
+  font-size: 13px;
+}
+.pe-k small {
+  display: block;
+  font-size: 12px;
+  color: #52626c;
+}
+/* on/off switch */
+.pe-tgl {
+  position: relative;
+  flex: 0 0 auto;
+  width: 46px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #c9d4da;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.pe-tgl i {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s;
+}
+.pe-tgl.on {
+  background: #0e6e8c;
+}
+.pe-tgl.on i {
+  transform: translateX(20px);
+}
+.pe-tgl:focus-visible {
+  outline: 2px solid #0e6e8c;
+  outline-offset: 2px;
+}
+.pe-amt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: -4px;
+  font-size: 13px;
+  color: #52626c;
+}
+.pe-amt .in {
+  width: 110px;
+}
+.pe-tag {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f2f6f8;
+  color: #52626c;
+  font-size: 11px;
+  font-weight: 800;
+}
+.pe-tag.ok {
+  background: #e9f7ef;
+  color: #1e7a48;
+}
+.pe-step {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pe-step .ib {
+  width: 36px;
+  height: 36px;
+}
+.pe-step b {
+  min-width: 44px;
+  text-align: center;
+  font-size: 18px;
+  color: #083f52;
+}
+.pe-fail {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fdecea;
+  color: #7a1f15;
+}
+.pe-fail b {
+  display: block;
+  font-size: 13px;
+}
+.pe-fail small {
+  display: block;
+  font-size: 12px;
+  color: #8a3a2f;
+}
+.pe-fail-ic {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #c0392b;
+  color: #fff;
+}
+.btn.pe-retry {
+  flex: 0 0 auto;
+  background: #c0392b;
+  border-color: #c0392b;
+  color: #fff;
+}
+.pe-pays {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.pe-pays:empty {
+  display: none;
 }
 @media (max-width: 480px) {
   .pay-list {
@@ -3128,4 +3733,133 @@ html:has(.sx-out) body {
   margin-bottom: 6px;
   font-size: 12px;
   color: #52626c;
+}
+
+/* Team: the main manager's Money switch on the other manager's card */
+.sx-mmoney {
+  margin-top: 0;
+  flex: none;
+}
+/* Money and pay off for this manager: the support bonus is greyed out */
+.pay-rule.locked {
+  opacity: 0.55;
+}
+
+/* Reports: the Open, Done and All buttons are less round than the usual pills */
+.sx-rfilt .seg {
+  border-radius: 10px;
+}
+
+/* Ratings: All, Hostels and Homes less round (like Reports); ⋮ at the far right picks the number of stars */
+.fb-top .fb-tag {
+  border-radius: 10px;
+}
+.fb-top .fb-tags {
+  align-items: center;
+}
+.fb-more {
+  margin-left: auto;
+}
+.sx-mdots.dot {
+  position: relative;
+}
+.sx-mdots.dot::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f08a24;
+}
+.sx-menu button.on {
+  color: #0e6e8c;
+}
+.sx-menu .sx-mck {
+  margin-left: auto;
+}
+
+/* Money: All, Homes and Hostels less round (like Reports and Ratings) */
+.mx-sides .seg {
+  border-radius: 10px;
+}
+/* Money on phones: Paid to staff takes the place of the provider's 1.95% (hidden on phones); the type list is narrower,
+   with search beside it on one row */
+@media (max-width: 767px) {
+  .mx-kpis .k-charge {
+    display: none;
+  }
+  .mx-kpis .mx-kpi.k-staff {
+    order: 1;
+    grid-column: auto;
+  }
+  .mx-kpis .k-mk {
+    order: 2;
+  }
+  .mx-bar .mx-sides {
+    flex: 1 1 100%;
+  }
+  .mx-bar .mx-ddb {
+    max-width: 42vw;
+    padding: 0 10px;
+    gap: 6px;
+  }
+  .mx-bar .mx-ddb > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mx-bar .mx-search {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+/* sign-in: "You were signed out after an hour of no activity" */
+.sx-idle {
+  display: block;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff4e5;
+  color: #8a4b0b;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+:root[data-theme='dark'] .sx-idle {
+  background: rgba(240, 138, 36, 0.14);
+  color: #f5b26b;
+}
+
+/* profile: Phone alerts card */
+.spf-pa-s {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* sign-in on phone: a soft teal glow at the bottom (dark mode: scripts/dark-fixes.css) */
+@media (max-width: 767px) {
+  .sx-out {
+    background-image: radial-gradient(ellipse 120% 210px at 50% 100%, rgba(21, 146, 184, 0.32), rgba(14, 110, 140, 0.12) 45%, transparent 75%);
+    background-repeat: no-repeat;
+  }
+}
+
+/* sign-in on laptops and PCs: a soft lighter-teal glow at the bottom of the moving teal page (behind everything, no clicks) */
+@media (min-width: 768px) {
+  .sx-out {
+    isolation: isolate;
+  }
+  .sx-out::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 75% 260px at 50% 100%, rgba(90, 205, 235, 0.18), rgba(40, 170, 210, 0.06) 45%, transparent 75%);
+  }
 }

@@ -2,6 +2,7 @@ import { Server } from 'socket.io';
 import { query } from '../db.js';
 import { currentUser } from './session.js';
 import { startHelp } from './helpLive.js';
+import { isPaused, READ_ONLY } from './plan.js';
 
 // Live updates over a socket: chat messages, typing, read ticks, who is online, and setting up calls.
 // Each signed-in user joins a socket room "u:<id>", so anything can be sent to all their open pages.
@@ -104,7 +105,7 @@ export function startRealtime(httpServer, origin) {
     // "typing…" goes to the other person in the chat
     socket.on('typing', async ({ chatId } = {}) => {
       const chat = await chatFor(chatId, me).catch(() => null);
-      if (chat) emitTo(otherIn(chat, me), 'typing', { chatId: String(chat.id) });
+      if (chat && !(String(chat.landlord_id) === String(me) && (await isPaused(me)))) emitTo(otherIn(chat, me), 'typing', { chatId: String(chat.id) });
     });
 
     // a renter calls the landlord of a chat; it rings on every page the landlord has open
@@ -112,9 +113,12 @@ export function startRealtime(httpServer, origin) {
       const chat = await chatFor(chatId, me).catch(() => null);
       if (!chat) return reply({ error: 'This chat is not yours.' });
       const callee = otherIn(chat, me);
+      // a landlord with an unpaid plan can't call, and isn't rung: the renter sees a missed call, as when they're offline
+      const landlordPaused = await isPaused(chat.landlord_id);
+      if (landlordPaused && String(chat.landlord_id) === String(me)) return reply({ error: READ_ONLY, code: 'plan_paused' });
       const id = me + '-' + Date.now();
       const call = { chatId: String(chat.id), caller: me, callee: String(callee), at: Date.now(), answeredAt: null };
-      if (!isOnline(callee)) {
+      if (!isOnline(callee) || landlordPaused) {
         await callLine(call, null);
         return reply({ off: true });
       }

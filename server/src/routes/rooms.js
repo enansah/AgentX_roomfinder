@@ -6,6 +6,7 @@ import { currentUser } from '../lib/session.js';
 import { sendSms } from '../lib/sms.js';
 import { firstName } from '../lib/rent.js';
 import { isOnline } from '../lib/realtime.js';
+import { pushToPhone } from '../lib/push.js';
 
 // Find a room: the public map and room pages. No sign-in needed.
 const router = Router();
@@ -13,10 +14,9 @@ const router = Router();
 // room ids are numbers; anything else is "not found"
 router.param('id', (req, res, next, id) => (/^\d+$/.test(id) ? next() : res.status(404).json({ error: 'Room not found.' })));
 
-// rooms tenants can see: not removed, not hidden by the staff after a report, and the landlord's plan is not paused
-// (paused = 7 days past the end of the free month or the paid time)
-const LIVE = `r.removed_at is null and r.hidden_at is null and r.lat is not null
-  and greatest(u.created_at + interval '30 days', coalesce(u.plan_paid_until, u.created_at)) + interval '7 days' > now()`;
+// rooms tenants can see: not removed and not hidden by the staff after a report. A landlord's unpaid plan doesn't
+// take their rooms off the map: their account is read only instead (see lib/plan.js)
+const LIVE = `r.removed_at is null and r.hidden_at is null and r.lat is not null`;
 
 // GET /api/rooms: every live room with what the map, list and room card need
 router.get('/', async (req, res) => {
@@ -138,6 +138,7 @@ router.post('/:id/request', async (req, res) => {
   // tell the landlord (inline for now; goes on the pg-boss queue later)
   const what = c.kind === 'movein' ? 'says they moved into' : 'wants to book';
   await sendSms(c.room.landlord_phone, `${c.name} ${what} your ${c.room.type} in ${c.room.area}. Open AGENTX to accept or decline.`);
+  pushToPhone(c.room.landlord_phone, { title: c.kind === 'movein' ? 'Someone moved in' : 'New booking request', body: `${c.name} ${what} your ${c.room.type} in ${c.room.area}.`, url: '/landlord', tag: 'request' }, { students: false });
   res.status(201).json({ ok: true, first: firstName(c.name), landlord: c.room.landlord, phone: c.phone });
 });
 

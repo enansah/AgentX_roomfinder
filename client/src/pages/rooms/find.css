@@ -1300,3 +1300,45 @@
 .map-tr {
   align-items: flex-end;
 }
+
+/* Ask AI on the Homes map: the round purple-to-teal button at the bottom right, like the Hostels map */
+.fx-ai-fab {
+  position: absolute;
+  right: 10px;
+  bottom: 100px; /* above the map's + and - buttons */
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #6c3ce0, #0e6e8c);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(60, 30, 140, 0.35);
+  cursor: pointer;
+  animation: fxaiglow 2.8s ease-in-out infinite;
+}
+.fx-ai-fab .icon {
+  width: 26px;
+  height: 26px;
+}
+@keyframes fxaiglow {
+  0%,
+  100% {
+    box-shadow:
+      0 6px 18px rgba(60, 30, 140, 0.35),
+      0 0 0 0 rgba(108, 60, 224, 0.4);
+  }
+  50% {
+    box-shadow:
+      0 6px 18px rgba(60, 30, 140, 0.35),
+      0 0 0 9px rgba(108, 60, 224, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-ai-fab {
+    animation: none;
+  }
+}

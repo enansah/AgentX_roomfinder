@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import { startErrorBuzz } from './lib/errorBuzz.js';
 import { startCascade } from './lib/cascade.js';
+import { startToTop } from './lib/toTop.js';
+import { startPopLayers } from './lib/popLayers.js';
+import { startApp } from './lib/push.js';
 import './styles.css';
 import './pages/status.css';
 import './pages/auth/auth.css';
@@ -26,6 +29,10 @@ import './dark.css';
 startErrorBuzz();
 // cards come into place one after another
 startCascade();
+// any page or panel scrolled well down gets a Back to top button
+startToTop();
+startPopLayers();
+startApp(); // phone alerts and Add to Home screen
 
 // Start the React app inside <div id="root"> in index.html
 createRoot(document.getElementById('root')).render(

@@ -55,8 +55,8 @@ export function PlanTab({ h, run, say, onPay }) {
   const hero = h.trial
     ? {
         t: 'Free until the end of ' + (sem2 ? 'second' : 'first') + ' semester',
-        p: 'It ends around ' + pi.ends + '. Your first bill comes only when you start the next semester, so you never pay in the middle of one.',
-        s: 'We remind you 2 weeks and 3 days before it ends. If you stop, nothing is deleted: your records stay and only the paid tools pause.',
+        p: 'Ends around ' + pi.ends + ". You're billed only when the next semester starts.",
+        s: "We'll remind you 2 weeks and 3 days before. Stopping deletes nothing, only paid tools pause.",
       }
     : {
         t: 'Your launch price is locked in',

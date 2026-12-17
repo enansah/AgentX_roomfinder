@@ -93,7 +93,7 @@ export default function Plan() {
             </li>
             <li>
               <Icon name="info" size={16} />
-              <span>Not paid 7 days after the due date: your rooms are hidden from the map and tenant tools become view only until you pay.</span>
+              <span>Not paid 7 days after the due date: your account becomes read only (no replies, calls or texts to tenants) and your rooms may be removed from the map until you pay.</span>
             </li>
           </ul>
           <div className="lp-plan-po">

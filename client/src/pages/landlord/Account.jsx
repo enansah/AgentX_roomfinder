@@ -4,12 +4,12 @@ import Icon from '../../components/Icon.jsx';
 import Sheet from '../../components/Sheet.jsx';
 import HelpChat from '../../components/HelpChat.jsx';
 import SignOutAsk from '../../components/SignOutAsk.jsx';
+import PhoneAlerts from '../../components/PhoneAlerts.jsx';
 import PhoneField from '../../components/PhoneField.jsx';
 import CodeField from '../../components/CodeField.jsx';
 import LegalBox from '../../components/LegalBox.jsx';
-import AppearanceBox from '../../components/AppearanceBox.jsx';
+import AppearanceCard from '../../components/AppearanceCard.jsx';
 import { api } from '../../lib/api.js';
-import { useTheme, THEME_NAMES } from '../../lib/theme.jsx';
 import { useAuth, hasRole } from '../../lib/auth.jsx';
 import { savedIds } from '../../lib/find.js';
 import { useToast } from '../../lib/toast.jsx';
@@ -46,13 +46,11 @@ export default function Account() {
   const [data, setData] = useState(null);
   const [loadErr, setLoadErr] = useState('');
   const [sheet, setSheet] = useState('');
-  const [lookAt, setLookAt] = useState(null); // the Appearance row, so its pop-up opens beneath it
   const [legal, setLegal] = useState('');
   const [askOut, setAskOut] = useState(false);
   const [push, setPush] = useState(null);
   const [credit, setCredit] = useState(null); // call credit minutes (renters)
   const pushTimer = useRef(null);
-  const { pref, dark } = useTheme();
 
   // load the account once
   const loc = useLocation();
@@ -76,8 +74,8 @@ export default function Account() {
     if (msg) say(msg);
   };
 
-  const out = async () => {
-    await signOut();
+  const out = async (all) => {
+    await signOut(all);
     nav('/sign-in', { replace: true });
   };
 
@@ -196,7 +194,7 @@ export default function Account() {
           <div className="card acc-set">
             <SetRow icon="user" title="Edit profile" sub="Name, photo and phone number" onClick={() => setSheet('profile')} />
             {isLandlord && <SetRow icon="cash" title="Where rent is paid to" sub={payoutLine(data.payout)} onClick={() => setSheet('payout')} />}
-            <SetRow icon={dark ? 'moon' : 'sun'} title="Appearance" sub={THEME_NAMES[pref]} onClick={(e) => (setLookAt(e.currentTarget), setSheet('look'))} />
+            <AppearanceCard row />
             <SetRow icon="bell" title="Notifications" sub={notifText} onClick={() => setSheet('notifs')} />
             <SetRow
               icon="flag"
@@ -275,12 +273,11 @@ export default function Account() {
             ))}
         </Sheet>
       )}
-      {sheet === 'look' && <AppearanceBox at={lookAt} onClose={() => setSheet('')} />}
       {sheet === 'delete' && <DeleteSheet onClose={() => setSheet('')} />}
       {legal && <LegalBox start={legal.start} who={legal.who} onClose={() => setLegal('')} />}
 
       {/* ask before signing out */}
-      {askOut && <SignOutAsk onCancel={() => setAskOut(false)} onOk={out} />}
+      {askOut && <SignOutAsk all onCancel={() => setAskOut(false)} onOk={out} />}
 
       {/* test alert */}
       {push && (
@@ -566,6 +563,9 @@ function NotifsSheet({ notifs, onClose, onSaved, onTest }) {
 
   return (
     <Sheet title={TITLES.notifs} onClose={onClose}>
+      <div className="card acc-set acc-pa">
+        <PhoneAlerts as="user" url="/" />
+      </div>
       <div className="card acc-set">
         <div className="srow">
           <span className="grow">
@@ -597,36 +597,11 @@ function NotifsSheet({ notifs, onClose, onSaved, onTest }) {
           {error}
         </p>
       )}
-      <div className="np-card">
-        <div className="np-h">
-          <b>On your phone</b>
-          <small>Example of how alerts look</small>
-        </div>
-        <div className="np-lock">
-          <div className="np-time">9:41</div>
-          {n.rent ? (
-            <div className="np-n">
-              <div className="np-top">
-                <span className="np-app">A</span>AGENTX<span className="np-when">2m ago</span>
-              </div>
-              <b>Rent received</b>
-              <span>A tenant paid GH₵700 by MoMo. Their receipt was sent to them.</span>
-            </div>
-          ) : (
-            <div className="np-none">No alerts. Turn one on above.</div>
-          )}
-        </div>
-        {n.rent && (
-          <>
-            <small className="np-sms">
-              {n.sms ? 'No data? You get these by SMS too.' : 'These only arrive when your phone has data. Turn on SMS above for phones without data.'}
-            </small>
-            <button className="btn sec sm np-test" onClick={onTest}>
-              <Icon name="bell" size={16} /> Send me a test alert
-            </button>
-          </>
-        )}
-      </div>
+      {n.rent && (
+        <button className="btn sec sm np-test" onClick={onTest}>
+          <Icon name="bell" size={16} /> Send me a test alert
+        </button>
+      )}
     </Sheet>
   );
 }

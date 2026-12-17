@@ -13,6 +13,9 @@
   --danger: #eb9b91;
   --shadow: 0 6px 18px rgba(160, 198, 215, 0.08);
 }
+:root[data-theme='dark'] {
+  background: #1a1f22;
+}
 :root[data-theme='dark'] body {
   color: #c8d2da;
   background: #1a1f22;
@@ -22,12 +25,6 @@
 :root[data-theme='dark'] textarea,
 :root[data-theme='dark'] select {
   color: inherit;
-}
-:root[data-theme='dark'] ::-webkit-scrollbar-track {
-  background: transparent;
-}
-:root[data-theme='dark'] ::-webkit-scrollbar-thumb {
-  background: var(--sc, #0e6e8c);
 }
 :root[data-theme='dark'] .wsm-bg,
 :root[data-theme='dark'] .rg-bg,
@@ -71,6 +68,29 @@
   border-color: #5cadc6;
   background: #172327;
   color: #99c7d7;
+}
+@media (hover: hover) and (pointer: fine) {
+  :root[data-theme='dark'] .btn.pri:not(:disabled):hover {
+    color: #000;
+  }
+  :root[data-theme='dark'] .btn.sec:not(:disabled):hover {
+    background: #18292f;
+    border-color: #5cadc6;
+    color: #ebebeb;
+  }
+  :root[data-theme='dark'] .btn.ghost:not(.red):not(.me-out):not(.hc-end):not(:disabled):hover {
+    background: #18292f;
+  }
+  :root[data-theme='dark'] .seg:not(.on):not(:disabled):hover {
+    background: #18292f;
+    border-color: #5cadc6;
+    color: #99c7d7;
+  }
+  :root[data-theme='dark'] .ib:not(.dk):not(.ai):not(:disabled):hover {
+    background: #18292f;
+    border-color: #5cadc6;
+    color: #5cadc6;
+  }
 }
 :root[data-theme='dark'] .icon {
   fill: none;
@@ -163,6 +183,35 @@
 :root[data-theme='dark'] .ptr-x {
   fill: none;
   stroke: #b45f14;
+}
+:root[data-theme='dark'] .agx-top {
+  border: 0;
+  background: #0e6e8c;
+  color: #fff;
+}
+:root[data-theme='dark'] .agx-top:focus-visible {
+  outline: 3px solid #9fd0de;
+}
+:root[data-theme='dark'] .agx-top svg {
+  fill: none;
+  stroke: currentColor;
+}
+:root[data-theme='dark'] .so-all {
+  border: 1px solid #21292c;
+}
+:root[data-theme='dark'] .so-all input {
+  accent-color: var(--teal, #5cadc6);
+}
+:root[data-theme='dark'] .so-all small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .pg-glow::after {
+  background: radial-gradient(ellipse 120% 210px at 50% 100%, rgba(47, 152, 184, 0.3), rgba(92, 173, 198, 0.1) 45%, transparent 75%);
+}
+@media (min-width: 768px) {
+  :root[data-theme='dark'] .pg-glow::after {
+    background: radial-gradient(ellipse 75% 280px at 50% 100%, rgba(47, 152, 184, 0.3), rgba(92, 173, 198, 0.1) 45%, transparent 75%);
+  }
 }
 /* ---------- pages/status.css ---------- */
 :root[data-theme='dark'] .st-card {
@@ -418,6 +467,19 @@
 :root[data-theme='dark'] .auth-jump:focus-visible {
   outline: 2px solid #b45f14;
 }
+@media (max-width: 767px) {
+  :root[data-theme='dark'] .auth-glow .auth-card {
+    background: radial-gradient(ellipse 120% 210px at 50% 100%, rgba(47, 152, 184, 0.3), rgba(92, 173, 198, 0.1) 45%, transparent 75%) #141414;
+  }
+}
+@media (min-width: 768px) {
+  :root[data-theme='dark'] .auth-glow::after {
+    background: radial-gradient(ellipse 75% 280px at 50% 100%, rgba(47, 152, 184, 0.3), rgba(92, 173, 198, 0.1) 45%, transparent 75%);
+  }
+}
+:root[data-theme='dark'] .auth-page.auth-nodots .auth-card .auth-band {
+  background: linear-gradient(135deg, #083f52 0%, #0e6e8c 60%, #13917a 100%);
+}
 /* ---------- layouts/landlord.css ---------- */
 :root[data-theme='dark'] .ll {
   background: #1a1d1f;
@@ -621,6 +683,9 @@
 :root[data-theme='dark'] .toast {
   background: #14212a;
   color: #fff;
+}
+:root[data-theme='dark'] .lc-ro small {
+  color: #8f9da5;
 }
 /* ---------- pages/landlord/roomform.css ---------- */
 :root[data-theme='dark'] .lr-form {
@@ -1865,6 +1930,25 @@
 :root[data-theme='dark'] .shr-bg.ap-pop {
   background: transparent;
 }
+:root[data-theme='dark'] .ap-drop {
+  border: 0;
+  background: none;
+  color: inherit;
+}
+:root[data-theme='dark'] .ap-chev {
+  fill: none;
+  stroke: currentColor;
+  color: #626e77;
+}
+:root[data-theme='dark'] .ap-row {
+  border-top: 1px solid #242a2d;
+}
+:root[data-theme='dark'] .ap-row:first-child {
+  border-top: 0;
+}
+:root[data-theme='dark'] .ap-row > .srow {
+  border-top: 0;
+}
 /* ---------- pages/welcome.css ---------- */
 :root[data-theme='dark'] .welcome {
   background: #083f52;
@@ -2444,6 +2528,11 @@
 }
 :root[data-theme='dark'] .sc-t .facts {
   color: #8f9da5;
+}
+:root[data-theme='dark'] .fx-ai-fab {
+  border: 0;
+  background: linear-gradient(135deg, #6c3ce0, #0e6e8c);
+  color: #fff;
 }
 /* ---------- pages/tenant/tenant.css ---------- */
 :root[data-theme='dark'] .ij-band {
@@ -5604,6 +5693,203 @@
     color: #fff;
   }
 }
+:root[data-theme='dark'] .hs-card.hs-mk {
+  background: #141414;
+  border: 1px solid #2e2a35;
+}
+:root[data-theme='dark'] .hs-pend-x {
+  border: 0;
+  background: none;
+  color: #b39878;
+}
+:root[data-theme='dark'] .hs-pend:has(> .hs-pend-b) .hs-pend-x b {
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .hs-fx-camp .hs-fx-cbtn,
+:root[data-theme='dark'] .hs-fx-camp .seg.on,
+:root[data-theme='dark'][data-theme='dark'] .hs-fx-camp .hs-fx-cbtn,
+:root[data-theme='dark'][data-theme='dark'] .hs-fx-camp .seg.on {
+  border-color: #2fbfc9 !important;
+  background: #2fbfc9 !important;
+  color: #000 !important;
+}
+:root[data-theme='dark'] .hsw-ph-logo,
+:root[data-theme='dark'][data-theme='dark'] .hsw-ph-logo {
+  background: linear-gradient(135deg, #d4af37, #e8c66a 45%, #9ea1a6) !important;
+  color: #1d1a12 !important;
+}
+:root[data-theme='dark'] .hsw-dial .fg,
+:root[data-theme='dark'][data-theme='dark'] .hsw-dial .fg {
+  stroke: url(#hswGrad) !important;
+}
+:root[data-theme='dark'] .hsw-front .hsw-ring.r1,
+:root[data-theme='dark'] .hsw-front .hsw-ring.r2 {
+  border: 1.5px dashed rgba(92, 173, 198, 0.6);
+}
+:root[data-theme='dark'] .hsw-front .hsw-ticks i:not(:nth-child(4n)) {
+  background: rgba(92, 173, 198, 0.5);
+}
+:root[data-theme='dark'][data-theme='dark'] .hsw-front .hsw-ring.r1,
+:root[data-theme='dark'][data-theme='dark'] .hsw-front .hsw-ring.r2 {
+  border-color: rgba(255, 255, 255, 0.4);
+}
+:root[data-theme='dark'][data-theme='dark'] .hsw-front .hsw-ticks i:not(:nth-child(4n)) {
+  background: rgba(255, 255, 255, 0.5);
+}
+:root[data-theme='dark'] .hs-nt-bin {
+  border: 0;
+  background: transparent;
+  color: #646f77;
+}
+:root[data-theme='dark'] .hs-nt-bin:hover {
+  background: #2d1e1e;
+  color: #eb8c80;
+}
+:root[data-theme='dark'][data-theme='dark'] .hs-nt-bin:hover {
+  background: rgba(235, 140, 128, 0.2);
+  color: #b04e46;
+}
+:root[data-theme='dark'] .hs-bk-h {
+  color: #7c878e;
+}
+:root[data-theme='dark'] .hs-bk {
+  border: 1px solid #2e2a35;
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .hs-bk small {
+  color: #7c878e;
+}
+:root[data-theme='dark'] .hs-bk.on {
+  border-color: var(--hc, #5cadc6);
+  background: color-mix(in srgb, var(--hc, #5cadc6) 9%, #141414);
+}
+:root[data-theme='dark'] .hs-bk-box {
+  border: 1.5px solid #40494e;
+  color: #fff;
+}
+:root[data-theme='dark'] .hs-bk.on .hs-bk-box {
+  border-color: var(--hc, #0e6e8c);
+  background: var(--hc, #0e6e8c);
+}
+:root[data-theme='dark'][data-theme='dark'] .hs-bk-h,
+:root[data-theme='dark'][data-theme='dark'] .hs-bk small {
+  color: #9aa6ad !important;
+}
+:root[data-theme='dark'][data-theme='dark'] .hs-bk {
+  border-color: #2c3338 !important;
+  background: #1b1f22 !important;
+  color: #e8eef1 !important;
+}
+:root[data-theme='dark'][data-theme='dark'] .hs-bk.on {
+  border-color: var(--hc, #2fbfc9) !important;
+  background: color-mix(in srgb, var(--hc, #2fbfc9) 22%, #1b1f22) !important;
+}
+:root[data-theme='dark'][data-theme='dark'] .hs-bk-box {
+  border-color: #929ca2;
+}
+:root[data-theme='dark'] .hs-join .hs-bar,
+:root[data-theme='dark'][data-theme='dark'] .hs-join .hs-bar {
+  background: linear-gradient(135deg, #083f52 0%, #0e6e8c 60%, #13917a 100%) !important;
+  color: #fff !important;
+  border: 0 !important;
+}
+@media (max-width: 767px) {
+  :root[data-theme='dark'] .hs-join .hs-page {
+    background: #141414;
+  }
+  :root[data-theme='dark'] .hs-join .hs-back {
+    color: #fff !important;
+    background: rgba(255, 255, 255, 0.14) !important;
+  }
+  :root[data-theme='dark'] .hs-join .hs-jn-bar {
+    background: rgba(255, 255, 255, 0.2) !important;
+  }
+  :root[data-theme='dark'] .hs-join .hs-scroll.hs-flow-wrap {
+    background: #fff !important;
+    background-image: none !important;
+  }
+  :root[data-theme='dark'] .hs-join .hs-flow-wrap > .hs-in.hs-flow {
+    border: 0 !important;
+    background: none !important;
+  }
+  :root[data-theme='dark'][data-theme='dark'] .hs-join .hs-page,
+  :root[data-theme='dark'][data-theme='dark'] .hs-join .hs-scroll.hs-flow-wrap {
+    background: #141414 !important;
+  }
+}
+:root[data-theme='dark'] .hs-join .hs-jn-bar,
+:root[data-theme='dark'][data-theme='dark'] .hs-join .hs-jn-bar {
+  background: none !important;
+}
+:root[data-theme='dark'] .hs-join .hs-jn-bar i,
+:root[data-theme='dark'][data-theme='dark'] .hs-join .hs-jn-bar i {
+  background-color: rgba(255, 255, 255, 0.22) !important;
+  background-image: linear-gradient(#f08a24, #f08a24) !important;
+}
+:root[data-theme='dark'] .hs-jn-terms {
+  color: #7c878e;
+}
+:root[data-theme='dark'][data-theme='dark'] .hs-jn-terms {
+  color: #9aa6ad;
+}
+:root[data-theme='dark'] .hs-stu .hs-hello,
+:root[data-theme='dark'] .hs-stu .hs-nhead.hs-ntc,
+:root[data-theme='dark'] .hs-stu .hs-profile > .hs-nhead,
+:root[data-theme='dark'] .hs-stu .hs-rulescard > .hs-gate-h,
+:root[data-theme='dark'] .hs-stu .hs-nhead {
+  background-image: linear-gradient(135deg, color-mix(in srgb, var(--hc, #0e6e8c) 9%, #141414), #141414 72%) !important;
+}
+:root[data-theme='dark'][data-theme='dark'] .hs-stu .hs-hello,
+:root[data-theme='dark'][data-theme='dark'] .hs-stu .hs-nhead.hs-ntc,
+:root[data-theme='dark'][data-theme='dark'] .hs-stu .hs-profile > .hs-nhead,
+:root[data-theme='dark'][data-theme='dark'] .hs-stu .hs-rulescard > .hs-gate-h,
+:root[data-theme='dark'][data-theme='dark'] .hs-stu .hs-nhead {
+  background-image: linear-gradient(135deg, color-mix(in srgb, var(--hc, #5cadc6) 14%, #1b1f22), #1b1f22 72%) !important;
+}
+:root[data-theme='dark'] .hs-stu .hs-ucard.hs-stucard,
+:root[data-theme='dark'][data-theme='dark'] .hs-stu .hs-ucard.hs-stucard {
+  border: 0 !important;
+  background: #141414 !important;
+  color: #ebebeb !important;
+}
+:root[data-theme='dark'] .hs-stu .hs-ucard.hs-stucard b,
+:root[data-theme='dark'] .hs-stu .hs-ucard.hs-stucard small,
+:root[data-theme='dark'][data-theme='dark'] .hs-stu .hs-ucard.hs-stucard b,
+:root[data-theme='dark'][data-theme='dark'] .hs-stu .hs-ucard.hs-stucard small {
+  color: #ebebeb !important;
+}
+:root[data-theme='dark']:root[data-theme='dark'] .hs-root .hs-stu .hs-ucard.hs-stucard {
+  background: #141414 !important;
+  border: 0 !important;
+}
+:root[data-theme='dark']:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-head-t b,
+:root[data-theme='dark']:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-head-t small,
+:root[data-theme='dark']:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-ucard b,
+:root[data-theme='dark']:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-ucard small,
+:root[data-theme='dark']:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-rbtn,
+:root[data-theme='dark']:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-out {
+  color: #000 !important;
+}
+:root[data-theme='dark'] .hs-stu .hs-ret.hs-ret-yes {
+  color: #fff !important;
+  background-color: #0f8f7a !important;
+  background-image: linear-gradient(135deg, #0b7c6a, #14a889 55%, #2cc49c) !important;
+  border: 0 !important;
+}
+:root[data-theme='dark'] .hs-stu .hs-ret.hs-ret-yes::after {
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+}
+:root[data-theme='dark'] .hs-stu .hs-ret.hs-ret-no {
+  color: #da9360 !important;
+  background: #342214 !important;
+  border: 1px solid #5c3717 !important;
+}
+:root[data-theme='dark'] .hs-stu .hs-ret.hs-ret-no.on {
+  color: #fff !important;
+  background: #e0742a !important;
+  border-color: #e0742a !important;
+}
 /* ---------- pages/staff/staff.css ---------- */
 :root[data-theme='dark'] .sx-root {
   background: #1a1f22;
@@ -5612,11 +5898,36 @@
 :root[data-theme='dark'] .sx-hero {
   background: linear-gradient(135deg, #083f52 0%, #0e6e8c 30%, #1592b8 50%, #0e6e8c 70%, #0b5870 85%, #083f52 100%);
 }
+:root[data-theme='dark'] .pay-star .icon {
+  fill: #955314;
+  stroke: #955314;
+}
+:root[data-theme='dark'] .sx-pw-eye {
+  border: 0;
+  background: none;
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .sx-pw-eye:hover {
+  background: #1a1f22;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .sx-pw-eye:focus-visible {
+  outline: 3px solid #172327;
+  color: #5cadc6;
+}
 :root[data-theme='dark'] .sx-fine {
   color: #8f9da5;
 }
 :root[data-theme='dark'] .sx-none {
   color: #8f9da5;
+}
+:root[data-theme='dark'] .sxc-noacc {
+  background: #221a14;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .sxc-noacc-ic {
+  background: #291d14;
+  color: #d59156;
 }
 :root[data-theme='dark'] .sx-out > .sx-hero {
   color: #fff;
@@ -5957,6 +6268,34 @@
   background: #172327;
   color: #99c7d7;
 }
+:root[data-theme='dark'] .sheet.sx-msheet .sx-mperm > small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .sx-mdots {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .sx-mdots.open {
+  background: #18292f;
+  border-color: #5cadc6;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .sx-menu {
+  border: 1px solid #242a2d;
+  background: #141414;
+}
+:root[data-theme='dark'] .sx-menu button {
+  border: 0;
+  background: none;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .sx-menu button:hover,
+:root[data-theme='dark'] .sx-menu button:focus-visible {
+  background: #1a1d1f;
+  outline: none;
+}
+:root[data-theme='dark'] .sx-menu button.danger {
+  color: #eb8c80;
+}
 :root[data-theme='dark'] .sx-more {
   color: #7e8b92;
 }
@@ -6281,6 +6620,19 @@
     border-left: 1px solid #242a2d;
   }
 }
+@media (max-width: 767px) {
+  :root[data-theme='dark'] .sp-card {
+    background: none;
+  }
+}
+:root[data-theme='dark'] .sx-shell.onchat .sp-card {
+  background: none;
+}
+:root[data-theme='dark'] .sxc-tabs .seg.on {
+  background: #0e6e8c;
+  border-color: #0e6e8c;
+  color: #fff;
+}
 :root[data-theme='dark'] .mx-kpi {
   border: 1px solid #242a2d;
   background: #141414;
@@ -6398,9 +6750,15 @@
 :root[data-theme='dark'] .mk-how ul {
   color: #aab7bf;
 }
-:root[data-theme='dark'] .mk-ask {
-  background: #1c1814;
-  border: 1px solid #432d14;
+:root[data-theme='dark'] .mk-rnone {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .mk-req {
+  border: 1px solid #242a2d;
+}
+:root[data-theme='dark'] .mk-auto {
+  background: #172327;
+  color: #99c7d7;
 }
 :root[data-theme='dark'] .mk-porter {
   background: #291d14;
@@ -6427,6 +6785,114 @@
 }
 :root[data-theme='dark'] .pay-form .err {
   color: #eb8c80;
+}
+:root[data-theme='dark'] .acpop .sheet-head {
+  border-bottom: 0;
+}
+:root[data-theme='dark'] .acp-top {
+  background: linear-gradient(160deg, #083f52 0%, #0e6e8c 60%, #0b5870 100%);
+  color: #fff;
+}
+:root[data-theme='dark'] .acp-txt small {
+  color: #cfe6ee;
+}
+:root[data-theme='dark'] .acp-x.ib {
+  border: 0;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+}
+:root[data-theme='dark'] .acp-x.ib:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.24);
+  border-color: transparent;
+}
+:root[data-theme='dark'] .acp-av {
+  background: #141414;
+  color: #99c7d7;
+}
+:root[data-theme='dark'] .acp-av i {
+  border: 2px solid #141414;
+  background: #414b51;
+}
+:root[data-theme='dark'] .acp-av i.on {
+  background: #2fb36d;
+}
+:root[data-theme='dark'] .acp-role {
+  background: rgba(255, 255, 255, 0.18);
+}
+:root[data-theme='dark'] .acp-stats div {
+  background: #1a1d1f;
+}
+:root[data-theme='dark'] .acp-stats b {
+  color: #99c7d7;
+}
+:root[data-theme='dark'] .acp-stats small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .acp-rows .spf-row b {
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .acpop .sheet-foot {
+  border-top: 1px solid #242a2d;
+}
+:root[data-theme='dark'] .pe-sheet .sheet-head {
+  border-bottom: 0;
+}
+:root[data-theme='dark'] .pe-sheet .sheet-foot {
+  border-top: 1px solid #242a2d;
+}
+:root[data-theme='dark'] .pe-who small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .pe-av {
+  background: #172327;
+  color: #99c7d7;
+}
+:root[data-theme='dark'] .pe-k small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .pe-tgl {
+  border: 0;
+  background: #323c41;
+}
+:root[data-theme='dark'] .pe-tgl i {
+  background: #141414;
+}
+:root[data-theme='dark'] .pe-tgl.on {
+  background: #0e6e8c;
+}
+:root[data-theme='dark'] .pe-tgl:focus-visible {
+  outline: 2px solid #5cadc6;
+}
+:root[data-theme='dark'] .pe-amt {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .pe-tag {
+  background: #1a1d1f;
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .pe-tag.ok {
+  background: #15211a;
+  color: #5eab81;
+}
+:root[data-theme='dark'] .pe-step b {
+  color: #99c7d7;
+}
+:root[data-theme='dark'] .pe-fail {
+  background: #2d1f1d;
+  color: #ebb1a9;
+}
+:root[data-theme='dark'] .pe-fail small {
+  color: #e29f95;
+}
+:root[data-theme='dark'] .pe-fail-ic {
+  background: #c0392b;
+  color: #fff;
+}
+:root[data-theme='dark'] .btn.pe-retry {
+  background: #c0392b;
+  border-color: #c0392b;
+  color: #fff;
 }
 :root[data-theme='dark'] .spf-share .spf-row small {
   color: #7e8b92;
@@ -6467,6 +6933,33 @@
 }
 :root[data-theme='dark'] .sx-mperm > small {
   color: #8f9da5;
+}
+:root[data-theme='dark'] .sx-mdots.dot::after {
+  background: #f08a24;
+}
+:root[data-theme='dark'] .sx-menu button.on {
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .sx-idle {
+  background: #251c14;
+  color: #d29d67;
+}
+:root[data-theme='dark'][data-theme='dark'] .sx-idle {
+  background: rgba(180, 95, 20, 0.14);
+  color: #7e4614;
+}
+:root[data-theme='dark'] .spf-pa-s {
+  color: #8f9da5;
+}
+@media (max-width: 767px) {
+  :root[data-theme='dark'] .sx-out {
+    background-image: radial-gradient(ellipse 120% 210px at 50% 100%, rgba(47, 152, 184, 0.32), rgba(92, 173, 198, 0.12) 45%, transparent 75%);
+  }
+}
+@media (min-width: 768px) {
+  :root[data-theme='dark'] .sx-out::before {
+    background: radial-gradient(ellipse 75% 260px at 50% 100%, rgba(90, 205, 235, 0.18), rgba(40, 170, 210, 0.06) 45%, transparent 75%);
+  }
 }
 /* ---------- pages/partners/partners.css ---------- */
 :root[data-theme='dark'] .mp2-page {
@@ -6515,8 +7008,10 @@
   background: rgba(255, 255, 255, 0.1);
   color: #fff;
 }
-:root[data-theme='dark'] .mp2-tab:hover {
-  background: rgba(255, 255, 255, 0.18);
+@media (hover: hover) {
+  :root[data-theme='dark'] .mp2-tab:hover {
+    background: rgba(255, 255, 255, 0.18);
+  }
 }
 :root[data-theme='dark'] .mp2-tab.on {
   background: #141414;
@@ -6628,6 +7123,12 @@
 :root[data-theme='dark'] .mp2-tip span {
   color: #8f9da5;
 }
+:root[data-theme='dark'] .mp2-step {
+  background: #242a2d;
+}
+:root[data-theme='dark'] .mp2-step.on {
+  background: #0e6e8c;
+}
 
 /* ---------- hand fixes ---------- */
 /* map: tiles and buttons turn dark, like the prototype */
@@ -6665,4 +7166,187 @@
 /* pull-to-refresh: the AGENTX X stays bright orange on the dark badge */
 :root[data-theme='dark'] .ptr-x {
   stroke: #f08a24;
+}
+/* icon chips whose colours come from the page code (Money and Marketers totals, list icons):
+   the prototype's colour flip, so the light chip turns dark and its icon light, the same as every other chip */
+:root[data-theme='dark'] :is(.mx-ic, .mx-bub)[style*='background'] {
+  filter: invert(1) hue-rotate(180deg) contrast(0.84);
+}
+/* side menu in dark mode, like the prototype: the hovered item's text and icon turn black on a slightly darker teal */
+@media (min-width: 768px) {
+  :root[data-theme='dark'] .nb:not(.on):hover,
+  :root[data-theme='dark'] .nsub button:not(.on):hover {
+    background: rgba(0, 0, 0, 0.14);
+    color: #000;
+  }
+}
+/* staff site in dark mode, like the prototype: the menu's names, its name card and Sign out read black at rest
+   (the page you're on keeps its dark pill), and so does the name card in the top bar */
+@media (min-width: 768px) {
+  :root[data-theme='dark'] .sx-root .snav .nb:not(.on),
+  :root[data-theme='dark'] .sx-root .nsub button:not(.on),
+  :root[data-theme='dark'] .sx-root .snav-user,
+  :root[data-theme='dark'] .sx-root .snav-out,
+  :root[data-theme='dark'] .sx-root .snav-out:hover {
+    color: #000;
+  }
+}
+:root[data-theme='dark'] .sp-card-t {
+  color: #000;
+}
+/* staff site in dark mode, like the prototype: the chosen menu item is a black pill with teal text and icon
+   (light mode keeps its white pill) */
+@media (min-width: 768px) {
+  :root[data-theme='dark'] .sx-root .snav .nb.on {
+    background: #141414;
+    color: #5cadc6;
+  }
+  /* the chosen item in an open sub-menu (Money): a slightly darker band with black text */
+  :root[data-theme='dark'] .sx-root .nsub button.on {
+    background: rgba(0, 0, 0, 0.18);
+    color: #000;
+  }
+}
+/* pop-ups in dark mode, like the prototype: their shadow shows as a soft light glow (the light-mode shadow, made light) */
+:root[data-theme='dark'] :is(.sheet, .dlg, .so, .shr-box, .lg-box, .hs-modal, .hs-na-pop, .hs-plan.pop, .call) {
+  box-shadow: 0 -10px 30px rgba(255, 255, 255, 0.12), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+@media (min-width: 768px) {
+  :root[data-theme='dark'] :is(.sheet, .dlg, .so, .shr-box, .lg-box, .hs-modal, .hs-na-pop, .hs-plan.pop, .call) {
+    box-shadow: 0 20px 50px rgba(255, 255, 255, 0.16), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  }
+}
+:root[data-theme='dark'] :is(.sx-menu, .mx-ddm, .hs-dd-m, .rg-m, .at-unit-m, .wsm) {
+  box-shadow: 0 12px 30px rgba(255, 255, 255, 0.12);
+}
+/* the bonus rule's rating star stays gold in dark mode */
+:root[data-theme='dark'] .pay-star .icon {
+  fill: #f5a623;
+  stroke: #f5a623;
+}
+/* staff top bar in dark mode, like the prototype: the page icon, "AGENTX MANAGER", the page title, the Online pill's
+   text and the sign-out icon read black, and their light see-through fills turn dark (the Online dot stays green) */
+:root[data-theme='dark'] .sx-tic {
+  background: rgba(0, 0, 0, 0.16);
+  color: #000;
+}
+:root[data-theme='dark'] .sx-tt {
+  color: #000;
+}
+:root[data-theme='dark'] .sx-duty {
+  background: rgba(0, 0, 0, 0.14);
+  color: #000;
+}
+:root[data-theme='dark'] .sp-out-m {
+  color: #000;
+}
+:root[data-theme='dark'] .sp-out-m:hover {
+  background: rgba(0, 0, 0, 0.14);
+  color: #000;
+}
+/* and the menu's fold button (PC) */
+@media (min-width: 1100px) {
+  :root[data-theme='dark'] .sx-root .snav .rail-logo .ll-railbtn {
+    color: #000;
+  }
+  :root[data-theme='dark'] .sx-root .snav .rail-logo .ll-railbtn:hover {
+    background: rgba(0, 0, 0, 0.14);
+    color: #000;
+  }
+}
+/* staff side menu in dark mode: its lines (between the name card and Sign out, beside a group's sub-items) are dark,
+   like its black text, instead of light */
+@media (min-width: 768px) {
+  :root[data-theme='dark'] .sx-root .snav .nav-sep {
+    background: rgba(0, 0, 0, 0.28);
+  }
+  :root[data-theme='dark'] .sx-root:not(.rail-shut) .nsub {
+    border-left-color: rgba(0, 0, 0, 0.28);
+  }
+}
+
+/* hostel side menu (managers and porters): its edge line stayed light grey in dark; the same dark line as the rest */
+@media (min-width: 768px) {
+  :root[data-theme='dark'] .hs-navs {
+    border-right-color: #2e2a35;
+  }
+}
+
+/* Phone alerts switch (components/PhoneAlerts.jsx) */
+:root[data-theme='dark'] .pa-note {
+  background: rgba(14, 110, 140, 0.18);
+  color: #cfe7ef;
+}
+:root[data-theme='dark'] .pa-tg {
+  background: #3a4248;
+}
+:root[data-theme='dark'] .pa-tg.on {
+  background: #1592b8;
+}
+
+/* staff sign-in on phone, dark: the round glow (teal at every edge). To bring it back, swap this in for the rule below:
+   :root[data-theme='dark'] .sx-out { background-image: radial-gradient(ellipse 80% 62% at 50% 58%, transparent 45%,
+     rgba(14, 110, 140, 0.3) 72%, rgba(21, 146, 184, 0.6) 100%); background-repeat: no-repeat; } */
+/* staff sign-in on phone, dark: a soft teal glow at the bottom */
+@media (max-width: 767px) {
+  :root[data-theme='dark'] .sx-out {
+    background-image: radial-gradient(ellipse 120% 210px at 50% 100%, rgba(21, 146, 184, 0.55), rgba(14, 110, 140, 0.22) 45%, transparent 75%);
+    background-repeat: no-repeat;
+  }
+}
+
+/* sign-in pages on phone, dark: the soft teal glow at the bottom */
+@media (max-width: 767px) {
+  :root[data-theme='dark'] .auth-glow .auth-card {
+    background: radial-gradient(ellipse 120% 210px at 50% 100%, rgba(21, 146, 184, 0.5), rgba(14, 110, 140, 0.2) 45%, transparent 75%) #141414;
+  }
+}
+
+/* hostel sign-in on laptops and PCs, dark: the same lighter-teal bottom glow as light (the page is teal in both) */
+@media (min-width: 768px) {
+  :root[data-theme='dark'] .auth-glow::after {
+    background: radial-gradient(ellipse 75% 280px at 50% 100%, rgba(21, 146, 184, 0.5), rgba(14, 110, 140, 0.2) 45%, transparent 75%);
+  }
+}
+
+/* sign-in and sign-up pages (styles.css .pg-glow), dark: the same teal glow, a bit stronger */
+:root[data-theme='dark'] .pg-glow::after {
+  background: radial-gradient(ellipse 120% 210px at 50% 100%, rgba(21, 146, 184, 0.5), rgba(14, 110, 140, 0.2) 45%, transparent 75%);
+}
+@media (min-width: 768px) {
+  :root[data-theme='dark'] .pg-glow::after {
+    background: radial-gradient(ellipse 75% 280px at 50% 100%, rgba(21, 146, 184, 0.5), rgba(14, 110, 140, 0.2) 45%, transparent 75%);
+  }
+}
+
+
+/* hostel sign-in on big screens, dark: the phone band's teal (pages/auth/auth.css .auth-nodots).
+   !important: the generated dark rule for the moving band is more specific (its :is() holds a :root selector) */
+:root[data-theme='dark'] .auth-page.auth-nodots .auth-card .auth-band {
+  background: linear-gradient(135deg, #083f52 0%, #0e6e8c 60%, #13917a 100%) !important;
+  animation: none !important;
+}
+
+/* student top bar name card: white with black text in dark mode too (owner's ask) */
+html:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-head .hs-ucard.hs-stucard {
+  background: #ffffff !important;
+  border: 0 !important;
+}
+
+/* student Next year buttons in dark mode: same green shine; Leaving in a dark orange */
+html:root[data-theme='dark'] .hs-root .hs-stu .hs-compose .hs-ret.hs-ret-yes {
+  color: #fff !important;
+  background-color: #0f8f7a !important;
+  background-image: linear-gradient(135deg, #0b7c6a, #14a889 55%, #2cc49c) !important;
+  border: 0 !important;
+}
+html:root[data-theme='dark'] .hs-root .hs-stu .hs-compose .hs-ret.hs-ret-no {
+  color: #f6b98a !important;
+  background: #3a2414 !important;
+  border: 1px solid #6b3a18 !important;
+}
+html:root[data-theme='dark'] .hs-root .hs-stu .hs-compose .hs-ret.hs-ret-no.on {
+  color: #fff !important;
+  background: #e0742a !important;
+  border-color: #e0742a !important;
 }

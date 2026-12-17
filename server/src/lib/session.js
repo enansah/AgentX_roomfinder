@@ -2,7 +2,8 @@ import crypto from 'node:crypto';
 import { query } from '../db.js';
 
 const COOKIE = 'agx_sid';
-const DAYS = 30;
+const DAYS = 30; // signed in for 30 days from the last visit
+const MAX_DAYS = 90; // and never longer than 90 days from signing in
 const isProd = process.env.NODE_ENV === 'production';
 
 // sha256 so the database never holds a usable token or code
@@ -36,6 +37,12 @@ export async function startSession(res, userId, side = 'homes', req = null) {
   return [side];
 }
 
+// sign out on every device: all of this person's sign-ins end (a lost or stolen phone)
+export async function endAllSessions(userId, res) {
+  await query('delete from sessions where user_id = $1', [userId]);
+  res.clearCookie(COOKIE, { path: '/' });
+}
+
 // sign out on this device
 export async function endSession(req, res) {
   const token = readCookie(req, COOKIE);
@@ -43,17 +50,31 @@ export async function endSession(req, res) {
   res.clearCookie(COOKIE, { path: '/' });
 }
 
-// the signed-in user for this request, or null
-export async function currentUser(req) {
+// the signed-in user for this request, or null.
+// Using the app keeps the sign-in going: once a day at most, it is pushed to 30 days from now (and, with res, the
+// cookie too), so only someone away for 30 days signs in again; 90 days after signing in, everyone enters a code again.
+const ROLL = `least(now() + make_interval(days => ${DAYS}), s.created_at + make_interval(days => ${MAX_DAYS}))`;
+export async function currentUser(req, res = null) {
   const token = readCookie(req, COOKIE);
   if (!token) return null;
   const { rows } = await query(
-    `select u.id, u.phone, u.name, u.role, u.photo_url, u.verified, s.sides
+    `select u.id, u.phone, u.name, u.role, u.photo_url, u.verified, s.sides,
+            s.expires_at < ${ROLL} - interval '1 day' as stale
        from sessions s join users u on u.id = s.user_id
       where s.token_hash = $1 and s.expires_at > now()`,
     [hash(token)],
   );
-  return rows[0] || null;
+  const user = rows[0];
+  if (!user) return null;
+  if (user.stale) {
+    const { rows: up } = await query(`update sessions s set expires_at = ${ROLL} where token_hash = $1 returning expires_at`, [hash(token)]).catch(() => ({
+      rows: [],
+    }));
+    if (res && up[0])
+      res.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: isProd, maxAge: Math.max(0, new Date(up[0].expires_at) - Date.now()), path: '/' });
+  }
+  delete user.stale;
+  return user;
 }
 
 // does this account have the landlord or tenant side? ('both' has the two)
@@ -62,7 +83,7 @@ export const hasRole = (user, role) => !role || user.role === role || user.role 
 // route guard: only signed-in users (optionally with a given side) get through
 export const requireUser = (role) => async (req, res, next) => {
   try {
-    const user = await currentUser(req);
+    const user = await currentUser(req, res);
     if (!user) return res.status(401).json({ error: 'Please sign in first.' });
     if (!hasRole(user, role)) return res.status(403).json({ error: 'This page is not for your account.' });
     req.user = user;

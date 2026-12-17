@@ -5,7 +5,9 @@ import { hash } from './session.js';
 
 // staff have their own cookie and sessions table, apart from tenant, landlord and hostel accounts
 const COOKIE = 'agx_staff';
-const DAYS = 7;
+const DAYS = 7; // never longer than 7 days from signing in
+const IDLE_MIN = 60; // and signed out after an hour with nothing done on the staff site
+const ROLL = `least(now() + make_interval(mins => ${IDLE_MIN}), ss.created_at + make_interval(days => ${DAYS}))`;
 const isProd = process.env.NODE_ENV === 'production';
 const scrypt = promisify(crypto.scrypt);
 
@@ -38,8 +40,9 @@ const readCookie = (req) => {
 // sign a staff member in on this device
 export async function startStaff(res, staffId) {
   const token = crypto.randomBytes(32).toString('base64url');
-  await query('insert into staff_sessions (token_hash, staff_id, expires_at) values ($1, $2, now() + make_interval(days => $3))', [hash(token), staffId, DAYS]);
+  await query('insert into staff_sessions (token_hash, staff_id, expires_at) values ($1, $2, now() + make_interval(mins => $3))', [hash(token), staffId, IDLE_MIN]);
   await query('update staff set last_seen = now() where id = $1', [staffId]);
+  // the cookie may live 7 days; the server ends the sign-in after an hour with no activity
   res.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: isProd, maxAge: DAYS * 864e5, path: '/' });
 }
 
@@ -61,16 +64,23 @@ export const canDo = (s, area) => !!s && s.role === 'manager' && (!!s.main || !a
 // what the staff site may show this person
 export const canList = (s) => Object.fromEntries(AREAS.map((a) => [a, canDo(s, a)]));
 
-// the signed-in staff member for this request, or null (removed people are signed out)
-export async function currentStaff(req) {
+// the signed-in staff member for this request, or null (removed people are signed out).
+// Each request counts as activity: the sign-in is pushed to an hour from now (once a minute at most), up to 7 days.
+// touch false: only look (the live chat socket reconnecting is not activity).
+export async function currentStaff(req, touch = true) {
   const token = readCookie(req);
   if (!token) return null;
   const { rows } = await query(
-    `select ${STAFF_COLS} from staff_sessions ss join staff s on s.id = ss.staff_id
+    `select ${STAFF_COLS}, ss.expires_at not between ${ROLL} - interval '1 minute' and ${ROLL} as roll_now
+       from staff_sessions ss join staff s on s.id = ss.staff_id
       where ss.token_hash = $1 and ss.expires_at > now() and s.active`,
     [hash(token)],
   );
-  return rows[0] || null;
+  const s = rows[0];
+  if (!s) return null;
+  if (touch && s.roll_now) await query(`update staff_sessions ss set expires_at = ${ROLL} where token_hash = $1`, [hash(token)]).catch(() => {});
+  delete s.roll_now;
+  return s;
 }
 // the same, by id (for the live chat socket, so switches count straight away)
 export async function staffById(id) {

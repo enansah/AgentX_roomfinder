@@ -2263,8 +2263,12 @@ button.hs-srow:hover {
   animation: hsbob 4s ease-in-out infinite;
 }
 @keyframes hsbob {
+  0%,
+  100% {
+    translate: 0 2.5px;
+  }
   50% {
-    translate: 0 -5px;
+    translate: 0 -2.5px;
   }
 }
 .hsw-ph-top {
@@ -8659,7 +8663,11 @@ button.hs-navme:hover {
   box-shadow: 0 6px 18px rgba(14, 60, 80, 0.06);
 }
 .hs-pend:has(> .hs-pend-b) {
-  flex-wrap: wrap;
+  /* with a button: icon and text side by side, the button under them across the card (phone), at the right (tablet, PC) */
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
 }
 .hs-pend > .icon {
   flex: 0 0 auto;
@@ -8682,11 +8690,33 @@ button.hs-navme:hover {
   color: #7a5a33;
 }
 .hs-pend-b {
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  flex: 1 1 100%;
+}
+.hs-pend-b .btn {
+  flex: 1 1 auto;
   justify-content: center;
+  white-space: nowrap;
+}
+.hs-pend:has(> .hs-pend-b) b {
+  display: block;
+  font-size: 14px;
+  line-height: 1.35;
+}
+@media (min-width: 768px) {
+  .hs-pend:has(> .hs-pend-b) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 16px;
+  }
+  .hs-pend-b {
+    grid-column: auto;
+    justify-content: flex-end;
+  }
+  .hs-pend-b .btn {
+    flex: 0 0 auto;
+  }
 }
 .hs-main .hs-pend {
   margin-bottom: 14px;
@@ -9855,5 +9885,626 @@ button.hs-navme:hover {
 @media (min-width: 768px) {
   .hs-sempop {
     width: 520px;
+  }
+}
+
+/* porter profile: their card, then Earn as a marketer and Appearance; side by side on tablet and PC */
+.hs-me2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.hs-me2-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+@media (min-width: 768px) {
+  .hs-me2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .hs-me2 .hs-youp {
+    max-width: none;
+  }
+}
+/* the porter's Earn as a marketer card keeps its card look (a map marker rule, also .hs-mk, takes it away) */
+.hs-card.hs-mk {
+  background: #fff;
+  border: 1px solid #e6e1ee;
+}
+
+/* PC side menu: never scrolls sideways (a sideways swipe could leave its words cut off at the left) */
+@media (min-width: 1100px) {
+  .hs-navs {
+    overflow-x: hidden;
+  }
+}
+
+/* waiting for the owner: Wrong number? Change it, under the SMS button */
+.hs-pend-x {
+  flex: 0 0 100%;
+  margin-top: -2px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: #7a5a33;
+  font: inherit;
+  font-size: 12px;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+@media (min-width: 768px) {
+  .hs-pend-x {
+    text-align: right;
+  }
+}
+.hs-pend:has(> .hs-pend-b) .hs-pend-x b {
+  display: inline;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--teal);
+}
+
+/* Find a hostel: the picked campus button and the picked kind of school are teal with black text (light and dark) */
+.hs-fx-camp .hs-fx-cbtn,
+.hs-fx-camp .seg.on,
+:root[data-theme='dark'] .hs-fx-camp .hs-fx-cbtn,
+:root[data-theme='dark'] .hs-fx-camp .seg.on {
+  border-color: #2fbfc9 !important;
+  background: #2fbfc9 !important;
+  color: #000 !important;
+}
+
+/* hostels cover: the ring tipped back, and the students moving round it in 3D (placed each frame from HostelWelcome) */
+.hsw-tilt {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform: scaleY(0.42);
+}
+.hsw-ph {
+  z-index: 2;
+}
+.hsw-av3 {
+  z-index: 1;
+  will-change: transform, opacity;
+}
+.hsw-av3 b,
+.hsw-spin.b .hsw-av3 b {
+  animation: none;
+}
+
+/* hostels cover: the hostel badge and the beds-filled ring in gold into ash (was violet), with dark text, light and dark */
+.hsw-ph-logo,
+:root[data-theme='dark'] .hsw-ph-logo {
+  background: linear-gradient(135deg, #d4af37, #e8c66a 45%, #9ea1a6) !important;
+  color: #1d1a12 !important;
+}
+.hsw-dial .fg,
+:root[data-theme='dark'] .hsw-dial .fg {
+  stroke: url(#hswGrad) !important;
+}
+
+/* hostels cover: a wider orbit (about 30% more room round the phone), kept inside narrow phones */
+.hsw-orb {
+  --r: min(152px, calc(50vw - 30px));
+  --r2: min(100px, calc(33vw - 20px));
+}
+@media (min-width: 768px) {
+  .hsw-orb {
+    --r: 245px;
+    --r2: 160px;
+  }
+}
+
+
+/* hostels cover: the near half of the rings drawn over the phone (cut to what is below the middle line) */
+.hsw-front {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  z-index: 3;
+  pointer-events: none;
+  clip-path: inset(0 -600px -600px -600px);
+}
+
+/* the near half of the rings shows on the white phone: thin, see-through teal (light); see-through white on the dark phone */
+.hsw-front .hsw-ring.r1,
+.hsw-front .hsw-ring.r2 {
+  border: 1.5px dashed rgba(14, 110, 140, 0.6);
+}
+.hsw-front .hsw-ticks i:not(:nth-child(4n)) {
+  background: rgba(14, 110, 140, 0.5);
+}
+:root[data-theme='dark'] .hsw-front .hsw-ring.r1,
+:root[data-theme='dark'] .hsw-front .hsw-ring.r2 {
+  border-color: rgba(255, 255, 255, 0.4);
+}
+:root[data-theme='dark'] .hsw-front .hsw-ticks i:not(:nth-child(4n)) {
+  background: rgba(255, 255, 255, 0.5);
+}
+
+/* Rules: Not accepted yet floats over the page (placed from HsRules), under its button or above it when there is no room */
+.hs-na-pop.hs-na-float {
+  position: fixed;
+  top: auto;
+  right: auto;
+  z-index: 60;
+}
+.hs-na-layer .hs-na-bg {
+  z-index: 59;
+}
+.hs-na-pop.hs-na-float.up {
+  transform-origin: bottom center;
+}
+
+/* Notices: delete a notice sent by mistake (bin at the top right, then Yes/No) */
+.hs-notice.hs-ndel {
+  position: relative;
+}
+.hs-notice.hs-ndel > p {
+  padding-right: 34px;
+}
+.hs-nt-bin {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #8a97a0;
+  cursor: pointer;
+}
+.hs-nt-bin:hover {
+  background: #fdecec;
+  color: #c0392b;
+}
+:root[data-theme='dark'] .hs-nt-bin:hover {
+  background: rgba(192, 57, 43, 0.2);
+  color: #ff8a80;
+}
+.hs-notice .mo-ask {
+  margin-top: 4px;
+}
+
+/* Notices: Select block button and its floating list (more than 5 blocks scroll) */
+.hs-bk-btn svg {
+  margin-left: 2px;
+  opacity: 0.75;
+}
+.hs-bk-pop {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.hs-bk-h {
+  padding: 4px 6px 2px;
+  font-size: 13px;
+  color: #6d7b83;
+}
+.hs-bk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.hs-bk {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid #e6e1ee;
+  border-radius: 8px;
+  background: #fff;
+  color: #14212a;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.hs-bk small {
+  font-size: 12px;
+  font-weight: 500;
+  color: #6d7b83;
+}
+.hs-bk.on {
+  border-color: var(--hc, #0e6e8c);
+  background: color-mix(in srgb, var(--hc, #0e6e8c) 9%, #fff);
+}
+.hs-bk-box {
+  display: grid;
+  place-items: center;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid #b9c4ca;
+  border-radius: 5px;
+  color: #fff;
+}
+.hs-bk.on .hs-bk-box {
+  border-color: var(--hc, #0e6e8c);
+  background: var(--hc, #0e6e8c);
+}
+.hs-bk-done {
+  margin-top: 2px;
+  border-radius: 8px;
+}
+:root[data-theme='dark'] .hs-bk-h,
+:root[data-theme='dark'] .hs-bk small {
+  color: #9aa6ad !important;
+}
+:root[data-theme='dark'] .hs-bk {
+  border-color: #2c3338 !important;
+  background: #1b1f22 !important;
+  color: #e8eef1 !important;
+}
+:root[data-theme='dark'] .hs-bk.on {
+  border-color: var(--hc, #2fbfc9) !important;
+  background: color-mix(in srgb, var(--hc, #2fbfc9) 22%, #1b1f22) !important;
+}
+:root[data-theme='dark'] .hs-bk-box {
+  border-color: #56626a;
+}
+
+/* Join your hostel / Student sign in, like "Sign in to your hostel": a still teal band (dark teal turning green-teal),
+   no dots, streak or orange glow, then the form on a plain sheet (phones) or card (tablets and PCs) */
+.hs-join .hs-bar,
+:root[data-theme='dark'] .hs-join .hs-bar {
+  background: linear-gradient(135deg, #083f52 0%, #0e6e8c 60%, #13917a 100%) !important;
+  background-size: auto !important;
+  animation: none !important;
+  color: #fff !important;
+  border: 0 !important;
+}
+.hs-join .hs-bar::before,
+.hs-join .hs-bar::after,
+:root[data-theme='dark'] .hs-join .hs-bar::before,
+:root[data-theme='dark'] .hs-join .hs-bar::after {
+  display: none !important;
+}
+@media (max-width: 767px) {
+  .hs-join .hs-page {
+    background: #fff;
+  }
+  .hs-join .hs-bar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0 10px;
+    min-height: 0;
+    flex: 0 0 auto;
+    padding: 14px 16px 44px;
+  }
+  .hs-join .hs-back {
+    grid-column: 1;
+    grid-row: 1;
+    color: #fff !important;
+    background: rgba(255, 255, 255, 0.14) !important;
+  }
+  .hs-join .hs-jn-logo {
+    display: block;
+    grid-column: 2;
+    grid-row: 1;
+    white-space: nowrap;
+  }
+  .hs-join .hs-jn-logo .logo {
+    font-size: 18px;
+  }
+  .hs-join .hs-bar > b {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-top: 18px;
+    font-size: 22px;
+    line-height: 1.2;
+    letter-spacing: -0.3px;
+  }
+  .hs-join .hs-jn-step {
+    display: block;
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin-top: 2px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0.85;
+  }
+  .hs-join .hs-jn-bar {
+    display: block;
+    grid-column: 1 / -1;
+    grid-row: 4;
+    height: 5px;
+    margin-top: 12px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.2) !important;
+  }
+  /* the white sheet rises over the band */
+  .hs-join .hs-scroll.hs-flow-wrap {
+    position: relative;
+    z-index: 2;
+    margin-top: -26px;
+    padding: 0;
+    border-radius: 26px 26px 0 0;
+    background: #fff !important;
+    background-image: none !important;
+    animation: none !important;
+  }
+  .hs-join .hs-flow-wrap > .hs-in.hs-flow {
+    margin: 0;
+    padding: 26px 16px 24px;
+    border: 0 !important;
+    border-radius: 0;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  .hs-join .hs-in.hs-flow::before,
+  .hs-join .hs-in.hs-flow::after {
+    display: none;
+  }
+  :root[data-theme='dark'] .hs-join .hs-page,
+  :root[data-theme='dark'] .hs-join .hs-scroll.hs-flow-wrap {
+    background: #141414 !important;
+  }
+}
+
+/* Join / Student sign in on tablets and PCs: no pale circle in the card corner, like the sign-in page */
+.hs-join .hs-in.hs-flow::after {
+  display: none;
+}
+
+/* Join / Student sign in: the progress bar in one part per step, with small gaps */
+.hs-join .hs-jn-bar,
+:root[data-theme='dark'] .hs-join .hs-jn-bar {
+  display: flex;
+  gap: 6px;
+  height: 6px;
+  overflow: visible;
+  border-radius: 0;
+  background: none !important;
+}
+.hs-join .hs-jn-bar i,
+:root[data-theme='dark'] .hs-join .hs-jn-bar i {
+  flex: 1 1 0;
+  width: auto !important;
+  height: 100%;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.22) !important;
+  background-image: linear-gradient(#f08a24, #f08a24) !important;
+  background-repeat: no-repeat !important;
+  background-size: 0% 100% !important;
+  transition: background-size 0.35s ease;
+}
+.hs-join .hs-jn-bar i.on,
+:root[data-theme='dark'] .hs-join .hs-jn-bar i.on {
+  background-size: 100% 100% !important;
+}
+
+/* Join step 1: the heading and its hint centred */
+.hs-join .hs-jn-mid {
+  text-align: center;
+}
+
+/* Join step 2: the "code sent to" line centred; returning students see the terms as a small line */
+.hs-join .code-sent {
+  text-align: center;
+}
+.hs-jn-terms {
+  display: block;
+  text-align: center;
+  font-size: 12.5px;
+  color: #6d7b83;
+}
+.hs-jn-terms .lgd-link {
+  font-size: inherit;
+}
+:root[data-theme='dark'] .hs-jn-terms {
+  color: #9aa6ad;
+}
+
+/* Join step 2: "Read the student terms and privacy policy" centred */
+.hs-join .lg-links {
+  display: block;
+  text-align: center;
+}
+
+/* student profile: Your details and Phone alerts, stacked on phones, side by side from tablets up */
+.hs-pgrid {
+  display: grid;
+  gap: 12px;
+  align-items: start;
+}
+.hs-pgrid > .hs-card {
+  margin: 0;
+  min-width: 0;
+}
+@media (min-width: 768px) {
+  .hs-pgrid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* student side: no decorative circles ("bubbles") at the right of the header bar and the cards */
+.hs-stu .hs-shead::after,
+:root[data-theme='dark'] .hs-stu .hs-shead::after,
+.hs-stu .hs-hello::after,
+:root[data-theme='dark'] .hs-stu .hs-hello::after,
+.hs-stu .hs-myroom::after,
+:root[data-theme='dark'] .hs-stu .hs-myroom::after,
+.hs-stu .hs-fhero::after,
+:root[data-theme='dark'] .hs-stu .hs-fhero::after,
+.hs-stu .hs-rulescard::after,
+:root[data-theme='dark'] .hs-stu .hs-rulescard::after,
+.hs-stu .hs-you::after,
+:root[data-theme='dark'] .hs-stu .hs-you::after {
+  display: none !important;
+}
+
+/* student side: page headers and the greeting card without the round glow at their right edge */
+.hs-stu .hs-hello,
+.hs-stu .hs-nhead.hs-ntc,
+.hs-stu .hs-profile > .hs-nhead,
+.hs-stu .hs-rulescard > .hs-gate-h,
+.hs-stu .hs-nhead {
+  background-image: linear-gradient(135deg, color-mix(in srgb, var(--hc, #0e6e8c) 9%, #fff), #fff 72%) !important;
+}
+:root[data-theme='dark'] .hs-stu .hs-hello,
+:root[data-theme='dark'] .hs-stu .hs-nhead.hs-ntc,
+:root[data-theme='dark'] .hs-stu .hs-profile > .hs-nhead,
+:root[data-theme='dark'] .hs-stu .hs-rulescard > .hs-gate-h,
+:root[data-theme='dark'] .hs-stu .hs-nhead {
+  background-image: linear-gradient(135deg, color-mix(in srgb, var(--hc, #5cadc6) 14%, #1b1f22), #1b1f22 72%) !important;
+}
+
+/* student My profile: the name and STUDENT tag right beside the photo, the buttons on their own row below */
+.hs-stu .hs-profile > .hs-you {
+  grid-template-columns: auto minmax(0, 1fr) !important;
+}
+.hs-stu .hs-profile > .hs-you > .hs-you-b {
+  grid-column: 1 / -1 !important;
+}
+/* student top bar: the name card without a border, in dark text */
+.hs-stu .hs-ucard.hs-stucard,
+:root[data-theme='dark'] .hs-stu .hs-ucard.hs-stucard {
+  border: 0 !important;
+  background: #fff !important;
+  color: #000 !important;
+}
+.hs-stu .hs-ucard.hs-stucard b,
+.hs-stu .hs-ucard.hs-stucard small,
+:root[data-theme='dark'] .hs-stu .hs-ucard.hs-stucard b,
+:root[data-theme='dark'] .hs-stu .hs-ucard.hs-stucard small {
+  color: #000 !important;
+}
+.hs-stu .hs-ucard.hs-stucard small,
+:root[data-theme='dark'] .hs-stu .hs-ucard.hs-stucard small {
+  opacity: 0.7;
+}
+
+/* student top bar: a squarer name card; in dark mode the bar keeps its colour and its items turn black, like light mode */
+html .hs-root .hs-stu .hs-ucard.hs-stucard {
+  border-radius: 10px !important;
+}
+html:root[data-theme='dark'] .hs-root .hs-stu .hs-ucard.hs-stucard {
+  background: #fff !important;
+  border: 0 !important;
+}
+html:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-head-t b,
+html:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-head-t small,
+html:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-ucard b,
+html:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-ucard small,
+html:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-rbtn,
+html:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-out {
+  color: #000 !important;
+}
+
+/* Next year: "Coming back" in a green-teal gradient with a moving shine; "Leaving" in calm orange; the one not picked fades back */
+.hs-stu .hs-ret.hs-ret-yes {
+  position: relative;
+  overflow: hidden;
+  color: #fff !important;
+  background-color: #0f8f7a !important;
+  background-image: linear-gradient(135deg, #0b7c6a, #14a889 55%, #2cc49c) !important;
+  border: 0 !important;
+  box-shadow: 0 6px 18px rgba(20, 168, 137, 0.35);
+  font-weight: 700;
+}
+.hs-stu .hs-ret.hs-ret-yes::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: skewX(-20deg);
+  animation: hs-ret-shine 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes hs-ret-shine {
+  0% { left: -60%; }
+  45%, 100% { left: 130%; }
+}
+.hs-stu .hs-ret.hs-ret-yes.on {
+  box-shadow: 0 0 0 3px rgba(20, 168, 137, 0.3), 0 8px 22px rgba(20, 168, 137, 0.45);
+}
+.hs-stu .hs-ret.hs-ret-no {
+  color: #a24d10 !important;
+  background: #fde8d6 !important;
+  border: 1px solid #f5c9a3 !important;
+  box-shadow: none;
+  font-weight: 700;
+}
+.hs-stu .hs-ret.hs-ret-no.on {
+  color: #fff !important;
+  background: #e0742a !important;
+  border-color: #e0742a !important;
+  box-shadow: 0 0 0 3px rgba(224, 116, 42, 0.25);
+}
+.hs-stu .hs-ret.off {
+  opacity: 0.5;
+  box-shadow: none;
+}
+.hs-stu .hs-ret.off::after {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hs-stu .hs-ret.hs-ret-yes::after {
+    animation: none;
+    display: none;
+  }
+}
+
+/* student profile: a wide left column (Your details, Appearance under it) and a narrower Phone alerts */
+.hs-pcol {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+.hs-pcol > .hs-card {
+  margin: 0 !important;
+}
+/* side by side only where Phone alerts still has room; below that, stacked */
+@media (max-width: 999px) {
+  .hs-stu .hs-pgrid {
+    grid-template-columns: 1fr !important;
+  }
+}
+@media (min-width: 1000px) {
+  .hs-stu .hs-pgrid {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
+/* student profile: more room for Phone alerts; each switch with its name and note on one line beside it */
+@media (min-width: 1000px) {
+  .hs-stu .hs-pgrid {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr) !important;
+  }
+}
+@media (min-width: 600px) {
+  .hs-stu .np-hs .np-sw .srow > span {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+  }
+  .hs-stu .np-hs .np-sw .srow > span small {
+    margin: 0 !important;
   }
 }

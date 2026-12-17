@@ -4,6 +4,7 @@ import { cleanPhone } from '../lib/phone.js';
 import { sendCode, checkCode } from '../lib/codes.js';
 import { currentUser, requireUser, startSession } from '../lib/session.js';
 import { sendSms } from '../lib/sms.js';
+import { pushHostelStaff, sendPush } from '../lib/push.js';
 import { readPayout } from '../lib/payout.js';
 import { startPayment, momoOf, SMS_PRICE } from '../lib/payments.js';
 import { HS_NAME, billFor, semKey, planState } from '../lib/hostelPlan.js';
@@ -316,6 +317,13 @@ const mine = (userId) =>
 // GET /api/hostels/find: every hostel on AGENTX (fees and free beds) and the grey places not on AGENTX yet. No sign-in.
 let places = [],
   placesAt = 0;
+// a hostel its staff listed shows to students for a week while it waits for the owner; after that it is hidden
+// (nothing is deleted) until the owner approves it, so unapproved hostels don't hang on the map
+const HIDE_DAYS = 7;
+const SHOWN = `(not h.pending or h.created_at > now() - interval '${HIDE_DAYS} days')`;
+const hiddenNow = (h) => h.pending && Date.now() - new Date(h.created_at).getTime() > HIDE_DAYS * 864e5;
+const NOT_NOW = "This hostel isn't on AGENTX right now. Check back soon.";
+
 router.get('/find', async (req, res) => {
   // the grey places barely change, so they are kept for 5 minutes (a claim clears them)
   if (Date.now() - placesAt > 5 * 60 * 1000) {
@@ -333,7 +341,7 @@ router.get('/find', async (req, res) => {
        from hostels h
        join (select r.hostel_id, r.beds, min(r.fee) as fee, sum(r.beds - (select count(*) from hostel_students s where s.room_id = r.id and s.left_at is null)) as free
                from hostel_rooms r group by r.hostel_id, r.beds) t on t.hostel_id = h.id
-      where h.slug is not null and h.lat is not null
+      where h.slug is not null and h.lat is not null and ${SHOWN}
       group by h.id order by h.name`,
   );
   res.json({
@@ -552,7 +560,7 @@ async function load(id, req) {
     query(
       `select id, code, name, campus, lat, lng, gps, color, grad, logo_url, plan, pay_parts, semester, trial, sms_used, sms_extra, join_bulk_at, join_bulk_n,
               payout_kind, payout_network, payout_bank, payout_number, cur_sem, sem_year, sem_no, sem_start::text, sem_end::text, asked_at, slug, bill, plan_next, reminded,
-              pending, owner_name, owner_phone, approve_sent_at from hostels where id = $1`,
+              pending, owner_name, owner_phone, approve_sent_at, created_at from hostels where id = $1`,
       [id],
     ),
     query('select id, block, floor, name, beds, fee from hostel_rooms where hostel_id = $1 order by position, id', [id]),
@@ -670,6 +678,7 @@ async function load(id, req) {
           owner: x.owner_name,
           phone: x.owner_phone,
           sent_at: x.approve_sent_at,
+          hidden: hiddenNow(x), // a week has passed: students no longer see it until the owner approves
         }
       : null,
     join_bulk_at: x.join_bulk_at,
@@ -951,6 +960,13 @@ router.post('/:id/issues/:iid', requireUser(), idOk, staffOnly, async (req, res)
   const { rows: st } = await query('select name, phone, alerts from hostel_students where id = $1 and left_at is null', [i.student_id]);
   const h = await hostelRow(req.params.id);
   if (st[0] && st[0].alerts?.issues !== false)
+    sendPush('student', i.student_id, {
+      title: h.name + ': your complaint',
+      body: to === 'fixed' ? `Your complaint (${i.kind}) was marked as fixed.` : `The hostel has seen your complaint (${i.kind}).`,
+      url: '/hostels/student',
+      tag: 'issue',
+    });
+  if (st[0] && st[0].alerts?.issues !== false)
     await sendSms(
       st[0].phone,
       to === 'fixed'
@@ -964,12 +980,15 @@ router.post('/:id/issues/:iid', requireUser(), idOk, staffOnly, async (req, res)
 router.post('/:id/remind', requireUser(), idOk, staffOnly, allow('fees'), async (req, res) => {
   const h = await hostelRow(req.params.id);
   const { rows } = await query(
-    `select s.id, s.name, s.phone, s.fee + s.debt - coalesce((select sum(amount) from hostel_payments p where p.student_id = s.id and p.sem_id = $2), 0) as owed
+    `select s.id, s.name, s.phone, s.alerts, s.fee + s.debt - coalesce((select sum(amount) from hostel_payments p where p.student_id = s.id and p.sem_id = $2), 0) as owed
        from hostel_students s where s.hostel_id = $1 and s.left_at is null ${req.body.sid ? 'and s.id::text = $3' : ''}`,
     req.body.sid ? [h.id, h.cur_sem, String(req.body.sid)] : [h.id, h.cur_sem],
   );
   const owing = rows.filter((s) => num(s.owed) > 0);
   if (!owing.length) return res.status(400).json({ error: 'Nobody owes fees.' });
+  for (const s of owing)
+    if (s.alerts?.fees !== false)
+      sendPush('student', s.id, { title: h.name + ': fees', body: `You still owe GH₵${num(s.owed).toLocaleString('en-GB')} for your bed.`, url: '/hostels/student', tag: 'fees' });
   const sms = smsOf(h, h.beds);
   const bySms = h.bill == null && sms.left >= owing.length;
   if (bySms) {
@@ -993,10 +1012,19 @@ router.post('/:id/notices', requireUser(), idOk, staffOnly, allow('notices'), as
     .trim()
     .slice(0, 1000);
   if (!text) return res.status(400).json({ error: 'Write the notice first' });
-  const to = req.body.to === 'all' || !req.body.to ? 'all' : String(req.body.to).slice(0, 2);
+  // 'all', or one or more of this hostel's blocks (kept as "A" or "A,B")
+  let to = 'all';
+  const want = Array.isArray(req.body.to) ? req.body.to : String(req.body.to || 'all').split(',');
+  if (!want.includes('all')) {
+    const { rows: bl } = await query('select distinct block from hostel_rooms where hostel_id = $1', [h.id]);
+    const have = bl.map((b) => b.block);
+    const pick = [...new Set(want.map((b) => String(b).trim()))].filter((b) => have.includes(b));
+    if (!pick.length) return res.status(400).json({ error: 'Pick who gets the notice' });
+    to = pick.sort().join(',');
+  }
   const { rows: list } = await query(
-    `select s.phone from hostel_students s left join hostel_rooms r on r.id = s.room_id
-      where s.hostel_id = $1 and s.left_at is null ${to === 'all' ? '' : 'and r.block = $2'}`,
+    `select s.id, s.phone, s.alerts from hostel_students s left join hostel_rooms r on r.id = s.room_id
+      where s.hostel_id = $1 and s.left_at is null ${to === 'all' ? '' : "and r.block = any(string_to_array($2, ','))"}`,
     to === 'all' ? [h.id] : [h.id, to],
   );
   const bySms = req.body.sms === true;
@@ -1007,6 +1035,9 @@ router.post('/:id/notices', requireUser(), idOk, staffOnly, allow('notices'), as
       error: 'Not enough SMS. You need ' + list.length + ' and have ' + sms.left + '. Buy more SMS or send in the app.',
     });
   await query('insert into hostel_notices (hostel_id, text, to_block, sms) values ($1, $2, $3, $4)', [h.id, text, to, bySms]);
+  // a phone alert for each student who has notices on
+  for (const s of list)
+    if (s.alerts?.notices !== false) sendPush('student', s.id, { title: h.name, body: text.slice(0, 200), url: '/hostels/student', tag: 'notice' });
   if (bySms) {
     await takeSms(pool, h.id, sms, list.length);
     for (const s of list) await sendSms(s.phone, `${h.name}: ${text}`);
@@ -1016,6 +1047,16 @@ router.post('/:id/notices', requireUser(), idOk, staffOnly, allow('notices'), as
     n: list.length,
     left: bySms ? sms.left - list.length : sms.left,
   });
+});
+
+// DELETE /api/hostels/:id/notices/:nid: take back a notice sent by mistake (staff who may post notices).
+// It leaves every student's list; alerts and SMS already sent can't be unsent.
+router.delete('/:id/notices/:nid', requireUser(), idOk, staffOnly, allow('notices'), async (req, res) => {
+  const nid = Number(req.params.nid);
+  if (!Number.isInteger(nid) || nid < 1) return res.status(404).json({ error: 'Notice not found' });
+  const { rowCount } = await query('delete from hostel_notices where id = $1 and hostel_id = $2', [nid, req.params.id]);
+  if (!rowCount) return res.status(404).json({ error: 'Notice not found' });
+  res.json({ hostel: await load(req.params.id, req) });
 });
 
 // PUT /api/hostels/:id/parts: pay in full, 2 or 3 parts
@@ -1140,24 +1181,53 @@ const porterOf = async (req, res) => {
   return rows[0];
 };
 
-// POST /api/hostels/:id/owner-sms: send the owner a fresh approval link (anyone who runs the hostel; once a minute)
+// the owner's approval SMS goes at most once every 12 hours (a new number starts its own 12 hours)
+const OWNER_SMS_HOURS = 12;
+
+// POST /api/hostels/:id/owner-sms: send the owner a fresh approval link (anyone who runs the hostel; once every 12 hours)
 router.post('/:id/owner-sms', requireUser(), idOk, staffOnly, async (req, res) => {
   const { rows } = await query(
     `update hostels set approve_token = $2, approve_exp = now() + interval '14 days', approve_sent_at = now()
-      where id = $1 and pending and (approve_sent_at is null or approve_sent_at < now() - interval '1 minute')
+      where id = $1 and pending and (approve_sent_at is null or approve_sent_at < now() - interval '${OWNER_SMS_HOURS} hours')
       returning name, owner_phone, approve_token, approve_sent_at`,
     [req.params.id, newToken()],
   );
   if (!rows.length) {
-    const { rows: h } = await query('select pending from hostels where id = $1', [req.params.id]);
+    const { rows: h } = await query('select pending, approve_sent_at from hostels where id = $1', [req.params.id]);
     if (h[0]?.pending)
       return res.status(429).json({
-        error: 'The SMS was just sent. Wait a minute before sending it again.',
+        error: 'The SMS was sent less than ' + OWNER_SMS_HOURS + ' hours ago. You can send it again later.',
+        sent_at: h[0].approve_sent_at,
       });
     return res.status(400).json({ error: 'This hostel is already approved.' });
   }
   await ownerSms(rows[0], req.user.name);
   res.json({ sent_at: rows[0].approve_sent_at });
+});
+
+// PUT /api/hostels/:id/owner-phone: the owner's number was typed wrong. The old link stops working and the new number gets
+// the SMS (its own 12 hours start). Not a number of anyone who runs this hostel, so staff can't approve their own listing.
+// The week on the map still counts from when the hostel was listed.
+router.put('/:id/owner-phone', requireUser(), idOk, staffOnly, async (req, res) => {
+  const phone = cleanPhone(req.body.phone);
+  if (!phone) return res.status(400).json({ error: 'Enter a 10-digit phone number starting with 0' });
+  const { rows: cur } = await query('select pending, owner_phone from hostels where id = $1', [req.params.id]);
+  if (!cur[0]?.pending) return res.status(400).json({ error: 'This hostel is already approved.' });
+  if (cur[0].owner_phone === phone) return res.status(400).json({ error: 'That is the number we already have. Use Send the SMS again.' });
+  const { rows: mine } = await query('select 1 from hostel_staff s join users u on u.id = s.user_id where s.hostel_id = $1 and u.phone = $2', [
+    req.params.id,
+    phone,
+  ]);
+  if (mine.length) return res.status(400).json({ error: "That number belongs to someone who runs this hostel. Enter the owner's own number." });
+  const { rows } = await query(
+    `update hostels set owner_phone = $2, approve_token = $3, approve_exp = now() + interval '14 days', approve_sent_at = now()
+      where id = $1 and pending returning name, owner_phone, approve_token, approve_sent_at`,
+    [req.params.id, phone, newToken()],
+  );
+  if (!rows.length) return res.status(400).json({ error: 'This hostel is already approved.' });
+  console.log(`[hostels] owner number of hostel ${req.params.id} changed by ${who(req)}: ${cur[0].owner_phone.slice(0, 3)}…${cur[0].owner_phone.slice(-2)} -> ${phone.slice(0, 3)}…${phone.slice(-2)}`);
+  await ownerSms(rows[0], req.user.name);
+  res.json({ hostel: await load(req.params.id, req) });
 });
 
 // POST /api/hostels/:id/staff: invite a porter by SMS; they sign in with Manage my hostel
@@ -1666,6 +1736,7 @@ const freeBedsOf = async (db, hostelId) => {
 router.get('/public/:slug', async (req, res) => {
   const h = await bySlug(req.params.slug);
   if (!h) return res.status(404).json({ error: 'This hostel page does not exist.' });
+  if (hiddenNow(h)) return res.status(404).json({ error: NOT_NOW, code: 'hidden' });
   const [{ rows: rooms }, { rows: used }, { rows: rules }, { rows: photos }] = await Promise.all([
     query('select id, beds, fee from hostel_rooms where hostel_id = $1 order by position, id', [h.id]),
     query('select room_id from hostel_students where hostel_id = $1 and left_at is null and room_id is not null', [h.id]),
@@ -1729,6 +1800,7 @@ router.post('/public/:slug/requests', async (req, res) => {
      on conflict (hostel_id, phone) do update set name = excluded.name, beds = excluded.beds, created_at = now()`,
     [h.id, name, phone, beds],
   );
+  pushHostelStaff(h.id, { title: 'New bed request', body: `${name} asked for a bed at ${h.name}.`, url: '/hostel', tag: 'bed-request' });
   res.status(201).json({ ok: true, name: h.name });
 });
 

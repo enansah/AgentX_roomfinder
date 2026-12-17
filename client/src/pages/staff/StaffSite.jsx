@@ -41,20 +41,21 @@ const VIEWS = {
   log: ['Activity log', 'file'],
   profile: ['Your profile', 'user'],
   more: ['More', 'list'],
+  'money-menu': ['Money', 'cash'],
 };
 // manager pages, each behind its area switch (the main manager can turn areas off for the other manager)
-const MGR_ONLY = { money: 'money', team: 'team' };
+const MGR_ONLY = { money: 'money', 'money-menu': 'money', team: 'team' };
 
-// true on tablets and PCs (the menu becomes a side menu)
-function useWide() {
-  const q = '(min-width: 768px)';
+// true on tablets and PCs (the menu becomes a side menu); useMedia(PHONE_SIDE): a phone turned sideways
+const PHONE_SIDE = '(min-width: 768px) and (max-height: 500px) and (pointer: coarse)';
+function useWide(q = '(min-width: 768px)') {
   const [wide, setWide] = useState(() => window.matchMedia(q).matches);
   useEffect(() => {
     const m = window.matchMedia(q);
     const on = () => setWide(m.matches);
     m.addEventListener('change', on);
     return () => m.removeEventListener('change', on);
-  }, []);
+  }, [q]);
   return wide;
 }
 
@@ -69,11 +70,16 @@ export default function StaffSite() {
     if (notStaff) window.location.replace(mainUrl() + window.location.pathname + window.location.search);
   }, [notStaff]);
 
-  // who is signed in to the staff site on this device
+  // who is signed in to the staff site on this device (an hour with nothing done ends the sign-in on the server:
+  // the sign-in page then says why)
   useEffect(() => {
     api('/staff/me')
       .then((d) => setMe(d.me))
-      .catch(() => setMe(null));
+      .catch(() => {
+        if (Date.now() - (Number(localStorage.getItem(ACT)) || Date.now()) > IDLE_MS) sessionStorage.setItem(IDLE_NOTE, '1');
+        localStorage.removeItem(ACT);
+        setMe(null);
+      });
   }, []);
 
   // a reset link from the manager always opens "a new password", even on a signed-in device
@@ -89,17 +95,49 @@ export default function StaffSite() {
 }
 
 // Signed-in frame: header with the page title, Online/Away and the name card; bottom bar on phones, side menu on tablets and PCs
+// signed out after an hour with nothing done on the staff site (the server ends the sign-in too)
+const IDLE_MS = 60 * 60 * 1000;
+const ACT = 'agx-staff-act'; // when this device last did something on the staff site
+export const IDLE_NOTE = 'agx-staff-idle'; // the sign-in page shows "You were signed out after an hour of no activity"
+
 function StaffShell({ me, setMe, shut, toggleRail }) {
   const nav = useNavigate();
   useEffect(enterSound, []); // signed in to the staff site: the entry sound
+  // taps, typing and scrolling count as activity; an hour without any signs this device out
+  useEffect(() => {
+    let last = Date.now();
+    localStorage.setItem(ACT, String(last));
+    const mark = () => {
+      const now = Date.now();
+      if (now - last > 15000) localStorage.setItem(ACT, String(now)); // (written at most every 15 seconds)
+      last = now;
+    };
+    const evs = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+    evs.forEach((e) => window.addEventListener(e, mark, { passive: true }));
+    const check = setInterval(async () => {
+      const at = Math.max(last, Number(localStorage.getItem(ACT)) || 0); // another tab counts too
+      if (Date.now() - at < IDLE_MS) return;
+      clearInterval(check);
+      await api('/staff/sign-out', { method: 'POST' }).catch(() => {});
+      localStorage.removeItem(ACT);
+      sessionStorage.setItem(IDLE_NOTE, '1');
+      setMe(null);
+    }, 30000);
+    return () => {
+      evs.forEach((e) => window.removeEventListener(e, mark));
+      clearInterval(check);
+    };
+  }, [setMe]);
   const say = useToast();
   const wide = useWide();
+  const sideways = useWide(PHONE_SIDE); // a phone on its side gets the side menu, but Money still opens its page like on a phone
   const isMgr = me.role === 'manager';
   const can = (area) => isMgr && me.can?.[area] !== false;
   const loc = useLocation();
   const param = useParams().view || 'home';
-  // the More page is for phones only; on tablets and PCs its pages are in the side menu
-  const view = VIEWS[param] && (!MGR_ONLY[param] || can(MGR_ONLY[param])) && !(param === 'more' && wide) ? param : 'home';
+  // the More and Money pages (lists of pages) are for phones only; on tablets and PCs their pages are in the side menu
+  const ok = VIEWS[param] && (!MGR_ONLY[param] || can(MGR_ONLY[param]));
+  const view = !ok || (param === 'more' && wide) ? 'home' : param === 'money-menu' && wide && !sideways ? 'money' : param;
   const popRef = useIconPop(view, view === 'home'); // page entry: every icon on Overview, cards slide in on every page
   const [menu, setMenu] = useState('');
   useBack(() => setMenu(''), !!menu); // phone Back closes the menu
@@ -119,7 +157,7 @@ function StaffShell({ me, setMe, shut, toggleRail }) {
 
   // a page this person can't open goes back to Overview
   useEffect(() => {
-    if (param !== view && (VIEWS[param] || !onStaffHost)) nav(staffPath('home'), { replace: true }); // (the staff address sends the rest to the main site)
+    if (param !== view && (VIEWS[param] || !onStaffHost)) nav(staffPath(view), { replace: true }); // (the staff address sends the rest to the main site)
   }, [param, view, nav]);
 
   // the new reports count on the Reports button (reports nobody has opened yet)
@@ -166,6 +204,7 @@ function StaffShell({ me, setMe, shut, toggleRail }) {
 
   const signOut = async () => {
     await api('/staff/sign-out', { method: 'POST' }).catch(() => {});
+    localStorage.removeItem(ACT);
     setAskOut(false);
     say('Signed out of the staff site.');
     nav(staffPath('home'), { replace: true });
@@ -224,8 +263,8 @@ function StaffShell({ me, setMe, shut, toggleRail }) {
   const roleText = isMgr ? 'Manager' : 'Support team';
 
   return (
-    <div className={'sx-shell' + (wide && view === 'chat' ? ' chatsplit' : '')}>
-      {/* header: page title, Online/Away, name card and the sign-out icon at the far right (asks first) */}
+    <div className={'sx-shell' + (view === 'chat' ? ' onchat' : '') + (wide && view === 'chat' ? ' chatsplit' : '')}>
+      {/* header: page title, Online/Away, name card and the sign-out icon at the far right (asks first); on Chat only the photo, no name or sign-out */}
       <div className="sx-hero sx-top">
         <span className="sx-tic" key={view}>
           <Icon name={icon} size={18} />
@@ -234,10 +273,18 @@ function StaffShell({ me, setMe, shut, toggleRail }) {
           <small>{isMgr ? 'AGENTX MANAGER' : 'AGENTX STAFF'}</small>
           <b>{title}</b>
         </div>
-        <button className="sx-duty" onClick={toggleAway} title={me.away ? 'Set yourself to Online' : 'Set yourself to Away'}>
-          <i className={me.away ? '' : 'on'} />
-          {me.away ? 'Away' : 'Online'}
-        </button>
+        {/* Online or Away: only managers can set themselves to Away; for Support it just shows (an Away one can come back) */}
+        {isMgr || me.away ? (
+          <button className="sx-duty" onClick={toggleAway} title={me.away ? 'Set yourself to Online' : 'Set yourself to Away'}>
+            <i className={me.away ? '' : 'on'} />
+            {me.away ? 'Away' : 'Online'}
+          </button>
+        ) : (
+          <span className="sx-duty ro" title="You are Online">
+            <i className="on" />
+            Online
+          </span>
+        )}
         <button className="sp-card" onClick={() => go('profile')} title={me.name + ' · Your profile'} aria-label={'Open your profile, ' + me.name}>
           {av}
           <span className="sp-card-t">
@@ -261,10 +308,10 @@ function StaffShell({ me, setMe, shut, toggleRail }) {
         {view === 'ratings' && <StaffRatings />}
         {view === 'money' && <StaffMoney />}
         {view === 'marketers' && <StaffMarketers me={me} />}
-        {view === 'more' && (
-          // phone More page: the pages that don't fit in the bottom bar
+        {(view === 'more' || view === 'money-menu') && (
+          // phone More and Money pages: the pages that don't fit in the bottom bar, and Money's three lists
           <div className="card sx-more">
-            {moreKids.map(([k, label, ic]) => (
+            {(view === 'more' ? moreKids : MONEY.kids).map(([k, label, ic]) => (
               <button key={k} onClick={() => go(k)}>
                 <span className="sx-mi">
                   <Icon name={ic} size={18} />
@@ -288,15 +335,17 @@ function StaffShell({ me, setMe, shut, toggleRail }) {
           <Logo />
         </div>
         {items.map((x) => {
-          const page = x.v === 'more'; // More opens its own page; Money still opens a small list
+          // on phones More and Money open their own page (a list like More); in the side menu Money opens its list in place
+          const page = x.v === 'more' || (x.v === 'money' && (!wide || sideways));
           const kids = page ? null : x.kids || null;
-          const on = x.kids ? x.v === view || x.kids.some(([k]) => k.split('?')[0] === view) : view === x.v;
+          const to = x.v === 'money' && page ? 'money-menu' : x.v;
+          const on = x.kids ? x.v === view || (view === 'money-menu' && x.v === 'money') || x.kids.some(([k]) => k.split('?')[0] === view) : view === x.v;
           const open = !!kids && menu === x.v;
           return (
             <div key={x.v} className="snav-it">
               <button
                 className={'nb' + (on ? ' on' : '') + (kids ? ' grp' : '') + (open ? ' open' : '')}
-                onClick={() => (kids ? setMenu(open ? '' : x.v) : go(x.v))}
+                onClick={() => (kids ? setMenu(open ? '' : x.v) : go(to))}
                 aria-expanded={kids ? open : undefined}
                 aria-current={on && !kids ? 'page' : undefined}
                 title={x.label}

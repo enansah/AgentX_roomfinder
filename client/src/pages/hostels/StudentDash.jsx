@@ -3,18 +3,17 @@ import { useNavigate } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import Logo from '../../components/Logo.jsx';
 import SignOutAsk from '../../components/SignOutAsk.jsx';
-import AppearanceBox from '../../components/AppearanceBox.jsx';
+import PhoneAlerts from '../../components/PhoneAlerts.jsx';
+import AppearanceCard from '../../components/AppearanceCard.jsx';
 import { api } from '../../lib/api.js';
 import { shortName } from '../../lib/names.js';
-import { useTheme } from '../../lib/theme.jsx';
 import { useToast } from '../../lib/toast.jsx';
 import { uploadFile } from '../../lib/upload.js';
 import { typePhone } from '../../lib/phone.js';
 import { money } from '../../lib/rooms.js';
 import { money2, chargeOf } from '../../lib/plan.js';
-import { hsAgo, hsHowName, hsInitials, hsLook, savedStudent, saveStudent } from '../../lib/hostels.js';
-import { RateSheet } from '../help/HelpSheets.jsx';
-import HelpChat from '../../components/HelpChat.jsx';
+import { hsAgo, hsHowName, hsInitials, hsLook, hsToText, savedStudent, saveStudent, clearSide } from '../../lib/hostels.js';
+import { HostelHelpSheet } from '../help/HelpSheets.jsx';
 import { useFabDrag } from '../../lib/fabDrag.js';
 import { EditMe } from './HsProfile.jsx';
 import HsPaySheet, { payoutAcct } from './HsPay.jsx';
@@ -246,12 +245,10 @@ function Dash({ d, reload }) {
   const nav = useNavigate();
   const say = useToast();
   const size = useSize();
-  const { dark } = useTheme();
   const { hostel: h, me } = d;
   const [tab, setTab] = useBackTab('home'); // phone Back goes to the tab before
   const popRef = useIconPop(tab, tab === 'home');
   const [modal, setModal] = useState(''); // 'out', 'me', 'look', 'chat', 'rate' or 'pay'
-  const [lookAt, setLookAt] = useState(null); // the Appearance button, so its pop-up opens by it
   const fab = useFabDrag('stu');
   useEffect(enterSound, []); // the student's page opened: the entry sound
   // the bank deposit form and the complaint form
@@ -305,6 +302,7 @@ function Dash({ d, reload }) {
     const k = savedStudent();
     if (k) saveStudent({ ...k, keep: false });
     await api('/student/logout', { method: 'POST' }).catch(() => {});
+    clearSide(); // the front page asks Homes or Hostels again
     say('Signed out.');
     nav('/hostels', { replace: true });
   };
@@ -518,11 +516,11 @@ function Dash({ d, reload }) {
                     </small>
                     <b>Coming back next academic year?</b>
                     <div className="hs-row">
-                      <button className={'hs-ret' + (me.coming_back === 'yes' ? ' on' : '')} onClick={() => answer('yes')} disabled={busy}>
+                      <button className={'hs-ret hs-ret-yes' + (me.coming_back === 'yes' ? ' on' : me.coming_back === 'no' ? ' off' : '')} onClick={() => answer('yes')} disabled={busy}>
                         <Icon name="check" size={16} />
                         Coming back
                       </button>
-                      <button className={'hs-ret' + (me.coming_back === 'no' ? ' on no' : '')} onClick={() => answer('no')} disabled={busy}>
+                      <button className={'hs-ret hs-ret-no' + (me.coming_back === 'no' ? ' on no' : me.coming_back === 'yes' ? ' off' : '')} onClick={() => answer('no')} disabled={busy}>
                         <Icon name="logout" size={16} />
                         Leaving
                       </button>
@@ -550,6 +548,8 @@ function Dash({ d, reload }) {
             {tab === 'notices' && (
               <>
                 {head('bell', 'Notices', 'Messages from your manager and porters.', 'hs-card hs-rep hs-nhead hs-ntc')}
+                {/* the list only when there are notices: an empty list box pushed "No notices yet" down the page */}
+                {d.notices.length > 0 && (
                 <div className="hs-nlist">
                   {d.notices.map((n) => (
                     <div key={n.id} className={'hs-card hs-notice hs-n2' + (!n.seen ? ' unread' : '')}>
@@ -560,7 +560,7 @@ function Dash({ d, reload }) {
                         <div className="hs-n-top">
                           <span className="hs-n-to">
                             <Icon name="users" size={14} />
-                            {n.to_block === 'all' ? 'Everyone' : 'Block ' + n.to_block}
+                            {hsToText(n.to_block)}
                           </span>
                           {!n.seen && <span className="hs-chip warn">New</span>}
                           <span className="hs-meta hs-n-ago">{hsAgo(n.created_at)}</span>
@@ -570,6 +570,7 @@ function Dash({ d, reload }) {
                     </div>
                   ))}
                 </div>
+                )}
                 {!d.notices.length && (
                   <div className="hs-iempty">
                     <span className="hs-kind-ic">
@@ -887,6 +888,10 @@ function Dash({ d, reload }) {
                     )}
                   </div>
                 </div>
+                {/* your details and phone alerts: side by side on tablets and PCs */}
+                <div className="hs-pgrid">
+                {/* left: your details with Appearance (theme and text size on this device) under it, same width */}
+                <div className="hs-pcol">
                 <div className="hs-card hs-pdet">
                   <h3 className="h3">Your details</h3>
                   <div className="hs-pdrow">
@@ -910,11 +915,13 @@ function Dash({ d, reload }) {
                     <b>{rulesDay ? 'Accepted on ' + rulesDay : 'Not accepted yet'}</b>
                   </div>
                 </div>
+                <AppearanceCard className="hs-card" />
+                </div>
                 <div className="hs-card np-hs">
                   <div className="np-h">
                     <b>Phone alerts</b>
                   </div>
-                  <small className="np-sms">Alerts from {h.name} on this phone, even when the app is closed.</small>
+                  <PhoneAlerts as="student" url="/hostels/student" />
                   <div className="np-sw">
                     {ALERTS.map(([k, label, hint]) => (
                       <div className="srow" key={k}>
@@ -935,54 +942,15 @@ function Dash({ d, reload }) {
                       </div>
                     ))}
                   </div>
-                  <div className="np-lock">
-                    <div className="np-time">9:41</div>
-                    {prev.map((n) => (
-                      <div className="np-n" key={n.t}>
-                        <div className="np-top">
-                          <span className="np-app">A</span>AGENTX · {h.name}
-                          <span className="np-when">{n.when}</span>
-                        </div>
-                        <b>{n.t}</b>
-                        <span>{n.b}</span>
-                      </div>
-                    ))}
-                    {!prev.length && <div className="np-none">No alerts. Turn one on above.</div>}
-                  </div>
                   {prev.length > 0 && (
                     <>
-                      <small className="np-sms">No data? When the hostel sends a notice by SMS too, you also get a text.</small>
                       <button className="btn sec sm np-test" onClick={test}>
                         <Icon name="bell" size={16} /> Send me a test alert
                       </button>
                     </>
                   )}
                 </div>
-                <button className="hs-card hs-rate" onClick={() => setModal('chat')}>
-                  <span className="hs-rate-ic hs-chat-ic">
-                    <Icon name="chat" />
-                  </span>
-                  <span className="hs-grow">
-                    <b>Live chat</b>
-                    <small>Chat with the AGENTX team</small>
-                  </span>
-                  <Icon name="next" size={16} />
-                </button>
-                <button className="hs-card hs-rate" onClick={() => setModal('rate')}>
-                  <span className="hs-rate-ic">
-                    <Icon name="star" />
-                  </span>
-                  <span className="hs-grow">
-                    <b>Rate AGENTX</b>
-                    <small>Tell us what works and what to fix</small>
-                  </span>
-                  <span className="hs-rate-st" aria-hidden="true">
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <Icon key={n} name="star" size={14} />
-                    ))}
-                  </span>
-                  <Icon name="next" size={16} />
-                </button>
+                </div>
               </div>
             )}
           </div>
@@ -1012,10 +980,6 @@ function Dash({ d, reload }) {
               </span>
             </button>
             <i className="nav-sep" aria-hidden="true" />
-            <button className="hs-navout hs-navtheme" onClick={(e) => (setLookAt(e.currentTarget), setModal('look'))}>
-              <Icon name={dark ? 'moon' : 'sun'} />
-              <span>Appearance</span>
-            </button>
             <button className="hs-navout" onClick={() => setModal('out')}>
               <Icon name="logout" />
               <span>Sign out</span>
@@ -1024,15 +988,13 @@ function Dash({ d, reload }) {
         </nav>
       </div>
 
-      {/* chat button (drag it anywhere): live chat with the AGENTX team, in the hostel's colour */}
-      <button className="ll-fab hs-fab" {...fab} onClick={() => (agxSound('msg'), setModal('chat'))} aria-label="Live chat" title="Live chat">
+      {/* help button (drag it anywhere): Live chat with the AGENTX team, Rate AGENTX and email, like the manager's */}
+      <button className="ll-fab hs-fab" {...fab} onClick={() => (agxSound('msg'), setModal('help'))} aria-label="Help" title="Help">
         <Icon name="chat" size={22} />
       </button>
 
       {modal === 'me' && <EditMe h={{ me, role: 'student', name: h.name }} run={run} say={say} onClose={() => setModal('')} />}
-      {modal === 'look' && <AppearanceBox at={lookAt} onClose={() => setModal('')} />}
-      {modal === 'chat' && <HelpChat as="student" onClose={() => (agxSound('exit'), setModal(''))} corner="up" />}
-      {modal === 'rate' && <RateSheet path="/student/feedback" onClose={() => setModal('')} />}
+      {modal === 'help' && <HostelHelpSheet as="student" ratePath="/student/feedback" onClose={() => (agxSound('exit'), setModal(''))} corner="up" />}
       {modal === 'pay' && <HsPaySheet h={h} me={me} amount={nextPay} waiting={waiting} onClose={() => setModal('')} onDone={reload} />}
       {modal === 'out' && <SignOutAsk onCancel={() => setModal('')} onOk={out} />}
       {/* a test alert, like it arrives on the phone; tap it to open its tab */}

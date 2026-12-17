@@ -5,7 +5,7 @@ import { cleanPhone } from '../lib/phone.js';
 import { sendCode, checkCode } from '../lib/codes.js';
 import { hash } from '../lib/session.js';
 import { sendEmail } from '../lib/email.js';
-import { releaseChats, sayTeam } from '../lib/helpLive.js';
+import { onlineSql, releaseChats, sayTeam, staffPages } from '../lib/helpLive.js';
 import { shareOf } from '../lib/staffPay.js';
 import { AREAS, MAIN_SQL, canDo, canList, hashPw, checkPw, pwProblem, startStaff, endStaff, logStaff, requireStaff } from '../lib/staffSession.js';
 
@@ -47,9 +47,7 @@ const meOf = (s) => ({
   can: canList(s),
 });
 
-// online: signed in on a device in the last 10 minutes and not set to Away
-const ONLINE = `(s.active and not s.away and s.last_seen > now() - interval '10 minutes'
-  and exists (select 1 from staff_sessions ss where ss.staff_id = s.id and ss.expires_at > now()))`;
+// online: the staff site is open on one of their devices now (see onlineSql) and not set to Away
 
 // an invite code like AGX-7K2Q (no 0/O or 1/I, so it reads clearly)
 const newInviteCode = () => {
@@ -247,16 +245,18 @@ router.get('/me', requireStaff(), (req, res) => res.json({ me: meOf(req.staff) }
 
 // POST /api/staff/sign-out
 router.post('/sign-out', requireStaff(), async (req, res) => {
-  // chats they were handling go back to the queue
-  const back = await releaseChats(req.staff.id);
+  // chats they were handling go back to the queue, unless the staff site is still open on another of their devices
+  // (this page's own connection is one; if it was the last, the two-minute rule returns them anyway)
+  const back = staffPages(req.staff.id) > 1 ? 0 : await releaseChats(req.staff.id);
   await logStaff(req.staff.id, 'Signed out' + (back ? `. ${back} open ${back === 1 ? 'chat' : 'chats'} went back to Waiting` : ''));
   await endStaff(req, res);
   res.json({ ok: true });
 });
 
-// POST /api/staff/away: Online or Away
+// POST /api/staff/away: Online or Away. Only managers can set themselves to Away (Support can only come back Online)
 router.post('/away', requireStaff(), async (req, res) => {
   const away = req.body.away === true;
+  if (away && req.staff.role !== 'manager') return res.status(403).json({ error: 'Only managers can set themselves to Away.' });
   await query('update staff set away = $2 where id = $1', [req.staff.id, away]);
   await logStaff(req.staff.id, away ? 'Set to Away' : 'Set to Online');
   sayTeam().catch(() => {});
@@ -349,27 +349,52 @@ router.get('/overview', requireStaff(), async (req, res) => {
        from reports r left join rooms rm on rm.id = r.room_id left join users u on u.id = r.user_id
       where r.status in ('open', 'checking') order by r.created_at desc limit 20`,
   );
-  const out = {
-    // fresh = reports nobody has opened yet (the Reports button count); chats = chats waiting for the team
-    kpis: { reports: k[0].n, fresh: k[0].fresh, chats: k[0].waiting, hidden: k[0].hidden, reply: replyText(k[0].reply_min) },
-    porters: k[0].porters, // porters asking to become marketers
-    attention: reps.map((r) => ({
-      id: r.id,
+  // chats waiting for the team, with the person's last message (only for people who may answer chats)
+  const mayChat = req.staff.role === 'manager' || req.staff.chat_access;
+  const { rows: waits } = mayChat
+    ? await query(
+        `select c.id, c.last_at, coalesce(u.name, hs.name) as name,
+                (select m.body from support_messages m where m.chat_id = c.id and m.kind = 'user' order by m.created_at desc limit 1) as body
+           from support_chats c left join users u on u.id = c.user_id left join hostel_students hs on hs.id = c.student_id
+          where c.status = 'waiting' order by c.last_at desc limit 20`,
+      )
+    : { rows: [] };
+  // porters asking to become marketers
+  const { rows: asks } = await query(
+    `select a.id, a.created_at, u.name, h.name as hostel
+       from marketer_asks a join users u on u.id = a.user_id join hostels h on h.id = a.hostel_id
+      where a.status = 'pending' order by a.created_at desc limit 20`,
+  );
+  // what needs attention: reports, waiting chats and porter asks in one list, newest first
+  const attention = [
+    ...reps.map((r) => ({
+      id: 'r' + r.id,
+      kind: 'report',
       title: r.reason,
       sub: (r.type ? r.type + ' in ' + r.area : 'A room') + ' · from ' + (r.name || 'someone without an account'),
       at: r.created_at,
     })),
+    ...waits.map((c) => ({ id: 'c' + c.id, kind: 'chat', title: (c.name || 'Someone') + ' sent a message', sub: c.body || 'Waiting for the team', at: c.last_at })),
+    ...asks.map((a) => ({ id: 'a' + a.id, kind: 'porter', title: a.name + ' wants to be a marketer', sub: 'Porter at ' + a.hostel, at: a.created_at })),
+  ].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 20);
+  const out = {
+    // fresh = reports nobody has opened yet (the Reports button count); chats = chats waiting for the team
+    kpis: { reports: k[0].n, fresh: k[0].fresh, chats: k[0].waiting, hidden: k[0].hidden, reply: replyText(k[0].reply_min) },
+    porters: k[0].porters, // porters asking to become marketers
+    attention,
   };
   if (canDo(req.staff, 'team')) {
-    // "done" counts their work in the activity log this week (not signing in or out)
+    // "done" counts their work in the activity log this week (not signing in or out); reply = their average first reply this week
     const { rows: team } = await query(
-      `select s.id, s.name, s.photo_url as photo, ${ONLINE} as online,
+      `select s.id, s.name, s.photo_url as photo, ${onlineSql()} as online,
               (select count(*)::int from staff_log l where l.staff_id = s.id and l.at > now() - interval '7 days'
-                 and l.what !~ '^(Signed|Set to|Joined|Reset their|Changed their)') as done
+                 and l.what !~ '^(Signed|Set to|Joined|Reset their|Changed their)') as done,
+              (select round(extract(epoch from avg(c.first_reply_at - c.created_at)) / 60)::int from support_chats c
+                where c.assignee = s.id and c.first_reply_at is not null and c.created_at > now() - interval '7 days') as reply_min
          from staff s where s.active order by s.role = 'manager' desc, s.name`,
     );
     const { rows: inv } = await query("select count(*)::int as n from staff_invites where status = 'sent' and expires_at > now()");
-    out.team = team;
+    out.team = team.map(({ reply_min, ...m }) => ({ ...m, reply: replyText(reply_min) }));
     out.pending = inv[0].n;
   }
   res.json(out);
@@ -379,8 +404,8 @@ router.get('/overview', requireStaff(), async (req, res) => {
 // GET /api/staff/team: members, invites and the three numbers
 router.get('/team', requireStaff('team'), async (req, res) => {
   const { rows: members } = await query(
-    `select s.id, s.name, s.email, s.role, s.photo_url as photo, s.active, s.chat_access, ${ONLINE} as online,
-            to_jsonb(s) -> 'perms' as perms, s.id = ${MAIN_SQL} as main,
+    `select s.id, s.name, s.email, s.role, s.photo_url as photo, s.active, s.chat_access, ${onlineSql()} as online,
+            to_jsonb(s) -> 'perms' as perms, s.id = ${MAIN_SQL} as main, s.created_at as since,
             (select count(*)::int from staff_log l where l.staff_id = s.id and l.at > now() - interval '7 days'
                and l.what !~ '^(Signed|Set to|Joined|Reset their|Changed their)') as done
        from staff s where s.deleted_at is null order by s.active desc, s.role = 'manager' desc, s.name`,
@@ -570,7 +595,7 @@ router.post('/members/:id/perms', requireStaff(true), async (req, res) => {
   res.json({ perms });
 });
 
-// POST /api/staff/step-down: a manager becomes Support team. Not the last one: AGENTX always keeps a manager.
+// POST /api/staff/step-down: the second manager becomes Support team. Not the main manager: AGENTX always keeps one.
 router.post('/step-down', requireStaff(true), async (req, res) => {
   const db = await pool.connect();
   try {
@@ -578,6 +603,9 @@ router.post('/step-down', requireStaff(true), async (req, res) => {
     await db.query("select pg_advisory_xact_lock(hashtext('staff_managers'))");
     if ((await mgrCount(db)) < 2)
       throw Object.assign(new Error("You're the only manager, so you can't step down. Make someone else a manager first."), { status: 400 });
+    // the main manager stays: there is always one
+    const { rows: main } = await db.query(`select ${MAIN_SQL} as id`);
+    if (String(main[0]?.id) === String(req.staff.id)) throw Object.assign(new Error("The main manager can't step down."), { status: 400 });
     await db.query("update staff set role = 'support' where id = $1", [req.staff.id]);
     await db.query('commit');
   } catch (e) {

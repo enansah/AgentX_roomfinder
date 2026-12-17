@@ -920,3 +920,36 @@
     align-self: end;
   }
 }
+/* phones: a soft curved teal glow at the bottom of the page (AuthCard glow, the hostel sign-in) */
+@media (max-width: 767px) {
+  .auth-glow .auth-card {
+    background: radial-gradient(ellipse 120% 210px at 50% 100%, rgba(21, 146, 184, 0.3), rgba(14, 110, 140, 0.1) 45%, transparent 75%) var(--card);
+  }
+}
+
+/* laptops and PCs: a soft lighter-teal glow at the bottom of the page (AuthCard glow, the hostel sign-in) */
+@media (min-width: 768px) {
+  .auth-glow {
+    isolation: isolate;
+  }
+  .auth-glow::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(ellipse 75% 280px at 50% 100%, rgba(21, 146, 184, 0.3), rgba(14, 110, 140, 0.1) 45%, transparent 75%);
+  }
+}
+
+/* the plain teal gradient on big screens too, as on phones: no dot pattern, no orange glow in the corner (AuthCard, every sign-in and sign-up page) */
+.auth-nodots::before,
+.auth-page.auth-nodots .auth-card .auth-band::before,
+.auth-page.auth-nodots .auth-card .auth-band::after {
+  display: none;
+}
+/* ... and the same teal as the phone band: dark on the left, turning green-teal on the right, standing still */
+.auth-page.auth-nodots .auth-card .auth-band {
+  background: linear-gradient(135deg, #083f52 0%, #0e6e8c 60%, #13917a 100%);
+  animation: none;
+}

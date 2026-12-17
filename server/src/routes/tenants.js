@@ -200,6 +200,7 @@ router.post('/:id/invite', async (req, res) => {
 
 // POST /api/landlord/tenants/remind: rent reminder to one or more tenants, in the app or by SMS
 router.post('/remind', async (req, res) => {
+  if (await pausedStop(req, res)) return;
   const ids = (Array.isArray(req.body.ids) ? req.body.ids : []).map((x) => String(x).replace(/\D/g, '')).filter(Boolean);
   const { rows: ts } = await query(`select ${TENANT_COLS} from tenants t where t.id = any($1::bigint[]) and t.landlord_id = $2 and t.left_at is null`, [ids, req.user.id]);
   if (!ts.length) return res.status(400).json({ error: 'Choose who to remind.' });

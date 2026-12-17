@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import Icon from '../../components/Icon.jsx';
+import PwInput from './PwInput.jsx';
 import AppearanceCard from '../../components/AppearanceCard.jsx';
+import PhoneAlerts from '../../components/PhoneAlerts.jsx';
 import { api } from '../../lib/api.js';
 import { useToast } from '../../lib/toast.jsx';
 import { uploadFile } from '../../lib/upload.js';
@@ -93,10 +95,17 @@ export default function StaffProfile({ me, setMe, toggleAway, askOut }) {
           <small>{isMgr ? 'Manager' : 'Support team'}</small>
           <b>{me.name}</b>
           <span>AGENTX staff</span>
-          <button className="spf-duty" onClick={toggleAway} title={me.away ? 'Set yourself to Online' : 'Set yourself to Away'}>
-            <i className={me.away ? '' : 'on'} />
-            {me.away ? 'Away' : 'Online'}
-          </button>
+          {isMgr || me.away ? (
+            <button className="spf-duty" onClick={toggleAway} title={me.away ? 'Set yourself to Online' : 'Set yourself to Away'}>
+              <i className={me.away ? '' : 'on'} />
+              {me.away ? 'Away' : 'Online'}
+            </button>
+          ) : (
+            <span className="spf-duty ro" title="You are Online">
+              <i className="on" />
+              Online
+            </span>
+          )}
         </div>
         <label className="btn sec sm spf-btn">
           <Icon name="camera" size={16} />
@@ -155,9 +164,7 @@ export default function StaffProfile({ me, setMe, toggleAway, askOut }) {
                   </label>
                   <label className="sx-f">
                     <span className="lbl">Current password</span>
-                    <input
-                      className="in"
-                      type="password"
+                    <PwInput
                       value={em.pw}
                       onChange={(e) => setEm({ ...em, pw: e.target.value })}
                       onKeyDown={(e) => e.key === 'Enter' && sendEmCode()}
@@ -200,20 +207,11 @@ export default function StaffProfile({ me, setMe, toggleAway, askOut }) {
               <>
                 <label className="sx-f">
                   <span className="lbl">Current password</span>
-                  <input
-                    className="in"
-                    type="password"
-                    value={pw.current}
-                    onChange={(e) => setPw({ ...pw, current: e.target.value })}
-                    autoComplete="current-password"
-                    autoFocus
-                  />
+                  <PwInput value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} autoComplete="current-password" autoFocus />
                 </label>
                 <label className="sx-f">
                   <span className="lbl">New password</span>
-                  <input
-                    className="in"
-                    type="password"
+                  <PwInput
                     value={pw.pw}
                     onChange={(e) => setPw({ ...pw, pw: e.target.value })}
                     placeholder="At least 8 characters"
@@ -222,9 +220,7 @@ export default function StaffProfile({ me, setMe, toggleAway, askOut }) {
                 </label>
                 <label className="sx-f">
                   <span className="lbl">Type the new password again</span>
-                  <input
-                    className="in"
-                    type="password"
+                  <PwInput
                     value={pw.pw2}
                     onChange={(e) => setPw({ ...pw, pw2: e.target.value })}
                     onKeyDown={(e) => e.key === 'Enter' && savePw()}
@@ -242,6 +238,12 @@ export default function StaffProfile({ me, setMe, toggleAway, askOut }) {
                 </div>
               </>
             )}
+          </div>
+
+          <div className="card spf-det spf-pa">
+            <h3 className="h3">Phone alerts</h3>
+            <p className="spf-pa-s">New help chats when nobody has the staff site open, and your payouts.</p>
+            <PhoneAlerts as="staff" url="/chat" />
           </div>
 
           <AppearanceCard />

@@ -502,7 +502,7 @@
 @media (max-width: 767px) {
   .wstage {
     inset: auto 0;
-    top: calc(50% + 13px);
+    top: calc(50% - 3px); /* 16px higher than before */
     height: 411px;
     translate: 0 -50%;
   }

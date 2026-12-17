@@ -92,7 +92,7 @@ export default function StaffReports({ onChange, go }) {
   return (
     <>
       {/* Open, Done or All */}
-      <div className="segs" role="group" aria-label="Show reports">
+      <div className="segs sx-rfilt" role="group" aria-label="Show reports">
         {FILTERS.map(([k, label, ic]) => (
           <button key={k} className={'seg' + (f === k ? ' on' : '')} onClick={() => setParams(k === 'open' ? {} : { f: k }, { replace: true })}>
             <Icon name={ic} size={15} />

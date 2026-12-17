@@ -3,6 +3,7 @@ import { query } from '../db.js';
 import { currentUser } from '../lib/session.js';
 import { currentStudent } from '../lib/studentSession.js';
 import { assignChat, firstName, systemLine, teamOn, toPerson, toStaff, toTeam } from '../lib/helpLive.js';
+import { pushChatStaff } from '../lib/push.js';
 
 // Help live chat for people in the app: app accounts, or hostel students (?as=student)
 const router = Router();
@@ -79,7 +80,10 @@ router.post('/send', async (req, res) => {
   toTeam('help:chat', { chatId: String(c.id) });
   if (c.assignee && c.status === 'open') toStaff(c.assignee, 'help:msg', { chatId: String(c.id), msg });
   if (c.status === 'waiting' || fresh) await assignChat(c);
-  res.status(201).json({ chat: chatOut(await latest(req.who)), msg });
+  const now = await latest(req.who);
+  // a new chat nobody could take (no one has the staff site open): a phone alert to the team
+  if (fresh && now?.status === 'waiting') pushChatStaff({ title: 'New help chat', body: `${firstName(req.who.name)}: ${text.slice(0, 120)}`, url: '/chat', tag: 'help-waiting' });
+  res.status(201).json({ chat: chatOut(now), msg });
 });
 
 // POST /api/help/end: the person ends the chat

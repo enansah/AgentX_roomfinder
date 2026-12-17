@@ -133,9 +133,11 @@ export default function ChatPage({ chatId, onBack }) {
               <b>{o.name}</b>
               <small className={o.online ? 'on' : ''}>{typing ? 'typing…' : seenText(o.online, o.last_seen)}</small>
             </span>
-            <button className="ib gh" onClick={call} aria-label={chat.mine ? 'Call' : 'Call landlord'} title={chat.mine ? 'Call' : 'Call landlord'}>
-              <Icon name="phone" />
-            </button>
+            {!chat.readOnly && (
+              <button className="ib gh" onClick={call} aria-label={chat.mine ? 'Call' : 'Call landlord'} title={chat.mine ? 'Call' : 'Call landlord'}>
+                <Icon name="phone" />
+              </button>
+            )}
           </>
         )}
       </div>
@@ -209,26 +211,38 @@ export default function ChatPage({ chatId, onBack }) {
             )}
           </div>
 
-          {/* type and send */}
-          <div className="lc-foot">
-            <input
-              className="in"
-              value={draft}
-              onChange={onDraft}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  send();
-                }
-              }}
-              placeholder="Type a message…"
-              aria-label="Message"
-              maxLength={2000}
-            />
-            <button className="btn pri msg-send lc-send" onClick={() => send()}>
-              Send
-            </button>
-          </div>
+          {/* read only (the landlord's plan is unpaid): no typing, a note and Pay instead */}
+          {chat.readOnly ? (
+            <div className="lc-foot lc-ro">
+              <span className="lh-grow">
+                <b>Your account is read only</b>
+                <small>Your plan is unpaid, so you can't reply or call. Pay to answer {first}.</small>
+              </span>
+              <button className="btn pri sm" onClick={() => nav('/landlord/plan', { state: { pay: 'plan' } })}>
+                Pay GH₵49
+              </button>
+            </div>
+          ) : (
+            <div className="lc-foot">
+              <input
+                className="in"
+                value={draft}
+                onChange={onDraft}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    send();
+                  }
+                }}
+                placeholder="Type a message…"
+                aria-label="Message"
+                maxLength={2000}
+              />
+              <button className="btn pri msg-send lc-send" onClick={() => send()}>
+                Send
+              </button>
+            </div>
+          )}
         </>
       )}
     </div>

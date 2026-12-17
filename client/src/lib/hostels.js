@@ -71,28 +71,43 @@ export const hsInitials = (n) =>
 // the hostel's colour, gradient and tint as CSS variables
 export const hsLook = (h) => ({ '--hc': h?.color || HS_COLORS[0], '--hg': h?.grad || h?.color || HS_COLORS[0], '--sc': h?.color || HS_COLORS[0] });
 
-// which side of AGENTX this phone shows first: 'homes' or 'hostels'
+// which side of AGENTX this phone shows first: 'homes' or 'hostels'.
+// The choice is kept while the phone keeps coming back: 30 days without a visit, or signing out, forgets it,
+// and the front page asks "What are you looking for?" again.
 const SIDE = 'agx-side';
-export const getSide = () => {
+const SIDE_AT = 'agx-side-at'; // when this phone last used the remembered side
+const SIDE_DAYS = 30;
+const sideNow = () => {
   try {
-    return localStorage.getItem(SIDE) === 'hostels' ? 'hostels' : 'homes';
+    const s = localStorage.getItem(SIDE);
+    if (s == null) return null;
+    const at = Number(localStorage.getItem(SIDE_AT)) || 0;
+    if (at && Date.now() - at > SIDE_DAYS * 864e5) {
+      clearSide();
+      return null;
+    }
+    localStorage.setItem(SIDE_AT, String(Date.now())); // a visit: the 30 days start again
+    return s;
   } catch {
     return 'homes';
   }
 };
-// true once this phone has picked Homes or Hostels (the first visit asks)
-export const sidePicked = () => {
-  try {
-    return localStorage.getItem(SIDE) != null;
-  } catch {
-    return true;
-  }
-};
+export const getSide = () => (sideNow() === 'hostels' ? 'hostels' : 'homes');
+// true while this phone has a remembered Homes or Hostels choice (otherwise the front page asks)
+export const sidePicked = () => sideNow() != null;
 export const setSide = (s) => {
   try {
     localStorage.setItem(SIDE, s);
+    localStorage.setItem(SIDE_AT, String(Date.now()));
   } catch {}
 };
+// forget the choice (signing out)
+export function clearSide() {
+  try {
+    localStorage.removeItem(SIDE);
+    localStorage.removeItem(SIDE_AT);
+  } catch {}
+}
 
 // the hostel this phone last opened, and the last manager who signed in here (for "Log in here")
 const CUR = 'agx-hs-cur';
@@ -215,7 +230,18 @@ export const hsFreeBeds = (h) =>
       .map((bed) => ({ room: r, bed })),
   );
 // students a notice goes to: everyone or one block
-export const hsRecipients = (h, to) => h.students.filter((s) => to === 'all' || hsRoomOf(h, s)?.block === to);
+// who a notice goes to: 'all', or one or more blocks ("A" or "A,B")
+const blocksOf = (to) => String(to || 'all').split(',');
+export const hsRecipients = (h, to) => {
+  if (to === 'all' || !to) return h.students;
+  const bs = blocksOf(to);
+  return h.students.filter((s) => bs.includes(hsRoomOf(h, s)?.block));
+};
+export const hsToText = (to) => {
+  if (to === 'all' || !to) return 'Everyone';
+  const bs = blocksOf(to);
+  return (bs.length === 1 ? 'Block ' : 'Blocks ') + bs.join(', ');
+};
 
 // the student remembered on this phone: { sid, name, hostel, phone, keep, left }. keep = "Keep me signed in" was ticked
 const ME = 'agx-hs-me';

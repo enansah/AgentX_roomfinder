@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { query } from '../db.js';
 import { cleanPhone } from '../lib/phone.js';
 import { sendCode, checkCode } from '../lib/codes.js';
-import { startSession, endSession, currentUser } from '../lib/session.js';
+import { startSession, endSession, endAllSessions, currentUser, requireUser } from '../lib/session.js';
 import { BAD_CODE, marketerFor } from '../lib/marketers.js';
 
 const router = Router();
@@ -66,7 +66,7 @@ router.get('/marketer-code', async (req, res) => {
 
 // GET /api/auth/me: who is signed in on this device
 router.get('/me', async (req, res) => {
-  const user = await currentUser(req);
+  const user = await currentUser(req, res); // (also keeps this device signed in for 30 more days)
   if (!user) return res.status(401).json({ error: 'Please sign in first.' });
   res.json({ user });
 });
@@ -74,6 +74,12 @@ router.get('/me', async (req, res) => {
 // POST /api/auth/logout: sign out on this device
 router.post('/logout', async (req, res) => {
   await endSession(req, res);
+  res.json({ ok: true });
+});
+
+// POST /api/auth/logout-all: sign out on every device (Account > Sign out on all devices)
+router.post('/logout-all', requireUser(), async (req, res) => {
+  await endAllSessions(req.user.id, res);
   res.json({ ok: true });
 });
 

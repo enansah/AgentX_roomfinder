@@ -212,8 +212,11 @@
   height: 18px;
   flex: 0 0 auto;
 }
-.mp2-tab:hover {
-  background: rgba(255, 255, 255, 0.18);
+/* hover only with a mouse: on a phone a tapped button would keep it, and look out of step with the others */
+@media (hover: hover) {
+  .mp2-tab:hover {
+    background: rgba(255, 255, 255, 0.18);
+  }
 }
 .mp2-tab.on {
   background: #fff;
@@ -556,5 +559,56 @@
     height: 36px;
     padding: 0;
     justify-content: center;
+  }
+}
+
+/* sign-in steps bar (like the staff sign-in) */
+.mp2-dots {
+  display: flex;
+  gap: 6px;
+}
+.mp2-step {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: #e1e8ec;
+  transition: background-color 0.3s ease;
+}
+.mp2-step.on {
+  background: #0e6e8c;
+}
+/* phones: the page starts at the top, the sign-in card sits right under the "Bring landlords…" words,
+   and the three points under them are left out */
+@media (max-width: 767px) {
+  .mp2-gwrap {
+    align-items: flex-start;
+    align-content: flex-start;
+  }
+  .mp2-gwrap .mp2-pts {
+    display: none;
+  }
+}
+
+/* "Landlords and hostels": a smaller font, and on a narrow phone its two short lines sit left-aligned right beside the icon
+   (no gap between them), like the other buttons */
+.mp2-tab.long {
+  font-size: 12.5px;
+  gap: 6px;
+  padding: 6px 8px;
+}
+.mp2-tab.long span {
+  text-align: left;
+  line-height: 1.15;
+}
+.mp2-tab.long .icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* phones: the page's colour scrolls with the page. A fixed background is redrawn late on phones while scrolling,
+   so the see-through Money and Tips buttons showed it out of place */
+@media (max-width: 767px) {
+  .mp2-page {
+    background-attachment: scroll !important; /* (the dark look sets the background again) */
   }
 }

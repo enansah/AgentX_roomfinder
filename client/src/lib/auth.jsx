@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { api } from './api.js';
+import { clearSide } from './hostels.js';
 
 const AuthContext = createContext(null);
 
@@ -16,8 +17,10 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false));
   }, []);
 
-  const signOut = async () => {
-    await api('/auth/logout', { method: 'POST' }).catch(() => {});
+  // sign out on this device, or with all on every device; the phone also forgets Homes or Hostels, so the front page asks again
+  const signOut = async (all = false) => {
+    await api(all ? '/auth/logout-all' : '/auth/logout', { method: 'POST' }).catch(() => {});
+    clearSide();
     setUser(null);
   };
 

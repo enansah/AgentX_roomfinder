@@ -31,8 +31,11 @@ const PROVIDERS = {
   },
 };
 
-const send = KEY && PROVIDERS[PROVIDER];
-if (PROVIDER && !send) console.warn(`[sms] ${KEY ? `Unknown SMS_PROVIDER "${PROVIDER}"` : 'SMS_API_KEY is missing'}, so texts print here instead.`);
+// Real texts go out only on the live site (NODE_ENV=production, as on Render), or when SMS_LIVE=true asks for them
+// while developing. Otherwise texts print here and sign-in codes show on screen (the demo way), even with a key set.
+const LIVE = process.env.NODE_ENV === 'production' || process.env.SMS_LIVE === 'true';
+const send = LIVE && KEY && PROVIDERS[PROVIDER];
+if (LIVE && PROVIDER && !send) console.warn(`[sms] ${KEY ? `Unknown SMS_PROVIDER "${PROVIDER}"` : 'SMS_API_KEY is missing'}, so texts print here instead.`);
 
 // returns true when sent (or printed), false when the provider refused or did not answer
 export async function sendSms(phone, text) {

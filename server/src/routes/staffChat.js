@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import { query } from '../db.js';
 import { sendSms } from '../lib/sms.js';
+import { sendPush } from '../lib/push.js';
 import { canDo, logStaff, requireStaff } from '../lib/staffSession.js';
-import { SEES, canSee, firstName, isPersonOn, releaseChats, sayTeam, systemLine, toChatStaff, toPerson, toStaff, toTeam } from '../lib/helpLive.js';
+import { SEES, canSee, firstName, isPersonOn, onlineSql, releaseChats, sayTeam, systemLine, toChatStaff, toPerson, toStaff, toTeam } from '../lib/helpLive.js';
 
 // Staff site: Chat (people's help chats and Team chat), and the manager's chat access switch
 const router = Router();
@@ -117,8 +118,7 @@ router.post('/chats/:id/solve', requireStaff(), async (req, res) => {
 // GET /api/staff/chat-people: teammates a chat can be moved to (managers with the chats area on)
 router.get('/chat-people', requireStaff('chats'), async (req, res) => {
   const { rows } = await query(
-    `select s.id, s.name, s.role, s.photo_url as photo, (not s.away and s.last_seen > now() - interval '10 minutes'
-              and exists (select 1 from staff_sessions ss where ss.staff_id = s.id and ss.expires_at > now())) as online
+    `select s.id, s.name, s.role, s.photo_url as photo, ${onlineSql()} as online
        from staff s where s.active and s.deleted_at is null and (s.chat_access or s.role = 'manager') order by s.name`,
   );
   res.json({ people: rows });
@@ -168,6 +168,11 @@ router.post('/chats/:id/send', requireStaff(), async (req, res) => {
     await query('update support_chats set last_at = now(), staff_read_at = now(), first_reply_at = coalesce(first_reply_at, now()) where id = $1', [c.id]);
     toPerson(c, 'help:msg', { ...msg, by: firstName(req.staff.name) });
     // not in the app: one SMS, at most every 10 minutes (inline for now; goes on the pg-boss queue later)
+    if (!isPersonOn(c)) {
+      const alert = { title: 'AGENTX team', body: `${firstName(req.staff.name)} replied to your chat.`, tag: 'help' };
+      if (c.user_id) sendPush('user', c.user_id, { ...alert, url: '/' });
+      else if (c.student_id) sendPush('student', c.student_id, { ...alert, url: '/hostels/student' });
+    }
     if (!isPersonOn(c) && c.phone) {
       const { rowCount } = await query("update support_chats set sms_at = now() where id = $1 and (sms_at is null or sms_at < now() - interval '10 minutes')", [
         c.id,

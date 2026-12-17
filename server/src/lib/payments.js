@@ -4,6 +4,7 @@ import { PLAN_PRICE } from './plan.js';
 import { cleanPhone } from './phone.js';
 import { newRef, cedis } from './rent.js';
 import { sendSms } from './sms.js';
+import { pushHostelStaff, sendPush } from './push.js';
 
 // MoMo payments to AGENTX through the payment provider (Paystack).
 // With PAYSTACK_SECRET_KEY set (test or live key) real prompts are sent. Without it, while developing,
@@ -218,6 +219,10 @@ async function planReceipt(p) {
 
 // SMS receipt to the student for a fee paid in the app
 async function feeReceipt(p) {
+  // the hostel's managers and porters: a fee came in
+  const { rows: who } = await query('select name from hostel_students where id = $1', [p.student_id]);
+  pushHostelStaff(p.hostel_id, { title: 'Fee received', body: `${who[0]?.name || 'A student'} paid ${cedis(Number(p.amount))} by MoMo.`, url: '/hostel', tag: 'fee' });
+  sendPush('student', p.student_id, { title: 'Payment received', body: `You paid ${cedis(Number(p.amount))} by MoMo. Ref ${p.ref}.`, url: '/hostels/student', tag: 'fee' });
   const { rows } = await query(
     `select s.phone, s.fee + s.debt as due, h.name,
             (select coalesce(sum(amount), 0) from hostel_payments x where x.student_id = s.id and x.sem_id is not distinct from h.cur_sem) as paid
@@ -234,7 +239,16 @@ async function feeReceipt(p) {
 
 // SMS the landlord that rent came in (inline for now; goes on the pg-boss queue later)
 async function tellLandlord(p) {
-  const { rows } = await query('select t.name, u.phone from tenants t join users u on u.id = t.landlord_id where t.id = $1', [p.tenant_id]);
+  const { rows } = await query('select t.name, u.phone, u.id as landlord_id, u.notif_rent from tenants t join users u on u.id = t.landlord_id where t.id = $1', [
+    p.tenant_id,
+  ]);
+  if (rows.length && rows[0].notif_rent !== false)
+    sendPush('user', rows[0].landlord_id, {
+      title: 'Rent received',
+      body: `${rows[0].name} paid ${cedis(Number(p.amount))} rent by MoMo. It goes to your payout account.`,
+      url: '/landlord',
+      tag: 'rent',
+    });
   if (rows.length)
     await sendSms(
       rows[0].phone,
@@ -363,14 +377,22 @@ export async function sendMomo({ name, phone, network, amount, ref, reason }) {
 const PAYOUT_TABLES = ['marketer_payouts', 'staff_payouts'];
 export async function payoutDone(ref, ok, reason) {
   let n = 0;
-  for (const table of PAYOUT_TABLES)
-    n += (
-      await query(
-        `update ${table} set status = $2, paid_at = case when $2 = 'success' then now() else paid_at end, fail_reason = $3
-          where ref = $1 and status = 'pending'`,
-        [ref, ok ? 'success' : 'failed', ok ? null : reason || 'The transfer did not go through.'],
-      )
-    ).rowCount;
+  for (const table of PAYOUT_TABLES) {
+    const { rows } = await query(
+      `update ${table} set status = $2, paid_at = case when $2 = 'success' then now() else paid_at end, fail_reason = $3
+        where ref = $1 and status = 'pending' returning *`,
+      [ref, ok ? 'success' : 'failed', ok ? null : reason || 'The transfer did not go through.'],
+    );
+    n += rows.length;
+    // a phone alert to whoever was paid
+    for (const r of rows) {
+      const kind = table === 'marketer_payouts' ? 'marketer' : 'staff';
+      const msg = ok
+        ? { title: 'Payout sent', body: `${cedis(Number(r.amount))} was sent to your MoMo.`, tag: 'payout' }
+        : { title: 'Payout failed', body: `${cedis(Number(r.amount))} could not be sent. ${r.fail_reason || ''}`.trim(), tag: 'payout' };
+      sendPush(kind, kind === 'marketer' ? r.marketer_id : r.staff_id, { ...msg, url: '/' });
+    }
+  }
   return n;
 }
 

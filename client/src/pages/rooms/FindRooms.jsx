@@ -14,7 +14,7 @@ import { useToast } from '../../lib/toast.jsx';
 import { useAuth, hasRole } from '../../lib/auth.jsx';
 import { TYPE_COLOR, money, roomFacts } from '../../lib/rooms.js';
 import { months } from '../../lib/roomForm.js';
-import { CAPITALS, F0, REGION_MID, REGION_NAMES, TYPES, countText, filterCount, googleDir, isShut, savedIds, toggleSaved, visibleRooms } from '../../lib/find.js';
+import { CAPITALS, F0, REGION_MID, REGION_NAMES, TYPES, countText, filterCount, googleDir, isShut, savedIds, toggleSaved, tripTime, visibleRooms } from '../../lib/find.js';
 import { AiSheet, FilterSheet, ListSheet, RegionSheet } from './FindSheets.jsx';
 
 // "6 months advance · Landlord lives elsewhere"
@@ -158,7 +158,7 @@ export default function FindRooms() {
 
   return (
     <div className={'fx' + (listOpen ? '' : ' listshut')}>
-      {/* top bar: back, logo, search, AI and near me, then the choice buttons */}
+      {/* top bar: back, logo, search and near me, then the choice buttons (AI is the round button on the map) */}
       <header className="xhead">
         <div className="xh-top">
           {/* signed-in tenants have the menu instead of a way back to the start */}
@@ -178,9 +178,6 @@ export default function FindRooms() {
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Area, town or GPS address" aria-label="Search" />
             <ClearX value={q} onClear={() => setQ('')} />
           </label>
-          <button className="ib ai" onClick={() => setSheet('ai')} aria-label="Describe your room (AI search)">
-            <Icon name="sparkle" />
-          </button>
           <button className="ib dk" onClick={nearMe} aria-label="Rooms near me">
             <Icon name="locate" />
           </button>
@@ -347,6 +344,12 @@ export default function FindRooms() {
           <Icon name="list" size={16} />
           Rooms list<span>{count}</span>
         </button>
+        {/* Ask AI: describe the room in your own words (same round button as the Hostels map) */}
+        {!sel && !route && (
+          <button className="fx-ai-fab" onClick={() => setSheet('ai')} aria-label="Ask AI: describe your room" title="Ask AI">
+            <Icon name="ai" size={16} />
+          </button>
+        )}
 
         {/* the room picked on the map */}
         {sel && !route && (
@@ -493,7 +496,7 @@ function RouteCard({ route, r, onClose, onOpen }) {
         </span>
         <div className="sc-t">
           <b className="sc-p">
-            {route.min} min <span className="row-m">by road · {route.km} km</span>
+            {tripTime(route.min)} <span className="row-m">by road · {route.km} km</span>
           </b>
           <div className="row-ty">
             <span className="dot" style={{ background: TYPE_COLOR[r.type] }} />

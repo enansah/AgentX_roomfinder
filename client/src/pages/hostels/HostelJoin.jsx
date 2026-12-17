@@ -95,10 +95,14 @@ export default function HostelJoin() {
       setBusy(false);
     }
   };
-  // phone Back on the code step goes back to the phone number
+  // Back (the arrow or the phone's) goes one step back: rules → code → phone number; what was typed stays.
+  // The code was used up on the way to the rules, so going back there asks for a new one (Resend).
+  const toCode = () => (setErr(''), setOtp(''), setRAgree(false), setStep(2));
   useBack(() => (setErr(''), setStep(1)), step === 2 && !cont);
+  useBack(toCode, step === 3);
   const back = () => {
     setErr('');
+    if (step === 3) return toCode();
     if (step === 2 && !cont) return setStep(1);
     nav('/hostels', { replace: true });
   };
@@ -113,7 +117,7 @@ export default function HostelJoin() {
   return (
     // hs-join: AGENTX teal while signing in; the hostel's own colour shows on the dashboard
     <div className="hs-root hs-join">
-      <div className="hs-page">
+      <div className="hs-page pg-glow">
         {/* top bar; on tablets and PCs the page's teal header bar with the logo, step count and progress */}
         <div className="hs-bar">
           <button className="hs-back" onClick={back} aria-label="Back">
@@ -126,8 +130,11 @@ export default function HostelJoin() {
           <small className="hs-jn-step">
             Step {Math.min(step, total)} of {total}
           </small>
+          {/* one part per step: done and current steps filled, the rest a faint track */}
           <span className="hs-jn-bar">
-            <i style={{ width: Math.round((Math.min(step, total) / (total + 1)) * 100) + '%' }} />
+            {Array.from({ length: total }, (_, i) => (
+              <i key={i} className={i < Math.min(step, total) ? 'on' : ''} />
+            ))}
           </span>
         </div>
         <div className="hs-scroll hs-flow-wrap">
@@ -141,8 +148,8 @@ export default function HostelJoin() {
               <>
                 {!signin ? (
                   <>
-                    <h2 className="hs-h2">Enter your hostel's code</h2>
-                    <p className="hs-lead">It's on your hostel's notice board, QR poster or the SMS from your manager.</p>
+                    <h2 className="hs-h2 hs-jn-mid">Enter your hostel's code</h2>
+                    <p className="hs-lead hs-jn-mid">Find it on the QR poster or in the SMS from your manager.</p>
                     <label className="hs-f">
                       <span className="lbl">Hostel code</span>
                       <input
@@ -155,7 +162,6 @@ export default function HostelJoin() {
                         autoFocus
                       />
                     </label>
-                    <small className="hs-note">Capital or small letters both work.</small>
                   </>
                 ) : (
                   <>
@@ -182,8 +188,7 @@ export default function HostelJoin() {
             {/* step 2: the code, then "Keep me signed in" (not for Continue as) and the terms the first time */}
             {step === 2 && (
               <>
-                <h2 className="hs-h2">Enter the code we sent</h2>
-                <p className="hs-lead">We sent a 6-digit code to {phone}.</p>
+                <h2 className="hs-h2 hs-jn-mid">Enter the code we sent</h2>
                 <CodeField
                   phone={phone}
                   value={otp}
@@ -198,7 +203,7 @@ export default function HostelJoin() {
                     </span>
                     <span className="hs-keep-t">
                       Keep me signed in on this phone
-                      <small>Next time AGENTX opens straight to your hostel. Leave it off on a shared phone.</small>
+                      <small>Leave it off on a shared phone.</small>
                     </span>
                   </button>
                 )}
@@ -222,6 +227,19 @@ export default function HostelJoin() {
                     </span>
                   </>
                 )}
+                {/* already agreed once: a reminder with the links, nothing to tick */}
+                {!needTerms && (
+                  <small className="hs-jn-terms">
+                    By continuing you agree to the{' '}
+                    <button className="lgd-link" onClick={() => setLegal('terms')}>
+                      Terms
+                    </button>{' '}
+                    and{' '}
+                    <button className="lgd-link" onClick={() => setLegal('privacy')}>
+                      Privacy
+                    </button>
+                  </small>
+                )}
               </>
             )}
 
@@ -233,7 +251,6 @@ export default function HostelJoin() {
                   Last step
                 </span>
                 <h2 className="hs-h2">Read {hostel || 'your hostel'}’s house rules</h2>
-                <p className="hs-lead">You must accept the house rules to join. Your room, fees and notices open as soon as you accept.</p>
                 <ol className="hs-ol hs-gate-ol hs-jn-rules">
                   {rules.map((r, i) => (
                     <li key={i}>{r}</li>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import Logo from '../../components/Logo.jsx';
@@ -20,7 +20,7 @@ const TICKS = [
 // students going round the hostel app: outer ring, then the smaller inner ring
 const OUTER = [
   ['AO', '#f08a24'],
-  ['KA', '#6b3fa0'],
+  ['KA', 'linear-gradient(135deg, #d4af37, #e8c66a 45%, #9ea1a6)', '#1d1a12'],
   ['EM', '#1e8449'],
   ['YB', '#c2185b'],
   ['SA', '#0e6e8c'],
@@ -30,6 +30,19 @@ const INNER = [
   ['DK', '#2c3e50', 156],
   ['FQ', '#b7950b', 276],
 ];
+
+// the tipped rings and their beat ticks (drawn twice: behind the phone, and the near half in front of it)
+const rings = (k) => (
+  <div className={'hsw-tilt ' + k}>
+    <div className="hsw-ring r1" />
+    <div className="hsw-ring r2" />
+    <div className="hsw-ticks">
+      {TICKS.map((d, i) => (
+        <i key={i} style={{ '--a': i * 9 + 'deg', '--d': d + 's' }} />
+      ))}
+    </div>
+  </div>
+);
 
 // Hostels front page: what AGENTX Hostels is, then Find a hostel, List my hostel or Manage my hostel
 export default function HostelWelcome() {
@@ -41,6 +54,42 @@ export default function HostelWelcome() {
   const [mine, setMine] = useState([]);
 
   // the hostels this account runs, for "Continue as"
+  // the students' orbit in 3D: each frame places them round a tipped ellipse; near ones grow and pass in front of the phone
+  const orb = useRef(null);
+  useEffect(() => {
+    const box = orb.current;
+    if (!box) return;
+    const avs = [...box.querySelectorAll('.hsw-av3')].map((el) => ({
+      el,
+      a0: (Number(el.dataset.a) * Math.PI) / 180,
+      v: Number(el.dataset.v), // turns per lap time; minus goes the other way
+      r: el.classList.contains('sm') ? 'var(--r2)' : 'var(--r)',
+    }));
+    const TILT = 0.42; // how flat the ring looks (1 = seen from straight above)
+    const LAP = 26000; // ms for one lap of the outer ring
+    const place = (t) => {
+      for (const p of avs) {
+        const th = p.a0 + (p.v * 2 * Math.PI * t) / LAP;
+        const x = Math.cos(th),
+          d = Math.sin(th); // -1 far side, 1 near side
+        const k = (d + 1) / 2;
+        p.el.style.transform = `translate(calc(${p.r} * ${x.toFixed(4)}), calc(${p.r} * ${(d * TILT).toFixed(4)})) scale(${(0.72 + 0.4 * k).toFixed(3)})`;
+        p.el.style.opacity = (0.55 + 0.45 * k).toFixed(3);
+        p.el.style.filter = d < -0.25 ? `blur(${((-d - 0.25) * 1.6).toFixed(2)}px)` : 'none';
+        p.el.style.zIndex = d > 0 ? 4 : 1; // near: over the phone and the near rings
+      }
+    };
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return place(0); // still: spread round the ring
+    let id,
+      start = performance.now();
+    const tick = (now) => {
+      place(now - start);
+      id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, []);
+
   useEffect(() => {
     if (!user) return setMine([]);
     api('/hostels/mine')
@@ -137,28 +186,22 @@ export default function HostelWelcome() {
 
         {/* the moving picture: a hostel app with students going round it, and booking cards popping out */}
         <div className="hsw-stage" aria-hidden="true">
-          <div className="hsw-orb">
-            <div className="hsw-ring r1" />
-            <div className="hsw-ring r2" />
-            <div className="hsw-ticks">
-              {TICKS.map((d, i) => (
-                <i key={i} style={{ '--a': i * 9 + 'deg', '--d': d + 's' }} />
-              ))}
-            </div>
-            <div className="hsw-spin a">
-              {OUTER.map(([ini, bg], i) => (
-                <span key={ini} className="hsw-av" style={{ transform: `rotate(${i * 72}deg) translateX(var(--r))` }}>
-                  <b style={{ background: bg, transform: `rotate(-${i * 72}deg)` }}>{ini}</b>
-                </span>
-              ))}
-            </div>
-            <div className="hsw-spin b">
-              {INNER.map(([ini, bg, a]) => (
-                <span key={ini} className="hsw-av sm" style={{ transform: `rotate(${a}deg) translateX(var(--r2))` }}>
-                  <b style={{ background: bg, transform: `rotate(-${a}deg)` }}>{ini}</b>
-                </span>
-              ))}
-            </div>
+          <div className="hsw-orb" ref={orb}>
+            {/* the rings, tipped back so they look like a ring seen at an angle; the phone sits inside the inner ring */}
+            {rings('back')}
+            {/* the near half of both rings again, over the phone, so the rings pass in front of it */}
+            <div className="hsw-front">{rings('front')}</div>
+            {/* students going round it: bigger and in front of the phone at the near side, smaller and behind it at the far side */}
+            {OUTER.map(([ini, bg, fg], i) => (
+              <span key={ini} className="hsw-av hsw-av3" data-a={i * 72} data-v="1">
+                <b style={{ background: bg, color: fg }}>{ini}</b>
+              </span>
+            ))}
+            {INNER.map(([ini, bg, a]) => (
+              <span key={ini} className="hsw-av hsw-av3 sm" data-a={a} data-v="-1.4">
+                <b style={{ background: bg }}>{ini}</b>
+              </span>
+            ))}
             <div className="hsw-ph">
               <div className="hsw-ph-top">
                 <span className="hsw-ph-logo">UH</span>
@@ -169,6 +212,12 @@ export default function HostelWelcome() {
               </div>
               <div className="hsw-dial">
                 <svg viewBox="0 0 80 80">
+                  <defs>
+                    <linearGradient id="hswGrad" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stopColor="#d4af37" />
+                      <stop offset="1" stopColor="#9ea1a6" />
+                    </linearGradient>
+                  </defs>
                   <circle cx="40" cy="40" r="32" className="tr" />
                   <circle cx="40" cy="40" r="32" className="fg" />
                 </svg>
@@ -192,7 +241,7 @@ export default function HostelWelcome() {
             </span>
           </div>
           <div className="hsw-card c2">
-            <span className="hsw-badge" style={{ background: '#6b3fa0' }}>
+            <span className="hsw-badge" style={{ background: 'linear-gradient(135deg, #d4af37, #e8c66a 45%, #9ea1a6)', color: '#1d1a12' }}>
               A1
             </span>
             <span>

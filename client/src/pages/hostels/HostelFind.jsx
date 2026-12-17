@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import ClearX from '../../components/ClearX.jsx';
@@ -11,6 +11,7 @@ import { score, rank, didYouMean } from '../../lib/guess.js';
 import HsMap from './HsMap.jsx';
 import { useMapDark } from '../../lib/mapTheme.js';
 import GreyHostel from './GreyHostel.jsx';
+import { tripTime } from '../../lib/find.js';
 import '../welcome.css';
 import './hostels.css';
 
@@ -280,11 +281,16 @@ export default function HostelFind() {
   const directions = async (to) => {
     setRouting(true);
     try {
-      const at = await new Promise((ok, no) =>
-        navigator.geolocation
-          ? navigator.geolocation.getCurrentPosition((p) => ok([p.coords.latitude, p.coords.longitude]), no, { enableHighAccuracy: true, timeout: 10000 })
-          : no(new Error('no location')),
-      );
+      // the phone's location, or give up after 8 seconds (a permission prompt left open never times out by itself)
+      const at = await new Promise((ok, no) => {
+        if (!navigator.geolocation) return no(new Error('no location'));
+        const t = setTimeout(() => no(new Error('slow')), 8000);
+        navigator.geolocation.getCurrentPosition(
+          (p) => (clearTimeout(t), ok([p.coords.latitude, p.coords.longitude])),
+          (e) => (clearTimeout(t), no(e)),
+          { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 },
+        );
+      });
       const d = await api(`/route?from=${at[0].toFixed(5)},${at[1].toFixed(5)}&to=${to.lat},${to.lng}`);
       setMe(at);
       setRoute({ ...d, to });
@@ -294,7 +300,9 @@ export default function HostelFind() {
       say(
         e?.code === 1 || e?.message === 'no location'
           ? 'Turn on location to see the way there. Opening Google Maps.'
-          : 'Opening Google Maps for the way there.',
+          : e?.code === 3 || e?.message === 'slow'
+            ? "Couldn't find where you are. Opening Google Maps."
+            : 'Opening Google Maps for the way there.',
       );
       window.open(dirUrl(to), '_blank', 'noreferrer');
     } finally {
@@ -341,7 +349,7 @@ export default function HostelFind() {
   })();
 
   // Ask AGENTX: read the words, set the filters, and answer with how many match
-  const ask = (text) => {
+  const ask = async (text) => {
     const raw = String(text || '').trim();
     if (!raw) return;
     const reply = (t) => setAi((a) => ({ ...a, q: '', msgs: [...a.msgs, { who: 'me', t: raw }, { who: 'ai', t }].slice(-8) }));
@@ -352,15 +360,22 @@ export default function HostelFind() {
       setArea([]);
       return reply('Cleared. Showing every hostel on AGENTX.');
     }
-    const { F: f, said } = parse(raw, dir);
-    if (!said.length) return reply('I can narrow the map by school, town, budget, room size and free beds. Try "single room near UCC under 9000".');
+    // the free AI models turn how they said it into words the search knows; with no AI (or none answering) the search's own rules read it
+    setAi((a) => ({ ...a, q: '', msgs: [...a.msgs, { who: 'me', t: raw }, { who: 'ai', t: 'Looking…', wait: true }].slice(-8) }));
+    const answer = (t) => setAi((a) => ({ ...a, msgs: a.msgs.map((m) => (m.wait ? { who: 'ai', t } : m)) }));
+    const phrase = await api('/ai/find', { method: 'POST', body: { text: raw } })
+      .then((d) => d.phrase)
+      .catch(() => null);
+    let { F: f, said } = parse(phrase || raw, dir);
+    if (phrase && !said.length) ({ F: f, said } = parse(raw, dir));
+    if (!said.length) return answer('I can narrow the map by school, town, budget, room size and free beds. Try "single room near UCC under 9000".');
     const n = hostels.filter(
       (x) => (!f.type || typeOf(x.campus) === f.type) && (!f.campus || x.campus === f.campus) && (!f.zoom.length || f.zoom.includes(x.campus)) && aiOk(x, f),
     ).length;
     setF({ ...f, zoom: f.campus ? [] : f.zoom });
     setArea([]);
     setQ('');
-    reply(
+    answer(
       n
         ? 'Found ' + n + (n === 1 ? ' hostel ' : ' hostels ') + said.join(', ') + '. They are on the map now.'
         : 'No hostel matches ' + said.join(', ') + ' yet. Try a higher budget or a school nearby.',
@@ -430,6 +445,23 @@ export default function HostelFind() {
       lng = fitPts.map((p) => p[1]);
     return [(Math.min(...lat) + Math.max(...lat)) / 2, (Math.min(...lng) + Math.max(...lng)) / 2];
   })();
+  // a search that lands on one hostel (its name typed, or the only match) opens its card with Directions at once;
+  // once per search, so tapping the map to close it keeps it closed
+  const hit = (() => {
+    const t = fq && norm(q);
+    if (!t || !zoomed || ai.open || sugOn) return null; // not while the guesses are still open under the search box
+    const h = inZoom.find((x) => norm(x.name) === t) || (inZoom.length === 1 && !ghZoom.length ? inZoom[0] : null);
+    if (h) return { key: 'h' + h.id, pick: () => (setSel(h.id), setGhost(null)) };
+    const g = ghZoom.find((x) => norm(x.name) === t) || (ghZoom.length === 1 && !inZoom.length ? ghZoom[0] : null);
+    return g ? { key: 'g' + g.id, pick: () => (setGhost(g.id), setSel(null)) } : null;
+  })();
+  const hitDone = useRef('');
+  useEffect(() => {
+    const k = hit ? hit.key + '|' + fq : '';
+    if (!k || hitDone.current === k) return;
+    hitDone.current = k;
+    if (view === 'map' && !route) hit.pick();
+  }); // eslint-disable-line react-hooks/exhaustive-deps
   const tags = zoomed
     ? zoomSet
         .map(geoOf)
@@ -458,6 +490,7 @@ export default function HostelFind() {
                 onChange={(e) => (setQ(e.target.value), setSel(null), setSugOn(true))}
                 onFocus={() => setSugOn(true)}
                 onBlur={() => setSugOn(false)}
+                onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} // Enter: close the guesses (and the phone keyboard) and show the result
                 placeholder="Hostel or school name"
                 aria-label="Search hostels and schools"
               />
@@ -811,7 +844,7 @@ function RouteCard({ route, onClose, onOpen }) {
         </span>
         <span className="hs-find-t">
           <b>
-            {route.min} min <small>by road · {route.km} km</small>
+            {tripTime(route.min)} <small>by road · {route.km} km</small>
           </b>
           <small>To {h.name}</small>
           {walk > 0 && <small className="hs-rc-walk">About {walk} min on foot</small>}

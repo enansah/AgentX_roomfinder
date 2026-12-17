@@ -1,5 +1,7 @@
+import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
-import { useTheme } from '../lib/theme.jsx';
+import { useTheme, THEME_NAMES } from '../lib/theme.jsx';
+import { useBack } from '../lib/back.js';
 import './appearance.css';
 
 const THEMES = [
@@ -12,20 +14,42 @@ const SIZES = [
   [true, 'l', 'Large', 'Bigger text and buttons'],
 ];
 
-// Appearance card inside a profile page: theme and text size on this device
-export default function AppearanceCard({ className = 'card' }) {
-  const { pref, setPref, textLg, setTextLg } = useTheme();
-  return (
-    <div className={className + ' ap-in'}>
-      <div className="ap-in-h">
-        <span className="ap-in-ic">
-          <Icon name={pref === 'dark' ? 'moon' : 'sun'} />
-        </span>
-        <span>
-          <b>Appearance</b>
-          <small>How AGENTX looks on this device</small>
-        </span>
-      </div>
+// Appearance in a profile or account page: theme and text size on this device. Closed it shows the theme in use;
+// tapping the heading drops the choices down (and folds them back up). A tap anywhere outside it, Escape
+// or the phone's Back folds them back up too, with a short slide.
+// row: a line in a settings list (the landlord and tenant Account page) instead of a card of its own
+export default function AppearanceCard({ className = 'card', row = false }) {
+  const { pref, dark, setPref, textLg, setTextLg } = useTheme();
+  const [open, setOpen] = useState(false);
+  const [shut, setShut] = useState(false); // folding back up: the choices slide up, then go
+  const box = useRef(null);
+  const timer = useRef(0);
+  const fold = () => {
+    if (!open || shut) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return setOpen(false);
+    setShut(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => (setOpen(false), setShut(false)), 160);
+  };
+  const toggle = () => (open ? fold() : (clearTimeout(timer.current), setShut(false), setOpen(true)));
+  useEffect(() => () => clearTimeout(timer.current), []);
+  // a tap or click outside the card, or Escape, folds it
+  useEffect(() => {
+    if (!open) return;
+    const down = (e) => box.current && !box.current.contains(e.target) && fold();
+    const key = (e) => e.key === 'Escape' && fold();
+    document.addEventListener('pointerdown', down);
+    document.addEventListener('keydown', key);
+    return () => (document.removeEventListener('pointerdown', down), document.removeEventListener('keydown', key));
+  });
+  useBack(fold, open && !shut);
+  const chev = (
+    <svg className={'icon ap-chev' + (open ? ' up' : '')} viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path d="M6 9l6 6 6-6" />
+    </svg>
+  );
+  const choices = (
+    <>
       <span className="ap-lbl">Theme</span>
       <div className="ap-cards" role="group" aria-label="Theme">
         {THEMES.map(([k, label, note]) => (
@@ -63,6 +87,37 @@ export default function AppearanceCard({ className = 'card' }) {
           </button>
         ))}
       </div>
+    </>
+  );
+
+  if (row)
+    return (
+      <div ref={box} className={'ap-row' + (open ? ' open' : '')}>
+        <button className="srow" onClick={toggle} aria-expanded={open && !shut}>
+          <Icon name={dark ? 'moon' : 'sun'} />
+          <span className="grow">
+            Appearance
+            <small>{THEME_NAMES[pref]}</small>
+          </span>
+          {chev}
+        </button>
+        {open && <div className={'ap-row-b ap-body' + (shut ? ' shut' : '')}>{choices}</div>}
+      </div>
+    );
+
+  return (
+    <div ref={box} className={className + ' ap-in' + (open ? ' open' : '')}>
+      <button className="ap-in-h ap-drop" onClick={toggle} aria-expanded={open && !shut}>
+        <span className="ap-in-ic">
+          <Icon name={dark ? 'moon' : 'sun'} />
+        </span>
+        <span className="ap-drop-t">
+          <b>Appearance</b>
+          <small>{open ? 'How AGENTX looks on this device' : THEME_NAMES[pref]}</small>
+        </span>
+        {chev}
+      </button>
+      {open && <div className={'ap-body' + (shut ? ' shut' : '')}>{choices}</div>}
     </div>
   );
 }

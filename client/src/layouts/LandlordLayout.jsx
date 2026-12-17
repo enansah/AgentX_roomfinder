@@ -12,6 +12,8 @@ import { useRailShut } from '../lib/railShut.js';
 import { shortName } from '../lib/names.js';
 import { useIconPop } from '../lib/iconPop.js';
 import { agxSound, enterSound } from '../lib/sound.js';
+import { api } from '../lib/api.js';
+import { planText } from '../lib/plan.js';
 
 // menu items, in prototype order. "on" says which paths light up each item.
 // rail: only on the tablet and PC side menu (the phone bar has five places)
@@ -46,6 +48,16 @@ export default function LandlordLayout() {
   const fab = useFabDrag('app');
   const { unread } = useLive();
   useEffect(enterSound, []); // signed in: the entry sound
+  // the landlord's plan, checked on each landlord page: due or unpaid shows a banner at the top of the page
+  const [plan, setPlan] = useState(null);
+  const landlordPage = path.startsWith('/landlord') && path !== '/landlord/plan';
+  useEffect(() => {
+    if (user.role === 'tenant' || !landlordPage) return;
+    api('/landlord/plan')
+      .then((d) => setPlan(d.plan))
+      .catch(() => {});
+  }, [path, user.role, landlordPage]);
+  const planBan = landlordPage && plan && (plan.state === 'due' || plan.state === 'paused') ? planText(plan) : null;
   const openMsgs = () => (agxSound('msg'), setMsgs(true));
   const closeMsgs = () => (agxSound('exit'), setMsgs(false));
 
@@ -55,8 +67,8 @@ export default function LandlordLayout() {
     nav(user.verified ? '/landlord/tenants/new' : '/landlord/verify', { state: { for: 'addTenant', from: path || '/landlord' } });
   };
 
-  const out = async () => {
-    await signOut();
+  const out = async (all) => {
+    await signOut(all);
     nav('/sign-in', { replace: true });
   };
 
@@ -126,6 +138,21 @@ export default function LandlordLayout() {
 
       {/* the page itself */}
       <main className="ll-page" ref={popRef}>
+        {/* plan due, or unpaid (read only): a warning that the rooms may be removed, with Pay */}
+        {planBan && (
+          <div className="ll-planban">
+            <div className={'lp-ban ' + plan.state} role="status">
+              <Icon name="info" />
+              <span className="lh-grow">
+                <b>{planBan.head}</b>
+                <small>{planBan.sub}</small>
+              </span>
+              <button className="btn sm" onClick={() => nav('/landlord/plan', { state: { pay: 'plan' } })}>
+                Pay GH₵49
+              </button>
+            </div>
+          </div>
+        )}
         <Outlet context={{ askSignOut: () => setAskOut(true) }} />
       </main>
 
@@ -166,7 +193,7 @@ export default function LandlordLayout() {
       )}
 
       {/* ask before signing out */}
-      {askOut && <SignOutAsk onCancel={() => setAskOut(false)} onOk={out} />}
+      {askOut && <SignOutAsk all onCancel={() => setAskOut(false)} onOk={out} />}
     </div>
   );
 }

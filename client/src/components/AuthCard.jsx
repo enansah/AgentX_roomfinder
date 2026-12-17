@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import Logo from './Logo.jsx';
 import Icon from './Icon.jsx';
 import { useIconPop } from '../lib/iconPop.js';
+import { useBack } from '../lib/back.js';
 
 // Shared frame for the sign-in and create-account steps:
 // teal header with title and progress, a step list on big screens, the form, and the buttons
@@ -25,11 +26,15 @@ export default function AuthCard({
   closeTo = '/',
   onStep,
   canStep = () => true,
+  dots = false, // true: the old moving teal with dots on big screens; now every page uses the phone band's teal
+  glow = true, // a soft teal glow at the bottom of the page (every sign-in and sign-up page); dots: the faint dot pattern on the teal page on big screens
 }) {
   const popRef = useIconPop(title + '|' + stepLabel, false); // each step's pieces come in one after another
+  // the phone's Back button does what the Back button does on each step that has one (a new history step per step)
+  useBack(() => onBack?.(), onBack ? title + '|' + stepLabel : false);
   return (
     // tablets and PCs: the band becomes the page's header bar (auth-steps also shows the step list as a card)
-    <main className={'auth-page' + (steps ? ' auth-steps' : ' auth-solo')}>
+    <main className={'auth-page' + (steps ? ' auth-steps' : ' auth-solo') + (glow ? ' auth-glow' : '') + (dots ? '' : ' auth-nodots')}>
       <form
         className="auth-card"
         onSubmit={(e) => {

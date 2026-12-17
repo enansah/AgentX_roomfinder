@@ -1,0 +1,89 @@
+/* Phone alerts switch (components/PhoneAlerts.jsx) */
+.pa {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 8px 0 4px;
+}
+.pa-wait {
+  min-height: 44px;
+}
+.pa-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pa-t {
+  flex: 1;
+  min-width: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+.pa-t small,
+.pa-note small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.pa-tg {
+  position: relative;
+  flex: 0 0 auto;
+  width: 46px;
+  height: 28px;
+  padding: 3px;
+  border: 0;
+  border-radius: 999px;
+  background: #c4d0d6;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.pa-tg i {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s;
+}
+.pa-tg.on {
+  background: #0e6e8c;
+}
+.pa-tg.on i {
+  transform: translateX(18px);
+}
+.pa-tg:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.pa-note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #e4f3f7;
+  color: #083f52;
+  font-size: 13.5px;
+}
+.pa-note .icon {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+.pa-note small .icon {
+  display: inline;
+  vertical-align: -2px;
+  margin: 0;
+}
+.pa-msg {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.pa-test,
+.pa-add {
+  align-self: flex-start;
+}

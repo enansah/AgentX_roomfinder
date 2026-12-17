@@ -34,3 +34,186 @@
 :root[data-theme='dark'] .ptr-x {
   stroke: #f08a24;
 }
+/* icon chips whose colours come from the page code (Money and Marketers totals, list icons):
+   the prototype's colour flip, so the light chip turns dark and its icon light, the same as every other chip */
+:root[data-theme='dark'] :is(.mx-ic, .mx-bub)[style*='background'] {
+  filter: invert(1) hue-rotate(180deg) contrast(0.84);
+}
+/* side menu in dark mode, like the prototype: the hovered item's text and icon turn black on a slightly darker teal */
+@media (min-width: 768px) {
+  :root[data-theme='dark'] .nb:not(.on):hover,
+  :root[data-theme='dark'] .nsub button:not(.on):hover {
+    background: rgba(0, 0, 0, 0.14);
+    color: #000;
+  }
+}
+/* staff site in dark mode, like the prototype: the menu's names, its name card and Sign out read black at rest
+   (the page you're on keeps its dark pill), and so does the name card in the top bar */
+@media (min-width: 768px) {
+  :root[data-theme='dark'] .sx-root .snav .nb:not(.on),
+  :root[data-theme='dark'] .sx-root .nsub button:not(.on),
+  :root[data-theme='dark'] .sx-root .snav-user,
+  :root[data-theme='dark'] .sx-root .snav-out,
+  :root[data-theme='dark'] .sx-root .snav-out:hover {
+    color: #000;
+  }
+}
+:root[data-theme='dark'] .sp-card-t {
+  color: #000;
+}
+/* staff site in dark mode, like the prototype: the chosen menu item is a black pill with teal text and icon
+   (light mode keeps its white pill) */
+@media (min-width: 768px) {
+  :root[data-theme='dark'] .sx-root .snav .nb.on {
+    background: #141414;
+    color: #5cadc6;
+  }
+  /* the chosen item in an open sub-menu (Money): a slightly darker band with black text */
+  :root[data-theme='dark'] .sx-root .nsub button.on {
+    background: rgba(0, 0, 0, 0.18);
+    color: #000;
+  }
+}
+/* pop-ups in dark mode, like the prototype: their shadow shows as a soft light glow (the light-mode shadow, made light) */
+:root[data-theme='dark'] :is(.sheet, .dlg, .so, .shr-box, .lg-box, .hs-modal, .hs-na-pop, .hs-plan.pop, .call) {
+  box-shadow: 0 -10px 30px rgba(255, 255, 255, 0.12), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+@media (min-width: 768px) {
+  :root[data-theme='dark'] :is(.sheet, .dlg, .so, .shr-box, .lg-box, .hs-modal, .hs-na-pop, .hs-plan.pop, .call) {
+    box-shadow: 0 20px 50px rgba(255, 255, 255, 0.16), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  }
+}
+:root[data-theme='dark'] :is(.sx-menu, .mx-ddm, .hs-dd-m, .rg-m, .at-unit-m, .wsm) {
+  box-shadow: 0 12px 30px rgba(255, 255, 255, 0.12);
+}
+/* the bonus rule's rating star stays gold in dark mode */
+:root[data-theme='dark'] .pay-star .icon {
+  fill: #f5a623;
+  stroke: #f5a623;
+}
+/* staff top bar in dark mode, like the prototype: the page icon, "AGENTX MANAGER", the page title, the Online pill's
+   text and the sign-out icon read black, and their light see-through fills turn dark (the Online dot stays green) */
+:root[data-theme='dark'] .sx-tic {
+  background: rgba(0, 0, 0, 0.16);
+  color: #000;
+}
+:root[data-theme='dark'] .sx-tt {
+  color: #000;
+}
+:root[data-theme='dark'] .sx-duty {
+  background: rgba(0, 0, 0, 0.14);
+  color: #000;
+}
+:root[data-theme='dark'] .sp-out-m {
+  color: #000;
+}
+:root[data-theme='dark'] .sp-out-m:hover {
+  background: rgba(0, 0, 0, 0.14);
+  color: #000;
+}
+/* and the menu's fold button (PC) */
+@media (min-width: 1100px) {
+  :root[data-theme='dark'] .sx-root .snav .rail-logo .ll-railbtn {
+    color: #000;
+  }
+  :root[data-theme='dark'] .sx-root .snav .rail-logo .ll-railbtn:hover {
+    background: rgba(0, 0, 0, 0.14);
+    color: #000;
+  }
+}
+/* staff side menu in dark mode: its lines (between the name card and Sign out, beside a group's sub-items) are dark,
+   like its black text, instead of light */
+@media (min-width: 768px) {
+  :root[data-theme='dark'] .sx-root .snav .nav-sep {
+    background: rgba(0, 0, 0, 0.28);
+  }
+  :root[data-theme='dark'] .sx-root:not(.rail-shut) .nsub {
+    border-left-color: rgba(0, 0, 0, 0.28);
+  }
+}
+
+/* hostel side menu (managers and porters): its edge line stayed light grey in dark; the same dark line as the rest */
+@media (min-width: 768px) {
+  :root[data-theme='dark'] .hs-navs {
+    border-right-color: #2e2a35;
+  }
+}
+
+/* Phone alerts switch (components/PhoneAlerts.jsx) */
+:root[data-theme='dark'] .pa-note {
+  background: rgba(14, 110, 140, 0.18);
+  color: #cfe7ef;
+}
+:root[data-theme='dark'] .pa-tg {
+  background: #3a4248;
+}
+:root[data-theme='dark'] .pa-tg.on {
+  background: #1592b8;
+}
+
+/* staff sign-in on phone, dark: the round glow (teal at every edge). To bring it back, swap this in for the rule below:
+   :root[data-theme='dark'] .sx-out { background-image: radial-gradient(ellipse 80% 62% at 50% 58%, transparent 45%,
+     rgba(14, 110, 140, 0.3) 72%, rgba(21, 146, 184, 0.6) 100%); background-repeat: no-repeat; } */
+/* staff sign-in on phone, dark: a soft teal glow at the bottom */
+@media (max-width: 767px) {
+  :root[data-theme='dark'] .sx-out {
+    background-image: radial-gradient(ellipse 120% 210px at 50% 100%, rgba(21, 146, 184, 0.55), rgba(14, 110, 140, 0.22) 45%, transparent 75%);
+    background-repeat: no-repeat;
+  }
+}
+
+/* sign-in pages on phone, dark: the soft teal glow at the bottom */
+@media (max-width: 767px) {
+  :root[data-theme='dark'] .auth-glow .auth-card {
+    background: radial-gradient(ellipse 120% 210px at 50% 100%, rgba(21, 146, 184, 0.5), rgba(14, 110, 140, 0.2) 45%, transparent 75%) #141414;
+  }
+}
+
+/* hostel sign-in on laptops and PCs, dark: the same lighter-teal bottom glow as light (the page is teal in both) */
+@media (min-width: 768px) {
+  :root[data-theme='dark'] .auth-glow::after {
+    background: radial-gradient(ellipse 75% 280px at 50% 100%, rgba(21, 146, 184, 0.5), rgba(14, 110, 140, 0.2) 45%, transparent 75%);
+  }
+}
+
+/* sign-in and sign-up pages (styles.css .pg-glow), dark: the same teal glow, a bit stronger */
+:root[data-theme='dark'] .pg-glow::after {
+  background: radial-gradient(ellipse 120% 210px at 50% 100%, rgba(21, 146, 184, 0.5), rgba(14, 110, 140, 0.2) 45%, transparent 75%);
+}
+@media (min-width: 768px) {
+  :root[data-theme='dark'] .pg-glow::after {
+    background: radial-gradient(ellipse 75% 280px at 50% 100%, rgba(21, 146, 184, 0.5), rgba(14, 110, 140, 0.2) 45%, transparent 75%);
+  }
+}
+
+
+/* hostel sign-in on big screens, dark: the phone band's teal (pages/auth/auth.css .auth-nodots).
+   !important: the generated dark rule for the moving band is more specific (its :is() holds a :root selector) */
+:root[data-theme='dark'] .auth-page.auth-nodots .auth-card .auth-band {
+  background: linear-gradient(135deg, #083f52 0%, #0e6e8c 60%, #13917a 100%) !important;
+  animation: none !important;
+}
+
+/* student top bar name card: white with black text in dark mode too (owner's ask) */
+html:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-head .hs-ucard.hs-stucard {
+  background: #ffffff !important;
+  border: 0 !important;
+}
+
+/* student Next year buttons in dark mode: same green shine; Leaving in a dark orange */
+html:root[data-theme='dark'] .hs-root .hs-stu .hs-compose .hs-ret.hs-ret-yes {
+  color: #fff !important;
+  background-color: #0f8f7a !important;
+  background-image: linear-gradient(135deg, #0b7c6a, #14a889 55%, #2cc49c) !important;
+  border: 0 !important;
+}
+html:root[data-theme='dark'] .hs-root .hs-stu .hs-compose .hs-ret.hs-ret-no {
+  color: #f6b98a !important;
+  background: #3a2414 !important;
+  border: 1px solid #6b3a18 !important;
+}
+html:root[data-theme='dark'] .hs-root .hs-stu .hs-compose .hs-ret.hs-ret-no.on {
+  color: #fff !important;
+  background: #e0742a !important;
+  border-color: #e0742a !important;
+}

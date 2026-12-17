@@ -13,6 +13,14 @@ const ago = (t) => {
 };
 const typePhone = (p) => String(p).replace(/^(\d{3})(\d{3})(\d{0,4}).*/, '$1 $2 $3');
 const first = (n) => String(n).split(' ')[0];
+// the next Monday payout run: every Monday at 9:00 Ghana time (UTC), e.g. "Mon 21 Dec"
+const nextRun = () => {
+  const t = new Date();
+  const n = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate(), 9));
+  n.setUTCDate(n.getUTCDate() + ((8 - n.getUTCDay()) % 7));
+  if (n <= t) n.setUTCDate(n.getUTCDate() + 7);
+  return n.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+};
 // months left of the 12 an account earns for
 const monthsLeft = (at) => 12 - Math.floor((Date.now() - new Date(at)) / (30.4 * 864e5));
 
@@ -97,6 +105,35 @@ export default function StaffMarketers({ me }) {
   ];
   const count = d.list.length + (d.list.length === 1 ? ' marketer' : ' marketers');
 
+  // porters asking to join (whole team), like the prototype: above the totals on phones, at the top of the right column on tablet and PC.
+  // It always shows, with a short line when nobody is asking
+  const asksEl = (where) => (
+    <div className={'card mk-reqs ' + where}>
+      <h3 className="mk-rh">
+        <span className="mx-bub" style={{ background: '#fff1e3', color: '#a3520b' }}>
+          <Icon name="speaker" size={16} />
+        </span>
+        Porters asking to join · {d.asks.length}
+      </h3>
+      {d.asks.length === 0 && <p className="mk-rnone">No porters asking right now.</p>}
+      {d.asks.map((q) => (
+        <div key={q.id} className="mk-req">
+          <span className="mk-ava">{staffInitials(q.name)}</span>
+          <span className="mx-mid">
+            <b>{q.name}</b>
+            <small>{'Porter · ' + q.hostel + ' · ' + typePhone(q.phone) + ' · asked ' + ago(q.at)}</small>
+          </span>
+          <button className="btn pri sm" onClick={() => answer(q, 'add')} disabled={busy}>
+            <Icon name="plus" size={16} /> Add
+          </button>
+          <button className="ib gh" onClick={() => answer(q, 'decline')} disabled={busy} aria-label={'Decline ' + q.name} title="Decline">
+            <Icon name="close" size={18} />
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+
   return (
     <>
       {/* totals */}
@@ -111,36 +148,64 @@ export default function StaffMarketers({ me }) {
           </div>
         ))}
       </div>
+      {/* porters asking to join: under the totals */}
+      {asksEl('')}
 
       <div className="mk-two">
         {/* the marketers */}
         <div className="mk-col">
-          {/* porters asking to join (whole team) */}
-          {d.asks.length > 0 && (
-            <>
-              <h3 className="h3">Porters asking to join · {d.asks.length}</h3>
-              <div className="mk-asks">
-                {d.asks.map((q) => (
-                  <div key={q.id} className="mk-ask">
-                    <span className="mk-ava">{staffInitials(q.name)}</span>
-                    <span className="mx-mid">
-                      <b>{q.name}</b>
-                      <small>{'Porter at ' + q.hostel + ' · ' + typePhone(q.phone) + ' · asked ' + ago(q.at)}</small>
-                    </span>
-                    <span className="mk-ask-b">
-                      <button className="btn ghost sm" onClick={() => answer(q, 'decline')} disabled={busy}>
-                        Decline
-                      </button>
-                      <button className="btn pri sm" onClick={() => answer(q, 'add')} disabled={busy}>
-                        <Icon name="plus" size={16} /> Add
-                      </button>
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
           <h3 className="h3">Marketers · {count}</h3>
+          <div className="mk-auto">
+            <Icon name="calendar" size={16} />
+            <span>Paid by MoMo every Monday once it's GH₵10 or more. Next: {nextRun()}.</span>
+          </div>
+          {/* add a marketer, under the Monday payment line */}
+          <div className="card mk-add">
+            <button
+              className="mk-addh"
+              onClick={() => {
+                setForm(form ? null : { name: '', phone: '', err: '' });
+                setMade(null);
+              }}
+              aria-expanded={!!form}
+            >
+              <span className="mx-bub" style={{ background: '#e4f3f7', color: '#0e6e8c' }}>
+                <Icon name="plus" size={16} />
+              </span>
+              <b>Add a marketer</b>
+              <Icon name="next" size={16} className={'nchev' + (form ? ' up' : '')} />
+            </button>
+            {form && (
+              <div className="mk-form">
+                <label className="mk-f">
+                  <span className="lbl">Full name</span>
+                  <input className="in" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value, err: '' })} placeholder="Kojo Boateng" />
+                </label>
+                <label className="mk-f">
+                  <span className="lbl">MoMo number</span>
+                  <input
+                    className="in"
+                    type="tel"
+                    inputMode="tel"
+                    value={form.phone}
+                    onChange={(e) => setForm({ ...form, phone: typePhone(e.target.value.replace(/\D/g, '').slice(0, 10)).trim(), err: '' })}
+                    onKeyDown={(e) => e.key === 'Enter' && add()}
+                    placeholder="024 123 4567"
+                  />
+                </label>
+                <span className="mk-note">Every marketer earns a fixed 16% of what AGENTX earns from each account they bring in, for its first 12 months.</span>
+                {form.err && <span className="err">{form.err}</span>}
+                <button className="btn pri block" onClick={add} disabled={busy}>
+                  Add marketer
+                </button>
+              </div>
+            )}
+            {made && (
+              <p className="mk-new">
+                <span className="mk-code">{made.code}</span> is {made.first}'s code. Landlords and hostel owners type it when they sign up.
+              </p>
+            )}
+          </div>
           <div className="mk-list">
             {d.list.map((m) => {
               const isOpen = open === m.id;
@@ -215,54 +280,8 @@ export default function StaffMarketers({ me }) {
           </div>
         </div>
 
-        {/* add a marketer, and how they earn */}
+        {/* how marketers earn */}
         <div className="mk-col">
-          <div className="card mk-add">
-            <button
-              className="mk-addh"
-              onClick={() => {
-                setForm(form ? null : { name: '', phone: '', err: '' });
-                setMade(null);
-              }}
-              aria-expanded={!!form}
-            >
-              <span className="mx-bub" style={{ background: '#e4f3f7', color: '#0e6e8c' }}>
-                <Icon name="plus" size={16} />
-              </span>
-              <b>Add a marketer</b>
-              <Icon name="next" size={16} className={'nchev' + (form ? ' up' : '')} />
-            </button>
-            {form && (
-              <div className="mk-form">
-                <label className="mk-f">
-                  <span className="lbl">Full name</span>
-                  <input className="in" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value, err: '' })} placeholder="Kojo Boateng" />
-                </label>
-                <label className="mk-f">
-                  <span className="lbl">MoMo number</span>
-                  <input
-                    className="in"
-                    type="tel"
-                    inputMode="tel"
-                    value={form.phone}
-                    onChange={(e) => setForm({ ...form, phone: typePhone(e.target.value.replace(/\D/g, '').slice(0, 10)).trim(), err: '' })}
-                    onKeyDown={(e) => e.key === 'Enter' && add()}
-                    placeholder="024 123 4567"
-                  />
-                </label>
-                <span className="mk-note">Every marketer earns a fixed 16% of what AGENTX earns from each account they bring in, for its first 12 months.</span>
-                {form.err && <span className="err">{form.err}</span>}
-                <button className="btn pri block" onClick={add} disabled={busy}>
-                  Add marketer
-                </button>
-              </div>
-            )}
-            {made && (
-              <p className="mk-new">
-                <span className="mk-code">{made.code}</span> is {made.first}'s code. Landlords and hostel owners type it when they sign up.
-              </p>
-            )}
-          </div>
           <div className="card mk-how">
             <b>
               <span className="mx-bub sm" style={{ background: '#e9f7ef', color: '#1e7a48' }}>

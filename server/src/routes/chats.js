@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { query } from '../db.js';
 import { requireUser } from '../lib/session.js';
 import { chatFor, emitTo, isOnline, otherIn } from '../lib/realtime.js';
+import { isPaused, READ_ONLY } from '../lib/plan.js';
+import { sendPush } from '../lib/push.js';
 
 // Chats between renters and landlords about a room (signed-in users only).
 const router = Router();
@@ -59,11 +61,15 @@ router.get('/:id', async (req, res) => {
     [chat.id, me],
   );
   if (read.length) emitTo(otherId, 'ticks', { chatId: String(chat.id), ids: read.map((m) => String(m.id)), state: 'read' });
+  // the landlord of the room, with an unpaid plan: can read but not reply or call
+  const mine = String(chat.landlord_id) === String(me);
+  const readOnly = mine && (await isPaused(me));
   const { rows: msgs } = await query(`select ${MSG} from messages where chat_id = $1 order by id desc limit 200`, [chat.id]);
   res.json({
     chat: {
       id: String(chat.id), room_id: chat.room_id, type: chat.type, area: chat.area, price: chat.price, cover: cover[0]?.url || null,
-      mine: String(chat.landlord_id) === String(me),
+      mine,
+      readOnly,
       other: { id: String(otherId), name: o[0]?.name || 'AGENTX user', online: isOnline(otherId), last_seen: o[0]?.last_seen || null },
     },
     messages: msgs.reverse(),
@@ -77,6 +83,8 @@ router.post('/:id/messages', async (req, res) => {
   if (!chat) return res.status(404).json({ error: 'This chat is not on AGENTX.' });
   const text = String(req.body?.text || '').trim().slice(0, 2000);
   if (!text) return res.status(400).json({ error: 'Type a message first.' });
+  // a landlord with an unpaid plan can't reply (renters' messages to them still arrive)
+  if (String(chat.landlord_id) === String(me) && (await isPaused(me))) return res.status(403).json({ error: READ_ONLY, code: 'plan_paused' });
   const other = otherIn(chat, me);
   const { rows } = await query(
     `insert into messages (chat_id, sender_id, body, delivered_at) values ($1, $2, $3, case when $4 then now() end) returning ${MSG}`,
@@ -85,6 +93,8 @@ router.post('/:id/messages', async (req, res) => {
   await query('update chats set last_at = now() where id = $1', [chat.id]);
   emitTo(other, 'msg', rows[0]);
   emitTo(me, 'msg', rows[0]);
+  // not in the app now: a phone alert
+  if (!isOnline(other)) sendPush('user', other, { title: req.user.name, body: text.slice(0, 140), url: '/chats/' + chat.id, tag: 'chat-' + chat.id });
   res.status(201).json({ message: rows[0] });
 });
 

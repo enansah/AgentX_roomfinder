@@ -742,3 +742,27 @@
     animation: none;
   }
 }
+/* the plan banner at the top of every landlord page (due, or unpaid and read only), lined up with the page */
+.ll-planban {
+  padding: 16px 16px 0;
+}
+@media (min-width: 768px) {
+  .ll-planban {
+    padding: 24px max(24px, calc((100% - var(--col)) / 2)) 0;
+  }
+}
+/* a chat whose landlord's plan is unpaid: a note and Pay where the message box was */
+.lc-foot.lc-ro {
+  align-items: center;
+  gap: 12px;
+}
+.lc-ro b {
+  display: block;
+  font-size: 14px;
+}
+.lc-ro small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: #52626c;
+}

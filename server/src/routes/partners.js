@@ -4,7 +4,7 @@ import { cleanPhone } from '../lib/phone.js';
 import { sendCode, checkCode } from '../lib/codes.js';
 import { marketersNow } from '../lib/marketers.js';
 import { AUTO_MIN } from '../lib/staffPay.js';
-import { endMarketer, requireMarketer, startMarketer } from '../lib/marketerSession.js';
+import { endAllMarketer, endMarketer, requireMarketer, startMarketer } from '../lib/marketerSession.js';
 
 // Partners site (its own address when PARTNERS_URL is set, else /partners on the main one): marketers sign in and see their accounts and money (paid every Monday)
 const router = Router();
@@ -51,6 +51,12 @@ router.get('/me', requireMarketer, async (req, res) => {
 // POST /api/partners/sign-out
 router.post('/sign-out', async (req, res) => {
   await endMarketer(req, res);
+  res.json({ ok: true });
+});
+
+// POST /api/partners/sign-out-all: sign out on every device
+router.post('/sign-out-all', requireMarketer, async (req, res) => {
+  await endAllMarketer(req.marketer.id, res);
   res.json({ ok: true });
 });
 

@@ -3,6 +3,7 @@ import Icon from '../../components/Icon.jsx';
 import Sheet from '../../components/Sheet.jsx';
 import { AI_EXAMPLES, FILTER_GROUPS, countText, parseAi, visibleRooms } from '../../lib/find.js';
 import { useBack } from '../../lib/back.js';
+import { api } from '../../lib/api.js';
 
 // the regions in the order the prototype lists them
 const REGION_ORDER = ['Western North', 'Ahafo', 'Bono East', 'Savannah', 'North East', 'Oti', 'Western', 'Eastern', 'Northern', 'Central', 'Ashanti', 'Bono', 'Volta', 'Upper West', 'Upper East', 'Greater Accra'];
@@ -231,11 +232,25 @@ export function ListSheet({ shown, all, count, placeText, row, onClear, onClose 
   );
 }
 
-// Describe your room: words in, filters out (simple word rules for now; an AI model later)
+// Describe your room: words in, filters out. The word rules show what they understood as you type; Show asks the free AI
+// models (one taking over when another fails) to read it too, and uses whichever understood more. No AI: the rules alone.
 export function AiSheet({ rooms, look, onApply, onClose }) {
   const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [miss, setMiss] = useState(false); // neither the AI nor the rules found a filter in it
   const ai = useMemo(() => parseAi(text, rooms), [text, rooms]);
   const has = ai.chips.length > 0;
+  const go = async () => {
+    setBusy(true);
+    const phrase = await api('/ai/find', { method: 'POST', body: { text, kind: 'rooms' } })
+      .then((d) => d.phrase)
+      .catch(() => null);
+    setBusy(false);
+    const smart = phrase ? parseAi(phrase, rooms) : null;
+    const best = smart && smart.chips.length >= ai.chips.length ? smart : ai;
+    if (!best.chips.length) return setMiss(true); // nothing understood: stay so they can say it differently
+    onApply(best);
+  };
   const n = useMemo(() => visibleRooms(rooms, { region: ai.region, area: ai.area, f: ai.f }).length, [ai, rooms]);
   return (
     <Sheet
@@ -246,8 +261,14 @@ export function AiSheet({ rooms, look, onApply, onClose }) {
           <button className="btn ghost" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn pri grow" onClick={() => onApply(ai)} disabled={!has}>
-            <Icon name="search" size={16} /> Show {countText(has ? n : visibleRooms(rooms, look).length)}
+          <button className="btn pri grow" onClick={go} disabled={!text.trim() || busy}>
+            {busy ? (
+              'Reading…'
+            ) : (
+              <>
+                <Icon name="search" size={16} /> {has ? 'Show ' + countText(n) : 'Search'}
+              </>
+            )}
           </button>
         </>
       }
@@ -257,10 +278,11 @@ export function AiSheet({ rooms, look, onApply, onClose }) {
         className="in ai-in"
         rows={3}
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => (setText(e.target.value), setMiss(false))}
         placeholder="e.g. Single room in Madina under GHC 400 with water"
         aria-label="Describe the room you want"
       />
+      {miss && <span className="err">I couldn&apos;t pick filters from that. Add the area, the room type or your budget.</span>}
       {has ? (
         <div className="ai-grp">
           <small className="ai-h">I UNDERSTOOD</small>
@@ -285,7 +307,7 @@ export function AiSheet({ rooms, look, onApply, onClose }) {
       )}
       <div className="note">
         <Icon name="info" size={16} />
-        <span>Reads your words with simple rules for now. A smarter search is coming.</span>
+        <span>Type it the way you talk. AGENTX AI reads it and picks the filters for you.</span>
       </div>
     </Sheet>
   );

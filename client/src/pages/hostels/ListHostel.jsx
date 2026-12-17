@@ -310,7 +310,7 @@ export default function ListHostel() {
 
   return (
     <div className="hs-root" style={looks}>
-      <div className="hs-page hs-setup">
+      <div className="hs-page hs-setup pg-glow">
         <div className="hs-bar">
           <button className="hs-back" onClick={() => nav('/hostels')} aria-label="Cancel">
             <Icon name="close" />

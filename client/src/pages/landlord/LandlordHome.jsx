@@ -48,19 +48,7 @@ export default function LandlordHome() {
       {/* people who booked a room or said they moved in */}
       <RoomRequests list={d.requests} onChange={load} />
 
-      {/* plan due or paused */}
-      {(d.plan.state === 'due' || d.plan.state === 'paused') && (
-        <div className={'lp-ban ' + d.plan.state}>
-          <Icon name="info" />
-          <span className="lh-grow">
-            <b>{plan.head}</b>
-            <small>{plan.sub}</small>
-          </span>
-          <button className="btn sm" onClick={() => nav('/landlord/plan', { state: { pay: 'plan' } })}>
-            Pay GH₵49
-          </button>
-        </div>
-      )}
+      {/* plan due or unpaid: the banner is in the frame, on every landlord page (LandlordLayout) */}
 
       <div className="lh-two">
         <div className="lh-col">

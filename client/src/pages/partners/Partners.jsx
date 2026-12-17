@@ -4,7 +4,9 @@ import Icon from '../../components/Icon.jsx';
 import Logo from '../../components/Logo.jsx';
 import LegalBox from '../../components/LegalBox.jsx';
 import AppearanceBox from '../../components/AppearanceBox.jsx';
+import AppearanceCard from '../../components/AppearanceCard.jsx';
 import SignOutAsk from '../../components/SignOutAsk.jsx';
+import PhoneAlerts from '../../components/PhoneAlerts.jsx';
 import { OtpBoxes } from '../staff/StaffSignIn.jsx';
 import { api } from '../../lib/api.js';
 import { useToast } from '../../lib/toast.jsx';
@@ -84,8 +86,8 @@ export default function Partners() {
     if (inNow) enterSound(); // signed in to the marketer page: the entry sound
   }, [inNow]);
 
-  const signOut = async () => {
-    await api('/partners/sign-out', { method: 'POST' }).catch(() => {});
+  const signOut = async (all) => {
+    await api(all ? '/partners/sign-out-all' : '/partners/sign-out', { method: 'POST' }).catch(() => {});
     setAskOut(false);
     setD(false);
     nav(partnersPath('home'));
@@ -103,10 +105,13 @@ export default function Partners() {
             </span>
             <small>{HOST}</small>
           </span>
+          {/* Appearance and Sign out: only once signed in (the sign-in page has neither) */}
           <span className="mp2-acts">
-            <button className="mp-link" onClick={(e) => setLook(e.currentTarget)} aria-haspopup="dialog" aria-label="Appearance" title="Appearance">
-              <Icon name={dark ? 'moon' : 'sun'} /> <span className="mp-lbl">Appearance</span>
-            </button>
+            {d && (
+              <button className="mp-link" onClick={(e) => setLook(e.currentTarget)} aria-haspopup="dialog" aria-label="Appearance" title="Appearance">
+                <Icon name={dark ? 'moon' : 'sun'} /> <span className="mp-lbl">Appearance</span>
+              </button>
+            )}
             {d && (
               <button className="mp-link" onClick={() => setAskOut(true)} aria-label="Sign out" title="Sign out">
                 <Icon name="logout" /> <span className="mp-lbl">Sign out</span>
@@ -118,9 +123,10 @@ export default function Partners() {
         {!d && <Gate wait={d === null} onIn={() => load().then(() => say('Signed in.'))} />}
         {d && <Pages d={d} tab={tab} go={(t) => nav(partnersPath(t))} />}
       </div>
-      {look && <AppearanceBox at={look} onClose={() => setLook(false)} />}
+      {look && d && <AppearanceBox at={look} onClose={() => setLook(false)} />}
       {askOut && (
         <SignOutAsk
+          all
           text="You will need your MoMo number and a code to sign back in. Your code and earnings stay safe."
           onCancel={() => setAskOut(false)}
           onOk={signOut}
@@ -186,6 +192,12 @@ function Gate({ onIn, wait }) {
         <div>
           <b className="mp2-gt">{isCode ? 'Check your phone' : 'Marketer sign in'}</b>
           <div className="mp2-gs">{isCode ? 'Enter the 6-digit code sent to ' + g.phone + '.' : 'Use the MoMo number the AGENTX team added you with.'}</div>
+        </div>
+        {/* two steps, like the staff sign-in: the number, then the code; each part turns teal once it's reached */}
+        <div className="mp2-dots" role="progressbar" aria-label="Sign-in steps" aria-valuemin={1} aria-valuemax={2} aria-valuenow={isCode ? 2 : 1}>
+          {[0, 1].map((i) => (
+            <i key={i} className={'mp2-step' + (i <= (isCode ? 1 : 0) ? ' on' : '')} />
+          ))}
         </div>
         {!isCode && (
           <label className="sx-f">
@@ -283,7 +295,7 @@ function Pages({ d, tab, go }) {
       </div>
       <nav className="mp2-nav" aria-label="Marketer pages">
         {TABS.map(([k, label, ic]) => (
-          <button key={k} className={'mp2-tab' + (tab === k ? ' on' : '')} aria-current={tab === k ? 'page' : 'false'} onClick={() => go(k)}>
+          <button key={k} className={'mp2-tab' + (k === 'accounts' ? ' long' : '') + (tab === k ? ' on' : '')} aria-current={tab === k ? 'page' : 'false'} onClick={() => go(k)}>
             <Icon name={ic} />
             <span>{label}</span>
           </button>
@@ -337,6 +349,8 @@ function Pages({ d, tab, go }) {
               </div>
             </section>
           </div>
+          {/* theme and text size on this device: drops down from its heading */}
+          <AppearanceCard className="card mp2-card" />
         </div>
       )}
 
@@ -442,6 +456,16 @@ function Pages({ d, tab, go }) {
               {!pays.length && <p className="mp2-sub">No payments yet. You are paid every Monday once you have {money2(autoMin)} or more.</p>}
             </section>
           </div>
+          <section className="card mp2-card">
+            <h2 className="mp2-h2">
+              <span className="mp2-bub">
+                <Icon name="bell" />
+              </span>
+              Phone alerts
+            </h2>
+            <p className="mp2-sub">Know when your payout is sent to your MoMo, even when this page is closed.</p>
+            <PhoneAlerts as="marketer" url="/money" />
+          </section>
           <p className="mp2-foot">You keep earning from each landlord or hostel while they pay AGENTX, for their first 12 months.</p>
         </div>
       )}

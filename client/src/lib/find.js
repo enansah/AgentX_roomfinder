@@ -198,3 +198,11 @@ export function toggleSaved(id) {
 
 // Google Maps directions to a room (opens their app for turn-by-turn)
 export const googleDir = (r) => `https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}`;
+
+// a travel time: "45 min", "1 hr", "3 hr 24 min"
+export const tripTime = (min) => {
+  const m = Math.max(1, Math.round(Number(min) || 0));
+  const h = Math.floor(m / 60),
+    r = m % 60;
+  return h ? h + ' hr' + (r ? ' ' + r + ' min' : '') : m + ' min';
+};

@@ -23,8 +23,9 @@ async function payOf(s, key, rule, stats, last) {
   };
 }
 
-// GET /api/staff/pay (manager): the bonus rule and every Support member's pay this month
-router.get('/pay', requireStaff('money'), async (req, res) => {
+// GET /api/staff/pay (manager): the bonus rule and every Support member's pay this month.
+// Any manager can look; with Money and pay off (main manager's switch) they can't change or pay anything (the routes below)
+router.get('/pay', requireStaff(true), async (req, res) => {
   await freshPayouts();
   const key = monthKey();
   const [rule, stats, last] = await Promise.all([payRule(), chatStats(key), lastPayouts(key)]);

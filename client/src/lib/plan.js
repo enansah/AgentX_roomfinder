@@ -31,9 +31,19 @@ export function planText(p) {
       title: 'GH₵49 a month',
       tag: 'Payment due',
       head: 'Pay within ' + p.graceLeft + (p.graceLeft === 1 ? ' day' : ' days'),
-      sub: (p.paidUntil ? 'Your plan ran out on ' : 'Your free month ended on ') + d(p.paidTo) + '. After ' + d(p.graceEnd) + ', your rooms are hidden from the map.',
+      sub:
+        (p.paidUntil ? 'Your plan ran out on ' : 'Your free month ended on ') +
+        d(p.paidTo) +
+        '. After ' +
+        d(p.graceEnd) +
+        ', your account becomes read only and your rooms may be removed from the map.',
     },
-    paused: { title: 'GH₵49 a month', tag: 'Paused', head: 'Your plan is paused', sub: 'Your rooms are hidden from the map and tenant tools are view only. Pay to bring them back.' },
+    paused: {
+      title: 'GH₵49 a month',
+      tag: 'Unpaid',
+      head: 'Your account is read only',
+      sub: "You can't reply to messages, take calls or text your tenants until you pay. Your rooms may be removed from the map if it stays unpaid. Your tenants can still pay rent in the app.",
+    },
   }[p.state];
 }
 
@@ -50,7 +60,7 @@ export function smsText(s) {
   const next = new Date();
   next.setMonth(next.getMonth() + 1, 1);
   return (
-    (s.incl ? 'Used ' + s.used + ' of ' + s.incl + ' free SMS this month. They start again on ' + fmtD(next) + '.' : 'Your plan is paused, so there are no free SMS this month.') +
+    (s.incl ? 'Used ' + s.used + ' of ' + s.incl + ' free SMS this month. They start again on ' + fmtD(next) + '.' : 'Your plan is unpaid, so there are no free SMS this month.') +
     (s.extra ? ' ' + s.extra + ' bought SMS left. Bought SMS never run out.' : '')
   );
 }

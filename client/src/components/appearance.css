@@ -133,3 +133,84 @@
     animation: none;
   }
 }
+
+/* Appearance in a profile page drops down from its heading; closed, it shows the theme in use */
+.ap-drop {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ap-drop-t {
+  flex: 1;
+  min-width: 0;
+}
+.ap-chev {
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: #8a99a3;
+  transition: transform 0.2s;
+}
+.ap-chev.up {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ap-chev {
+    transition: none;
+  }
+}
+/* the row version, in the Account page's settings list */
+.ap-row {
+  border-top: 1px solid #e1e8ec;
+}
+.ap-row:first-child {
+  border-top: 0;
+}
+.ap-row > .srow {
+  border-top: 0;
+}
+.ap-row-b {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 16px 16px;
+}
+
+/* the choices in a card or row: slide down as they open, back up as they fold */
+.ap-in > .ap-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ap-body {
+  animation: apslide 0.18s ease-out;
+}
+.ap-body.shut {
+  animation: apslideup 0.16s ease-in forwards;
+}
+@keyframes apslide {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes apslideup {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ap-body,
+  .ap-body.shut {
+    animation: none !important;
+  }
+}

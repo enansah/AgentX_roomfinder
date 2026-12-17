@@ -3,6 +3,9 @@ import Icon from '../../components/Icon.jsx';
 import { api } from '../../lib/api.js';
 import { staffInitials, staffWhen } from './staffUtil.js';
 
+// what each kind of row in Needs attention looks like, and where a tap goes
+const ATT = { report: ['flag', 'red', 'reports'], chat: ['chat', 'org', 'chat'], porter: ['speaker', 'org', 'marketers'] };
+
 // Overview: hello line, four number tiles, the team this week (manager) and what needs attention
 export default function StaffOverview({ me, go }) {
   const [d, setD] = useState(null);
@@ -17,10 +20,34 @@ export default function StaffOverview({ me, go }) {
   if (err) return <span className="err">{err}</span>;
   if (!d) return null;
   const tiles = [
-    { label: 'Open reports', value: d.kpis.reports, icon: 'flag', cls: 'red', to: 'reports' },
-    { label: 'Chats waiting', value: d.kpis.chats, icon: 'chat', cls: 'org', to: 'chat' },
-    { label: 'Rooms hidden', value: d.kpis.hidden, icon: 'shield', cls: 'teal', to: 'reports?f=done' },
-    { label: 'Average reply', value: d.kpis.reply || '—', icon: 'calendar', cls: 'grn', to: 'chat' },
+    {
+      label: 'Open reports',
+      value: d.kpis.reports,
+      icon: 'flag',
+      cls: 'red',
+      to: 'reports',
+    },
+    {
+      label: 'Chats waiting',
+      value: d.kpis.chats,
+      icon: 'chat',
+      cls: 'org',
+      to: 'chat',
+    },
+    {
+      label: 'Rooms hidden',
+      value: d.kpis.hidden,
+      icon: 'shield',
+      cls: 'teal',
+      to: 'reports?f=done',
+    },
+    {
+      label: 'Average reply',
+      value: d.kpis.reply || '—',
+      icon: 'calendar',
+      cls: 'grn',
+      to: 'chat',
+    },
   ];
   const most = Math.max(1, ...(d.team || []).map((m) => m.done));
 
@@ -41,70 +68,79 @@ export default function StaffOverview({ me, go }) {
         ))}
       </div>
 
-      {/* the team this week (manager only) */}
-      {d.team && (
-        <div className="card sx-week">
-          <div className="sx-week-h">
-            <b>Team this week</b>
-            <button className="btn ghost sm" onClick={() => go('team')}>
-              Manage team
-            </button>
-          </div>
-          {d.team.map((m) => (
-            <div key={m.id} className="sx-wrow">
-              {/* their picture when they have set one, else their initials */}
-              <span className="sx-wav">
-                {m.photo ? <img className="av-img" src={m.photo} alt="" /> : staffInitials(m.name)}
-                <i className={m.online ? 'on' : ''} />
-              </span>
-              <span className="sx-wt">
-                <span>
-                  <b>{m.name}</b>
-                  <span>{m.done} done · new</span>
-                </span>
-                <i>
-                  <i style={{ width: Math.round((m.done / most) * 100) + '%' }} />
-                </i>
-              </span>
+      {/* the team this week (manager) on the left, what needs attention on the right; one column on phones */}
+      <div className="sx-two">
+        {d.team && (
+          <div className="sx-col">
+            <div className="card sx-week">
+              <div className="sx-week-h">
+                <b>Team this week</b>
+                <button className="btn ghost sm" onClick={() => go('team')}>
+                  Manage team
+                </button>
+              </div>
+              {d.team.map((m) => (
+                <div key={m.id} className="sx-wrow">
+                  {/* their picture when they have set one, else their initials */}
+                  <span className="sx-wav">
+                    {m.photo ? <img className="av-img" src={m.photo} alt="" /> : staffInitials(m.name)}
+                    <i className={m.online ? 'on' : ''} />
+                  </span>
+                  <span className="sx-wt">
+                    <span>
+                      <b>{m.name}</b>
+                      <span>
+                        {m.done} done · {m.reply ? m.reply + ' reply' : 'no chats yet'}
+                      </span>
+                    </span>
+                    <i>
+                      <i
+                        style={{
+                          width: Math.round((m.done / most) * 100) + '%',
+                        }}
+                      />
+                    </i>
+                  </span>
+                </div>
+              ))}
+              {d.pending > 0 && (
+                <button className="sx-pend" onClick={() => go('team')}>
+                  <Icon name="user" size={18} />
+                  <span>
+                    {d.pending} {d.pending === 1 ? 'invite is' : 'invites are'} waiting to be accepted
+                  </span>
+                  <b>View</b>
+                </button>
+              )}
             </div>
-          ))}
-          {d.pending > 0 && (
-            <button className="sx-pend" onClick={() => go('team')}>
-              <Icon name="user" size={18} />
-              <span>
-                {d.pending} {d.pending === 1 ? 'invite is' : 'invites are'} waiting to be accepted
-              </span>
-              <b>View</b>
-            </button>
+          </div>
+        )}
+
+        {/* reports, chats waiting and porters asking to be marketers, newest first */}
+        <div className="sx-col">
+          <h3 className="h3">Needs attention</h3>
+          {d.attention.length === 0 && <div className="card sx-none">All caught up. Nothing waiting.</div>}
+          {d.attention.length > 0 && (
+            <div className="card sx-att">
+              {d.attention.map((a) => {
+                const [ic, cls, to] = ATT[a.kind] || ATT.report;
+                return (
+                  <button key={a.id} onClick={() => go(to)}>
+                    <span className={'sx-kic ' + cls}>
+                      <Icon name={ic} size={18} />
+                    </span>
+                    <span className="sx-att-t">
+                      <b>{a.title}</b>
+                      <small>{a.sub}</small>
+                    </span>
+                    <small className="sx-att-w">{staffWhen(a.at)}</small>
+                  </button>
+                );
+              })}
+            </div>
           )}
         </div>
-      )}
-
-      <h3 className="h3">Needs attention</h3>
-      {d.porters > 0 && (
-        <button className="sx-pend sx-por" onClick={() => go('marketers')}>
-          <Icon name="speaker" size={18} />
-          <span>{d.porters === 1 ? '1 porter is asking to be a marketer' : d.porters + ' porters are asking to be marketers'}</span>
-          <b>View</b>
-        </button>
-      )}
-      {d.attention.length === 0 && !d.porters && <div className="card sx-none">All caught up. Nothing waiting.</div>}
-      {d.attention.length > 0 && (
-        <div className="card sx-att">
-          {d.attention.map((a) => (
-            <button key={a.id} onClick={() => go('reports')}>
-              <span className="sx-kic red">
-                <Icon name="flag" size={18} />
-              </span>
-              <span className="sx-att-t">
-                <b>{a.title}</b>
-                <small>{a.sub}</small>
-              </span>
-              <small className="sx-att-w">{staffWhen(a.at)}</small>
-            </button>
-          ))}
-        </div>
-      )}
+      </div>
     </>
   );
 }

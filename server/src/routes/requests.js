@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { pool, query } from '../db.js';
 import { requireUser } from '../lib/session.js';
 import { sendSms } from '../lib/sms.js';
+import { pushToPhone } from '../lib/push.js';
 import { pausedStop } from '../lib/plan.js';
 import { APP_URL, LINK_DAYS, monthStart, ymd, newRef, dayText, firstName } from '../lib/rent.js';
 
@@ -77,6 +78,8 @@ router.post('/:id/accept', async (req, res) => {
     db.release();
   }
   // tell them (inline for now; goes on the pg-boss queue later)
+  if (joined)
+    pushToPhone(q.phone, { title: 'You got the room', body: `${req.user.name} accepted you as a tenant for ${q.type} · ${q.area}.`, url: '/rent' }, { students: false });
   await sendSms(
     q.phone,
     joined

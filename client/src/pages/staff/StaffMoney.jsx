@@ -130,19 +130,19 @@ export default function StaffMoney() {
   const kinds = d.kinds;
   const kindLabel = (kinds.find(([k]) => k === d.kind) || kinds[0])[1];
   const kpis = [
-    ['Paid through the app', money2(d.kpis.paid), 'cash', '#e4f3f7', '#0e6e8c'],
-    ['AGENTX earned', money2(d.kpis.agx), 'sparkle', '#e9f7ef', '#1e7a48'],
-    ["Provider's 1.95%", money2(d.kpis.charge), 'shield', '#eef2f4', '#52626c'],
-    ['Paid to marketers', money2(d.kpis.marketers), 'speaker', '#fff1e3', '#a3520b'],
-    ['Paid to staff', money2(d.kpis.staff), 'users', '#e4f3f7', '#0e6e8c'],
+    ['Paid through the app', money2(d.kpis.paid), 'cash', '#e4f3f7', '#0e6e8c', 'paid'],
+    ['AGENTX earned', money2(d.kpis.agx), 'sparkle', '#e9f7ef', '#1e7a48', 'agx'],
+    ["Provider's 1.95%", money2(d.kpis.charge), 'shield', '#eef2f4', '#52626c', 'charge'],
+    ['Paid to marketers', money2(d.kpis.marketers), 'speaker', '#fff1e3', '#a3520b', 'mk'],
+    ['Paid to staff', money2(d.kpis.staff), 'users', '#e4f3f7', '#0e6e8c', 'staff'],
   ];
 
   return (
     <>
       {/* totals for this side */}
       <div className="mx-kpis">
-        {kpis.map(([label, value, ic, bg, fg]) => (
-          <div key={label} className="mx-kpi">
+        {kpis.map(([label, value, ic, bg, fg, k]) => (
+          <div key={label} className={'mx-kpi k-' + k}>
             <span className="mx-ic" style={{ background: bg, color: fg }}>
               <Icon name={ic} size={16} />
             </span>

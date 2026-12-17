@@ -4,7 +4,9 @@ import { hash } from './session.js';
 
 // students have no AGENTX account, so they get their own cookie and sessions table
 const COOKIE = 'agx_stu';
-const KEEP_DAYS = 180;
+const KEEP_DAYS = 30; // "keep me signed in": 30 days from the last visit
+const MAX_DAYS = 90; // and never longer than 90 days from signing in
+const ROLL = `least(now() + make_interval(days => ${KEEP_DAYS}), ss.created_at + make_interval(days => ${MAX_DAYS}))`;
 const isProd = process.env.NODE_ENV === 'production';
 
 const readCookie = (req) => {
@@ -15,7 +17,8 @@ const readCookie = (req) => {
   return found ? decodeURIComponent(found[1] || '') : null;
 };
 
-// sign a student in on this device; "keep me signed in" lasts 180 days, otherwise until the browser closes (12 hours at most)
+// sign a student in on this device; "keep me signed in" lasts 30 days from the last visit (90 at most),
+// otherwise until the browser closes (12 hours at most)
 export async function startStudent(res, studentId, keep) {
   const token = crypto.randomBytes(32).toString('base64url');
   await query(
@@ -33,16 +36,28 @@ export async function endStudent(req, res) {
   res.clearCookie(COOKIE, { path: '/' });
 }
 
-// the signed-in student's row for this request, or null
-export async function currentStudent(req) {
+// the signed-in student's row for this request, or null.
+// A "keep me signed in" sign-in (one made for more than a day) is pushed to 30 days from now, once a day at most.
+export async function currentStudent(req, res = null) {
   const token = readCookie(req);
   if (!token) return null;
   const { rows } = await query(
-    `select st.* from hostel_student_sessions ss join hostel_students st on st.id = ss.student_id
+    `select st.*, (ss.expires_at > ss.created_at + interval '1 day' and ss.expires_at < ${ROLL} - interval '1 day') as roll_now
+       from hostel_student_sessions ss join hostel_students st on st.id = ss.student_id
       where ss.token_hash = $1 and ss.expires_at > now()`,
     [hash(token)],
   );
-  return rows[0] || null;
+  const s = rows[0];
+  if (!s) return null;
+  if (s.roll_now) {
+    const { rows: up } = await query(`update hostel_student_sessions ss set expires_at = ${ROLL} where token_hash = $1 returning expires_at`, [hash(token)]).catch(
+      () => ({ rows: [] }),
+    );
+    if (res && up[0])
+      res.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: isProd, path: '/', maxAge: Math.max(0, new Date(up[0].expires_at) - Date.now()) });
+  }
+  delete s.roll_now;
+  return s;
 }
 
 // route guard: a signed-in student (still in the hostel unless left is allowed)
@@ -50,7 +65,7 @@ export const requireStudent =
   (allowLeft = false) =>
   async (req, res, next) => {
     try {
-      const s = await currentStudent(req);
+      const s = await currentStudent(req, res);
       if (!s) return res.status(401).json({ error: 'Please sign in first.' });
       if (s.left_at && !allowLeft) return res.status(403).json({ error: 'You left this hostel.' });
       req.student = s;

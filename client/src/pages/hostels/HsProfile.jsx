@@ -1,22 +1,13 @@
 import { useEffect, useState } from 'react';
+import PhoneAlerts from '../../components/PhoneAlerts.jsx';
 import Icon from '../../components/Icon.jsx';
 import CodeBoxes from '../../components/CodeBoxes.jsx';
-import { useTheme } from '../../lib/theme.jsx';
+import AppearanceCard from '../../components/AppearanceCard.jsx';
 import { uploadFile } from '../../lib/upload.js';
 import { phoneOk, typePhone } from '../../lib/phone.js';
 import { hsFreeBeds, hsInitials } from '../../lib/hostels.js';
 import { useBack } from '../../lib/back.js';
 import { useIconPop } from '../../lib/iconPop.js';
-
-const THEMES = [
-  ['auto', 'Automatic', 'Follows your phone'],
-  ['light', 'Light', 'Always light'],
-  ['dark', 'Dark', 'Always dark'],
-];
-const SIZES = [
-  [false, 'n', 'Normal', 'Standard size'],
-  [true, 'l', 'Large', 'Bigger text and buttons'],
-];
 
 // your picture, or your initials
 export const MeAva = ({ me, cls = 'hs-ava' }) => (
@@ -28,7 +19,6 @@ export const MeAva = ({ me, cls = 'hs-ava' }) => (
 
 // My profile: your card (photo, name, hostel), Edit my details, phone alerts and how AGENTX looks
 export function MeTab({ h, run, say, onEdit }) {
-  const { pref, setPref, textLg, setTextLg } = useTheme();
   const [busy, setBusy] = useState(false);
   const me = h.me;
   const isMgr = h.role === 'manager';
@@ -118,90 +108,47 @@ export function MeTab({ h, run, say, onEdit }) {
         </div>
       )}
 
-      {/* porter: a staff card with the hostel on top */}
+      {/* porter: a staff card with the hostel on top; on tablet and PC, Earn as a marketer and Appearance sit beside it */}
       {!isMgr && (
-        <div className="hs-youp">
-          <div className="hs-youp-top">
-            <Icon name="shield" size={16} />
-            <b>{h.name}</b>
-            <em>Staff</em>
-          </div>
-          <div className="hs-youp-body">
-            {av('hs-youp-av')}
-            <div className="hs-youp-i">
-              <small>Porter</small>
-              <b>{me.name}</b>
-              <span>{typePhone(me.phone)}</span>
-              <span>{me.joined ? 'Active on AGENTX' : 'Invite not accepted yet'}</span>
+        <div className="hs-me2">
+          <div className="hs-youp">
+            <div className="hs-youp-top">
+              <Icon name="shield" size={16} />
+              <b>{h.name}</b>
+              <em>Staff</em>
+            </div>
+            <div className="hs-youp-body">
+              {av('hs-youp-av')}
+              <div className="hs-youp-i">
+                <small>Porter</small>
+                <b>{me.name}</b>
+                <span>{typePhone(me.phone)}</span>
+                <span>{me.joined ? 'Active on AGENTX' : 'Invite not accepted yet'}</span>
+              </div>
+            </div>
+            <div className="hs-youp-foot">
+              <i className="hs-youp-bar" aria-hidden="true" />
+              {acts}
             </div>
           </div>
-          <div className="hs-youp-foot">
-            <i className="hs-youp-bar" aria-hidden="true" />
-            {acts}
+          <div className="hs-me2-side">
+            <MarketerCard run={run} say={say} />
+            <AppearanceCard className="hs-card" />
           </div>
         </div>
       )}
 
-      {!isMgr && <MarketerCard run={run} say={say} />}
-
-      {/* phone alerts need the app on the home screen, which comes later */}
+      {/* phone alerts: new bed requests, fees paid in the app, plan reminders */}
       <div className="hs-card np-hs">
         <div className="np-h">
           <b>Phone alerts</b>
         </div>
         <small className="np-sms">Alerts on this phone, even when the app is closed.</small>
-        <p className="hs-empty">Coming soon. Phone alerts arrive once AGENTX can be added to your home screen.</p>
+        <PhoneAlerts as="user" url="/hostel" />
       </div>
 
-      {/* theme and text size on this device */}
-      <div className="hs-card ap-in">
-        <div className="ap-in-h">
-          <span className="ap-in-ic">
-            <Icon name={pref === 'dark' ? 'moon' : 'sun'} />
-          </span>
-          <span>
-            <b>Appearance</b>
-            <small>How AGENTX looks on this device</small>
-          </span>
-        </div>
-        <span className="ap-lbl">Theme</span>
-        <div className="ap-cards" role="group" aria-label="Theme">
-          {THEMES.map(([k, label, note]) => (
-            <button key={k} className={'ap-card' + (pref === k ? ' on' : '')} aria-pressed={pref === k} onClick={() => setPref(k)}>
-              <span className={'ap-prev ' + k} aria-hidden="true">
-                <i className="ap-l">
-                  <u />
-                  <u />
-                </i>
-                <i className="ap-d">
-                  <u />
-                  <u />
-                </i>
-              </span>
-              <b>{label}</b>
-              <small>{note}</small>
-              <span className="ap-tick">
-                <Icon name="check" size={16} />
-              </span>
-            </button>
-          ))}
-        </div>
-        <span className="ap-lbl">Text size</span>
-        <div className="ap-cards two" role="group" aria-label="Text size">
-          {SIZES.map(([on, k, label, note]) => (
-            <button key={k} className={'ap-card' + (textLg === on ? ' on' : '')} aria-pressed={textLg === on} onClick={() => setTextLg(on)}>
-              <span className={'ap-aa ' + k} aria-hidden="true">
-                Aa
-              </span>
-              <b>{label}</b>
-              <small>{note}</small>
-              <span className="ap-tick">
-                <Icon name="check" size={16} />
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
+      {/* theme and text size on this device: drops down from its heading (the porter's is beside their card) */}
+      {isMgr && <AppearanceCard className="hs-card" />}
     </>
   );
 }

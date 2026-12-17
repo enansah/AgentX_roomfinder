@@ -289,12 +289,11 @@ export function SemesterTab({ h, run, say, onRecord, onBill }) {
             <Icon name="info" size={16} /> Check before you end this semester
           </b>
           <span>
-            Only end it when the semester is really over. Leaving students are removed, and the paid amount of every student who stays starts again from zero.
-            If you end it by mistake, you can reopen the most recent semester from Records by year.
+            End only when the semester is over. Leaving students are removed and fees reset for those who stay. You can reopen it from Records by year.
           </span>
           <span>
-            {no.length ? plural(no.length, 'leaving student') + ' will be removed and their beds freed.' : 'No one is leaving.'} Fees start again for the{' '}
-            {yes.length + none.length} who stay. This semester is saved in Records by year, under {yy(h.sem.year)}.
+            {no.length ? plural(no.length, 'leaving student') + ' removed, beds freed.' : 'No one leaving.'}{' '}
+            {yes.length + none.length ? 'Fees reset for ' + plural(yes.length + none.length, 'student') + '. ' : ''}Saved under {yy(h.sem.year)} in Records by year.
             {stayOwe ? ' ' + money(stayOwe) + ' still unpaid by students who stay moves to the new semester as old debt.' : ''}
             {leaveOwe ? ' ' + money(leaveOwe) + ' owed by leaving students stays on the record.' : ''}
           </span>

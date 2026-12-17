@@ -72,7 +72,7 @@ export default function LegalBox({ start = 'terms', who = 'landlord', onClose })
               <p>{p}</p>
             </div>
           ))}
-          <p className="lg-note">Written in plain words. A lawyer checks the final version before launch. Last updated {LEGAL_DATE}.</p>
+          <p className="lg-note">Last updated {LEGAL_DATE}.</p>
         </div>
       </div>
     </div>

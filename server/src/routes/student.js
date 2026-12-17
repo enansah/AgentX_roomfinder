@@ -151,7 +151,7 @@ router.get('/me', requireStudent(true), async (req, res) => {
     // notices to everyone or to the student's block
     query(
       `select n.id, n.text, n.to_block, n.created_at, exists (select 1 from hostel_notice_seen x where x.notice_id = n.id and x.student_id = $3) as seen
-         from hostel_notices n where n.hostel_id = $1 and (n.to_block = 'all' or n.to_block = $2) order by n.created_at desc, n.id desc limit 50`,
+         from hostel_notices n where n.hostel_id = $1 and (n.to_block = 'all' or $2 = any(string_to_array(n.to_block, ','))) order by n.created_at desc, n.id desc limit 50`,
       [h.id, block, s.id],
     ),
     // bank payments they told the hostel about, and the problems they reported
@@ -201,7 +201,7 @@ router.post('/seen', requireStudent(), async (req, res) => {
   await query(
     `insert into hostel_notice_seen (notice_id, student_id)
      select n.id, $2 from hostel_notices n left join hostel_rooms r on r.id = $3
-      where n.hostel_id = $1 and (n.to_block = 'all' or n.to_block = r.block) on conflict do nothing`,
+      where n.hostel_id = $1 and (n.to_block = 'all' or r.block = any(string_to_array(n.to_block, ','))) on conflict do nothing`,
     [s.hostel_id, s.id, s.room_id],
   );
   res.json({ ok: true });
@@ -443,7 +443,7 @@ router.post('/logout', async (req, res) => {
 
 // GET /api/student/who: is a student signed in here (for the welcome page); never an error
 router.get('/who', async (req, res) => {
-  const s = await currentStudent(req);
+  const s = await currentStudent(req, res); // (also keeps "keep me signed in" going)
   res.json({ signedIn: !!s, left: !!s?.left_at, first: s ? firstName(s.name) : '' });
 });
 

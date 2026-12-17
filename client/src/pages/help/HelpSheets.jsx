@@ -44,10 +44,11 @@ export function HelpSheet({ onClose, onLeave = onClose, helpPath, corner = '' })
 }
 
 // Help for hostel staff: live chat with the AGENTX team, Rate AGENTX, email
-export function HostelHelpSheet({ onClose, corner = '' }) {
+// as/ratePath: students chat and rate as themselves (as="student", ratePath="/student/feedback")
+export function HostelHelpSheet({ onClose, corner = '', as, ratePath }) {
   const [sub, setSub] = useState('');
-  if (sub === 'chat') return <HelpChat onClose={() => setSub('')} corner={corner && 'next'} />;
-  if (sub === 'rate') return <RateSheet onClose={() => setSub('')} corner={corner && 'next'} />;
+  if (sub === 'chat') return <HelpChat as={as} onClose={() => setSub('')} corner={corner && 'next'} />;
+  if (sub === 'rate') return <RateSheet path={ratePath} onClose={() => setSub('')} corner={corner && 'next'} />;
   return (
     <Sheet title="Help" onClose={onClose} corner={corner}>
       <div className="card" style={{ overflow: 'hidden' }}>

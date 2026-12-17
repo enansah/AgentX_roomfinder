@@ -1,4 +1,4 @@
-// Terms of use and privacy policy for landlords, in plain words. A lawyer checks the final version before launch.
+// Terms of use and privacy policies for every AGENTX side (landlords, renters, hostel managers, students, marketers).
 export const LEGAL_DATE = '1 December 2026';
 
 export const LANDLORD_TERMS = [
@@ -11,7 +11,7 @@ export const LANDLORD_TERMS = [
   [
     'calendar',
     'Your plan',
-    "Your first month is free. After that, AGENTX charges GH₵49 a month for your rooms on the map and your tenant and rent page. You can pay 1, 3, 6 or 12 months at a time with MoMo. If you don't pay within 7 days of the due date, your rooms are hidden from the map and your tenant tools become view only until you pay.",
+    "Your first month is free. After that, AGENTX charges GH₵49 a month for your rooms on the map and your tenant and rent page. You can pay 1, 3, 6 or 12 months at a time with MoMo. If you don't pay within 7 days of the due date, your account becomes read only until you pay: you can't reply to messages, take calls or text your tenants, and your tenant tools become view only. Your tenants can still pay you rent in the app, and your rooms may be removed from the map while it stays unpaid.",
   ],
   [
     'cash',

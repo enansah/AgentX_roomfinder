@@ -1,13 +1,32 @@
 import { query } from '../db.js';
 import { currentUser } from './session.js';
 import { currentStudent } from './studentSession.js';
-import { MAIN_SQL, canDo, currentStaff, staffById } from './staffSession.js';
+import { MAIN_SQL, canDo, currentStaff, logStaff, staffById } from './staffSession.js';
 
 // Help live chat over the "/help" socket: people in the app (accounts and hostel students) and the staff team.
 // Rooms: "p:u:<id>" / "p:s:<id>" for a person, "x:<id>" for one staff member, "staff" for the whole team.
 
 let nsp = null;
 const staffOn = new Map(); // staff id -> open staff-site pages
+const leaving = new Map(); // staff id -> { at, timer }: their last staff-site page closed a moment ago
+
+// after the last staff-site page closes: still "Online" for this long (a reload or a short drop), and after
+// STAFF_GONE_MS their open chats go back to Waiting for the team, as if they had signed out
+const STAFF_GRACE_MS = 60 * 1000;
+const STAFF_GONE_MS = 2 * 60 * 1000;
+
+// SQL: is this staff member (s) Online? Active, not Away, and the staff site open now (or closed under a minute ago).
+// The ids come from this server's own lists, so they are plain numbers.
+export function onlineSql() {
+  const now = Date.now();
+  const ids = [...staffOn.keys(), ...[...leaving].filter(([, l]) => now - l.at < STAFF_GRACE_MS).map(([id]) => id)]
+    .map(Number)
+    .filter(Number.isSafeInteger);
+  return `(s.active and not s.away and s.id = any(array[${ids.join(',')}]::bigint[]))`;
+}
+
+// staff-site pages this staff member has open now (signing out on one device keeps chats when another is open)
+export const staffPages = (staffId) => staffOn.get(String(staffId)) || 0;
 
 export const roomOf = (chat) => (chat.user_id ? 'p:u:' + chat.user_id : 'p:s:' + chat.student_id);
 export const toPerson = (chat, event, data) => nsp && nsp.to(roomOf(chat)).emit(event, data);
@@ -102,7 +121,7 @@ export async function releaseChats(staffId) {
 async function whoIs(socket) {
   const as = socket.handshake.auth?.as;
   if (as === 'staff') {
-    const s = await currentStaff(socket.request);
+    const s = await currentStaff(socket.request, false);
     return s && { kind: 'staff', id: String(s.id), role: s.role };
   }
   if (as === 'student') {
@@ -135,6 +154,11 @@ export function startHelp(io) {
       socket.join('x:' + w.id);
       socket.join('staff');
       staffOn.set(w.id, (staffOn.get(w.id) || 0) + 1);
+      // back within the two minutes: their chats stay theirs
+      if (leaving.has(w.id)) {
+        clearTimeout(leaving.get(w.id).timer);
+        leaving.delete(w.id);
+      }
       sayTeam().catch(() => {});
       // staff typing in a chat: the person sees "typing…"
       socket.on('help:typing', async ({ chatId } = {}) => {
@@ -144,7 +168,23 @@ export function startHelp(io) {
       socket.on('disconnect', () => {
         const left = (staffOn.get(w.id) || 1) - 1;
         if (left > 0) staffOn.set(w.id, left);
-        else staffOn.delete(w.id);
+        else {
+          staffOn.delete(w.id);
+          // last page closed without signing out: Offline after a minute, open chats back to Waiting after two
+          const timer = setTimeout(async () => {
+            leaving.delete(w.id);
+            if (staffOn.has(w.id)) return;
+            try {
+              const back = await releaseChats(w.id);
+              if (back) await logStaff(w.id, `Set to Offline (closed the staff site). ${back} open ${back === 1 ? 'chat' : 'chats'} went back to Waiting`);
+              sayTeam().catch(() => {});
+            } catch (e) {
+              console.error('[help] could not return chats to Waiting:', e.message);
+            }
+          }, STAFF_GONE_MS);
+          timer.unref?.();
+          leaving.set(w.id, { at: Date.now(), timer });
+        }
         sayTeam().catch(() => {});
       });
       return;
