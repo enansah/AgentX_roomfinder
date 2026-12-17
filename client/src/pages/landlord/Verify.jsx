@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import AuthCard from '../../components/AuthCard.jsx';
-import { ID_STEPS, CardStep, FaceStep, DoneStep, saveCard } from '../../components/IdSteps.jsx';
+import { ID_STEPS, CardStep, FaceStep, DoneStep, WaitStep, saveCard } from '../../components/IdSteps.jsx';
+import { api } from '../../lib/api.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../lib/toast.jsx';
 import { useBack } from '../../lib/back.js';
@@ -12,7 +13,8 @@ const GATES = {
   addTenant: { reason: 'Finish verifying before you add tenants.', then: '/landlord/tenants/new' },
 };
 
-// Verify your identity: Ghana Card → face check → verified
+// Verify your identity: Ghana Card → face check → waiting for AGENTX staff (step 6) → verified (they get an SMS).
+// While developing the check passes straight away (step 5).
 export default function Verify() {
   const nav = useNavigate();
   const say = useToast();
@@ -29,6 +31,17 @@ export default function Verify() {
   // phone Back from the selfie goes back to the card photo
   useBack(() => (setError(''), setStep(3)), step === 4 && face < 100);
   const [busy, setBusy] = useState(false);
+  const [sentBack, setSentBack] = useState(''); // why staff sent the last try back
+
+  // already sent and waiting, or sent back with a reason
+  useEffect(() => {
+    if (user.verified) return;
+    api('/verify/status')
+      .then((d) => (d.status === 'pending' ? setStep(6) : d.status === 'rejected' && setSentBack(d.reason || 'Something was not clear')))
+      .catch(() => {});
+  }, [user.verified]);
+  // the selfie went to staff, or (while developing) passed
+  const sent = (u, pending) => (pending ? setStep(6) : setUser(u));
 
   // what the main button does on each step
   const next = async () => {
@@ -46,6 +59,8 @@ export default function Verify() {
     } else if (step === 4) {
       if (face < 100) return setError('Finish the face check');
       setStep(5);
+    } else if (step === 6) {
+      nav(from, { replace: true });
     } else {
       say('You are verified. Thank you.');
       nav(gate?.then || from, { replace: true });
@@ -54,9 +69,11 @@ export default function Verify() {
 
   return (
     <AuthCard
-      title={step === 5 ? 'You are verified' : 'Verify your identity'}
-      stepLabel={step === 5 ? 'All done' : `Step ${step - 2} of 2`}
-      progress={Math.round(((step + 1) / 6) * 100)}
+      title={step === 5 ? 'You are verified' : step === 6 ? 'Waiting for review' : 'Verify your identity'}
+      stepLabel={step === 5 ? 'All done' : step === 6 ? 'Sent' : `Step ${step - 2} of 2`}
+      progress={Math.min(100, Math.round(((step + 1) / 6) * 100))}
+      segs={2}
+      filled={Math.min(Math.max(step - 2, 0), 2)}
       steps={ID_STEPS}
       current={step}
       icon={step === 3 ? 'file' : null}
@@ -64,13 +81,14 @@ export default function Verify() {
       busy={busy}
       closeTo={from}
       onBack={step === 4 && face < 100 ? () => (setError(''), setStep(3)) : null}
-      nextLabel={step === 5 ? 'Continue' : 'Next'}
+      nextLabel={step === 5 ? 'Continue' : step === 6 ? 'Done' : 'Next'}
       nextDisabled={step === 4 && face < 100}
       onNext={next}
     >
-      {step === 3 && <CardStep reason={gate?.reason} card={card} onCard={(v) => (setCard(v), setError(''))} photo={photo} onPhoto={(f) => (setPhoto(f), setError(''))} />}
-      {step === 4 && <FaceStep face={face} setFace={setFace} onError={setError} onVerified={setUser} />}
+      {step === 3 && <CardStep reason={gate?.reason} sentBack={sentBack} card={card} onCard={(v) => (setCard(v), setError(''))} photo={photo} onPhoto={(f) => (setPhoto(f), setError(''))} />}
+      {step === 4 && <FaceStep face={face} setFace={setFace} onError={setError} onVerified={sent} />}
       {step === 5 && <DoneStep name={user.name} role={user.role} />}
+      {step === 6 && <WaitStep name={user.name} />}
     </AuthCard>
   );
 }

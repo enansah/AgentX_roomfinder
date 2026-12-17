@@ -98,6 +98,7 @@ export default function Account() {
   if (!data) return <div className="page-in muted">Loading your account…</div>;
 
   const u = data.user;
+  const idSt = data.id?.status || 'none'; // the Ghana Card check: none, pending, approved or rejected
   // tenants only: no rooms or payout; their pages sit outside /landlord
   const isLandlord = hasRole(u, 'landlord');
   const acctPath = isLandlord ? '/landlord/account' : '/account';
@@ -129,6 +130,8 @@ export default function Account() {
               <span className="badge">
                 <Icon name="shield" size={14} /> Verified
               </span>
+            ) : idSt === 'pending' ? (
+              <span className="badge acc-wait">Being checked</span>
             ) : (
               <span className="badge acc-unv">Not verified</span>
             )}
@@ -166,21 +169,35 @@ export default function Account() {
             <div className="acc-idrow">
               <Icon name="user" />
               <span className="grow">Face check</span>
-              <b className={u.verified ? 'acc-ok' : 'acc-todo'}>{u.verified ? 'Done' : 'Not done yet'}</b>
+              <b className={u.verified ? 'acc-ok' : idSt === 'pending' ? 'acc-wait-t' : 'acc-todo'}>
+                {u.verified ? 'Done' : idSt === 'pending' ? 'Being checked' : idSt === 'rejected' ? 'Sent back' : 'Not done yet'}
+              </b>
             </div>
             <div className="acc-idrow">
               <Icon name="phone" />
               <span className="grow">Phone number</span>
               <b className="acc-ok">Checked</b>
             </div>
-            {!u.verified && (
-              <Link to="/landlord/verify" state={{ from: acctPath }} className="idv">
+            {/* waiting for AGENTX staff: nothing to do but wait for the SMS */}
+            {!u.verified && idSt === 'pending' && (
+              <div className="idv idv-wait" role="status">
                 <span className="idv-ic">
-                  <Icon name="shield" />
+                  <Icon name="clock" />
                 </span>
                 <span className="idv-t">
-                  <b>Verify with your Ghana Card</b>
-                  <small>About 2 minutes. It keeps your account and your rent safe.</small>
+                  <b>We're checking your details</b>
+                  <small>You'll get an SMS when it's done. Until then you can't list rooms or add tenants.</small>
+                </span>
+              </div>
+            )}
+            {!u.verified && idSt !== 'pending' && (
+              <Link to="/landlord/verify" state={{ from: acctPath }} className={'idv' + (idSt === 'rejected' ? ' idv-back' : '')}>
+                <span className="idv-ic">
+                  <Icon name={idSt === 'rejected' ? 'info' : 'shield'} />
+                </span>
+                <span className="idv-t">
+                  <b>{idSt === 'rejected' ? 'Send your Ghana Card again' : 'Verify with your Ghana Card'}</b>
+                  <small>{idSt === 'rejected' ? (data.id?.reason || 'Something was not clear') + '.' : 'About 2 minutes. It keeps your account and your rent safe.'}</small>
                 </span>
                 <Icon name="next" />
               </Link>

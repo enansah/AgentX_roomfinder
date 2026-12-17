@@ -4,7 +4,7 @@ import AuthCard from '../../components/AuthCard.jsx';
 import PhoneField from '../../components/PhoneField.jsx';
 import CodeField from '../../components/CodeField.jsx';
 import LegalBox from '../../components/LegalBox.jsx';
-import { ID_STEPS, CardStep, FaceStep, DoneStep, VerifyLater, saveCard } from '../../components/IdSteps.jsx';
+import { ID_STEPS, CardStep, FaceStep, DoneStep, WaitStep, VerifyLater, saveCard } from '../../components/IdSteps.jsx';
 import { api } from '../../lib/api.js';
 import { phoneOk } from '../../lib/phone.js';
 import { useAuth } from '../../lib/auth.jsx';
@@ -20,6 +20,7 @@ export default function JoinLandlord() {
   const mk = (useSearchParams()[0].get('mk') || '').toUpperCase().slice(0, 12);
   const [f, setF] = useState({ name: '', marketerCode: mk, agreed: false, phone: '', code: '', card: '', photo: null });
   const [face, setFace] = useState(0);
+  const [waiting, setWaiting] = useState(false); // the selfie went to AGENTX staff for review
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [devCode, setDevCode] = useState('');
@@ -48,6 +49,10 @@ export default function JoinLandlord() {
     if (step === 4) {
       if (face < 100) return setError('Finish the face check');
       return setStep(5);
+    }
+    if (step === 5 && waiting) {
+      say("Account created. We'll SMS you when your Ghana Card check is done.");
+      return nav('/landlord');
     }
     if (step === 5) {
       say('Account verified.');
@@ -82,9 +87,11 @@ export default function JoinLandlord() {
 
   return (
     <AuthCard
-      title={step === 5 ? 'You are verified' : 'Create your account'}
-      stepLabel={step === 5 ? 'All done' : `Step ${step + 1} of 5`}
+      title={step === 5 ? (waiting ? 'Waiting for review' : 'You are verified') : 'Create your account'}
+      stepLabel={step === 5 ? (waiting ? 'Sent' : 'All done') : `Step ${step + 1} of 5`}
       progress={Math.round(((step + 1) / 6) * 100)}
+      segs={5}
+      filled={Math.min(step + 1, 5)}
       steps={ID_STEPS}
       current={step}
       icon={['user', 'phone', 'chat', 'file'][step]}
@@ -149,10 +156,10 @@ export default function JoinLandlord() {
       {step === 3 && <CardStep card={f.card} onCard={(v) => (set('card')(v), setError(''))} photo={f.photo} onPhoto={(p) => (set('photo')(p), setError(''))} />}
 
       {/* step 5: face check */}
-      {step === 4 && <FaceStep face={face} setFace={setFace} onError={setError} onVerified={setUser} />}
+      {step === 4 && <FaceStep face={face} setFace={setFace} onError={setError} onVerified={(u, pending) => (pending ? (setWaiting(true), setStep(5)) : setUser(u))} />}
 
       {/* verified */}
-      {step === 5 && <DoneStep name={f.name} role={user?.role} />}
+      {step === 5 && (waiting ? <WaitStep name={f.name} /> : <DoneStep name={f.name} role={user?.role} />)}
 
       {/* the account already exists here, so the checks can wait */}
       {(step === 3 || step === 4) && face < 100 && (

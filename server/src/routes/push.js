@@ -3,7 +3,7 @@ import { currentUser } from '../lib/session.js';
 import { currentStudent } from '../lib/studentSession.js';
 import { currentStaff } from '../lib/staffSession.js';
 import { currentMarketer } from '../lib/marketerSession.js';
-import { dropPush, hasPush, pushKey, savePush, sendPush } from '../lib/push.js';
+import { dropPush, hasPush, hostelSender, pushKey, savePush, sendPush } from '../lib/push.js';
 
 // Phone alerts: the switch in the "Phone alerts" cards turns them on or off for this phone.
 // as: whose page it is ('user' for app accounts and hostel managers, 'student', 'staff', 'marketer')
@@ -21,7 +21,7 @@ async function ownerOf(req, res) {
   if (!FIND[as]) return res.status(400).json({ error: 'Which page is this for?' }), null;
   const who = await FIND[as](req);
   if (!who) return res.status(401).json({ error: 'Please sign in first.' }), null;
-  return { kind: as, id: who.id };
+  return { kind: as, id: who.id, hostelId: as === 'student' ? who.hostel_id : null };
 }
 
 // GET /api/push/key: the public key phones need to turn alerts on (null: alerts aren't set up on this server yet)
@@ -54,11 +54,12 @@ router.post('/off', async (req, res) => {
   res.json({ on: false });
 });
 
-// POST /api/push/test { as }: a test alert to this person's phones
+// POST /api/push/test { as }: a test alert to this person's phones (a student's comes from their hostel, as its alerts do)
 router.post('/test', async (req, res) => {
   const o = await ownerOf(req, res);
   if (!o) return;
-  const n = await sendPush(o.kind, o.id, { title: 'AGENTX', body: 'Phone alerts are on. This is how they look.', url: req.body?.url || '/', tag: 'test' });
+  const from = o.hostelId ? await hostelSender(o.hostelId) : undefined;
+  const n = await sendPush(o.kind, o.id, { from, title: 'AGENTX', body: 'Phone alerts are on. This is how they look.', url: req.body?.url || '/', tag: 'test' });
   if (!n) return res.status(400).json({ error: 'No phone got it. Turn alerts on first, then try again.' });
   res.json({ sent: n });
 });

@@ -785,3 +785,33 @@ button.srow:hover {
     animation: none;
   }
 }
+
+/* the Ghana Card check is with AGENTX staff, or was sent back */
+.badge.acc-wait {
+  background: #fff1e3;
+  border-color: #f6d7ae;
+  color: #a3520b;
+}
+.acc-wait-t {
+  color: #a3520b;
+}
+.idv-wait {
+  cursor: default;
+}
+.idv-wait:hover {
+  background: #fff6ec;
+}
+.idv-back {
+  background: #fdecec;
+  border-top-color: #f3c4c4;
+}
+.idv-back:hover {
+  background: #fbe0e0;
+}
+.idv-back .idv-ic {
+  background: #c43d3d;
+  color: #fff;
+}
+.idv-back .idv-t small {
+  color: #8a1f1f;
+}

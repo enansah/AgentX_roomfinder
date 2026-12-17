@@ -480,6 +480,27 @@
 :root[data-theme='dark'] .auth-page.auth-nodots .auth-card .auth-band {
   background: linear-gradient(135deg, #083f52 0%, #0e6e8c 60%, #13917a 100%);
 }
+:root[data-theme='dark'] .auth-bar.auth-segs {
+  background: none !important;
+}
+:root[data-theme='dark'] .auth-bar.auth-segs i {
+  background-color: rgba(255, 255, 255, 0.22) !important;
+  background-image: linear-gradient(var(--orange, #f08a24), var(--orange, #f08a24)) !important;
+}
+:root[data-theme='dark'] .id-wait .id-done-ic {
+  background: #f08a24;
+  color: #2b1600;
+}
+:root[data-theme='dark'] .badge.id-wait-b {
+  background: #291d14;
+  border-color: #4a3014;
+  color: #d59156;
+}
+:root[data-theme='dark'] .id-back {
+  background: #2d1e1e;
+  border: 1px solid #5d3535;
+  color: #ebaaaa;
+}
 /* ---------- layouts/landlord.css ---------- */
 :root[data-theme='dark'] .ll {
   background: #1a1d1f;
@@ -1354,6 +1375,31 @@
   background: none;
   color: #5cadc6;
 }
+:root[data-theme='dark'] .badge.acc-wait {
+  background: #291d14;
+  border-color: #4a3014;
+  color: #d59156;
+}
+:root[data-theme='dark'] .acc-wait-t {
+  color: #d59156;
+}
+:root[data-theme='dark'] .idv-wait:hover {
+  background: #221a14;
+}
+:root[data-theme='dark'] .idv-back {
+  background: #2d1e1e;
+  border-top-color: #5d3535;
+}
+:root[data-theme='dark'] .idv-back:hover {
+  background: #3b2525;
+}
+:root[data-theme='dark'] .idv-back .idv-ic {
+  background: #c43d3d;
+  color: #fff;
+}
+:root[data-theme='dark'] .idv-back .idv-t small {
+  color: #ebaaaa;
+}
 /* ---------- pages/landlord/tenants.css ---------- */
 :root[data-theme='dark'] .tn-h1-ic {
   background: #172327;
@@ -2152,6 +2198,11 @@
 }
 :root[data-theme='dark'] .wc-go {
   color: #9aa8b0;
+}
+@media (min-width: 1100px) {
+  :root[data-theme='dark'] .welcome::before {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1.2px, transparent 1.2px);
+  }
 }
 /* ---------- pages/rooms/find.css ---------- */
 :root[data-theme='dark'] .fx {
@@ -3034,6 +3085,13 @@
   :root[data-theme='dark'] .ijpage .ij-band::after {
     background: radial-gradient(circle, rgba(240, 138, 36, 0.35) 0%, rgba(240, 138, 36, 0) 65%);
   }
+}
+:root[data-theme='dark'] .ij-bar.ij-segs {
+  background: none !important;
+}
+:root[data-theme='dark'] .ij-bar.ij-segs i {
+  background-color: rgba(255, 255, 255, 0.22) !important;
+  background-image: linear-gradient(#f08a24, #f08a24) !important;
 }
 /* ---------- pages/chat/chat.css ---------- */
 :root[data-theme='dark'] .lc-page {
@@ -6961,6 +7019,47 @@
     background: radial-gradient(ellipse 75% 260px at 50% 100%, rgba(90, 205, 235, 0.18), rgba(40, 170, 210, 0.06) 45%, transparent 75%);
   }
 }
+:root[data-theme='dark'] .idc-h {
+  border: 0;
+  background: none;
+  color: inherit;
+}
+:root[data-theme='dark'] .idc-ic {
+  background: #291d14;
+  color: #d59156;
+}
+:root[data-theme='dark'] .idc-chev {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .idc-facts > span {
+  background: #1a1d1e;
+}
+:root[data-theme='dark'] .idc-facts small {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .idc-pics img {
+  background: #1b2328;
+}
+:root[data-theme='dark'] .idc-pics figcaption {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .idc-tip,
+:root[data-theme='dark'] .idc-fine {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .idc-drow + .idc-drow {
+  border-top: 1px solid #242a2d;
+}
+:root[data-theme='dark'] .idc-r {
+  border: 1px solid #272e32;
+}
+:root[data-theme='dark'] .idc-r.on {
+  border-color: #eb8787;
+  background: #2d1e1e;
+}
+:root[data-theme='dark'] .idc-r input {
+  accent-color: #eb8787;
+}
 /* ---------- pages/partners/partners.css ---------- */
 :root[data-theme='dark'] .mp2-page {
   background: linear-gradient(160deg, #083f52 0%, #0e6e8c 55%, #13917a 100%) fixed;
@@ -7350,3 +7449,23 @@ html:root[data-theme='dark'] .hs-root .hs-stu .hs-compose .hs-ret.hs-ret-no.on {
   background: #e0742a !important;
   border-color: #e0742a !important;
 }
+
+/* landlord ID check sent back: readable red on dark */
+:root[data-theme='dark'] .id-back {
+  background: #3a1a1a;
+  border-color: #6b2b2b;
+  color: #ffb4b4;
+}
+:root[data-theme='dark'] .idv-back,
+:root[data-theme='dark'] .idv-back:hover {
+  background: #3a1a1a;
+  border-top-color: #6b2b2b;
+}
+:root[data-theme='dark'] .idv-back .idv-t small {
+  color: #ffb4b4;
+}
+:root[data-theme='dark'] .idc-r.on {
+  background: #3a1a1a;
+  border-color: #c43d3d;
+}
+

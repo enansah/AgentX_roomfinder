@@ -14,6 +14,7 @@ import StaffProfile from './StaffProfile.jsx';
 import StaffLog from './StaffLog.jsx';
 import StaffReports from './StaffReports.jsx';
 import StaffRatings from './StaffRatings.jsx';
+import StaffIds from './StaffIds.jsx';
 import StaffChat from './StaffChat.jsx';
 import StaffMoney from './StaffMoney.jsx';
 import StaffMarketers from './StaffMarketers.jsx';
@@ -38,6 +39,7 @@ const VIEWS = {
   marketers: ['Marketers', 'speaker'],
   team: ['Team', 'users'],
   ratings: ['Ratings', 'star'],
+  ids: ['ID checks', 'shield'], // (Landlord checks in the menu; shorter here so it fits beside Online on phones)
   log: ['Activity log', 'file'],
   profile: ['Your profile', 'user'],
   more: ['More', 'list'],
@@ -136,7 +138,7 @@ function StaffShell({ me, setMe, shut, toggleRail }) {
   const loc = useLocation();
   const param = useParams().view || 'home';
   // the More and Money pages (lists of pages) are for phones only; on tablets and PCs their pages are in the side menu
-  const ok = VIEWS[param] && (!MGR_ONLY[param] || can(MGR_ONLY[param]));
+  const ok = VIEWS[param] && (!MGR_ONLY[param] || can(MGR_ONLY[param])) && (param !== 'ids' || !!me.can?.ids);
   const view = !ok || (param === 'more' && wide) ? 'home' : param === 'money-menu' && wide && !sideways ? 'money' : param;
   const popRef = useIconPop(view, view === 'home'); // page entry: every icon on Overview, cards slide in on every page
   const [menu, setMenu] = useState('');
@@ -169,6 +171,16 @@ function StaffShell({ me, setMe, shut, toggleRail }) {
   useEffect(() => {
     countReps();
   }, [view, countReps]);
+
+  // landlord checks waiting, on the Landlord checks button (only for staff who review them)
+  const [idsN, setIdsN] = useState(0);
+  const mayIds = !!me.can?.ids;
+  useEffect(() => {
+    if (mayIds)
+      api('/staff/ids')
+        .then((d) => setIdsN(d.waiting.length))
+        .catch(() => {});
+  }, [view, mayIds]);
 
   // unread chats on the Chat button: chats waiting or with me that have new messages, plus Team chat
   const countChats = useCallback(() => {
@@ -234,6 +246,7 @@ function StaffShell({ me, setMe, shut, toggleRail }) {
             ...(can('money') ? [MONEY] : []),
             it('marketers', 'Marketers', 'speaker'),
             ...(can('team') ? [it('team', 'Team', 'user')] : []),
+            ...(mayIds ? [it('ids', 'Landlord checks', 'shield', idsN)] : []),
             it('ratings', 'Ratings', 'star'),
             it('log', 'Log', 'file'),
           ]
@@ -242,15 +255,22 @@ function StaffShell({ me, setMe, shut, toggleRail }) {
             more([
               ['marketers', 'Marketers', 'speaker'],
               ...(can('team') ? [['team', 'Team', 'user']] : []),
+              ...(mayIds ? [['ids', 'Landlord checks', 'shield']] : []),
               ['ratings', 'Ratings', 'star'],
               ['log', 'Activity log', 'file'],
             ]),
           ]
       : wide
-        ? [it('marketers', 'Marketers', 'speaker'), it('ratings', 'Ratings', 'star'), it('log', 'Log', 'file')]
+        ? [
+            it('marketers', 'Marketers', 'speaker'),
+            ...(mayIds ? [it('ids', 'Landlord checks', 'shield', idsN)] : []),
+            it('ratings', 'Ratings', 'star'),
+            it('log', 'Log', 'file'),
+          ]
         : [
             it('marketers', 'Marketers', 'speaker'),
             more([
+              ...(mayIds ? [['ids', 'Landlord checks', 'shield']] : []),
               ['ratings', 'Ratings', 'star'],
               ['log', 'Activity log', 'file'],
             ]),
@@ -306,6 +326,7 @@ function StaffShell({ me, setMe, shut, toggleRail }) {
         {view === 'reports' && <StaffReports onChange={countReps} go={go} />}
         {view === 'chat' && <StaffChat me={me} socket={socket} wide={wide} onChange={countChats} />}
         {view === 'ratings' && <StaffRatings />}
+        {view === 'ids' && <StaffIds onChange={setIdsN} />}
         {view === 'money' && <StaffMoney />}
         {view === 'marketers' && <StaffMarketers me={me} />}
         {(view === 'more' || view === 'money-menu') && (

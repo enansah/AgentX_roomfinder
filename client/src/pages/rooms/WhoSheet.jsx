@@ -64,6 +64,8 @@ export default function WhoSheet({ onDone, onClose }) {
       label="Tell landlords who you are"
       stepText={'Step ' + (step + 1) + ' of 2'}
       pct={step ? 75 : 35}
+      segs={2}
+      filled={step + 1}
       onClose={onClose}
       error={error}
       canBack={step === 1}

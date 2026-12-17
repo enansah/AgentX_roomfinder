@@ -953,3 +953,61 @@
   background: linear-gradient(135deg, #083f52 0%, #0e6e8c 60%, #13917a 100%);
   animation: none;
 }
+
+/* the step bar in parts, one per step (like the student join): done and current parts fill orange */
+.auth-bar.auth-segs {
+  display: flex;
+  gap: 6px;
+  background: none !important;
+  overflow: visible;
+}
+.auth-bar.auth-segs i {
+  flex: 1;
+  height: 100%;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.22) !important;
+  background-image: linear-gradient(var(--orange, #f08a24), var(--orange, #f08a24)) !important;
+  background-repeat: no-repeat !important;
+  background-size: 0% 100% !important;
+  transition: background-size 0.35s ease;
+}
+.auth-bar.auth-segs i.on {
+  background-size: 100% 100% !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-bar.auth-segs i {
+    transition: none;
+  }
+}
+
+/* waiting for AGENTX staff to check the Ghana Card and selfie */
+.id-wait .id-done-ic {
+  background: #f08a24;
+  color: #2b1600;
+}
+.badge.id-wait-b {
+  background: #fff1e3;
+  border-color: #f6d7ae;
+  color: #a3520b;
+}
+/* the last try was sent back by staff, with the reason */
+.id-back {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fdecec;
+  border: 1px solid #f3c4c4;
+  color: #8a1f1f;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.id-back .icon {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+.id-back b {
+  display: block;
+  font-size: 14px;
+}

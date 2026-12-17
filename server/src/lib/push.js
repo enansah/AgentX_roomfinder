@@ -20,6 +20,30 @@ if (PUB && PRIV) {
 export const pushKey = () => (pushOn ? PUB : null);
 
 export const KINDS = ['user', 'student', 'staff', 'marketer'];
+
+// A hostel as the sender of an alert: its name goes before AGENTX in the title, and its logo is the picture,
+// or (no logo) a card with its initials in its colour, drawn by the worker. h: a hostels row.
+export function fromHostel(h) {
+  if (!h?.name) return undefined;
+  const hex = (x) => (/^#[0-9a-f]{6}$/i.test(x || '') ? x : '');
+  const g = String(h.grad || '').match(/#[0-9a-f]{6}/gi) || [];
+  const color = hex(h.color) || hex(g[0]) || '#6b3fa0';
+  return {
+    name: String(h.name).slice(0, 60),
+    logo: typeof h.logo_url === 'string' && /^\/uploads\/[\w.-]+$/.test(h.logo_url) ? h.logo_url : null,
+    color,
+    color2: hex(g[1]) || null, // the gradient's second colour, if it has one
+  };
+}
+// the same, found by the hostel's id
+export async function hostelSender(id) {
+  try {
+    const { rows } = await query('select name, logo_url, color, grad from hostels where id = $1', [id]);
+    return fromHostel(rows[0]);
+  } catch {
+    return undefined;
+  }
+}
 let warned = false;
 const noTable = (e) => {
   if (e.code === '42P01') {
@@ -61,7 +85,8 @@ export async function hasPush(kind, ownerId, endpoint) {
   }
 }
 
-// Send one alert to every phone of this owner: { title, body, url, tag }. Phones whose address is gone (404 or 410)
+// Send one alert to every phone of this owner: { title, body, url, tag, from }. With from (fromHostel), the title
+// is "Hostel name · AGENTX" and the hostel's logo or name card is the picture. Phones whose address is gone (404 or 410)
 // are removed. Never throws: an alert that can't go out must not break what caused it. Returns how many went out.
 export async function sendPush(kind, ownerId, msg) {
   if (!pushOn || !ownerId) return 0;
@@ -72,11 +97,13 @@ export async function sendPush(kind, ownerId, msg) {
     if (!noTable(e)) console.error('[push]', e.message);
     return 0;
   }
+  const from = msg.from?.name ? msg.from : null;
   const payload = JSON.stringify({
-    title: String(msg.title || 'AGENTX').slice(0, 80),
+    title: (from ? from.name + ' · AGENTX' : String(msg.title || 'AGENTX')).slice(0, 80),
     body: String(msg.body || '').slice(0, 240),
     url: msg.url || '/',
     tag: msg.tag || undefined,
+    from: from || undefined,
     as: kind, // the worker uses it to open the staff or Partners pages where they live (their own address, or /staff and /partners)
   });
   let sent = 0;
@@ -110,11 +137,13 @@ export async function pushToPhone(phone, msg, { students = true } = {}) {
   }
 }
 
-// every manager and porter of a hostel (their AGENTX accounts)
+// every manager and porter of a hostel (their AGENTX accounts), from the hostel (its name and logo)
 export async function pushHostelStaff(hostelId, msg) {
   if (!pushOn || !hostelId) return 0;
   try {
     const { rows } = await query('select user_id from hostel_staff where hostel_id = $1', [hostelId]);
+    if (!rows.length) return 0;
+    msg = { ...msg, from: msg.from || (await hostelSender(hostelId)) };
     let n = 0;
     for (const r of rows) n += await sendPush('user', r.user_id, msg);
     return n;

@@ -4,7 +4,7 @@ import { cleanPhone } from '../lib/phone.js';
 import { sendCode, checkCode } from '../lib/codes.js';
 import { currentUser, requireUser, startSession } from '../lib/session.js';
 import { sendSms } from '../lib/sms.js';
-import { pushHostelStaff, sendPush } from '../lib/push.js';
+import { fromHostel, pushHostelStaff, sendPush } from '../lib/push.js';
 import { readPayout } from '../lib/payout.js';
 import { startPayment, momoOf, SMS_PRICE } from '../lib/payments.js';
 import { HS_NAME, billFor, semKey, planState } from '../lib/hostelPlan.js';
@@ -52,7 +52,7 @@ function datesProblem(b) {
   return '';
 }
 const COLOR = /^#[0-9a-f]{6}$/i;
-const GRAD = /^linear-gradient\(135deg, #[0-9a-f]{6}, #[0-9a-f]{6}\)$/i;
+const GRAD = /^linear-gradient\(135deg(, #[0-9a-f]{6}){2,4}\)$/i; // 2 colours, or a moving one that loops back (a, b, c, a)
 const GPS = /^[A-Z]{2}-\d{3,4}-\d{4}$/;
 const clean = (s, max) =>
   String(s || '')
@@ -961,7 +961,7 @@ router.post('/:id/issues/:iid', requireUser(), idOk, staffOnly, async (req, res)
   const h = await hostelRow(req.params.id);
   if (st[0] && st[0].alerts?.issues !== false)
     sendPush('student', i.student_id, {
-      title: h.name + ': your complaint',
+      from: fromHostel(h),
       body: to === 'fixed' ? `Your complaint (${i.kind}) was marked as fixed.` : `The hostel has seen your complaint (${i.kind}).`,
       url: '/hostels/student',
       tag: 'issue',
@@ -988,7 +988,7 @@ router.post('/:id/remind', requireUser(), idOk, staffOnly, allow('fees'), async 
   if (!owing.length) return res.status(400).json({ error: 'Nobody owes fees.' });
   for (const s of owing)
     if (s.alerts?.fees !== false)
-      sendPush('student', s.id, { title: h.name + ': fees', body: `You still owe GH₵${num(s.owed).toLocaleString('en-GB')} for your bed.`, url: '/hostels/student', tag: 'fees' });
+      sendPush('student', s.id, { from: fromHostel(h), body: `Fees: you still owe GH₵${num(s.owed).toLocaleString('en-GB')} for your bed.`, url: '/hostels/student', tag: 'fees' });
   const sms = smsOf(h, h.beds);
   const bySms = h.bill == null && sms.left >= owing.length;
   if (bySms) {
@@ -1037,7 +1037,7 @@ router.post('/:id/notices', requireUser(), idOk, staffOnly, allow('notices'), as
   await query('insert into hostel_notices (hostel_id, text, to_block, sms) values ($1, $2, $3, $4)', [h.id, text, to, bySms]);
   // a phone alert for each student who has notices on
   for (const s of list)
-    if (s.alerts?.notices !== false) sendPush('student', s.id, { title: h.name, body: text.slice(0, 200), url: '/hostels/student', tag: 'notice' });
+    if (s.alerts?.notices !== false) sendPush('student', s.id, { from: fromHostel(h), body: text.slice(0, 200), url: '/hostels/student', tag: 'notice' });
   if (bySms) {
     await takeSms(pool, h.id, sms, list.length);
     for (const s of list) await sendSms(s.phone, `${h.name}: ${text}`);
@@ -1800,7 +1800,7 @@ router.post('/public/:slug/requests', async (req, res) => {
      on conflict (hostel_id, phone) do update set name = excluded.name, beds = excluded.beds, created_at = now()`,
     [h.id, name, phone, beds],
   );
-  pushHostelStaff(h.id, { title: 'New bed request', body: `${name} asked for a bed at ${h.name}.`, url: '/hostel', tag: 'bed-request' });
+  pushHostelStaff(h.id, { from: fromHostel(h), body: `New bed request: ${name} asked for a bed.`, url: '/hostel', tag: 'bed-request' });
   res.status(201).json({ ok: true, name: h.name });
 });
 

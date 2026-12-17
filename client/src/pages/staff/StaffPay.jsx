@@ -218,6 +218,7 @@ function Account({ p, mem, month, onClose, onEdit, locked }) {
     ['mail', 'Work email', mem?.email || '—'],
     ['phone', 'Phone', p.phone ? typePhone(p.phone) : 'Not added'],
     ['chat', 'Answers user chats', p.chat_access ? 'Yes' : 'No'],
+    ['shield', 'Landlord checks', p.id_checks ? 'Yes' : 'No'],
     ['cash', 'Monthly pay', !m.on ? 'Off' : m.amount > 0 ? money2(m.amount) + (paid(m.last) ? ' · paid for ' + month : ' · not paid yet') : 'Not set'],
     ['star', 'Support bonus', paid(b.last) ? 'Paid for ' + month : b.meets ? 'Reached' : 'Not reached'],
     ['sparkle', 'Share', sh.pct + '%' + (sh.from.some((x) => x.porter) ? ' (' + sh.porterPct + '% on porters)' : '') + ' · earned ' + money2(sh.earned)],

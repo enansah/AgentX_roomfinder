@@ -31,17 +31,26 @@ const INNER = [
   ['FQ', '#b7950b', 276],
 ];
 
-// the tipped rings and their beat ticks (drawn twice: behind the phone, and the near half in front of it)
+// the tipped rings and their beat ticks (drawn twice: behind the phone, and the near half in front of it).
+// Each ring sits in its own rocker, so the outer and inner rings slant opposite ways (turned each frame from HostelWelcome)
 const rings = (k) => (
-  <div className={'hsw-tilt ' + k}>
-    <div className="hsw-ring r1" />
-    <div className="hsw-ring r2" />
-    <div className="hsw-ticks">
-      {TICKS.map((d, i) => (
-        <i key={i} style={{ '--a': i * 9 + 'deg', '--d': d + 's' }} />
-      ))}
+  <>
+    <div className={'hsw-rock o ' + k}>
+      <div className="hsw-tilt">
+        <div className="hsw-ring r1" />
+        <div className="hsw-ticks">
+          {TICKS.map((d, i) => (
+            <i key={i} style={{ '--a': i * 9 + 'deg', '--d': d + 's' }} />
+          ))}
+        </div>
+      </div>
     </div>
-  </div>
+    <div className={'hsw-rock i ' + k}>
+      <div className="hsw-tilt">
+        <div className="hsw-ring r2" />
+      </div>
+    </div>
+  </>
 );
 
 // Hostels front page: what AGENTX Hostels is, then Find a hostel, List my hostel or Manage my hostel
@@ -54,26 +63,37 @@ export default function HostelWelcome() {
   const [mine, setMine] = useState([]);
 
   // the hostels this account runs, for "Continue as"
-  // the students' orbit in 3D: each frame places them round a tipped ellipse; near ones grow and pass in front of the phone
+  // the students' orbit in 3D: each frame places them round a tipped ellipse; near ones grow and pass in front of the phone.
+  // The outer ring slants slowly up to 30° one way and back while the inner ring slants the opposite way
   const orb = useRef(null);
   useEffect(() => {
     const box = orb.current;
     if (!box) return;
+    const rocks = [...box.querySelectorAll('.hsw-rock')].map((el) => ({ el, s: el.classList.contains('i') ? -1 : 1 }));
     const avs = [...box.querySelectorAll('.hsw-av3')].map((el) => ({
       el,
+      s: el.classList.contains('sm') ? -1 : 1, // inner ring: slants the other way
       a0: (Number(el.dataset.a) * Math.PI) / 180,
       v: Number(el.dataset.v), // turns per lap time; minus goes the other way
       r: el.classList.contains('sm') ? 'var(--r2)' : 'var(--r)',
     }));
     const TILT = 0.42; // how flat the ring looks (1 = seen from straight above)
     const LAP = 26000; // ms for one lap of the outer ring
+    const ROCK = 16000; // ms for one slow slant up and back
     const place = (t) => {
+      const phi = ((30 * Math.PI) / 180) * Math.sin((2 * Math.PI * t) / ROCK); // the outer ring's slant now
+      for (const k of rocks) k.el.style.rotate = ((k.s * phi * 180) / Math.PI).toFixed(3) + 'deg';
       for (const p of avs) {
         const th = p.a0 + (p.v * 2 * Math.PI * t) / LAP;
         const x = Math.cos(th),
           d = Math.sin(th); // -1 far side, 1 near side
         const k = (d + 1) / 2;
-        p.el.style.transform = `translate(calc(${p.r} * ${x.toFixed(4)}), calc(${p.r} * ${(d * TILT).toFixed(4)})) scale(${(0.72 + 0.4 * k).toFixed(3)})`;
+        // the spot on the flat ellipse, turned with its ring's slant
+        const a = p.s * phi,
+          y = d * TILT;
+        const X = x * Math.cos(a) - y * Math.sin(a),
+          Y = x * Math.sin(a) + y * Math.cos(a);
+        p.el.style.transform = `translate(calc(${p.r} * ${X.toFixed(4)}), calc(${p.r} * ${Y.toFixed(4)})) scale(${(0.72 + 0.4 * k).toFixed(3)})`;
         p.el.style.opacity = (0.55 + 0.45 * k).toFixed(3);
         p.el.style.filter = d < -0.25 ? `blur(${((-d - 0.25) * 1.6).toFixed(2)}px)` : 'none';
         p.el.style.zIndex = d > 0 ? 4 : 1; // near: over the phone and the near rings

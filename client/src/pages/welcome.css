@@ -924,3 +924,134 @@
     gap: 16px;
   }
 }
+
+/* Homes cover: a smaller map picture (about 22% less, with its price tags and floating cards) and calmer movement:
+   the tags and cards bob less and slower, the dot pulses softly */
+.wstage {
+  scale: 0.78;
+}
+.wpin {
+  animation-name: wbob-soft;
+  animation-duration: 5.5s;
+}
+.wdot {
+  animation-name: wpulse-soft;
+  animation-duration: 3.2s;
+}
+.wfloat {
+  animation-name: wbob-soft;
+  animation-duration: 6s;
+}
+@keyframes wbob-soft {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -3px;
+  }
+}
+@keyframes wpulse-soft {
+  0% {
+    box-shadow: 0 0 0 0 rgba(240, 138, 36, 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 10px rgba(240, 138, 36, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wpin,
+  .wdot,
+  .wfloat {
+    animation: none;
+  }
+}
+
+/* laptops and PCs: a wider card (was 480px; narrower screens keep 480 so the map has room) */
+@media (min-width: 1280px) {
+  .wpanel {
+    flex: 0 0 560px;
+  }
+}
+
+/* Homes cover: the map a bit bigger on phones (it was 22% smaller), and the Rent paid and room cards smaller everywhere */
+@media (max-width: 767px) {
+  .wstage {
+    scale: 0.86;
+  }
+}
+.wcard {
+  scale: 0.8;
+  transform-origin: right center;
+}
+.wpaid {
+  scale: 0.8;
+  transform-origin: left center;
+}
+
+/* laptops and PCs: the map a little taller than the card, the dots run on behind the card (like Hostels),
+   and Sign in lines up with the card's right edge */
+@media (min-width: 1100px) {
+  .welcome {
+    position: relative;
+  }
+  .welcome::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1.2px, transparent 1.2px);
+    background-size: 18px 18px;
+    pointer-events: none;
+  }
+  .wflow .hsw-dots {
+    display: none;
+  }
+  .wpanel {
+    position: relative;
+    z-index: 1;
+  }
+  .wstage {
+    scale: 0.9; /* the map about 17% taller than the card */
+    translate: 0 -44px; /* the map's middle level with the card's middle */
+  }
+  .wtop {
+    right: -480px;
+  }
+}
+@media (min-width: 1280px) {
+  .wtop {
+    right: -560px;
+  }
+}
+
+/* Homes cover: the room card sits further left, starting where the Kumasi tag ends */
+.wcard {
+  right: 53px; /* a small gap after the Kumasi tag's right edge */
+}
+@media (min-width: 768px) {
+  .wcard {
+    right: 47px;
+  }
+}
+
+/* Homes cover: the blinking dot also on Tamale and Kumasi, like Madina (each pulses in its own time) */
+.wdot.wd1 {
+  left: 122px;
+  top: 89px;
+  animation-delay: 0.7s;
+}
+.wdot.wd2 {
+  left: 83px;
+  top: 223px;
+  animation-delay: 1.4s;
+}
+@media (min-width: 768px) {
+  .wdot.wd1 {
+    left: 135px;
+    top: 99px;
+  }
+  .wdot.wd2 {
+    left: 92px;
+    top: 248px;
+  }
+}

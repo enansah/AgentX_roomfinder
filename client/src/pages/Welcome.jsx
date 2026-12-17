@@ -112,6 +112,8 @@ export default function Welcome({ join = false }) {
             <span className="wpin wp2">₵600 · Kumasi</span>
             <span className="wpin wp3">₵350 · Madina</span>
             <span className="wdot" />
+            <span className="wdot wd1" />
+            <span className="wdot wd2" />
           </div>
           <div className="wfloat wcard">
             <img src={roomPic} alt="" />

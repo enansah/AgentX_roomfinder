@@ -81,6 +81,8 @@ export default function HostelSignIn() {
       title={step === 3 ? 'Choose a hostel' : 'Sign in to your hostel'}
       stepLabel={step === 3 ? 'Signed in' : `Step ${step} of 2`}
       progress={step === 1 ? 50 : 100}
+      segs={2}
+      filled={Math.min(step, 2)}
       icon={step === 2 ? 'lock' : 'users'}
       error={err}
       busy={busy}

@@ -165,8 +165,7 @@ export default function HostelJoin() {
                   </>
                 ) : (
                   <>
-                    <h2 className="hs-h2">Sign in with your number</h2>
-                    <p className="hs-lead">Type the phone number on your hostel's list. If it has an account, we'll send it a 6-digit code.</p>
+                    <h2 className="hs-h2 hs-jn-mid">Sign in with your number</h2>
                   </>
                 )}
                 <label className="hs-f">

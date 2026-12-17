@@ -198,11 +198,11 @@ export function PageTab({ h, run, say, onPlan }) {
                   {HS_LOOKS.map((o) => (
                     <button
                       key={o.c + o.g}
-                      className={'hs-sw' + (o.g ? ' grad' : '') + (h.color === o.c && (h.grad || '') === o.g ? ' on' : '')}
+                      className={'hs-sw' + (o.g ? ' grad' : '') + (o.move ? ' move' : '') + (h.color === o.c && (h.grad || '') === o.g ? ' on' : '')}
                       onClick={() => look({ color: o.c, grad: o.g })}
                       disabled={busy}
                       style={{ background: o.g || o.c }}
-                      aria-label={o.g ? 'Pick this gradient' : 'Pick this colour'}
+                      aria-label={o.move ? 'Pick this moving gradient' : o.g ? 'Pick this gradient' : 'Pick this colour'}
                     />
                   ))}
                 </div>

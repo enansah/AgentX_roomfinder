@@ -67,6 +67,8 @@ export default function JoinSheet({ onClose }) {
       label="Join from an invite"
       stepText={step === 3 ? 'All done' : 'Step ' + (step + 1) + ' of 3'}
       pct={[20, 55, 85, 100][step]}
+      segs={3}
+      filled={Math.min(step + 1, 3)}
       onClose={onClose}
       error={error}
       canBack={step === 1 || step === 2}

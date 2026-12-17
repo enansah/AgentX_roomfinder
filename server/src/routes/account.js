@@ -14,6 +14,7 @@ router.use(requireUser());
 async function accountFor(id) {
   const { rows } = await query(
     `select id, phone, name, role, photo_url, verified, payout_kind, payout_network, payout_bank, payout_number, payout_name, notif_rent, notif_rooms, notif_sms, card_number,
+            to_jsonb(u) ->> 'id_status' as id_status, to_jsonb(u) ->> 'id_reason' as id_reason,
             (select count(*)::int from rooms r where r.landlord_id = u.id and r.removed_at is null) as rooms,
             (select count(*)::int from reports p where p.user_id = u.id) as reports,
             (select count(*)::int from tenants t where t.user_id = u.id and t.left_at is null) as rent
@@ -27,6 +28,8 @@ async function accountFor(id) {
     card: u.card_number ? u.card_number.replace(/\d(?=\d{4})/g, '•') : null,
     // saved rooms stay on the phone, so the page counts those itself
     counts: { rooms: u.rooms, reports: u.reports, rent: u.rent },
+    // the Ghana Card check: none, pending (staff are looking), approved or rejected (with the reason)
+    id: { status: u.verified ? 'approved' : u.id_status || 'none', reason: u.id_status === 'rejected' ? u.id_reason : null },
     payout: u.payout_kind ? { kind: u.payout_kind, network: u.payout_network, bank: u.payout_bank, number: u.payout_number, name: u.payout_name } : null,
     notifs: { rent: u.notif_rent, rooms: u.notif_rooms, sms: u.notif_sms },
   };

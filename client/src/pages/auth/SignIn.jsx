@@ -65,6 +65,8 @@ export default function SignIn() {
       title="Sign in"
       stepLabel={`Step ${step + 1} of 2`}
       progress={step === 0 ? 50 : 100}
+      segs={2}
+      filled={step + 1}
       icon={step === 0 ? 'phone' : 'lock'}
       error={error}
       busy={busy}

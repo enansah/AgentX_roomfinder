@@ -21,7 +21,7 @@ export async function saveCard(card, photo) {
 }
 
 // step: Ghana Card number and a photo of its front
-export function CardStep({ reason, card, onCard, photo, onPhoto }) {
+export function CardStep({ reason, sentBack, card, onCard, photo, onPhoto }) {
   const pick = useRef(null);
   const [src, setSrc] = useState('');
 
@@ -35,6 +35,16 @@ export function CardStep({ reason, card, onCard, photo, onPhoto }) {
 
   return (
     <div className="id-step">
+      {/* the last try was sent back by AGENTX staff: why, then send it again */}
+      {sentBack && (
+        <div className="id-back" role="status">
+          <Icon name="info" />
+          <span>
+            <b>We couldn't approve your last try</b>
+            {sentBack}. Take new photos and send them again.
+          </span>
+        </div>
+      )}
       {reason && (
         <div className="trust">
           <Icon name="shield" />
@@ -74,6 +84,7 @@ export function FaceStep({ face, setFace, onError, onVerified }) {
   const stream = useRef(null);
   const timer = useRef(null);
   const [live, setLive] = useState(false);
+  const [sent, setSent] = useState(false); // sent to AGENTX staff for review (not matched straight away)
 
   // turn the camera off when leaving the step
   const stop = () => {
@@ -102,8 +113,9 @@ export function FaceStep({ face, setFace, onError, onVerified }) {
       stop();
       const up = await uploadFile(new File([blob], 'face.jpg', { type: 'image/jpeg' }), 'face');
       const d = await api('/verify/face', { method: 'POST', body: { photo: up.id } });
+      setSent(!!d.pending);
       setFace(100);
-      onVerified(d.user);
+      onVerified(d.user, !!d.pending);
     } catch (e) {
       stop();
       setFace(0);
@@ -135,7 +147,7 @@ export function FaceStep({ face, setFace, onError, onVerified }) {
   };
 
   const done = face >= 100;
-  const text = face === 0 ? 'Face check' : face < 50 ? 'Look straight at the screen…' : face < 100 ? 'Now slowly turn your head…' : 'Face matched your Ghana Card photo';
+  const text = face === 0 ? 'Face check' : face < 50 ? 'Look straight at the screen…' : face < 100 ? 'Now slowly turn your head…' : sent ? 'Selfie sent' : 'Face matched your Ghana Card photo';
 
   return (
     <div className="id-step id-face">
@@ -173,6 +185,22 @@ export function DoneStep({ name, role }) {
       <span>Your Ghana Card and face check are done. {more}</span>
       <span className="badge">
         <Icon name="check" size={14} /> Verified
+      </span>
+    </div>
+  );
+}
+
+// step: sent, waiting for AGENTX staff to check the card and selfie
+export function WaitStep({ name }) {
+  return (
+    <div className="id-step id-done id-wait">
+      <span className="id-done-ic">
+        <Icon name="clock" size={40} />
+      </span>
+      <b>Thanks, {String(name || '').trim().split(/\s+/)[0] || 'friend'}</b>
+      <span>We're checking your details. You'll get an SMS when it's done, usually within a day.</span>
+      <span className="badge id-wait-b">
+        <Icon name="clock" size={14} /> Waiting for review
       </span>
     </div>
   );

@@ -5,11 +5,14 @@ import Anthropic from '@anthropic-ai/sdk';
 // All of them speak the same OpenAI-style chat API. One that fails is skipped for 3 minutes.
 // AI_PROVIDERS sets the order (default: groq,gemini,cerebras,openrouter,anthropic); each has <NAME>_API_KEY, and optional <NAME>_MODEL and <NAME>_BASE_URL.
 // "anthropic" is Claude: paid (very little per search), last in line, so it only answers when every free one has failed.
+// Models checked against each provider's list in December 2026 (the older ones were withdrawn and answered 404).
+// "extra" is sent with the question: models that think first get a short think and room to answer.
+const THINK_LOW = { reasoning: { effort: 'low', exclude: true }, max_tokens: 400 };
 const KNOWN = {
-  groq: { base: 'https://api.groq.com/openai/v1', model: 'llama-3.1-8b-instant' },
-  gemini: { base: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash-lite' },
+  groq: { base: 'https://api.groq.com/openai/v1', model: 'qwen/qwen3.8-27b' },
+  gemini: { base: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.5-flash-lite' },
   cerebras: { base: 'https://api.cerebras.ai/v1', model: 'llama3.1-8b' },
-  openrouter: { base: 'https://openrouter.ai/api/v1', model: 'meta-llama/llama-3.3-70b-instruct:free' },
+  openrouter: { base: 'https://openrouter.ai/api/v1', model: '~z-ai/glm-latest:free', extra: THINK_LOW },
   anthropic: { claude: true, model: 'claude-haiku-5-5' },
 };
 const REST_MS = 3 * 60 * 1000;
@@ -29,6 +32,7 @@ const providers = () =>
         key: process.env[up + '_API_KEY'],
         base: (process.env[up + '_BASE_URL'] || k.base || '').replace(/\/$/, ''),
         model: process.env[up + '_MODEL'] || k.model,
+        extra: process.env[up + '_MODEL'] ? {} : k.extra || {}, // a model set by hand gets no extras
       };
     })
     .filter((p) => p.key && (p.base || p.claude) && p.model);
@@ -89,6 +93,7 @@ export async function aiChat(system, user, { maxTokens = 60, timeoutMs = 8000, t
           model: p.model,
           temperature: 0,
           max_tokens: maxTokens,
+          ...p.extra,
           messages: [
             { role: 'system', content: system },
             { role: 'user', content: user },
@@ -97,7 +102,8 @@ export async function aiChat(system, user, { maxTokens = 60, timeoutMs = 8000, t
         signal: AbortSignal.timeout(Math.min(timeoutMs, left)),
       });
       const d = await r.json().catch(() => null);
-      const text = d?.choices?.[0]?.message?.content?.trim();
+      // some models put their thinking in <think> tags before the answer: keep only the answer
+      const text = d?.choices?.[0]?.message?.content?.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
       if (!r.ok || !text) throw new Error(r.status === 429 ? 'rate limited' : 'status ' + r.status);
       restUntil.delete(p.name);
       console.log(`[ai] ${p.name} answered`);

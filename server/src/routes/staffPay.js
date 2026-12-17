@@ -30,7 +30,7 @@ router.get('/pay', requireStaff(true), async (req, res) => {
   const key = monthKey();
   const [rule, stats, last] = await Promise.all([payRule(), chatStats(key), lastPayouts(key)]);
   const { rows } = await query(
-    "select id, name, phone, photo_url, chat_access, pay_monthly, pay_on from staff where role = 'support' and active order by name",
+    "select id, name, phone, photo_url, chat_access, coalesce((to_jsonb(staff) ->> 'id_checks')::boolean, false) as id_checks, pay_monthly, pay_on from staff where role = 'support' and active order by name",
   );
   const people = [];
   for (const s of rows)
@@ -41,6 +41,7 @@ router.get('/pay', requireStaff(true), async (req, res) => {
       photo: s.photo_url,
       momo: !!networkOf(s.phone),
       chat_access: s.chat_access,
+      id_checks: s.id_checks,
       ...(await payOf(s, key, rule, stats, last)),
     });
   res.json({ month: monthName(key), rule, autoMin: AUTO_MIN, people });

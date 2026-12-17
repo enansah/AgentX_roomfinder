@@ -1,4 +1,6 @@
 import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
 import express from 'express';
 import cors from 'cors';
 import health from './routes/health.js';
@@ -27,6 +29,7 @@ import staffMoney from './routes/staffMoney.js';
 import staffMarketers from './routes/staffMarketers.js';
 import partners from './routes/partners.js';
 import staffPay from './routes/staffPay.js';
+import staffIds from './routes/staffIds.js';
 import help from './routes/help.js';
 import push from './routes/push.js';
 import { startRealtime } from './lib/realtime.js';
@@ -81,6 +84,7 @@ app.use('/api/staff', staffMoney);
 app.use('/api/staff', staffMarketers);
 app.use('/api/partners', partners);
 app.use('/api/staff', staffPay);
+app.use('/api/staff', staffIds);
 app.use('/api/help', help);
 app.use('/api/push', push);
 
@@ -89,6 +93,23 @@ app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '30d', immutable: true 
 
 // anything else under /api is unknown
 app.use('/api', (req, res) => res.status(404).json({ error: 'This is no longer here. Go back and try again.' }));
+
+// The live site (NODE_ENV=production, as on Render) is one service: this server also sends the built React app
+// (client/dist, from "npm run build"). The main, staff. and partners. addresses all get the same app, which picks
+// its site from the address. While developing, Vite serves the app instead.
+const DIST = path.resolve(import.meta.dirname, '../../client/dist');
+if (process.env.NODE_ENV === 'production' && fs.existsSync(path.join(DIST, 'index.html'))) {
+  // files in assets/ have a hash in their name, so they can be kept for a year; everything else is checked each time
+  app.use(
+    express.static(DIST, {
+      index: false,
+      setHeaders: (res, file) =>
+        res.set('Cache-Control', /[\\/]assets[\\/]/.test(file) ? 'public, max-age=31536000, immutable' : 'no-cache'),
+    }),
+  );
+  // any other page address (/hostels, /staff/…) opens the app, which shows the page
+  app.get(/^\/(?!api(\/|$)|uploads\/|private\/)/, (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(DIST, 'index.html')));
+}
 
 // errors thrown in routes end up here
 app.use((err, req, res, next) => {

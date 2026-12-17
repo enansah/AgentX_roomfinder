@@ -3863,3 +3863,160 @@ html:has(.sx-out) body {
       radial-gradient(ellipse 75% 260px at 50% 100%, rgba(90, 205, 235, 0.18), rgba(40, 170, 210, 0.06) 45%, transparent 75%);
   }
 }
+
+/* Landlord checks: one card per check, opened to show the Ghana Card photo and the selfie side by side */
+.card.idc {
+  padding: 0;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.idc-h {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.idc-ic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #fff1e3;
+  color: #a3520b;
+}
+.idc-chev {
+  flex: none;
+  color: #687780;
+  transition: transform 0.2s;
+}
+.idc.on .idc-chev {
+  transform: rotate(180deg);
+}
+.idc-b {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 14px 14px;
+}
+.idc-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.idc-facts > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f3f6f8;
+  min-width: 0;
+}
+.idc-facts small {
+  font-size: 11px;
+  color: #687780;
+}
+.idc-facts b {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.idc-pics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.idc-pics figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.idc-pics img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  border-radius: 10px;
+  background: #1b2328;
+}
+.idc-pics figcaption {
+  font-size: 12px;
+  color: #687780;
+  text-align: center;
+}
+.idc-tip,
+.idc-fine {
+  font-size: 12px;
+  color: #687780;
+  line-height: 1.45;
+}
+.idc-fine {
+  display: block;
+  margin-top: 8px;
+}
+.idc-acts {
+  display: flex;
+  gap: 10px;
+}
+.card.idc-done {
+  padding: 4px 0;
+}
+.idc-drow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+}
+.idc-drow + .idc-drow {
+  border-top: 1px solid #e1e8ec;
+}
+.idc-drow .sx-st {
+  flex: none;
+  min-width: 76px;
+  text-align: center;
+}
+/* the reasons when sending a check back */
+.idc-why {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+.idc-why > span:first-child {
+  margin-bottom: 4px;
+}
+.idc-r {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid #dbe3e8;
+  border-radius: 10px;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.idc-r.on {
+  border-color: #c43d3d;
+  background: #fdecec;
+}
+.idc-r input {
+  accent-color: #c43d3d;
+  margin: 0;
+}
+/* Team: the ID checks switch on a Support member's card */
+.sx-idsw {
+  margin-left: auto;
+}
+@media (max-width: 420px) {
+  .idc-facts {
+    grid-template-columns: 1fr 1fr;
+  }
+}

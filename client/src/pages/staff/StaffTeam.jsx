@@ -15,6 +15,7 @@ const AREAS = [
   ['marketers', 'All marketers', 'Off: only marketers they added'],
   ['chats', 'All live chats', 'Off: only chats they took part in'],
   ['log', "Everyone's log", 'Off: only their own actions'],
+  ['ids', 'Landlord checks', "Review landlords' Ghana Card and selfie"],
 ];
 
 const INV_LOOK = { sent: ['Sent', 'org'], joined: ['Joined', 'grn'], expired: ['Expired', 'grey'], cancelled: ['Cancelled', 'red'] };
@@ -89,6 +90,17 @@ export default function StaffTeam({ me }) {
           ? m.name.split(' ')[0] + ' can answer chats now.'
           : m.name.split(' ')[0] + ' no longer answers chats.' + (r.back ? ' Their open chats went back to Waiting.' : ''),
       );
+      load();
+    } catch (e) {
+      say(e.message);
+    }
+  };
+
+  // Landlord checks: which Support members may review landlords' Ghana Cards (managers always can)
+  const ids = async (m, on) => {
+    try {
+      await api(`/staff/members/${m.id}/ids`, { method: 'POST', body: { on } });
+      say(m.name.split(' ')[0] + (on ? ' can review landlord checks now.' : ' no longer reviews landlord checks.'));
       load();
     } catch (e) {
       say(e.message);
@@ -263,6 +275,14 @@ export default function StaffTeam({ me }) {
                   )}
                   {!mine && m.role === 'manager' && m.active && me.main && (
                     <MemberMenu name={m.name} items={[{ label: 'What they see', icon: 'shield', onClick: openIt }]} />
+                  )}
+                  {/* a Support member's Landlord checks switch, right on their card */}
+                  {!mine && m.role === 'support' && m.active && (
+                    <label className="sx-chatsw sx-mmoney sx-idsw" title="Review landlords' Ghana Card and selfie">
+                      <span>ID checks</span>
+                      <input type="checkbox" checked={!!m.id_checks} onChange={(e) => ids(m, e.target.checked)} aria-label={'Landlord checks for ' + m.name} />
+                      <i aria-hidden="true" />
+                    </label>
                   )}
                   {/* Support members and removed members: the actions in a ⋮ menu */}
                   {!mine && !(m.role === 'manager' && m.active) && (

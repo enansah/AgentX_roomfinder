@@ -406,6 +406,7 @@ router.get('/team', requireStaff('team'), async (req, res) => {
   const { rows: members } = await query(
     `select s.id, s.name, s.email, s.role, s.photo_url as photo, s.active, s.chat_access, ${onlineSql()} as online,
             to_jsonb(s) -> 'perms' as perms, s.id = ${MAIN_SQL} as main, s.created_at as since,
+            coalesce((to_jsonb(s) ->> 'id_checks')::boolean, false) as id_checks,
             (select count(*)::int from staff_log l where l.staff_id = s.id and l.at > now() - interval '7 days'
                and l.what !~ '^(Signed|Set to|Joined|Reset their|Changed their)') as done
        from staff s where s.deleted_at is null order by s.active desc, s.role = 'manager' desc, s.name`,
@@ -576,7 +577,7 @@ router.post('/members/:id/promote', requireStaff('team'), async (req, res) => {
 
 // POST /api/staff/members/:id/perms { perms }: the main manager picks which manager areas the other manager sees.
 // They count on the other manager's next request (and straight away in live chat).
-const AREA_NAMES = { team: 'Team', money: 'Money and pay', marketers: 'All marketers', chats: 'All live chats', log: "Everyone's log" };
+const AREA_NAMES = { team: 'Team', money: 'Money and pay', marketers: 'All marketers', chats: 'All live chats', log: "Everyone's log", ids: 'Landlord checks' };
 router.post('/members/:id/perms', requireStaff(true), async (req, res) => {
   if (!req.staff.main) return res.status(403).json({ error: 'Only the main manager can change this.' });
   const perms = Object.fromEntries(AREAS.map((a) => [a, req.body?.perms?.[a] !== false]));

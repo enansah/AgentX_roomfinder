@@ -10508,3 +10508,107 @@ html:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-out {
     margin: 0 !important;
   }
 }
+
+/* moving hostel gradients: a hostel whose gradient loops back to its first colour (hsLook sets --hgm)
+   gets its gradient stretched and slid back and forth on everything painted with --hg.
+   The swatch in the colour picker moves the same way. Still for people who ask for less motion. */
+@keyframes hsFlow {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+@keyframes hsFlow2 {
+  0%,
+  100% {
+    background-position: 0 0, 0% 50%;
+  }
+  50% {
+    background-position: 0 0, 100% 50%;
+  }
+}
+.hs-sw.move,
+[style*='--hgm'] .hs-root .so-ic,
+[style*='--hgm'] .hs-root .so-yes,
+[style*='--hgm'].hs-root .so-ic,
+[style*='--hgm'].hs-root .so-yes,
+[style*='--hgm'] .hs-btn,
+[style*='--hgm'] .hs-youm,
+[style*='--hgm'] .hs-logo,
+[style*='--hgm'] .hs-in.hs-flow::before,
+[style*='--hgm'] .hs-stu .hs-shead,
+[style*='--hgm'].hs-stu .hs-shead,
+[style*='--hgm'] .hs-stu .hs-fees .hs-bar2 span,
+[style*='--hgm'].hs-stu .hs-fees .hs-bar2 span,
+[style*='--hgm'] .hs-stu .hs-stab.on,
+[style*='--hgm'].hs-stu .hs-stab.on,
+[style*='--hgm'] .hs-stu .hs-gate::before,
+[style*='--hgm'].hs-stu .hs-gate::before,
+[style*='--hgm'] .hs-gate-ic,
+[style*='--hgm'] .hs-stu .hs-gate .hs-btn,
+[style*='--hgm'].hs-stu .hs-gate .hs-btn,
+[style*='--hgm'] .hs-stu .hs-rep::before,
+[style*='--hgm'].hs-stu .hs-rep::before,
+[style*='--hgm'] .hs-kind.on .hs-kind-ic,
+[style*='--hgm'] .hs-stu .hs-rep-send,
+[style*='--hgm'].hs-stu .hs-rep-send,
+[style*='--hgm'] .hs-n2.unread::before,
+[style*='--hgm'] .hs-n2.unread .hs-kind-ic,
+[style*='--hgm'] .hs-hello-ava,
+[style*='--hgm'] .hs-pp-ic,
+[style*='--hgm'] .hs-freehero,
+[style*='--hgm'] .ll-fab.hs-fab {
+  background-size: 300% 300% !important;
+  animation: hsFlow 9s ease-in-out infinite !important;
+}
+[style*='--hgm'] .hs-stu .hs-you::before,
+[style*='--hgm'].hs-stu .hs-you::before,
+[style*='--hgm'] .hs-gate-side,
+[style*='--hgm'] .hs-fhero {
+  background-size: 100% 100%, 300% 300% !important;
+  animation: hsFlow2 9s ease-in-out infinite !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hs-sw.move,
+  [style*='--hgm'] *,
+  [style*='--hgm'] *::before {
+    animation-name: none !important;
+  }
+}
+
+/* hostels cover: each ring sits in a rocker turned each frame from HostelWelcome (outer and inner slant opposite ways,
+   up to 30°, slowly); the phone and the students stay upright */
+.hsw-rock {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+/* the near half of the rings over the phone: cut along each ring's own (slanted) middle line */
+.hsw-front {
+  clip-path: none;
+}
+.hsw-front .hsw-tilt {
+  clip-path: inset(0 -800px -800px -800px);
+}
+
+/* hostels cover on laptops and PCs: a wider card, like Homes (was 480px; narrower screens keep 480 so the ring has room) */
+@media (min-width: 1280px) {
+  .hsw-panel {
+    width: 560px;
+  }
+}
+
+/* hostels cover: the white shine round the back of the phone, like the prototype: a thin see-through white frame
+   and a soft white glow behind it (same in light and dark) */
+.hsw-ph,
+:root[data-theme='dark'] .hsw-ph {
+  box-shadow:
+    0 0 0 5px rgba(255, 255, 255, 0.18),
+    0 18px 40px rgba(0, 0, 0, 0.35),
+    0 0 60px rgba(255, 255, 255, 0.3);
+}

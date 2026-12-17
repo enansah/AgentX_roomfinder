@@ -55,14 +55,17 @@ export async function endStaff(req, res) {
 
 // Manager areas the main manager can switch off for the other manager (migration 037). The main manager is the
 // earliest active manager; they always have everything. Before migration 037 there is no switch, so all stay on.
-export const AREAS = ['team', 'money', 'marketers', 'chats', 'log'];
+export const AREAS = ['team', 'money', 'marketers', 'chats', 'log', 'ids'];
 export const MAIN_SQL = "(select m.id from staff m where m.role = 'manager' and m.active order by m.created_at, m.id limit 1)";
 const STAFF_COLS = `s.id, s.email, s.name, s.phone, s.role, s.photo_url, s.away, s.chat_access, s.team_read_at, s.created_at,
-                    to_jsonb(s) -> 'perms' as perms, s.id = ${MAIN_SQL} as main`;
+                    to_jsonb(s) -> 'perms' as perms, s.id = ${MAIN_SQL} as main, coalesce((to_jsonb(s) ->> 'id_checks')::boolean, false) as id_checks`;
 // may this person use a manager area? (no area: any manager)
 export const canDo = (s, area) => !!s && s.role === 'manager' && (!!s.main || !area || s.perms?.[area] !== false);
+// may this person review landlords' Ghana Card checks? Managers (the second one through their "ids" switch),
+// and Support members the manager switched on (migration 040)
+export const canCheckIds = (s) => !!s && (s.role === 'manager' ? canDo(s, 'ids') : !!s.id_checks);
 // what the staff site may show this person
-export const canList = (s) => Object.fromEntries(AREAS.map((a) => [a, canDo(s, a)]));
+export const canList = (s) => ({ ...Object.fromEntries(AREAS.map((a) => [a, canDo(s, a)])), ids: canCheckIds(s) });
 
 // the signed-in staff member for this request, or null (removed people are signed out).
 // Each request counts as activity: the sign-in is pushed to an hour from now (once a minute at most), up to 7 days.

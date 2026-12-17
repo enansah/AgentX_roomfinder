@@ -4,7 +4,7 @@ import { PLAN_PRICE } from './plan.js';
 import { cleanPhone } from './phone.js';
 import { newRef, cedis } from './rent.js';
 import { sendSms } from './sms.js';
-import { pushHostelStaff, sendPush } from './push.js';
+import { hostelSender, pushHostelStaff, sendPush } from './push.js';
 
 // MoMo payments to AGENTX through the payment provider (Paystack).
 // With PAYSTACK_SECRET_KEY set (test or live key) real prompts are sent. Without it, while developing,
@@ -221,8 +221,9 @@ async function planReceipt(p) {
 async function feeReceipt(p) {
   // the hostel's managers and porters: a fee came in
   const { rows: who } = await query('select name from hostel_students where id = $1', [p.student_id]);
-  pushHostelStaff(p.hostel_id, { title: 'Fee received', body: `${who[0]?.name || 'A student'} paid ${cedis(Number(p.amount))} by MoMo.`, url: '/hostel', tag: 'fee' });
-  sendPush('student', p.student_id, { title: 'Payment received', body: `You paid ${cedis(Number(p.amount))} by MoMo. Ref ${p.ref}.`, url: '/hostels/student', tag: 'fee' });
+  const from = await hostelSender(p.hostel_id);
+  pushHostelStaff(p.hostel_id, { from, body: `Fee received: ${who[0]?.name || 'A student'} paid ${cedis(Number(p.amount))} by MoMo.`, url: '/hostel', tag: 'fee' });
+  sendPush('student', p.student_id, { from, title: 'Payment received', body: `Payment received: you paid ${cedis(Number(p.amount))} by MoMo. Ref ${p.ref}.`, url: '/hostels/student', tag: 'fee' });
   const { rows } = await query(
     `select s.phone, s.fee + s.debt as due, h.name,
             (select coalesce(sum(amount), 0) from hostel_payments x where x.student_id = s.id and x.sem_id is not distinct from h.cur_sem) as paid

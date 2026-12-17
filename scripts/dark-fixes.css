@@ -217,3 +217,23 @@ html:root[data-theme='dark'] .hs-root .hs-stu .hs-compose .hs-ret.hs-ret-no.on {
   background: #e0742a !important;
   border-color: #e0742a !important;
 }
+
+/* landlord ID check sent back: readable red on dark */
+:root[data-theme='dark'] .id-back {
+  background: #3a1a1a;
+  border-color: #6b2b2b;
+  color: #ffb4b4;
+}
+:root[data-theme='dark'] .idv-back,
+:root[data-theme='dark'] .idv-back:hover {
+  background: #3a1a1a;
+  border-top-color: #6b2b2b;
+}
+:root[data-theme='dark'] .idv-back .idv-t small {
+  color: #ffb4b4;
+}
+:root[data-theme='dark'] .idc-r.on {
+  background: #3a1a1a;
+  border-color: #c43d3d;
+}
+

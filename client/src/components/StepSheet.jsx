@@ -6,7 +6,8 @@ import { useBack } from '../lib/back.js';
 
 // Steps pop-up with a teal band, step count and progress bar (Book this room, Join here). Esc closes it.
 // page: on tablets and PCs it fills the screen like the sign-in page, the band as the header bar with the title
-export default function StepSheet({ label, stepText, pct, onClose, children, error, canBack, onBack, nextLabel, onNext, busy, page = false }) {
+// segs/filled: the bar in parts, one per step, done and current ones filled (like the sign-in pages)
+export default function StepSheet({ label, stepText, pct, segs = 0, filled = 0, onClose, children, error, canBack, onBack, nextLabel, onNext, busy, page = false }) {
   // phone Back closes it, or goes to the step before
   useBack(onClose);
   useBack(() => onBack(), canBack ? 'step-' + pct : false);
@@ -30,9 +31,17 @@ export default function StepSheet({ label, stepText, pct, onClose, children, err
             </button>
           </div>
           {page && <h1 className="ij-title">{label}</h1>}
-          <div className="ij-bar">
-            <i style={{ width: pct + '%' }} />
-          </div>
+          {segs ? (
+            <div className="ij-bar ij-segs" role="img" aria-label={stepText}>
+              {Array.from({ length: segs }, (_, i) => (
+                <i key={i} className={i < filled ? 'on' : ''} />
+              ))}
+            </div>
+          ) : (
+            <div className="ij-bar">
+              <i style={{ width: pct + '%' }} />
+            </div>
+          )}
         </div>
         <div className="sheet-body ij-body">
           {children}

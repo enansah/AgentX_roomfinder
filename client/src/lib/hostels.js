@@ -1,7 +1,17 @@
 // AGENTX Hostels: shared lists and helpers (from the prototype)
 
-// hostel looks: plain colours, then gradients. A gradient's first colour is the hostel colour for text and borders.
+// hostel looks: AGENTX teal first (the default), then moving gradients, plain colours, then still gradients.
+// A gradient's first colour is the hostel colour for text and borders.
+// A moving gradient ends on its first colour, so it loops: linear-gradient(135deg, a, b, c, a).
+// Anything that only reads the string (an <img>, a notification picture) still gets a plain still gradient.
 export const HS_COLORS = ['#6b3fa0', '#0e6e8c', '#c0392b', '#1e8449', '#d35400', '#2c3e50', '#b7950b', '#c2185b'];
+const HS_TEAL = ['#0e6e8c', '#22b0d0']; // AGENTX's own teal, light to bright
+const HS_MOVING = [
+  ['#0e6e8c', '#13917a', '#1592b8'], // AGENTX teal waves
+  ['#6b3fa0', '#c2185b', '#1e3a8a'], // night sky
+  ['#c0392b', '#d35400', '#c2185b'], // sunset
+  ['#0b5345', '#1e8449', '#b7950b'], // forest gold
+];
 const HS_GRADS = [
   ['#6b3fa0', '#c2185b'],
   ['#0e6e8c', '#1e8449'],
@@ -14,8 +24,18 @@ const HS_GRADS = [
   ['#4a148c', '#0e6e8c'],
   ['#0b5345', '#b7950b'],
 ];
-const hsGrad = (a, b) => 'linear-gradient(135deg, ' + a + ', ' + b + ')';
-export const HS_LOOKS = [...HS_COLORS.map((c) => ({ c, g: '' })), ...HS_GRADS.map(([a, b]) => ({ c: a, g: hsGrad(a, b) }))];
+const hsGrad = (...c) => 'linear-gradient(135deg, ' + c.join(', ') + ')';
+// a gradient that loops back to its first colour moves
+export const hsMoving = (g) => {
+  const c = String(g || '').match(/#[0-9a-f]{6}/gi) || [];
+  return c.length > 2 && c[0].toLowerCase() === c[c.length - 1].toLowerCase();
+};
+export const HS_LOOKS = [
+  { c: HS_TEAL[0], g: hsGrad(...HS_TEAL) },
+  ...HS_MOVING.map((c) => ({ c: c[0], g: hsGrad(...c, c[0]), move: true })),
+  ...HS_COLORS.map((c) => ({ c, g: '' })),
+  ...HS_GRADS.map((c) => ({ c: c[0], g: hsGrad(...c) })),
+];
 
 export const HS_RULES0 = [
   'Visitors leave by 10pm',
@@ -69,7 +89,13 @@ export const hsInitials = (n) =>
     .join('')
     .toUpperCase() || 'H';
 // the hostel's colour, gradient and tint as CSS variables
-export const hsLook = (h) => ({ '--hc': h?.color || HS_COLORS[0], '--hg': h?.grad || h?.color || HS_COLORS[0], '--sc': h?.color || HS_COLORS[0] });
+// --hgm marks a moving gradient: hostels.css then slides the gradient along
+export const hsLook = (h) => ({
+  '--hc': h?.color || HS_COLORS[0],
+  '--hg': h?.grad || h?.color || HS_COLORS[0],
+  '--sc': h?.color || HS_COLORS[0],
+  ...(hsMoving(h?.grad) ? { '--hgm': 1 } : {}),
+});
 
 // which side of AGENTX this phone shows first: 'homes' or 'hostels'.
 // The choice is kept while the phone keeps coming back: 30 days without a visit, or signing out, forgets it,

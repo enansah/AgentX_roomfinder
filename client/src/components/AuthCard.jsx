@@ -11,6 +11,8 @@ export default function AuthCard({
   title,
   stepLabel,
   progress,
+  segs = 0, // how many steps the flow has: the bar shows one part per step (done and current ones filled)
+  filled = 0, // how many of those parts are filled
   steps,
   current,
   icon,
@@ -73,9 +75,17 @@ export default function AuthCard({
             </div>
             <h1>{title}</h1>
             <small>{stepLabel}</small>
-            <span className="auth-bar">
-              <i style={{ width: progress + '%' }} />
-            </span>
+            {segs ? (
+              <span className="auth-bar auth-segs" role="img" aria-label={stepLabel}>
+                {Array.from({ length: segs }, (_, i) => (
+                  <i key={i} className={i < filled ? 'on' : ''} />
+                ))}
+              </span>
+            ) : (
+              <span className="auth-bar">
+                <i style={{ width: progress + '%' }} />
+              </span>
+            )}
           </header>
 
           {/* the step's own fields */}

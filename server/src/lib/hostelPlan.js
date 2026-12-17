@@ -1,11 +1,12 @@
 import { PgBoss } from 'pg-boss';
 import { query } from '../db.js';
 import { sendSms } from './sms.js';
-import { pushHostelStaff } from './push.js';
+import { fromHostel, pushHostelStaff } from './push.js';
 import { cedis } from './rent.js';
 import { runMondayPayouts } from './staffPay.js';
 import { checkPayouts } from './payments.js';
 import { sendPlanWarnings } from './plan.js';
+import { dropOldIdFiles } from './idcheck.js';
 
 // Hostel plans: a price per bed each semester. The semester a hostel joins in is free.
 export const HS_PRICE = { basic: 4, pro: 8 };
@@ -70,7 +71,7 @@ export async function sendPlanReminders() {
     if (!due || h.reminded === due.key || !h.mphone) continue;
     const st = planState(h, h.beds);
     await sendSms(h.mphone, 'AGENTX: ' + h.name + '. ' + st.remind + ' See Plan in your dashboard.');
-    pushHostelStaff(h.id, { title: h.name + ': your plan', body: st.remind, url: '/hostel', tag: 'plan' });
+    pushHostelStaff(h.id, { from: fromHostel(h), body: 'Your plan: ' + st.remind, url: '/hostel', tag: 'plan' });
     await query('update hostels set reminded = $2 where id = $1', [h.id, due.key]);
     n++;
   }
@@ -105,6 +106,13 @@ export async function startJobs() {
   await boss.work('landlord-plan-warnings', async () => {
     const n = await sendPlanWarnings();
     if (n) console.log(`landlord plan warnings sent: ${n}`);
+  });
+  // every day at 3: delete landlords' Ghana Card photos and selfies 30 days after their check was approved
+  await boss.createQueue('id-files-cleanup');
+  await boss.schedule('id-files-cleanup', '0 3 * * *', null, { tz: 'UTC' });
+  await boss.work('id-files-cleanup', async () => {
+    const n = await dropOldIdFiles();
+    if (n) console.log(`landlord ID photos deleted: ${n}`);
   });
   // every 15 minutes: ask the provider about payouts still pending, in case its webhook never came
   await boss.createQueue('payout-check');

@@ -80,6 +80,8 @@ export default function RequestSheet({ room, kind = 'book', send = false, onClos
       label={w.title}
       stepText={last ? 'All done' : 'Step ' + (step + 1) + ' of ' + steps}
       pct={pcts[step]}
+      segs={steps}
+      filled={Math.min(step + 1, steps)}
       onClose={onClose}
       error={error}
       canBack={step === 1 && !user}

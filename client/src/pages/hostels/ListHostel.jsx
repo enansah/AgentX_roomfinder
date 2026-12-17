@@ -19,6 +19,7 @@ import {
   hsFeats,
   hsFloorName,
   hsInitials,
+  hsLook,
   hsSave,
   hsTypeName,
   rememberManager,
@@ -78,7 +79,7 @@ export default function ListHostel() {
     phone: user ? typePhone(user.phone) : '',
     mk: mkLink,
     color: HS_LOOKS[0].c,
-    grad: '',
+    grad: HS_LOOKS[0].g, // AGENTX teal gradient
     logo: null,
     layout: [{ floors: [{ types: [{ rooms: 4, beds: 4 }] }] }],
     bsel: 0,
@@ -301,7 +302,7 @@ export default function ListHostel() {
   };
 
   // the picked colour shows on the hostel's own parts; the page's scrollbar stays AGENTX teal
-  const looks = { '--hc': f.color, '--hg': f.grad || f.color };
+  const looks = hsLook(f);
   const partText = fee
     ? f.parts > 1
       ? f.parts + ' parts, from ' + money(Math.ceil(fee / f.parts)) + ' per bed'
@@ -516,10 +517,10 @@ export default function ListHostel() {
                     {HS_LOOKS.map((o) => (
                       <button
                         key={o.c + o.g}
-                        className={'hs-sw' + (o.g ? ' grad' : '') + (f.color === o.c && f.grad === o.g ? ' on' : '')}
+                        className={'hs-sw' + (o.g ? ' grad' : '') + (o.move ? ' move' : '') + (f.color === o.c && f.grad === o.g ? ' on' : '')}
                         onClick={() => set({ color: o.c, grad: o.g })}
                         style={{ background: o.g || o.c }}
-                        aria-label={o.g ? 'Pick this gradient' : 'Pick this colour'}
+                        aria-label={o.move ? 'Pick this moving gradient' : o.g ? 'Pick this gradient' : 'Pick this colour'}
                       />
                     ))}
                   </div>
