@@ -213,6 +213,49 @@
     background: radial-gradient(ellipse 75% 280px at 50% 100%, rgba(47, 152, 184, 0.3), rgba(92, 173, 198, 0.1) 45%, transparent 75%);
   }
 }
+:root[data-theme='dark'] .ib.vn-mic {
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .vn-rec {
+  background: #141414;
+}
+:root[data-theme='dark'] .vn-rec .vn-del {
+  color: #eb8c80;
+}
+:root[data-theme='dark'] .vn-dot {
+  background: #e5484d;
+}
+:root[data-theme='dark'] .vn-hint {
+  color: #88959e;
+}
+:root[data-theme='dark'] .vn-play {
+  border: 0;
+  background: #0e6e8c;
+  color: #fff;
+}
+:root[data-theme='dark'] .vn-play .icon {
+  fill: currentColor;
+}
+:root[data-theme='dark'] .vn.me .vn-play {
+  background: #141414;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .vn-bar::before {
+  background: rgba(200, 210, 218, 0.18);
+}
+:root[data-theme='dark'] .vn-bar i {
+  background: #0e6e8c;
+}
+:root[data-theme='dark'] .vn.me .vn-bar::before {
+  background: rgba(255, 255, 255, 0.38);
+}
+:root[data-theme='dark'] .vn.me .vn-bar i {
+  background: #141414;
+}
+:root[data-theme='dark'] .vn-spin {
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+}
 /* ---------- pages/status.css ---------- */
 :root[data-theme='dark'] .st-card {
   color: #99c7d7;
@@ -2203,6 +2246,139 @@
   :root[data-theme='dark'] .welcome::before {
     background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1.2px, transparent 1.2px);
   }
+}
+:root[data-theme='dark'] .sfoot {
+  border-top: 1px solid #21292c;
+}
+:root[data-theme='dark'] .sfoot a {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .sfoot a:hover {
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .sfoot small {
+  color: #636f75;
+}
+:root[data-theme='dark'] .ip {
+  background: #1a1f22;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .ip-top {
+  color: #fff;
+  background: linear-gradient(135deg, #083f52 0%, #0e6e8c 55%, #1592b8 100%);
+}
+:root[data-theme='dark'] .ip-logo {
+  color: #fff;
+}
+:root[data-theme='dark'] .ip-open {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+:root[data-theme='dark'] .ip-open:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+:root[data-theme='dark'] .ip-head p {
+  color: rgba(255, 255, 255, 0.85);
+}
+:root[data-theme='dark'] .ip-nav {
+  background: #141414;
+  border-bottom: 1px solid #21292c;
+}
+:root[data-theme='dark'] .ip-nav a,
+:root[data-theme='dark'] .ip-tabs button {
+  border: 1px solid #21292c;
+  background: #141414;
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .ip-nav a.on,
+:root[data-theme='dark'] .ip-tabs button.on {
+  border-color: #5cadc6;
+  background: #172327;
+  color: #99c7d7;
+}
+:root[data-theme='dark'] .ip-card {
+  background: #141414;
+}
+:root[data-theme='dark'] .ip-card a,
+:root[data-theme='dark'] .ip-muted a {
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .ip-ic {
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .ip-muted {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .ip-tile {
+  border: 1px solid #21292c;
+}
+:root[data-theme='dark'] .ip-tile .icon {
+  color: #b45f14;
+}
+:root[data-theme='dark'] .ip-tile span {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .ip-steps li::marker {
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .ip-list li::marker {
+  color: #b45f14;
+}
+:root[data-theme='dark'] .ip-dl div {
+  border-bottom: 1px solid #21292c;
+}
+:root[data-theme='dark'] .ip-dl div:last-child {
+  border-bottom: 0;
+}
+:root[data-theme='dark'] .ip-dl dt {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .ip-score small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .ip-stars {
+  color: #d7dfe3;
+}
+:root[data-theme='dark'] .ip-stars .on {
+  color: #b45f14;
+}
+:root[data-theme='dark'] .ip-stars .on path {
+  fill: currentColor;
+}
+:root[data-theme='dark'] .ip-bars i {
+  background: #21292c;
+}
+:root[data-theme='dark'] .ip-bars em {
+  background: #f08a24;
+}
+:root[data-theme='dark'] .ip-bars small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .ip-faq details {
+  border-bottom: 1px solid #21292c;
+}
+:root[data-theme='dark'] .ip-faq details:last-child {
+  border-bottom: 0;
+}
+:root[data-theme='dark'] .ip-faq summary .icon {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .ip-faq details p {
+  color: #a8b6bf;
+}
+:root[data-theme='dark'] .ip-way {
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .ip-way span:not(.ip-ic) {
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .ip-way small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] a.ip-way:hover {
+  outline: 2px solid #172327;
 }
 /* ---------- pages/rooms/find.css ---------- */
 :root[data-theme='dark'] .fx {

@@ -2357,8 +2357,10 @@ html:has(.sx-out) body {
   box-shadow: none;
 }
 .sxt-m.note {
+  display: block; /* not the form hint's .note row */
   align-self: stretch;
   max-width: 100%;
+  font-size: 14px;
   border-radius: 12px;
   border: 1px dashed #e0b84a;
   background: #fff6d6;

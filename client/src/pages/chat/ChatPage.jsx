@@ -7,6 +7,7 @@ import { useToast } from '../../lib/toast.jsx';
 import { money } from '../../lib/rooms.js';
 import { seenText, useLive, useLiveEvent } from '../../lib/realtime.jsx';
 import { useBack } from '../../lib/back.js';
+import { VoiceButton, VoiceNote, postVoice } from '../../components/Voice.jsx';
 
 const QUICK = ['Is the room still free?', 'Can I come and see it?', 'What about water and light?'];
 const ONE = 'M4 12.5l5 5L20 6.5';
@@ -98,6 +99,11 @@ export default function ChatPage({ chatId, onBack }) {
       if (raw == null) setDraft(text);
     }
   };
+  // send a voice note
+  const sendVoice = async (blob, secs) => {
+    const d = await postVoice('/chats/' + id + '/voice', blob, secs);
+    setMsgs((L) => (L.some((x) => String(x.id) === String(d.message.id)) ? L : [...L, d.message]));
+  };
   // tell the other person I am typing (at most every 2 seconds)
   const onDraft = (e) => {
     setDraft(e.target.value);
@@ -114,7 +120,7 @@ export default function ChatPage({ chatId, onBack }) {
   const first = o?.name.split(' ')[0];
   const initials = o ? o.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() : '';
   const call = () => startCall?.({ chatId: id, who: o.name, sub: chat.type + ' · ' + chat.area });
-  const offline = o && !o.online && msgs.some((m) => String(m.sender_id) === me && m.kind === 'text' && !m.delivered_at);
+  const offline = o && !o.online && msgs.some((m) => String(m.sender_id) === me && m.kind !== 'call' && !m.delivered_at);
 
   return (
     <div className={'lc-page' + (onBack ? ' lc-in' : '')}>
@@ -188,8 +194,12 @@ export default function ChatPage({ chatId, onBack }) {
                       <Icon name="phone" size={14} /> {callText(m)} · {time(m.created_at)}
                     </span>
                   ) : (
-                    <div className={'lc-m ' + (mine ? 'me' : 'them')}>
-                      <span>{m.body}</span>
+                    <div className={'lc-m ' + (mine ? 'me' : 'them') + (m.kind === 'voice' ? ' lc-voice' : '')}>
+                      {m.kind === 'voice' ? (
+                        <VoiceNote src={m.voice_on ? `/api/chats/${id}/voice/${m.id}` : null} secs={m.voice_secs} mine={mine} />
+                      ) : (
+                        <span>{m.body}</span>
+                      )}
                       <small>
                         {time(m.created_at)}
                         {mine && (
@@ -238,6 +248,7 @@ export default function ChatPage({ chatId, onBack }) {
                 aria-label="Message"
                 maxLength={2000}
               />
+              <VoiceButton onSend={sendVoice} />
               <button className="btn pri msg-send lc-send" onClick={() => send()}>
                 Send
               </button>

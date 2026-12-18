@@ -13,10 +13,14 @@ import { v2 as cloudinary } from 'cloudinary';
 //   https://res.cloudinary.com/<cloud>/...   public file on Cloudinary
 //   /private/<name>                          ID photo on the disk
 //   /private/cloud/<name>                    ID photo on Cloudinary
+// Voice notes are private too (/private/...): only the chat's people get them, through the server.
 export const UPLOAD_DIR = path.resolve(import.meta.dirname, '../../uploads');
 export const PRIVATE_DIR = path.resolve(import.meta.dirname, '../../private');
 const FOLDER = 'agentx';
 const CLOUD_PRIVATE = '/private/cloud/';
+// voice notes: kept as raw files on Cloudinary (no audio processing, so no credits spent on it)
+export const AUDIO = { webm: 'audio/webm', m4a: 'audio/mp4', ogg: 'audio/ogg' };
+const isRaw = (ext) => ext === 'pdf' || Object.hasOwn(AUDIO, ext);
 
 export const cloudOn = () => process.env.STORAGE !== 'local' && !!process.env.CLOUDINARY_URL;
 let configured = false;
@@ -52,9 +56,9 @@ export async function saveFile(buf, { name, ext, mime, isPrivate }) {
     await fs.writeFile(fileOnDisk(url), buf);
     return url;
   }
-  const raw = ext === 'pdf'; // PDFs as raw files: free accounts don't deliver PDFs stored as images
+  const raw = isRaw(ext); // PDFs and voice notes as raw files: free accounts don't deliver PDFs stored as images
   const r = await cld().uploader.upload(`data:${mime};base64,${buf.toString('base64')}`, {
-    public_id: `${FOLDER}/${isPrivate ? 'private' : 'uploads'}/${name}${raw ? '.pdf' : ''}`,
+    public_id: `${FOLDER}/${isPrivate ? 'private' : 'uploads'}/${name}${raw ? '.' + ext : ''}`,
     resource_type: raw ? 'raw' : 'image',
     type: isPrivate ? 'authenticated' : 'upload',
     overwrite: false,
@@ -67,6 +71,7 @@ function cloudId(url) {
   if (url.startsWith(CLOUD_PRIVATE)) {
     const base = path.basename(url);
     const ext = path.extname(base);
+    if (isRaw(ext.slice(1))) return { public_id: `${FOLDER}/private/${base}`, resource_type: 'raw', type: 'authenticated', format: ext.slice(1) };
     return { public_id: `${FOLDER}/private/${base.slice(0, -ext.length)}`, resource_type: 'image', type: 'authenticated', format: ext.slice(1) };
   }
   const m = url.match(cloudRe());
@@ -89,15 +94,19 @@ export async function removeFile(url) {
   if (url.startsWith('/uploads/') || url.startsWith('/private/')) await fs.unlink(fileOnDisk(url)).catch(() => {});
 }
 
-// send a private ID photo to a staff reviewer (the caller has checked they may see it and set no-store)
-export async function sendPrivate(res, url) {
-  const gone = () => !res.headersSent && res.status(404).json({ error: 'This photo was deleted.' });
+// send a private file: an ID photo to a staff reviewer, or a voice note to someone in its chat
+// (the caller has checked they may have it, and set the caching)
+export async function sendPrivate(res, url, what = 'photo') {
+  const gone = () => !res.headersSent && res.status(404).json({ error: `This ${what} was deleted.` });
+  const audio = AUDIO[path.extname(url).slice(1)];
+  if (audio) res.type(audio);
   const id = cloudId(url);
   if (!id) return res.sendFile(fileOnDisk(url), (err) => err && gone());
   if (!process.env.CLOUDINARY_URL) return gone();
-  // a signed address only this server ever sees; the bytes go to the reviewer, not the address
-  const link = cld().url(id.public_id, { type: 'authenticated', resource_type: 'image', format: id.format, sign_url: true, secure: true });
+  // a signed address only this server ever sees; the bytes are sent on, not the address
+  const raw = id.resource_type === 'raw';
+  const link = cld().url(id.public_id, { type: 'authenticated', resource_type: id.resource_type, ...(raw ? {} : { format: id.format }), sign_url: true, secure: true });
   const r = await fetch(link, { signal: AbortSignal.timeout(15000) }).catch(() => null);
   if (!r?.ok) return gone();
-  res.type(r.headers.get('content-type') || 'image/jpeg').send(Buffer.from(await r.arrayBuffer()));
+  res.type(audio || r.headers.get('content-type') || 'image/jpeg').send(Buffer.from(await r.arrayBuffer()));
 }

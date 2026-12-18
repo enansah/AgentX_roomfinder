@@ -3,6 +3,7 @@ import { query } from '../db.js';
 import { sendSms } from '../lib/sms.js';
 import { sendPush } from '../lib/push.js';
 import { canDo, logStaff, requireStaff } from '../lib/staffSession.js';
+import { VOICE_COLS, readVoice, sendVoice, storeVoice } from '../lib/voice.js';
 import { SEES, canSee, firstName, isPersonOn, onlineSql, releaseChats, sayTeam, systemLine, toChatStaff, toPerson, toStaff, toTeam } from '../lib/helpLive.js';
 
 // Staff site: Chat (people's help chats and Team chat), and the manager's chat access switch
@@ -49,7 +50,7 @@ router.get('/chats', requireStaff(), async (req, res) => {
   const me = req.staff;
   const { rows: team } = await query(
     `select (select count(*)::int from staff where active) as members,
-            (select row_to_json(t) from (select m.body, m.created_at, s.name from team_messages m left join staff s on s.id = m.staff_id order by m.id desc limit 1) t) as last,
+            (select row_to_json(t) from (select m.body, m.voice_secs, m.created_at, s.name from team_messages m left join staff s on s.id = m.staff_id order by m.id desc limit 1) t) as last,
             (select count(*)::int from team_messages where staff_id is distinct from $1 and created_at > coalesce($2::timestamptz, 'epoch')) as unread`,
     [me.id, me.team_read_at],
   );
@@ -58,7 +59,7 @@ router.get('/chats', requireStaff(), async (req, res) => {
   const { rows } = await query(
     `${CHAT.replace(
       'select c.*,',
-      `select c.*, (select row_to_json(l) from (select kind, body, created_at from support_messages where chat_id = c.id order by id desc limit 1) l) as last,
+      `select c.*, (select row_to_json(l) from (select kind, body, voice_secs, created_at from support_messages where chat_id = c.id order by id desc limit 1) l) as last,
               exists (select 1 from support_messages m where m.chat_id = c.id and m.kind = 'user' and m.created_at > coalesce(c.staff_read_at, 'epoch')) as unread_any,`,
     )}
       where (c.status <> 'solved' or c.solved_at > now() - interval '30 days') and ($2::boolean or ${SEES})
@@ -70,7 +71,7 @@ router.get('/chats', requireStaff(), async (req, res) => {
     access: true,
     chats: rows.map((c) => ({
       ...view(c),
-      last: c.last ? (c.last.kind === 'note' ? 'Note: ' : '') + c.last.body : '',
+      last: c.last ? (c.last.kind === 'note' ? 'Note: ' : '') + (c.last.voice_secs ? '🎤 Voice note' : c.last.body) : '',
       // the dot shows on chats waiting for anyone, or with me
       unread: c.unread_any && c.status !== 'solved' && (c.status === 'waiting' || String(c.assignee) === String(me.id)),
     })),
@@ -83,7 +84,7 @@ router.get('/chats/:id', requireStaff(), async (req, res) => {
   const c = await myChat(req.staff, req.params.id);
   if (!c) return res.status(404).json({ error: 'Chat not found.' });
   const { rows: msgs } = await query(
-    `select m.id, m.kind, m.body, m.created_at, m.staff_id, s.name as by from support_messages m left join staff s on s.id = m.staff_id
+    `select m.id, m.kind, m.body, ${VOICE_COLS('m.')}, m.created_at, m.staff_id, s.name as by from support_messages m left join staff s on s.id = m.staff_id
       where m.chat_id = $1 order by m.created_at, m.id`,
     [c.id],
   );
@@ -146,10 +147,42 @@ router.post('/chats/:id/send', requireStaff(), async (req, res) => {
     .trim()
     .slice(0, 2000);
   if (!text) return res.status(400).json({ error: 'Type a message first.' });
-  const note = !!req.body?.note;
-  let c = await myChat(req.staff, req.params.id);
-  if (!c) return res.status(404).json({ error: 'Chat not found.' });
-  if (c.status === 'solved' && !note) return res.status(400).json({ error: 'This chat has ended.' });
+  const c = await replyable(req, res, !!req.body?.note);
+  if (c) await reply(req, res, c, !!req.body?.note, text);
+});
+
+// POST /api/staff/chats/:id/voice?secs=12&note=1: a voice note to the person, or a private one for the team
+router.post('/chats/:id/voice', requireStaff(), readVoice, async (req, res) => {
+  if (!canChat(req.staff)) return noAccess(res);
+  const note = req.query.note === '1';
+  const c = await replyable(req, res, note);
+  if (!c) return;
+  const voice = await storeVoice(req, res);
+  if (voice) await reply(req, res, c, note, '', voice);
+});
+
+// GET /api/staff/chats/:id/voice/:mid: play a voice note in a chat this staff member may see
+router.get('/chats/:id/voice/:mid', requireStaff(), async (req, res) => {
+  if (!canChat(req.staff)) return noAccess(res);
+  const c = await myChat(req.staff, req.params.id);
+  const { rows } =
+    c && /^\d+$/.test(req.params.mid)
+      ? await query('select voice_id from support_messages where id = $1 and chat_id = $2 and voice_secs is not null', [req.params.mid, c.id])
+      : { rows: [] };
+  if (!rows.length) return res.status(404).json({ error: 'Voice note not found.' });
+  await sendVoice(res, rows[0].voice_id);
+});
+
+// the chat a reply or note can go in, or null with the reply sent
+async function replyable(req, res, note) {
+  const c = await myChat(req.staff, req.params.id);
+  if (!c) return res.status(404).json({ error: 'Chat not found.' }), null;
+  if (c.status === 'solved' && !note) return res.status(400).json({ error: 'This chat has ended.' }), null;
+  return c;
+}
+
+// a reply to the person or a private note (voice: { id, secs } of a voice note)
+async function reply(req, res, c, note, text, voice) {
   // replying to a waiting chat takes it
   if (!note && c.status === 'waiting') {
     await query("update support_chats set status = 'open', assignee = $2 where id = $1", [c.id, req.staff.id]);
@@ -157,12 +190,11 @@ router.post('/chats/:id/send', requireStaff(), async (req, res) => {
     await logStaff(req.staff.id, 'Took the chat with ' + view(c).name);
     c = await chatOf(c.id);
   }
-  const { rows } = await query('insert into support_messages (chat_id, kind, staff_id, body) values ($1, $2, $3, $4) returning id, kind, body, created_at', [
-    c.id,
-    note ? 'note' : 'staff',
-    req.staff.id,
-    text,
-  ]);
+  const { rows } = await query(
+    `insert into support_messages (chat_id, kind, staff_id, body, voice_id, voice_secs) values ($1, $2, $3, $4, $5, $6)
+     returning id, kind, body, ${VOICE_COLS()}, created_at`,
+    [c.id, note ? 'note' : 'staff', req.staff.id, text, voice?.id || null, voice?.secs || null],
+  );
   const msg = { ...rows[0], staff_id: req.staff.id, by: req.staff.name };
   if (!note) {
     await query('update support_chats set last_at = now(), staff_read_at = now(), first_reply_at = coalesce(first_reply_at, now()) where id = $1', [c.id]);
@@ -182,7 +214,7 @@ router.post('/chats/:id/send', requireStaff(), async (req, res) => {
   }
   await toChatStaff(c, 'help:chat', { chatId: String(c.id), msg }); // only staff who may see this chat get the words
   res.status(201).json({ msg });
-});
+}
 
 // POST /api/staff/chats/start { reportId }: "Chat with reporter" on Reports; reuses their chat if one is still going
 router.post('/chats/start', requireStaff(), async (req, res) => {
@@ -206,7 +238,7 @@ router.post('/chats/start', requireStaff(), async (req, res) => {
 // GET /api/staff/team-chat: the team room's messages; marks them read
 router.get('/team-chat', requireStaff(), async (req, res) => {
   const { rows } = await query(
-    `select * from (select m.id, m.body, m.created_at, m.staff_id, s.name as by, s.photo_url as photo from team_messages m left join staff s on s.id = m.staff_id
+    `select * from (select m.id, m.body, ${VOICE_COLS('m.')}, m.created_at, m.staff_id, s.name as by, s.photo_url as photo from team_messages m left join staff s on s.id = m.staff_id
        order by m.id desc limit 300) t order by id`,
   );
   const { rows: n } = await query('select count(*)::int as n from staff where active');
@@ -220,12 +252,34 @@ router.post('/team-chat', requireStaff(), async (req, res) => {
     .trim()
     .slice(0, 2000);
   if (!text) return res.status(400).json({ error: 'Type a message first.' });
-  const { rows } = await query('insert into team_messages (staff_id, body) values ($1, $2) returning id, body, created_at, staff_id', [req.staff.id, text]);
+  await teamPost(req, res, text);
+});
+
+// POST /api/staff/team-chat/voice?secs=12: a voice note to the whole team (the recording is the body)
+router.post('/team-chat/voice', requireStaff(), readVoice, async (req, res) => {
+  const voice = await storeVoice(req, res);
+  if (voice) await teamPost(req, res, '', voice);
+});
+
+// GET /api/staff/team-chat/voice/:mid: play a voice note from Team chat
+router.get('/team-chat/voice/:mid', requireStaff(), async (req, res) => {
+  const { rows } = /^\d+$/.test(req.params.mid)
+    ? await query('select voice_id from team_messages where id = $1 and voice_secs is not null', [req.params.mid])
+    : { rows: [] };
+  if (!rows.length) return res.status(404).json({ error: 'Voice note not found.' });
+  await sendVoice(res, rows[0].voice_id);
+});
+
+async function teamPost(req, res, text, voice) {
+  const { rows } = await query(
+    `insert into team_messages (staff_id, body, voice_id, voice_secs) values ($1, $2, $3, $4) returning id, body, ${VOICE_COLS()}, created_at, staff_id`,
+    [req.staff.id, text, voice?.id || null, voice?.secs || null],
+  );
   await query('update staff set team_read_at = now() where id = $1', [req.staff.id]);
   const msg = { ...rows[0], by: req.staff.name, photo: req.staff.photo_url };
   toTeam('team:msg', msg);
   res.status(201).json({ msg });
-});
+}
 
 // POST /api/staff/members/:id/chat { on }: the manager turns a Support member's chat access on or off
 router.post('/members/:id/chat', requireStaff('team'), async (req, res) => {

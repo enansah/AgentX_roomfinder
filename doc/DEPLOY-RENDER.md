@@ -133,6 +133,10 @@ Set these on Render under **agentx → Environment**. Names only are listed here
 | ★ `PARTNERS_URL` | The partners site | `https://partners.myagentxrent.com` |
 | ★ `VITE_SITE_URL`, `VITE_STAFF_URL`, `VITE_PARTNERS_URL` | The same three addresses, for the app itself | Same values as `CLIENT_URL`, `STAFF_URL` and `PARTNERS_URL`. **Set them before the first deploy**: the app is built with them, so a change only shows after the next deploy (agentx → Manual Deploy). Not secret. |
 | ★ `VITE_SUPPORT_EMAIL` | The help email shown in the app | Your support inbox. Set it before the build too. |
+| `VITE_BIZ_NAME` | The registered business name on About, Contact and the policy pages | As on the ORC certificate. Left empty, the pages say "AGENTX". |
+| `VITE_BIZ_REG` | The ORC registration number on About and Contact | Left empty, it isn't shown. |
+| `VITE_BIZ_ADDRESS` | The office or postal address on About and Contact | Left empty, it isn't shown. |
+| `VITE_BIZ_PHONE` | The phone number on About and Contact | Left empty, it isn't shown. |
 | ★ `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Sending email | Your email provider (Brevo, Resend or similar). Empty means emails only print in the logs. |
 | ★ `MAIL_FROM` | Sender of the emails | For example `AGENTX <no-reply@myagentxrent.com>` |
 | `SUPPORT_EMAIL` | Where help emails go | Your support inbox. |
@@ -199,6 +203,7 @@ Render wipes its own disk on every deploy, restart and sleep, so the live site k
 
 - room photos, hostel logos, profile photos, payment slips and agreements are public files there (folder `agentx/uploads`);
 - Ghana Card and face photos for landlord checks are **authenticated** files (folder `agentx/private`). Nobody can open them by address: only the server fetches them, and it passes them to staff reviewers who may check IDs. They are deleted from Cloudinary when a check is sent back, 30 days after approval, and when an account is deleted.
+- voice notes from chats are **authenticated** files too (folder `agentx/private`, as raw files, so Cloudinary spends no credits processing them). Only people in that chat can play them, through the server. Each one is deleted 90 days after it was sent, and when an account is deleted.
 
 **How it switches:** with `CLOUDINARY_URL` set, new uploads go to Cloudinary. Without it (your PC by default), they stay on the disk in `server/uploads` and `server/private` as before. `STORAGE=local` forces the disk even when `CLOUDINARY_URL` is set. Files already on the disk stay there: nothing is moved.
 

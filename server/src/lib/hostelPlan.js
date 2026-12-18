@@ -7,6 +7,7 @@ import { runMondayPayouts } from './staffPay.js';
 import { checkPayouts } from './payments.js';
 import { sendPlanWarnings } from './plan.js';
 import { dropOldIdFiles } from './idcheck.js';
+import { VOICE_DAYS, dropVoice } from './voice.js';
 
 // Hostel plans: a price per bed each semester. The semester a hostel joins in is free.
 export const HS_PRICE = { basic: 4, pro: 8 };
@@ -113,6 +114,14 @@ export async function startJobs() {
   await boss.work('id-files-cleanup', async () => {
     const n = await dropOldIdFiles();
     if (n) console.log(`landlord ID photos deleted: ${n}`);
+  });
+  // every day at 3:30: delete voice notes 90 days after they were sent
+  await boss.createQueue('voice-cleanup');
+  await boss.schedule('voice-cleanup', '30 3 * * *', null, { tz: 'UTC' });
+  await boss.work('voice-cleanup', async () => {
+    let n = 0;
+    for (let got = 1; got; n += got) got = await dropVoice(); // 500 at a time
+    if (n) console.log(`voice notes deleted after ${VOICE_DAYS} days: ${n}`);
   });
   // every 15 minutes: ask the provider about payouts still pending, in case its webhook never came
   await boss.createQueue('payout-check');

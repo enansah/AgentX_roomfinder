@@ -11,6 +11,7 @@ import { curHostel, hsInitials, lastManager, rememberManager, savedStudent, save
 import '../welcome.css';
 import './hostels.css';
 import { useBack } from '../../lib/back.js';
+import SiteFooter from '../../components/SiteFooter.jsx';
 
 // the beat ticks round the outer ring: angle and delay of each
 const TICKS = [
@@ -393,6 +394,8 @@ export default function HostelWelcome() {
               </button>
             )}
           </div>
+          {/* About, FAQ, the policies and Contact */}
+          <SiteFooter />
         </div>
       </div>
     </div>

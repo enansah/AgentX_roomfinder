@@ -11,6 +11,7 @@ import { toHostels } from '../lib/sides.js';
 import ghana from '../assets/ghana.svg';
 import roomPic from '../assets/welcome-room.svg';
 import { useBack } from '../lib/back.js';
+import SiteFooter from '../components/SiteFooter.jsx';
 
 // Front page for people who are not signed in: what AGENTX is, then Find a room or the landlord side.
 // Signed-in landlords go straight to their home page.
@@ -239,6 +240,8 @@ export default function Welcome({ join = false }) {
             </button>
           )}
         </div>
+        {/* About, FAQ, the policies and Contact */}
+        <SiteFooter />
       </div>
 
       {joining && <JoinSheet onClose={() => (setJoining(false), join && nav('/', { replace: true }))} />}

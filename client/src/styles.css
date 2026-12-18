@@ -963,3 +963,155 @@ input[type='search']::-webkit-search-cancel-button {
     background: radial-gradient(ellipse 75% 280px at 50% 100%, rgba(21, 146, 184, 0.3), rgba(14, 110, 140, 0.1) 45%, transparent 75%);
   }
 }
+
+/* ---------- voice notes in chats (room chats, help chat, staff chats) ---------- */
+/* the mic button sits next to Send; while recording, a bar covers the typing row */
+.lc-foot,
+.hc-foot,
+.sxt-send {
+  position: relative;
+}
+.ib.vn-mic {
+  color: var(--teal);
+}
+.ib.vn-mic:disabled {
+  opacity: 0.55;
+}
+.vn-rec {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: inherit;
+  border-radius: inherit;
+  background: #fff;
+  animation: vnIn 0.18s ease-out;
+}
+.vn-rec .vn-del {
+  color: #c0392b;
+}
+.vn-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #e5484d;
+  animation: vnBlink 1s ease-in-out infinite;
+}
+.vn-time {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.vn-hint {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  color: #5b6b75;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.btn.vn-go {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+@keyframes vnBlink {
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes vnIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+/* the player in a message: play, a bar to jump along, the length */
+.vn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 230px;
+  max-width: 100%;
+  padding: 2px 0;
+}
+.vn-play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--teal);
+  color: #fff;
+  cursor: pointer;
+}
+.vn-play .icon {
+  fill: currentColor;
+}
+.vn.me .vn-play {
+  background: #fff;
+  color: var(--teal);
+}
+.vn-bar {
+  position: relative;
+  flex: 1;
+  min-width: 60px;
+  height: 22px;
+  cursor: pointer;
+}
+.vn-bar::before,
+.vn-bar i {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 9px;
+  height: 4px;
+  border-radius: 2px;
+}
+.vn-bar::before {
+  right: 0;
+  background: rgba(20, 33, 42, 0.18);
+}
+.vn-bar i {
+  background: var(--teal);
+}
+.vn.me .vn-bar::before {
+  background: rgba(255, 255, 255, 0.38);
+}
+.vn.me .vn-bar i {
+  background: #fff;
+}
+.vn-len {
+  flex: none;
+  min-width: 32px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+.vn.vn-gone {
+  width: auto;
+  gap: 6px;
+  font-size: 13px;
+  font-style: italic;
+  opacity: 0.8;
+}
+.vn-spin {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: vnSpin 0.8s linear infinite;
+}
+@keyframes vnSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}

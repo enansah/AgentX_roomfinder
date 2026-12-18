@@ -38,6 +38,7 @@ import HostelDash from './pages/hostels/HostelDash.jsx';
 import StaffSite from './pages/staff/StaffSite.jsx';
 import Partners from './pages/partners/Partners.jsx';
 import JoinCode from './pages/partners/JoinCode.jsx';
+import InfoPage from './pages/InfoPage.jsx';
 import { usePullRefresh } from './lib/pullRefresh.jsx';
 import { onStaffHost, STAFF_URL, onPartnersHost, PARTNERS_URL, mainUrl } from './lib/site.js';
 
@@ -128,6 +129,11 @@ export default function App() {
                     <Route path="/staff/:view?" element={STAFF_URL ? <ToStaff /> : <StaffSite />} />
                     {/* Partners site for marketers: here until it has its own address (VITE_PARTNERS_URL), then this sends people there */}
                     <Route path="/partners/:tab?" element={PARTNERS_URL ? <ToPartners /> : <Partners />} />
+                    {/* About, FAQ, Terms, Privacy, Refunds and Contact: open to everyone, linked from the front pages' footer */}
+                    {['about', 'faq', 'terms', 'privacy', 'refunds', 'contact'].map((p) => (
+                      <Route key={p} path={'/' + p} element={<InfoPage page={p} />} />
+                    ))}
+
                     {/* a marketer's join link (always on the main site) */}
                     <Route path="/join/:code" element={<JoinCode />} />
 

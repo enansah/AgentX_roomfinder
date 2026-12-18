@@ -3,6 +3,7 @@ import { io } from 'socket.io-client';
 import Sheet from './Sheet.jsx';
 import Icon from './Icon.jsx';
 import { api } from '../lib/api.js';
+import { VoiceButton, VoiceNote, postVoice } from './Voice.jsx';
 import '../pages/help/help.css';
 
 const hm = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -83,6 +84,13 @@ export default function HelpChat({ onClose, onBack, as = 'user', draft: firstDra
       setBusy(false);
     }
   };
+  // a voice note to the team (starts a new chat like a typed message)
+  const sendVoice = async (blob, secs) => {
+    await postVoice('/help/voice' + q, blob, secs);
+    setFresh(false);
+    setErr('');
+    await load();
+  };
   const act = async (path, body) => {
     try {
       await api('/help/' + path + q, { method: 'POST', body });
@@ -125,6 +133,7 @@ export default function HelpChat({ onClose, onBack, as = 'user', draft: firstDra
               aria-label="Message"
               autoFocus
             />
+            <VoiceButton onSend={sendVoice} disabled={busy} />
             <button className="btn pri msg-send" onClick={send} disabled={busy}>
               Send
             </button>
@@ -156,7 +165,7 @@ export default function HelpChat({ onClose, onBack, as = 'user', draft: firstDra
                 </div>
               ) : (
                 <div key={m.id} className={'hc-m ' + (m.kind === 'user' ? 'me' : 'them')}>
-                  {m.body}
+                  {m.voice_secs ? <VoiceNote src={m.voice_on ? `/api/help/voice/${m.id}${q}` : null} secs={m.voice_secs} mine={m.kind === 'user'} /> : m.body}
                   <small>{(m.kind === 'staff' && m.by ? m.by + ' · ' : '') + hm(m.created_at)}</small>
                 </div>
               ),

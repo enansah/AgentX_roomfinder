@@ -4,6 +4,7 @@ import { cleanPhone } from '../lib/phone.js';
 import { sendCode, checkCode } from '../lib/codes.js';
 import { requireUser, endSession } from '../lib/session.js';
 import { removeFile } from '../lib/storage.js';
+import { dropVoice } from '../lib/voice.js';
 import { readPayout } from '../lib/payout.js';
 
 const router = Router();
@@ -130,10 +131,17 @@ router.delete('/', async (req, res) => {
   )
     return res.status(400).json({ error: 'Type DELETE to confirm.' });
   const { rows: files } = await query('select url from uploads where user_id = $1', [req.user.id]);
+  // voice notes in their chats (both sides) and help chats go with the account
+  const { rows: voice } = await query(
+    `select voice_id from messages m join chats c on c.id = m.chat_id where (c.renter_id = $1 or c.landlord_id = $1) and m.voice_id is not null
+     union select voice_id from support_messages m join support_chats c on c.id = m.chat_id where c.user_id = $1 and m.voice_id is not null`,
+    [req.user.id],
+  );
   await endSession(req, res);
   await query('delete from users where id = $1', [req.user.id]);
   // payment receipts are kept for 6 years once payments exist; for now nothing else needs keeping
   await Promise.all(files.map((f) => removeFile(f.url)));
+  if (voice.length) await dropVoice(voice.map((v) => v.voice_id));
   res.json({ ok: true });
 });
 

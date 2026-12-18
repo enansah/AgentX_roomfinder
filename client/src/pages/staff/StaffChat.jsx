@@ -6,6 +6,7 @@ import { api } from '../../lib/api.js';
 import { useToast } from '../../lib/toast.jsx';
 import { staffInitials } from './staffUtil.js';
 import { agxSound } from '../../lib/sound.js';
+import { VoiceButton, VoiceNote, postVoice } from '../../components/Voice.jsx';
 
 const hm = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const first = (n) => String(n || '').split(/\s+/)[0];
@@ -160,6 +161,23 @@ export default function StaffChat({ me, socket, wide, onChange }) {
       setBusy(false);
     }
   };
+  // a voice note: to the team, to the person, or a private note
+  const sendVoice = async (blob, secs) => {
+    await postVoice(th.team ? '/staff/team-chat/voice' : '/staff/chats/' + th.chat.id + '/voice' + (note ? '?note=1' : ''), blob, secs);
+    loadList();
+    loadThread();
+  };
+  // where a voice note in the open thread plays from (null once it expired)
+  const voiceOf = (m) =>
+    m.voice_secs ? (
+      <VoiceNote
+        src={m.voice_on ? (th.team ? '/api/staff/team-chat/voice/' : '/api/staff/chats/' + th.chat.id + '/voice/') + m.id : null}
+        secs={m.voice_secs}
+        mine={th.team ? String(m.staff_id) === String(me.id) : m.kind === 'staff'}
+      />
+    ) : (
+      m.body
+    );
   const onDraft = (e) => {
     setDraft(e.target.value);
     if (th?.chat && !note && Date.now() - typedAt.current > 2000) {
@@ -259,7 +277,7 @@ export default function StaffChat({ me, socket, wide, onChange }) {
               return (
                 <div key={m.id} className={'sxt-m ' + (own ? 'me' : 'them')}>
                   {!own && <small className="sxt-top">{m.by || 'Former staff'}</small>}
-                  {m.body}
+                  {voiceOf(m)}
                   <small>{(own ? first(me.name) + ' (you) · ' : '') + hm(m.created_at)}</small>
                 </div>
               );
@@ -277,7 +295,7 @@ export default function StaffChat({ me, socket, wide, onChange }) {
                     <Icon name="file" size={12} /> Private note · {first(m.by)}
                     {String(m.staff_id) === String(me.id) ? ' (you)' : ''}
                   </small>
-                  {m.body}
+                  {voiceOf(m)}
                   <small>{hm(m.created_at)}</small>
                 </div>
               );
@@ -285,7 +303,7 @@ export default function StaffChat({ me, socket, wide, onChange }) {
             const own = staff && String(m.staff_id) === String(me.id);
             return (
               <div key={m.id} className={'sxt-m ' + (staff ? 'me' : 'them')}>
-                {m.body}
+                {voiceOf(m)}
                 <small>{(staff ? first(m.by) + (own ? ' (you)' : '') + ' · ' : '') + hm(m.created_at)}</small>
               </div>
             );
@@ -326,6 +344,7 @@ export default function StaffChat({ me, socket, wide, onChange }) {
                 placeholder={th.team ? 'Message the team…' : note ? 'Write a note for the team…' : 'Type a reply…'}
                 aria-label="Message"
               />
+              <VoiceButton onSend={sendVoice} disabled={busy} />
               <button className="btn pri" onClick={() => send()} disabled={busy}>
                 Send
               </button>
@@ -360,7 +379,7 @@ export default function StaffChat({ me, socket, wide, onChange }) {
               <span className="sxc-role">Staff only</span>
               <small>{t.last ? hm(t.last.created_at) : ''}</small>
             </span>
-            <small className="sxc-last">{t.last ? first(t.last.name) + ': ' + t.last.body : t.members + ' members · say hello to the team'}</small>
+            <small className="sxc-last">{t.last ? first(t.last.name) + ': ' + (t.last.voice_secs ? '🎤 Voice note' : t.last.body) : t.members + ' members · say hello to the team'}</small>
           </span>
           {t.unread > 0 && <i className="sxc-dot" />}
         </button>

@@ -4,12 +4,13 @@ import { requireUser } from '../lib/session.js';
 import { chatFor, emitTo, isOnline, otherIn } from '../lib/realtime.js';
 import { isPaused, READ_ONLY } from '../lib/plan.js';
 import { sendPush } from '../lib/push.js';
+import { VOICE_COLS, readVoice, sendVoice, storeVoice } from '../lib/voice.js';
 
 // Chats between renters and landlords about a room (signed-in users only).
 const router = Router();
 router.use(requireUser());
 
-const MSG = 'id, chat_id, sender_id, kind, body, call_secs, created_at, delivered_at, read_at';
+const MSG = `id, chat_id, sender_id, kind, body, call_secs, ${VOICE_COLS()}, created_at, delivered_at, read_at`;
 
 // GET /api/chats: my chats, newest first, with the other person, the room, the last message and unread count
 router.get('/', async (req, res) => {
@@ -76,26 +77,57 @@ router.get('/:id', async (req, res) => {
   });
 });
 
-// POST /api/chats/:id/messages { text }: send a message; it shows on the other person's pages at once
-router.post('/:id/messages', async (req, res) => {
+// the chat I may write in: the chat, or null with the reply sent
+async function writable(req, res) {
   const me = req.user.id;
   const chat = await chatFor(req.params.id, me);
-  if (!chat) return res.status(404).json({ error: 'This chat is not on AGENTX.' });
-  const text = String(req.body?.text || '').trim().slice(0, 2000);
-  if (!text) return res.status(400).json({ error: 'Type a message first.' });
+  if (!chat) return res.status(404).json({ error: 'This chat is not on AGENTX.' }), null;
   // a landlord with an unpaid plan can't reply (renters' messages to them still arrive)
-  if (String(chat.landlord_id) === String(me) && (await isPaused(me))) return res.status(403).json({ error: READ_ONLY, code: 'plan_paused' });
+  if (String(chat.landlord_id) === String(me) && (await isPaused(me))) return res.status(403).json({ error: READ_ONLY, code: 'plan_paused' }), null;
+  return chat;
+}
+
+// put a message in the chat; it shows on the other person's pages at once (voice: { id, secs } of a voice note)
+async function post(req, res, chat, text, voice) {
+  const me = req.user.id;
   const other = otherIn(chat, me);
   const { rows } = await query(
-    `insert into messages (chat_id, sender_id, body, delivered_at) values ($1, $2, $3, case when $4 then now() end) returning ${MSG}`,
-    [chat.id, me, text, isOnline(other)],
+    `insert into messages (chat_id, sender_id, kind, body, voice_id, voice_secs, delivered_at)
+     values ($1, $2, $3, $4, $5, $6, case when $7 then now() end) returning ${MSG}`,
+    [chat.id, me, voice ? 'voice' : 'text', text, voice?.id || null, voice?.secs || null, isOnline(other)],
   );
   await query('update chats set last_at = now() where id = $1', [chat.id]);
   emitTo(other, 'msg', rows[0]);
   emitTo(me, 'msg', rows[0]);
   // not in the app now: a phone alert
-  if (!isOnline(other)) sendPush('user', other, { title: req.user.name, body: text.slice(0, 140), url: '/chats/' + chat.id, tag: 'chat-' + chat.id });
+  if (!isOnline(other)) sendPush('user', other, { title: req.user.name, body: voice ? '🎤 Voice note' : text.slice(0, 140), url: '/chats/' + chat.id, tag: 'chat-' + chat.id });
   res.status(201).json({ message: rows[0] });
+}
+
+// POST /api/chats/:id/messages { text }: send a message
+router.post('/:id/messages', async (req, res) => {
+  const text = String(req.body?.text || '').trim().slice(0, 2000);
+  if (!text) return res.status(400).json({ error: 'Type a message first.' });
+  const chat = await writable(req, res);
+  if (chat) await post(req, res, chat, text);
+});
+
+// POST /api/chats/:id/voice?secs=12: send a voice note (the recording is the body)
+router.post('/:id/voice', readVoice, async (req, res) => {
+  const chat = await writable(req, res);
+  if (!chat) return;
+  const voice = await storeVoice(req, res);
+  if (voice) await post(req, res, chat, '', voice);
+});
+
+// GET /api/chats/:id/voice/:mid: play a voice note in my chat
+router.get('/:id/voice/:mid', async (req, res) => {
+  const chat = await chatFor(req.params.id, req.user.id);
+  const { rows } = chat && /^\d+$/.test(req.params.mid)
+    ? await query("select voice_id from messages where id = $1 and chat_id = $2 and kind = 'voice'", [req.params.mid, chat.id])
+    : { rows: [] };
+  if (!rows.length) return res.status(404).json({ error: 'Voice note not found.' });
+  await sendVoice(res, rows[0].voice_id);
 });
 
 // POST /api/chats/:id/read: the chat is open and new messages came in

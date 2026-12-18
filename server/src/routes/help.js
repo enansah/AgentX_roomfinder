@@ -4,6 +4,7 @@ import { currentUser } from '../lib/session.js';
 import { currentStudent } from '../lib/studentSession.js';
 import { assignChat, firstName, systemLine, teamOn, toPerson, toStaff, toTeam } from '../lib/helpLive.js';
 import { pushChatStaff } from '../lib/push.js';
+import { VOICE_COLS, readVoice, sendVoice, storeVoice } from '../lib/voice.js';
 
 // Help live chat for people in the app: app accounts, or hostel students (?as=student)
 const router = Router();
@@ -41,7 +42,7 @@ const chatOut = (c) =>
 const msgsOf = async (chatId) =>
   (
     await query(
-      `select m.id, m.kind, m.body, m.created_at, s.name as staff_name from support_messages m left join staff s on s.id = m.staff_id
+      `select m.id, m.kind, m.body, ${VOICE_COLS('m.')}, m.created_at, s.name as staff_name from support_messages m left join staff s on s.id = m.staff_id
         where m.chat_id = $1 and m.kind <> 'note' order by m.created_at, m.id`,
       [chatId],
     )
@@ -70,10 +71,37 @@ router.post('/send', async (req, res) => {
     .trim()
     .slice(0, 2000);
   if (!text) return res.status(400).json({ error: 'Type a message first.' });
+  await post(req, res, text);
+});
+
+// POST /api/help/voice?secs=12: a voice note to the team (the recording is the body)
+router.post('/voice', readVoice, async (req, res) => {
+  const voice = await storeVoice(req, res);
+  if (voice) await post(req, res, '', voice);
+});
+
+// GET /api/help/voice/:mid: play a voice note in one of my help chats
+router.get('/voice/:mid', async (req, res) => {
+  const { rows } = /^\d+$/.test(req.params.mid)
+    ? await query(
+        `select m.voice_id from support_messages m join support_chats c on c.id = m.chat_id
+          where m.id = $1 and c.${req.who.col} = $2 and m.kind <> 'note' and m.voice_secs is not null`,
+        [req.params.mid, req.who.id],
+      )
+    : { rows: [] };
+  if (!rows.length) return res.status(404).json({ error: 'Voice note not found.' });
+  await sendVoice(res, rows[0].voice_id);
+});
+
+// a message from the person (voice: { id, secs } of a voice note)
+async function post(req, res, text, voice) {
   let c = await latest(req.who);
   const fresh = !c || c.status === 'solved';
   if (fresh) c = (await query(`insert into support_chats (${req.who.col}) values ($1) returning *`, [req.who.id])).rows[0];
-  const { rows } = await query("insert into support_messages (chat_id, kind, body) values ($1, 'user', $2) returning id, kind, body, created_at", [c.id, text]);
+  const { rows } = await query(
+    `insert into support_messages (chat_id, kind, body, voice_id, voice_secs) values ($1, 'user', $2, $3, $4) returning id, kind, body, ${VOICE_COLS()}, created_at`,
+    [c.id, text, voice?.id || null, voice?.secs || null],
+  );
   await query('update support_chats set last_at = now(), user_read_at = now() where id = $1', [c.id]);
   const msg = { ...rows[0], by: '' };
   toPerson(c, 'help:msg', msg);
@@ -82,9 +110,10 @@ router.post('/send', async (req, res) => {
   if (c.status === 'waiting' || fresh) await assignChat(c);
   const now = await latest(req.who);
   // a new chat nobody could take (no one has the staff site open): a phone alert to the team
-  if (fresh && now?.status === 'waiting') pushChatStaff({ title: 'New help chat', body: `${firstName(req.who.name)}: ${text.slice(0, 120)}`, url: '/chat', tag: 'help-waiting' });
+  if (fresh && now?.status === 'waiting')
+    pushChatStaff({ title: 'New help chat', body: `${firstName(req.who.name)}: ${voice ? '🎤 Voice note' : text.slice(0, 120)}`, url: '/chat', tag: 'help-waiting' });
   res.status(201).json({ chat: chatOut(now), msg });
-});
+}
 
 // POST /api/help/end: the person ends the chat
 router.post('/end', async (req, res) => {

@@ -4,6 +4,7 @@ import path from 'node:path';
 import express from 'express';
 import cors from 'cors';
 import health from './routes/health.js';
+import site from './routes/site.js';
 import auth from './routes/auth.js';
 import landlordRooms from './routes/landlordRooms.js';
 import account from './routes/account.js';
@@ -61,6 +62,7 @@ app.use(express.json({ limit: '1mb' }));
 // limit how many codes one phone or computer can ask for
 app.use('/api', codeIpLimit);
 app.use('/api/health', health);
+app.use('/api/site', site);
 app.use('/api/auth', auth);
 app.use('/api/landlord/rooms', landlordRooms);
 app.use('/api/account', account);

@@ -2086,7 +2086,12 @@ button.hs-srow:hover {
 }
 @media (min-width: 768px) and (max-width: 1099px) {
   .hsw-stage {
-    min-height: 480px;
+    /* tablets: the picture gives way on shorter screens, so the card and its footer links fit */
+    min-height: clamp(260px, calc(100dvh - 460px), 480px);
+  }
+  /* and if a screen is shorter still, the page scrolls instead of cutting the card off */
+  .hsw {
+    overflow-y: auto;
   }
 }
 @media (prefers-reduced-motion: reduce) {
