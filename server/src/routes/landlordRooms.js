@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { roomListed } from '../lib/roomAlerts.js';
 import { pool, query } from '../db.js';
 import { requireUser } from '../lib/session.js';
 import { tellWatchers } from '../lib/watch.js';
@@ -93,6 +94,7 @@ router.post('/', async (req, res) => {
     await db.query('commit');
     res.status(201).json({ id: rows[0].id, area });
     fillNear(rows[0].id, room.lat, room.lng);
+    roomListed(rows[0].id); // "New rooms" alerts for renters who saved this area
   } catch (e) {
     await db.query('rollback');
     throw e;
@@ -133,6 +135,7 @@ router.put('/:id', async (req, res) => {
     if (moved || !old.near) fillNear(req.params.id, room.lat, room.lng);
     // more rooms (or an edit) may have freed one up: tell people waiting
     tellWatchers(req.params.id).catch((e) => console.error(e));
+    roomListed(req.params.id);
   } catch (e) {
     await db.query('rollback');
     throw e;

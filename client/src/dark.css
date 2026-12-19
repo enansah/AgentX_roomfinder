@@ -228,6 +228,12 @@
 :root[data-theme='dark'] .vn-hint {
   color: #88959e;
 }
+:root[data-theme='dark'] .vn-wave i {
+  background: #0e6e8c;
+}
+:root[data-theme='dark'] .vn-fly {
+  color: #eb757a;
+}
 :root[data-theme='dark'] .vn-play {
   border: 0;
   background: #0e6e8c;
@@ -255,6 +261,69 @@
 :root[data-theme='dark'] .vn-spin {
   border: 2px solid currentColor;
   border-right-color: transparent;
+}
+:root[data-theme='dark'] .nbell-b.on {
+  color: #b45f14;
+}
+:root[data-theme='dark'] .nbell-b > i {
+  background: #f08a24;
+  border: 2px solid #fff;
+}
+:root[data-theme='dark'] .nbell-pop {
+  border: 1px solid #242a2d;
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .nbell-mail {
+  border-top: 1px solid #242a2d;
+}
+:root[data-theme='dark'] .nbell-mail label {
+  color: #88959e;
+}
+:root[data-theme='dark'] .nbell-on {
+  background: #261c14;
+  color: #daa873;
+}
+:root[data-theme='dark'] .nbell-err {
+  color: #eb8c80;
+}
+:root[data-theme='dark'] .msgm-b {
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+:root[data-theme='dark'] .msgm-b svg {
+  fill: currentColor;
+}
+:root[data-theme='dark'] .msgm.on .msgm-b,
+:root[data-theme='dark'] .msgm-b:hover {
+  background: rgba(235, 235, 235, 0.08);
+}
+:root[data-theme='dark'] .msgm-pop {
+  border: 1px solid #242a2d;
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .msgm-pop button {
+  border: 0;
+  background: none;
+  color: inherit;
+}
+:root[data-theme='dark'] .msgm-pop button:hover {
+  background: #1b1e20;
+}
+:root[data-theme='dark'] .msgm-pop .danger {
+  color: #eb8c80;
+}
+:root[data-theme='dark'] .msg-editbar {
+  border-left: 3px solid #b45f14;
+  background: #241b14;
+  color: #daa873;
+}
+:root[data-theme='dark'] .msg-editbar button {
+  border: 0;
+  background: none;
+  color: inherit;
 }
 /* ---------- pages/status.css ---------- */
 :root[data-theme='dark'] .st-card {
@@ -750,6 +819,11 @@
 }
 :root[data-theme='dark'] .lc-ro small {
   color: #8f9da5;
+}
+@media (min-width: 768px) and (max-width: 1099px) {
+  :root[data-theme='dark'] .ll.rail-peek .ll-scrim {
+    background: rgba(8, 20, 28, 0.35);
+  }
 }
 /* ---------- pages/landlord/roomform.css ---------- */
 :root[data-theme='dark'] .lr-form {
@@ -1442,6 +1516,38 @@
 }
 :root[data-theme='dark'] .idv-back .idv-t small {
   color: #ebaaaa;
+}
+:root[data-theme='dark'] .acc-areas {
+  background: #141414;
+}
+:root[data-theme='dark'] .acc-area {
+  border: 1px solid #242a2d;
+  background: #171a1b;
+}
+:root[data-theme='dark'] .acc-area > .icon {
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .acc-area small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .acc-area-x {
+  border: 0;
+  background: none;
+  color: #7a8890;
+}
+:root[data-theme='dark'] .acc-area-x:hover {
+  background: #32201f;
+  color: #eb8c80;
+}
+:root[data-theme='dark'] .acc-area-add {
+  border: 1px dashed #34444c;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .acc-area-add small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .acc-area-add:hover {
+  background: #171c1e;
 }
 /* ---------- pages/landlord/tenants.css ---------- */
 :root[data-theme='dark'] .tn-h1-ic {
@@ -2242,7 +2348,7 @@
 :root[data-theme='dark'] .wc-go {
   color: #9aa8b0;
 }
-@media (min-width: 1100px) {
+@media (min-width: 900px) {
   :root[data-theme='dark'] .welcome::before {
     background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1.2px, transparent 1.2px);
   }
@@ -2761,6 +2867,12 @@
   background: linear-gradient(135deg, #6c3ce0, #0e6e8c);
   color: #fff;
 }
+:root[data-theme='dark'] .fx-notify .icon {
+  color: #c97f26;
+}
+:root[data-theme='dark'] .fx-notify.on .icon {
+  color: #5cadc6;
+}
 /* ---------- pages/tenant/tenant.css ---------- */
 :root[data-theme='dark'] .ij-band {
   color: #fff;
@@ -3024,6 +3136,14 @@
 }
 :root[data-theme='dark'] .mr-room .mr-kick {
   color: #8f9da5;
+}
+:root[data-theme='dark'] .mr-remind {
+  border: 1px solid #543414;
+  background: #241b14;
+  color: #daa873;
+}
+:root[data-theme='dark'] .mr-remind b {
+  color: #dfb991;
 }
 :root[data-theme='dark'] .mr-next-top small {
   color: #8f9da5;
@@ -3464,6 +3584,31 @@
 :root[data-theme='dark'] .ms-count {
   background: #f08a24;
   color: #2b1600;
+}
+:root[data-theme='dark'] .lc-side {
+  background: #141414;
+  border-right: 1px solid #242a2d;
+}
+:root[data-theme='dark'] .lc-side.alone {
+  background: #1c2022;
+}
+:root[data-theme='dark'] .lc-side-h {
+  border-bottom: 1px solid #242a2d;
+  background: #141414;
+}
+:root[data-theme='dark'] .lc-side .ms-row.on {
+  background: #192225;
+}
+:root[data-theme='dark'] .lc-pick {
+  background: #1c2022;
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .lc-pick b {
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .lc-pick-ic {
+  background: #141414;
+  color: #5cadc6;
 }
 /* ---------- pages/help/help.css ---------- */
 :root[data-theme='dark'] .rh-sub {
@@ -6099,8 +6244,6 @@
 }
 :root[data-theme='dark']:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-head-t b,
 :root[data-theme='dark']:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-head-t small,
-:root[data-theme='dark']:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-ucard b,
-:root[data-theme='dark']:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-ucard small,
 :root[data-theme='dark']:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-rbtn,
 :root[data-theme='dark']:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-out {
   color: #000 !important;
@@ -6123,6 +6266,12 @@
   color: #fff !important;
   background: #e0742a !important;
   border-color: #e0742a !important;
+}
+:root[data-theme='dark']:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-ucard.hs-stucard b {
+  color: #f2f5f7 !important;
+}
+:root[data-theme='dark']:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-ucard.hs-stucard small {
+  color: #f2f5f7 !important;
 }
 /* ---------- pages/staff/staff.css ---------- */
 :root[data-theme='dark'] .sx-root {
@@ -6867,6 +7016,16 @@
   border-color: #0e6e8c;
   color: #fff;
 }
+:root[data-theme='dark'] .sxc-mute {
+  border: 1px solid #213238;
+  background: #161e20;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .sxc-mute.off {
+  border-color: #242a2d;
+  background: #1b1d1d;
+  color: #7a8890;
+}
 :root[data-theme='dark'] .mx-kpi {
   border: 1px solid #242a2d;
   background: #141414;
@@ -7270,6 +7429,32 @@
 :root[data-theme='dark'] .sx-db-top {
   color: #8f9da5;
 }
+@media (min-width: 768px) and (max-width: 1099px) {
+  :root[data-theme='dark'] .sx-root .snav .rail-logo .ll-railbtn {
+    border: 0;
+    background: none;
+  }
+  :root[data-theme='dark'] .sx-root .snav .rail-logo .ll-railbtn {
+    color: rgba(255, 255, 255, 0.82);
+  }
+  :root[data-theme='dark'] .sx-root .snav .rail-logo .ll-railbtn:hover {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+  }
+  :root[data-theme='dark'] .sx-root .snav .rail-logo .ll-railbtn:focus-visible {
+    outline: 2px solid currentColor;
+  }
+  :root[data-theme='dark'] .sx-root.rail-peek .nsub {
+    border-left: 2px solid rgba(255, 255, 255, 0.28);
+  }
+  :root[data-theme='dark'] .sx-root.rail-peek .snav {
+    background-color: #0e6e8c;
+    background-image: linear-gradient(160deg, #083f52 0%, #0e6e8c 30%, #1592b8 50%, #0e6e8c 70%, #0b5870 85%, #083f52 100%);
+  }
+  :root[data-theme='dark'] .sx-root.rail-peek .sx-pscrim {
+    background: rgba(8, 20, 28, 0.35);
+  }
+}
 /* ---------- pages/partners/partners.css ---------- */
 :root[data-theme='dark'] .mp2-page {
   background: linear-gradient(160deg, #083f52 0%, #0e6e8c 55%, #13917a 100%) fixed;
@@ -7636,9 +7821,9 @@
   animation: none !important;
 }
 
-/* student top bar name card: white with black text in dark mode too (owner's ask) */
+/* student top bar name card in dark mode: dark like the other dark cards, light words (owner's later ask) */
 html:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-head .hs-ucard.hs-stucard {
-  background: #ffffff !important;
+  background: #141414 !important;
   border: 0 !important;
 }
 
@@ -7679,3 +7864,20 @@ html:root[data-theme='dark'] .hs-root .hs-stu .hs-compose .hs-ret.hs-ret-no.on {
   border-color: #c43d3d;
 }
 
+
+/* staff chat sound switch, dark: readable in both states */
+:root[data-theme='dark'] .sxc-mute {
+  border-color: #1f4a58;
+  background: #10323d;
+  color: #8fd3e8;
+}
+:root[data-theme='dark'] .sxc-mute.off {
+  border-color: #3a4248;
+  background: #1c2226;
+  color: #aab4ba;
+}
+
+/* voice note sound line while recording, dark: a lighter teal so the bars show on the dark bar */
+:root[data-theme='dark'] .vn-wave i {
+  background: #5fc0dc;
+}

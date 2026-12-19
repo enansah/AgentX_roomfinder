@@ -1321,8 +1321,19 @@
   animation: fxaiglow 2.8s ease-in-out infinite;
 }
 .fx-ai-fab .icon {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
+}
+/* tablets and PCs: the same size as the round Chat button */
+@media (min-width: 768px) {
+  .fx-ai-fab {
+    width: 68px;
+    height: 68px;
+  }
+  .fx-ai-fab .icon {
+    width: 28px;
+    height: 28px;
+  }
 }
 @keyframes fxaiglow {
   0%,
@@ -1341,4 +1352,40 @@
   .fx-ai-fab {
     animation: none;
   }
+}
+
+/* tablets: Ask AI sits lower, beside the map's + and - buttons */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .fx-ai-fab {
+    right: 56px;
+    bottom: 26px;
+  }
+}
+/* phones: Ask AI starts at the bottom left, clear of the List button and the map's + and - */
+@media (max-width: 767px) {
+  .fx-ai-fab {
+    left: 12px;
+    right: auto;
+    bottom: 24px;
+  }
+}
+/* Ask AI can be dragged anywhere on the map at every screen size (lib/fabDrag.js) */
+.fx-ai-fab,
+.hs-ai-fab {
+  cursor: grab;
+  touch-action: none;
+}
+.fx-ai-fab.fab-drag,
+.hs-ai-fab.fab-drag {
+  cursor: grabbing;
+  scale: 1.06;
+  transition: none;
+}
+
+/* Notify me: the bell that saves this area for New rooms alerts */
+.fx-notify .icon {
+  color: #c26a00;
+}
+.fx-notify.on .icon {
+  color: #0e6e8c;
 }

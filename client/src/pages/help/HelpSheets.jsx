@@ -4,6 +4,7 @@ import Sheet from '../../components/Sheet.jsx';
 import Icon from '../../components/Icon.jsx';
 import { api } from '../../lib/api.js';
 import HelpChat from '../../components/HelpChat.jsx';
+import { useLiveOpen } from '../../lib/liveHours.js';
 
 // the help address people email: VITE_SUPPORT_EMAIL in client/.env (the project Gmail while testing)
 export const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL || 'support@myagentxrent.com';
@@ -15,6 +16,7 @@ const FB_WORDS = ['Tap a star to rate', 'Poor', 'Okay', 'Good', 'Very good', 'Ex
 export function HelpSheet({ onClose, onBack, onLeave = onClose, helpPath, corner = '' }) {
   const nav = useNavigate();
   const [chat, setChat] = useState(false);
+  const liveOn = useLiveOpen(); // Live chat shows only in its hours
   if (chat) return <HelpChat onClose={onLeave} onBack={() => setChat(false)} corner={corner && 'next'} />;
   return (
     <Sheet title="Help & contact" onClose={onClose} onBack={onBack} corner={corner}>
@@ -25,12 +27,14 @@ export function HelpSheet({ onClose, onBack, onLeave = onClose, helpPath, corner
             Email AGENTX<small>{SUPPORT_EMAIL}</small>
           </span>
         </a>
-        <button className="srow" onClick={() => setChat(true)}>
-          <Icon name="chat" />
-          <span className="grow">
-            Live chat<small>Chat with the AGENTX team</small>
-          </span>
-        </button>
+        {liveOn && (
+          <button className="srow" onClick={() => setChat(true)}>
+            <Icon name="chat" />
+            <span className="grow">
+              Live chat<small>Chat with the AGENTX team</small>
+            </span>
+          </button>
+        )}
         {helpPath && (
           <button className="srow" onClick={() => (onLeave(), nav(helpPath))}>
             <Icon name="scale" />
@@ -49,17 +53,20 @@ export function HelpSheet({ onClose, onBack, onLeave = onClose, helpPath, corner
 // Live chat and Rate AGENTX: ✕ closes everything (just the chat button is left), ‹ comes back to this list.
 export function HostelHelpSheet({ onClose, corner = '', as, ratePath }) {
   const [sub, setSub] = useState('');
+  const liveOn = useLiveOpen(); // Live chat shows only in its hours
   if (sub === 'chat') return <HelpChat as={as} onClose={onClose} onBack={() => setSub('')} corner={corner && 'next'} />;
   if (sub === 'rate') return <RateSheet path={ratePath} onClose={onClose} onBack={() => setSub('')} corner={corner && 'next'} />;
   return (
     <Sheet title="Help" onClose={onClose} corner={corner}>
       <div className="card" style={{ overflow: 'hidden' }}>
-        <button className="srow" onClick={() => setSub('chat')}>
-          <Icon name="chat" />
-          <span className="grow">
-            Live chat<small>Chat with the AGENTX team</small>
-          </span>
-        </button>
+        {liveOn && (
+          <button className="srow" onClick={() => setSub('chat')}>
+            <Icon name="chat" />
+            <span className="grow">
+              Live chat<small>Chat with the AGENTX team</small>
+            </span>
+          </button>
+        )}
         <button className="srow" onClick={() => setSub('rate')}>
           <Icon name="star" />
           <span className="grow">

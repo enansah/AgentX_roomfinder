@@ -1019,6 +1019,104 @@ input[type='search']::-webkit-search-cancel-button {
   align-items: center;
   gap: 6px;
 }
+/* the live sound line while recording: thin rounded bars, newest on the right */
+.vn-wave {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  overflow: hidden;
+}
+.vn-wave i {
+  flex: none;
+  width: 3px;
+  border-radius: 2px;
+  background: #0e6e8c;
+  opacity: 0.85;
+  transition: height 0.05s linear;
+}
+.vn-rec .vn-hint {
+  flex: none;
+}
+/* Delete: the bin's lid opens, the mic drops in, the lid closes (about 0.9 s) */
+.vn-del {
+  position: relative;
+  overflow: visible;
+}
+.vn-bin .vn-lid {
+  transform-origin: 3px 6px;
+}
+.vn-rec.trash .vn-lid {
+  animation: vnLid 0.9s ease-in-out both;
+}
+.vn-fly {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: -7px 0 0 -7px;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  color: #e5484d;
+  pointer-events: none;
+  animation: vnFly 0.9s ease-in both;
+}
+.vn-rec.trash .vn-dot,
+.vn-rec.trash .vn-time,
+.vn-rec.trash .vn-wave,
+.vn-rec.trash .vn-hint,
+.vn-rec.trash .vn-go {
+  opacity: 0.35;
+  transition: opacity 0.3s;
+}
+.vn-rec.trash .vn-dot {
+  animation: none;
+  visibility: hidden;
+}
+@keyframes vnLid {
+  0% {
+    transform: rotate(0);
+  }
+  25%,
+  60% {
+    transform: translateY(-1px) rotate(-38deg);
+  }
+  80%,
+  100% {
+    transform: rotate(0);
+  }
+}
+@keyframes vnFly {
+  0% {
+    transform: translate(34px, 0) scale(1.1);
+    opacity: 1;
+  }
+  35% {
+    transform: translate(10px, -20px) scale(1);
+  }
+  62% {
+    transform: translate(0, -4px) scale(0.7);
+    opacity: 1;
+  }
+  70%,
+  100% {
+    transform: translate(0, 2px) scale(0.4);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vn-wave i {
+    transition: none;
+  }
+  .vn-rec.trash .vn-lid,
+  .vn-fly {
+    animation: none;
+  }
+}
 @keyframes vnBlink {
   50% {
     opacity: 0.25;
@@ -1114,4 +1212,242 @@ input[type='search']::-webkit-search-cancel-button {
   to {
     transform: rotate(360deg);
   }
+}
+
+/* "Notify me when they reply" (components/NotifyBell.jsx): a bell in a chat, and its little box */
+.nbell {
+  position: relative;
+  flex: 0 0 auto;
+}
+.nbell-b {
+  position: relative;
+}
+.nbell-b.on {
+  color: #f08a24;
+}
+.nbell-b > i {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f08a24;
+  border: 2px solid #fff;
+}
+.nbell-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(300px, calc(100vw - 32px));
+  padding: 14px;
+  box-sizing: border-box;
+  border: 1px solid #e1e8ec;
+  border-radius: 16px;
+  background: #fff;
+  color: #14212a;
+  box-shadow: 0 14px 34px rgba(20, 33, 42, 0.18);
+  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
+}
+.nbell-h {
+  font-size: 14px;
+  font-weight: 800;
+}
+.nbell-pop .pa {
+  margin: 0;
+}
+.nbell-mail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid #e1e8ec;
+}
+.nbell-mail label {
+  font-size: 12px;
+  color: #5b6b75;
+}
+.nbell-mail > span {
+  display: flex;
+  gap: 6px;
+}
+.nbell-mail .in {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 38px;
+  font-size: 14px;
+}
+.nbell-on {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #fff3e6;
+  color: #7a3f00;
+  font-size: 12px;
+}
+.nbell-on > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.nbell-err {
+  color: #c0392b;
+  font-weight: 600;
+}
+/* phones: the box spans the screen under the top bar, so it never runs off the edge */
+@media (max-width: 767px) {
+  .nbell-pop {
+    position: fixed;
+    top: 64px;
+    left: 16px;
+    right: 16px;
+    width: auto;
+  }
+}
+
+/* the ⋮ on a chat message (components/MsgMenu.jsx): faint on touch screens, shown on hover with a mouse */
+.msgm {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 3;
+}
+.msgm-b {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.45;
+  cursor: pointer;
+}
+.msgm-b svg {
+  fill: currentColor;
+}
+@media (hover: hover) {
+  .msgm-b {
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  :hover > .msgm .msgm-b,
+  .msgm.on .msgm-b,
+  .msgm-b:focus-visible {
+    opacity: 0.8;
+  }
+}
+.msgm.on .msgm-b,
+.msgm-b:hover {
+  background: rgba(0, 0, 0, 0.08);
+}
+.msgm-pop {
+  position: absolute;
+  top: 26px;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 150px;
+  padding: 6px;
+  border: 1px solid #e1e8ec;
+  border-radius: 12px;
+  background: #fff;
+  color: #14212a;
+  box-shadow: 0 12px 30px rgba(20, 33, 42, 0.2);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+.msgm:not(.me) .msgm-pop {
+  right: auto;
+  left: 0;
+}
+.msgm.up .msgm-pop {
+  top: auto;
+  bottom: 26px;
+}
+.msgm-pop button {
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.msgm-pop button:hover {
+  background: #f1f5f7;
+}
+.msgm-pop .danger {
+  color: #c0392b;
+}
+.msgm-q {
+  padding: 6px 8px 4px;
+  font-size: 13.5px;
+}
+.msgm-two {
+  display: flex;
+  gap: 4px;
+}
+.msgm-two button {
+  flex: 1;
+  text-align: center;
+}
+/* bubbles that have the ⋮ make room for it */
+.has-msgm {
+  position: relative;
+}
+.has-msgm:has(> .msgm) {
+  padding-right: 28px !important;
+}
+.msg-del {
+  font-style: italic;
+  opacity: 0.7;
+}
+.msg-ed {
+  font-size: 11px;
+  opacity: 0.75;
+}
+/* typing box while changing a message: a strip above it with the old words and ✕ */
+.msg-editbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-left: 3px solid #f08a24;
+  border-radius: 8px;
+  background: #fff4e8;
+  color: #7a3f00;
+  font-size: 12.5px;
+}
+.msg-editbar span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.msg-editbar button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
 }

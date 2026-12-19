@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
 import Logo from '../components/Logo.jsx';
 import Icon from '../components/Icon.jsx';
+import AlertsAsk from '../components/AlertsAsk.jsx';
 import SignOutAsk from '../components/SignOutAsk.jsx';
 import Sheet from '../components/Sheet.jsx';
 import { useAuth } from '../lib/auth.jsx';
@@ -39,9 +40,9 @@ export default function LandlordLayout() {
   const nav = useNavigate();
   const path = useLocation().pathname.replace(/\/$/, '');
   // the page under a pop-up (a room, a tenant, Boost): opening or closing the pop-up doesn't replay the page
-  const page = path.replace(/^(\/landlord\/rooms)\/(?!new$)[^/]+(\/boost)?$/, '$1').replace(/^(\/rooms|\/landlord\/tenants)\/[^/]+$/, '$1');
+  const page = path.replace(/^(\/landlord\/rooms)\/(?!new$)[^/]+(\/boost)?$/, '$1').replace(/^(\/rooms|\/landlord\/tenants|\/chats)\/[^/]+$/, '$1'); // (switching chats on the Chats page too)
   const popRef = useIconPop(page, page === '/landlord' || page === '/rooms' || page === '/landlord/plan'); // every icon bounces on Home (landlord), Explore (tenant) and Your plan
-  const [shut, toggleRail] = useRailShut('agx-rail'); // the folded side menu is remembered on this device
+  const [shut, toggleRail, peek, setPeek] = useRailShut('agx-rail'); // the folded side menu is remembered on this device
   const [askOut, setAskOut] = useState(false);
   const [addMenu, setAddMenu] = useState(false);
   const [msgs, setMsgs] = useState(false);
@@ -83,11 +84,13 @@ export default function LandlordLayout() {
   const short = shortName(user.name); // beside the photo: first name, other names as initials
 
   return (
-    <div className={'ll' + (shut ? ' rail-shut' : '')}>
-      <nav className="ll-nav" aria-label="Main">
+    <div className={'ll' + (shut ? ' rail-shut' : '') + (peek ? ' rail-peek' : '')}>
+      {/* tablets: the menu opened over the page; a tap outside it, or on a place in it, closes it */}
+      {peek && <div className="ll-scrim" onClick={() => setPeek(false)} />}
+      <nav className="ll-nav" aria-label="Main" onClick={(e) => peek && e.target.closest('.nb') && setPeek(false)}>
         {/* menu button and logo (side menu only) */}
         <div className="ll-top">
-          <button className="ll-railbtn" onClick={toggleRail} aria-label={shut ? 'Open the menu' : 'Fold the menu'}>
+          <button className="ll-railbtn" onClick={toggleRail} aria-label={shut || !peek ? 'Open the menu' : 'Fold the menu'} aria-expanded={peek || !shut}>
             <Icon name="menu" size={20} />
           </button>
           <Logo />
@@ -154,13 +157,15 @@ export default function LandlordLayout() {
           </div>
         )}
         <Outlet context={{ askSignOut: () => setAskOut(true) }} />
+        {/* alerts on by default: turns them on, or asks once */}
+        <AlertsAsk as="user" />
       </main>
 
       {/* chat button (drag it anywhere): opens Messages & help, with a dot for unread chats (hidden on the Add and Edit room forms,
           where it would cover the Next button, on a room's own page, on the map and in a chat) */}
       {path !== '/landlord/rooms/new' && !/^\/landlord\/rooms\/\d+(\/edit)?$/.test(path) && !path.startsWith('/rooms') && !path.startsWith('/chats') && (
         <button className="ll-fab" {...fab} onClick={openMsgs} aria-label="Messages and help" title="Messages and help">
-          <Icon name="chat" size={22} />
+          <Icon name="chatPen" size={22} />
           {unread > 0 && <i className="dot" />}
         </button>
       )}

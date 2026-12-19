@@ -315,6 +315,13 @@
   flex: 1;
   min-width: 0;
 }
+/* changing a message: the strip takes its own line above the typing row */
+.hc-foot.editing {
+  flex-wrap: wrap;
+}
+.hc-editbar {
+  flex: 1 0 100%;
+}
 .fb-stars.sm .fb-star {
   width: 40px;
   height: 40px;

@@ -6,7 +6,9 @@ import { api } from '../../lib/api.js';
 import { useToast } from '../../lib/toast.jsx';
 import { staffInitials } from './staffUtil.js';
 import { agxSound } from '../../lib/sound.js';
+import { isMuted, setMuted, setViewing } from '../../lib/staffAlert.js';
 import { VoiceButton, VoiceNote, postVoice } from '../../components/Voice.jsx';
+import MsgMenu, { Deleted, Edited } from '../../components/MsgMenu.jsx';
 
 const hm = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const first = (n) => String(n || '').split(/\s+/)[0];
@@ -42,6 +44,7 @@ export default function StaffChat({ me, socket, wide, onChange }) {
   const [th, setTh] = useState(null); // the open chat: { chat, msgs } or { team: true, msgs, members }
   const [people, setPeople] = useState([]); // teammates a manager can move a chat to
   const [draft, setDraft] = useState('');
+  const [editing, setEditing] = useState(null); // my message being changed: { id, text }
   const [note, setNote] = useState(false);
   const [typing, setTyping] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -50,6 +53,26 @@ export default function StaffChat({ me, socket, wide, onChange }) {
   const end = useRef(null);
   const openRef = useRef(openId);
   openRef.current = openId;
+  const [muted, setMute] = useState(() => isMuted(me.id));
+
+  // tell the server which chat is on screen (none while the tab is hidden), so phone alerts skip it
+  useEffect(() => {
+    if (!socket) return;
+    const say = () => {
+      const id = !document.hidden && /^\d+$/.test(openId) ? openId : null;
+      setViewing(id);
+      socket.emit('help:view', { chatId: id });
+    };
+    say();
+    socket.on('connect', say);
+    document.addEventListener('visibilitychange', say);
+    return () => {
+      socket.off('connect', say);
+      document.removeEventListener('visibilitychange', say);
+      setViewing('');
+      socket.emit('help:view', { chatId: null });
+    };
+  }, [socket, openId]);
 
   const loadList = useCallback(
     () =>
@@ -85,6 +108,7 @@ export default function StaffChat({ me, socket, wide, onChange }) {
     setNote(false);
     setTyping(false);
     loadThread(openId);
+    setEditing(null); // another chat: stop changing a message
   }, [openId, loadThread]);
   // the manager's list of teammates for "Assign to" (fresh each time a chat opens, so online/away is current)
   useEffect(() => {
@@ -150,8 +174,10 @@ export default function StaffChat({ me, socket, wide, onChange }) {
     if (!text || busy) return;
     setBusy(true);
     try {
-      if (th.team) await api('/staff/team-chat', { method: 'POST', body: { text } });
+      if (editing) await api(msgUrl(editing), { method: 'PATCH', body: { text } });
+      else if (th.team) await api('/staff/team-chat', { method: 'POST', body: { text } });
       else await api('/staff/chats/' + th.chat.id + '/send', { method: 'POST', body: { text, note } });
+      setEditing(null);
       setDraft('');
       loadList();
       loadThread();
@@ -161,6 +187,22 @@ export default function StaffChat({ me, socket, wide, onChange }) {
       setBusy(false);
     }
   };
+  // edit and delete my own messages (the ⋮ on a message)
+  const msgUrl = (m) => (th.team ? '/staff/team-chat/' : '/staff/chats/' + th.chat.id + '/messages/') + m.id;
+  const startEdit = (m) => (setEditing({ id: m.id, text: m.body }), setDraft(m.body));
+  const stopEdit = () => (setEditing(null), setDraft(''));
+  const delMsg = async (m) => (await api(msgUrl(m), { method: 'DELETE' }), loadList(), loadThread());
+  // a message's words or voice note, with its ⋮ (own: whether I wrote it)
+  const bodyOf = (m, own) =>
+    m.deleted_at ? (
+      <Deleted />
+    ) : (
+      <>
+        <MsgMenu text={m.voice_secs ? '' : m.body} mine={own} sentAt={m.created_at} onEdit={() => startEdit(m)} onDelete={() => delMsg(m)} />
+        {voiceOf(m)}
+      </>
+    );
+  const bub = (m) => (m.deleted_at ? '' : ' has-msgm');
   // a voice note: to the team, to the person, or a private note
   const sendVoice = async (blob, secs) => {
     await postVoice(th.team ? '/staff/team-chat/voice' : '/staff/chats/' + th.chat.id + '/voice' + (note ? '?note=1' : ''), blob, secs);
@@ -275,10 +317,13 @@ export default function StaffChat({ me, socket, wide, onChange }) {
             if (th.team) {
               const own = String(m.staff_id) === String(me.id);
               return (
-                <div key={m.id} className={'sxt-m ' + (own ? 'me' : 'them')}>
+                <div key={m.id} className={'sxt-m ' + (own ? 'me' : 'them') + bub(m)}>
                   {!own && <small className="sxt-top">{m.by || 'Former staff'}</small>}
-                  {voiceOf(m)}
-                  <small>{(own ? first(me.name) + ' (you) · ' : '') + hm(m.created_at)}</small>
+                  {bodyOf(m, own)}
+                  <small>
+                    {(own ? first(me.name) + ' (you) · ' : '') + hm(m.created_at)}
+                    <Edited m={m} />
+                  </small>
                 </div>
               );
             }
@@ -290,21 +335,27 @@ export default function StaffChat({ me, socket, wide, onChange }) {
               );
             if (m.kind === 'note')
               return (
-                <div key={m.id} className="sxt-m note">
+                <div key={m.id} className={'sxt-m note' + bub(m)}>
                   <small className="sxt-top">
                     <Icon name="file" size={12} /> Private note · {first(m.by)}
                     {String(m.staff_id) === String(me.id) ? ' (you)' : ''}
                   </small>
-                  {voiceOf(m)}
-                  <small>{hm(m.created_at)}</small>
+                  {bodyOf(m, String(m.staff_id) === String(me.id))}
+                  <small>
+                    {hm(m.created_at)}
+                    <Edited m={m} />
+                  </small>
                 </div>
               );
             const staff = m.kind === 'staff';
             const own = staff && String(m.staff_id) === String(me.id);
             return (
-              <div key={m.id} className={'sxt-m ' + (staff ? 'me' : 'them')}>
-                {voiceOf(m)}
-                <small>{(staff ? first(m.by) + (own ? ' (you)' : '') + ' · ' : '') + hm(m.created_at)}</small>
+              <div key={m.id} className={'sxt-m ' + (staff ? 'me' : 'them') + bub(m)}>
+                {bodyOf(m, own)}
+                <small>
+                  {(staff ? first(m.by) + (own ? ' (you)' : '') + ' · ' : '') + hm(m.created_at)}
+                  <Edited m={m} />
+                </small>
               </div>
             );
           })}
@@ -335,6 +386,16 @@ export default function StaffChat({ me, socket, wide, onChange }) {
                 ))}
               </div>
             )}
+            {/* changing a message: the old words and ✕ */}
+            {editing && (
+              <div className="msg-editbar">
+                <Icon name="edit" size={14} />
+                <span>Editing: {editing.text}</span>
+                <button type="button" onClick={stopEdit} aria-label="Cancel editing">
+                  <Icon name="close" size={14} />
+                </button>
+              </div>
+            )}
             <div className="sxt-send">
               <input
                 className={'in' + (note ? ' note' : '')}
@@ -344,9 +405,9 @@ export default function StaffChat({ me, socket, wide, onChange }) {
                 placeholder={th.team ? 'Message the team…' : note ? 'Write a note for the team…' : 'Type a reply…'}
                 aria-label="Message"
               />
-              <VoiceButton onSend={sendVoice} disabled={busy} />
+              {!editing && <VoiceButton onSend={sendVoice} disabled={busy} />}
               <button className="btn pri" onClick={() => send()} disabled={busy}>
-                Send
+                {editing ? 'Save' : 'Send'}
               </button>
             </div>
           </div>
@@ -368,6 +429,16 @@ export default function StaffChat({ me, socket, wide, onChange }) {
           ))}
         </div>
       )}
+
+      {/* sound for new chats and messages: on or off, kept on this device */}
+      <button
+        className={'sxc-mute' + (muted ? ' off' : '')}
+        onClick={() => (setMuted(me.id, !muted), setMute(!muted))}
+        aria-pressed={!muted}
+      >
+        <Icon name="speaker" size={15} />
+        {muted ? 'Chat sound off' : 'Chat sound on'}
+      </button>
 
       {/* Team chat, then the chats in this tab */}
       <div className="card sxc-list">

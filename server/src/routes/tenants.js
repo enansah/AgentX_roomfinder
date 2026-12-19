@@ -1,9 +1,11 @@
 import { Router } from 'express';
 import { tellWatchers } from '../lib/watch.js';
+import { roomListed } from '../lib/roomAlerts.js';
 import { pool, query } from '../db.js';
 import { requireUser } from '../lib/session.js';
 import { cleanPhone } from '../lib/phone.js';
 import { sendSms } from '../lib/sms.js';
+import { sendPush } from '../lib/push.js';
 import { FREE_SMS, planFor, pausedStop, smsLeft } from '../lib/plan.js';
 import { APP_URL, monthStart, ymd, newRef } from '../lib/rent.js';
 
@@ -207,22 +209,46 @@ router.post('/remind', async (req, res) => {
   const n = ts.length;
   const firsts = ts.map((t) => t.name.split(' ')[0]);
 
+  // each tenant on AGENTX: their Payment notices switches (Account > Notifications)
+  const { rows: prefs } = await query(
+    `select t.id, t.user_id, u.notif_rent is not false as alerts, (to_jsonb(u) ->> 'notice_sms') is distinct from 'false' as sms
+       from tenants t join users u on u.id = t.user_id where t.id = any($1::bigint[])`,
+    [ts.map((t) => t.id)],
+  );
+  const pref = new Map(prefs.map((p) => [String(p.id), p]));
+  const textOf = (t) => {
+    const due = dueOf(t);
+    return { due, words: `rent of GH₵${t.rent.toLocaleString('en-GH')} for ${t.room} ${due < new Date() ? 'was' : 'is'} due on ${dayText(due)}` };
+  };
+  // in the app: the banner on their My rent page, and a phone alert unless they turned Payment notices off
+  const inApp = async (t) => {
+    const { due, words } = textOf(t);
+    await query('update tenants set reminded_at = now(), reminded_due = $2 where id = $1', [t.id, ymd(due)]).catch((e) => {
+      if (e.code !== '42703') throw e; // (before migration 044: the alert still goes)
+    });
+    const p = pref.get(String(t.id));
+    if (p?.alerts) await sendPush('user', p.user_id, { title: req.user.name + ' reminded you', body: words[0].toUpperCase() + words.slice(1) + '.', url: '/rent', tag: 'rent-remind' }).catch(() => {});
+  };
+
   if (req.body.via === 'app') {
     const joined = ts.filter((t) => t.joined);
     if (!joined.length) return res.status(400).json({ error: n === 1 ? firsts[0] + ' is not on AGENTX yet. Choose By SMS.' : 'None of them are on AGENTX yet. Choose By SMS.' });
-    // in-app messages arrive with the tenant pages
+    for (const t of joined) await inApp(t);
     return res.json({ sent: joined.length });
   }
 
-  // by SMS: use this month's free SMS first, then bought ones
-  const short = await useSms(req.user.id, n);
+  // by SMS, except to tenants who turned "Payment notices by SMS" off: they get it in the app, and no SMS is used
+  const appOnly = ts.filter((t) => t.joined && pref.get(String(t.id))?.sms === false);
+  const bySms = ts.filter((t) => !appOnly.includes(t));
+  // use this month's free SMS first, then bought ones
+  const short = bySms.length ? await useSms(req.user.id, bySms.length) : 0;
   if (short) return res.status(400).json({ error: 'Not enough SMS. Buy more, or send in the app.' });
-  for (const t of ts) {
-    const due = dueOf(t);
-    const late = due < new Date();
-    await sendSms(t.phone, `Hello ${t.name.split(' ')[0]}, a reminder from ${req.user.name}: rent of GH₵${t.rent.toLocaleString('en-GH')} for ${t.room} ${late ? 'was' : 'is'} due on ${dayText(due)}.`);
+  for (const t of bySms) {
+    await sendSms(t.phone, `Hello ${t.name.split(' ')[0]}, a reminder from ${req.user.name}: ${textOf(t).words}.`);
+    if (t.joined) await inApp(t); // on AGENTX too: the banner and alert as well
   }
-  res.json({ sent: n, sms: await smsLeft(req.user.id) });
+  for (const t of appOnly) await inApp(t);
+  res.json({ sent: n, bySms: bySms.length, appOnly: appOnly.map((t) => t.name.split(' ')[0]), sms: await smsLeft(req.user.id) });
 });
 
 // take n SMS (free first, then bought); returns true when there are not enough
@@ -266,6 +292,7 @@ async function leave(req, res) {
   res.json({ ok: true });
   // a room freed up: tell people waiting for it
   tellWatchers(rows[0].room_id).catch((e) => console.error(e));
+  if (rows[0].room_id) roomListed(rows[0].room_id); // and renters who saved this area
 }
 router.post('/:id/move-out', leave);
 router.delete('/:id', leave);

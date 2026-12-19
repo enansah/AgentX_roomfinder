@@ -14,6 +14,7 @@ import GreyHostel from './GreyHostel.jsx';
 import { tripTime } from '../../lib/find.js';
 import '../welcome.css';
 import './hostels.css';
+import { useFabDrag } from '../../lib/fabDrag.js';
 
 const TYPE_IC = { '': 'list', uni: 'school', tech: 'bolt', priv: 'shield', coe: 'users', nmtc: 'hospital', other: 'pin' };
 const GREY = '#9aa6ad';
@@ -121,6 +122,8 @@ const parse = (raw, dir) => {
 // Find a hostel (/hostels/find): a map of Ghana with campus bubbles, hostel pins and a list. No sign-in.
 export default function HostelFind() {
   const nav = useNavigate();
+  // Ask AI button: drag it anywhere on the map; a tap still opens it
+  const aiFab = useFabDrag('ai-hostels');
   const here = useLocation();
   const back = here.state?.back || '/hostels';
   const [data, setData] = useState(null);
@@ -633,11 +636,12 @@ export default function HostelFind() {
             )}
             {!ai.open && (
               <button
+                {...aiFab}
                 className={'hs-ai-fab' + (selH || route ? ' up' : ghSel ? ' up g' : '')}
                 onClick={(e) => (e.stopPropagation(), setAi((a) => ({ ...a, open: true })), setSel(null))}
                 aria-label="Ask AI to narrow your search"
               >
-                <Icon name="ai" size={16} />
+                <Icon name="ai" size={22} />
               </button>
             )}
             {ai.open && (

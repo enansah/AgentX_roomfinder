@@ -1,8 +1,15 @@
 // Short sounds made in the browser, no audio files (same notes as the prototype):
 // 'enter' a bright three-note rise on signing in, 'exit' a soft two-note fall on signing out or closing the chat,
-// 'msg' a soft rising pop when the chat opens, 'reject' a low falling buzz when a payment fails.
+// 'msg' a soft rising pop when the chat opens, 'reject' a low falling buzz when a payment fails,
+// voice notes: 'rec' a short high blip when recording starts, 'bin' a soft low thud when it is deleted,
+// 'sent' a quick upward swish when it is sent.
 let ac = null;
+// the "Sounds" switch (in the alerts settings): off mutes every sound here. Kept on this device.
+const OFF = 'agx-sound-off';
+export const soundOff = () => localStorage.getItem(OFF) === '1';
+export const setSoundOff = (off) => (off ? localStorage.setItem(OFF, '1') : localStorage.removeItem(OFF));
 export function agxSound(kind) {
+  if (soundOff()) return;
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
@@ -16,7 +23,22 @@ export function agxSound(kind) {
             [784, 0.22, 0.32, 'triangle', 0.18],
             [1047, 0.22, 0.32, 'sine', 0.06],
           ]
-        : kind === 'reject'
+        : kind === 'rec'
+          ? [
+              [520, 0, 0.06, 'sine', 0.09],
+              [700, 0.05, 0.08, 'sine', 0.09],
+            ]
+          : kind === 'bin'
+            ? [
+                [220, 0.62, 0.12, 'sine', 0.16],
+                [150, 0.7, 0.16, 'sine', 0.13],
+              ]
+            : kind === 'sent'
+              ? [
+                  [900, 0, 0.07, 'sine', 0.08],
+                  [1400, 0.05, 0.12, 'sine', 0.07],
+                ]
+              : kind === 'reject'
           ? [
               [330, 0, 0.16, 'sawtooth', 0.12],
               [220, 0.18, 0.3, 'sawtooth', 0.12],
@@ -36,7 +58,8 @@ export function agxSound(kind) {
         t = ac.currentTime + at;
       o.type = type;
       o.frequency.setValueAtTime(hz, t);
-      if (kind === 'reject' || kind === 'exit') o.frequency.linearRampToValueAtTime(hz * (kind === 'exit' ? 0.9 : 0.85), t + len);
+      if (kind === 'reject' || kind === 'exit' || kind === 'bin') o.frequency.linearRampToValueAtTime(hz * (kind === 'exit' ? 0.9 : 0.85), t + len);
+      if (kind === 'sent') o.frequency.exponentialRampToValueAtTime(hz * 1.5, t + len);
       g.gain.setValueAtTime(0.0001, t);
       g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
       g.gain.exponentialRampToValueAtTime(0.0001, t + len);

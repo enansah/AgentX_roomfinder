@@ -43,7 +43,14 @@ export default function RemindSheet({ tenants, sms, onClose, onSent }) {
       say(
         via === 'app'
           ? 'Reminder sent in the app to ' + (joinedN === n ? who : joinedN + ' of ' + n + ' tenants (the ones on AGENTX)') + '.'
-          : 'Reminder sent by SMS to ' + who + '. ' + d.sms.left + ' SMS left.',
+          : d.appOnly?.length
+            ? (d.bySms ? 'Reminder sent by SMS to ' + d.bySms + (d.bySms === 1 ? ' tenant. ' : ' tenants. ') : '') +
+                d.appOnly.join(', ') +
+                (d.appOnly.length === 1 ? ' gets' : ' get') +
+                ' notices in the app only, so no SMS was used for them. ' +
+                d.sms.left +
+                ' SMS left.'
+            : 'Reminder sent by SMS to ' + who + '. ' + d.sms.left + ' SMS left.',
       );
     } catch (e) {
       setErr(e.message);

@@ -18,6 +18,8 @@ import RentPaySheet from './RentPaySheet.jsx';
 import { money2 } from '../../lib/plan.js';
 
 const DAY = 864e5;
+// a date as YYYY-MM-DD (the due date the landlord's reminder was about)
+const ymdOf = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const BANK_MONTHS = [1, 2, 3, 6];
 const CLAIM = { waiting: 'Waiting for your landlord', ok: 'Confirmed', no: 'Not found' };
 const mText = (n) => (n === 1 ? '1 month' : n + ' months');
@@ -219,6 +221,21 @@ export default function MyRent() {
           </span>
         </span>
       </button>
+
+      {/* the landlord's last reminder, until that month is paid (or after 14 days) */}
+      {t.reminded_at &&
+        String(t.reminded_due).slice(0, 10) === ymdOf(s.due) &&
+        Date.now() - new Date(t.reminded_at) < 14 * DAY && (
+          <div className="card mr-remind" role="status">
+            <Icon name="bell" size={18} />
+            <span>
+              <b>{t.landlord} reminded you</b>
+              <small>
+                Rent of {money(t.rent)} is due on {fmtD(s.due)}. Reminded {fmtD(new Date(t.reminded_at))}.
+              </small>
+            </span>
+          </div>
+        )}
 
       {/* next payment */}
       <div className="card mr-next">

@@ -141,9 +141,9 @@ export function MeTab({ h, run, say, onEdit }) {
       {/* phone alerts: new bed requests, fees paid in the app, plan reminders */}
       <div className="hs-card np-hs">
         <div className="np-h">
-          <b>Phone alerts</b>
+          <b>Alerts</b>
         </div>
-        <small className="np-sms">Alerts on this phone, even when the app is closed.</small>
+        <small className="np-sms">On your phone or computer, even when the app is closed.</small>
         <PhoneAlerts as="user" url="/hostel" />
       </div>
 

@@ -4,6 +4,9 @@ import Sheet from './Sheet.jsx';
 import Icon from './Icon.jsx';
 import { api } from '../lib/api.js';
 import { VoiceButton, VoiceNote, postVoice } from './Voice.jsx';
+import NotifyBell from './NotifyBell.jsx';
+import MsgMenu, { Deleted, Edited } from './MsgMenu.jsx';
+import { LIVE_SHORT } from '../lib/liveHours.js';
 import '../pages/help/help.css';
 
 const hm = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -18,13 +21,14 @@ const statusOf = (chat, on) =>
         ? { text: 'This chat has ended', cls: 'off' }
         : on
           ? { text: 'The team is online · usually replies in a few minutes', cls: 'on' }
-          : { text: "We're offline · Mon to Sat, 8am to 6pm. Leave a message.", cls: 'off' };
+          : { text: "We're offline · " + LIVE_SHORT + '. Leave a message.', cls: 'off' };
 
 // Live chat with the AGENTX team (app accounts, or hostel students with as="student")
 export default function HelpChat({ onClose, onBack, as = 'user', draft: firstDraft = '', corner = '' }) {
   const q = as === 'student' ? '?as=student' : '';
   const [d, setD] = useState(null); // { chat, msgs, teamOn }
   const [draft, setDraft] = useState(firstDraft);
+  const [editing, setEditing] = useState(null); // the message I'm changing: { id, text }
   const [fresh, setFresh] = useState(false); // "Start a new chat" was tapped
   const [typing, setTyping] = useState(false);
   const [err, setErr] = useState('');
@@ -73,7 +77,9 @@ export default function HelpChat({ onClose, onBack, as = 'user', draft: firstDra
     if (!text || busy) return;
     setBusy(true);
     try {
-      await api('/help/send' + q, { method: 'POST', body: { text } });
+      if (editing) await api('/help/msg/' + editing.id + q, { method: 'PATCH', body: { text } });
+      else await api('/help/send' + q, { method: 'POST', body: { text } });
+      setEditing(null);
       setDraft('');
       setFresh(false);
       setErr('');
@@ -84,6 +90,10 @@ export default function HelpChat({ onClose, onBack, as = 'user', draft: firstDra
       setBusy(false);
     }
   };
+  // edit and delete my own messages (the ⋮ on a message)
+  const startEdit = (m) => (setEditing({ id: m.id, text: m.body }), setDraft(m.body));
+  const stopEdit = () => (setEditing(null), setDraft(''));
+  const delMsg = async (m) => (await api('/help/msg/' + m.id + q, { method: 'DELETE' }), await load());
   // a voice note to the team (starts a new chat like a typed message)
   const sendVoice = async (blob, secs) => {
     await postVoice('/help/voice' + q, blob, secs);
@@ -123,7 +133,17 @@ export default function HelpChat({ onClose, onBack, as = 'user', draft: firstDra
       foot={
         d &&
         !ended && (
-          <div className="hc-foot">
+          <div className={'hc-foot' + (editing ? ' editing' : '')}>
+            {/* changing a message: the old words and ✕ */}
+            {editing && (
+              <div className="msg-editbar hc-editbar">
+                <Icon name="edit" size={14} />
+                <span>Editing: {editing.text}</span>
+                <button type="button" onClick={stopEdit} aria-label="Cancel editing">
+                  <Icon name="close" size={14} />
+                </button>
+              </div>
+            )}
             <input
               className="in"
               value={draft}
@@ -133,9 +153,9 @@ export default function HelpChat({ onClose, onBack, as = 'user', draft: firstDra
               aria-label="Message"
               autoFocus
             />
-            <VoiceButton onSend={sendVoice} disabled={busy} />
+            {!editing && <VoiceButton onSend={sendVoice} disabled={busy} />}
             <button className="btn pri msg-send" onClick={send} disabled={busy}>
-              Send
+              {editing ? 'Save' : 'Send'}
             </button>
           </div>
         )
@@ -148,6 +168,17 @@ export default function HelpChat({ onClose, onBack, as = 'user', draft: firstDra
           <div className={'hc-st ' + st.cls}>
             <i />
             <span>{st.text}</span>
+            {/* tell me when the team replies (phone alert and/or one email) */}
+            {chat && !ended && (
+              <NotifyBell
+                base="/help"
+                q={q}
+                as={as === 'student' ? 'student' : 'user'}
+                url={as === 'student' ? '/hostels/student' : '/help'}
+                who="the team"
+                check={chat.id + chat.status}
+              />
+            )}
             {chat && !ended && (
               <button className="btn ghost sm hc-end" onClick={() => act('end')}>
                 End chat
@@ -164,9 +195,22 @@ export default function HelpChat({ onClose, onBack, as = 'user', draft: firstDra
                   {m.body}
                 </div>
               ) : (
-                <div key={m.id} className={'hc-m ' + (m.kind === 'user' ? 'me' : 'them')}>
-                  {m.voice_secs ? <VoiceNote src={m.voice_on ? `/api/help/voice/${m.id}${q}` : null} secs={m.voice_secs} mine={m.kind === 'user'} /> : m.body}
-                  <small>{(m.kind === 'staff' && m.by ? m.by + ' · ' : '') + hm(m.created_at)}</small>
+                <div key={m.id} className={'hc-m ' + (m.kind === 'user' ? 'me' : 'them') + (m.deleted_at ? '' : ' has-msgm')}>
+                  {/* ⋮: copy, and for my own: edit, delete */}
+                  {!m.deleted_at && (
+                    <MsgMenu text={m.voice_secs ? '' : m.body} mine={m.kind === 'user'} sentAt={m.created_at} onEdit={() => startEdit(m)} onDelete={() => delMsg(m)} />
+                  )}
+                  {m.deleted_at ? (
+                    <Deleted />
+                  ) : m.voice_secs ? (
+                    <VoiceNote src={m.voice_on ? `/api/help/voice/${m.id}${q}` : null} secs={m.voice_secs} mine={m.kind === 'user'} />
+                  ) : (
+                    m.body
+                  )}
+                  <small>
+                    {(m.kind === 'staff' && m.by ? m.by + ' · ' : '') + hm(m.created_at)}
+                    <Edited m={m} />
+                  </small>
                 </div>
               ),
             )}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
+import AlertsAsk from '../../components/AlertsAsk.jsx';
 import Logo from '../../components/Logo.jsx';
 import SignOutAsk from '../../components/SignOutAsk.jsx';
 import PhoneAlerts from '../../components/PhoneAlerts.jsx';
@@ -251,8 +252,34 @@ function Dash({ d, reload }) {
   const [modal, setModal] = useState(''); // 'out', 'me', 'look', 'chat', 'rate' or 'pay'
   const fab = useFabDrag('stu');
   useEffect(enterSound, []); // the student's page opened: the entry sound
+  // Home's "Latest notice": fits its words, and a long one stops 24px above the bottom of the page and scrolls inside
+  const noteRef = useRef(null);
+  const noteKey = tab + ':' + (d.notices[0]?.id || '');
+  useEffect(() => {
+    const card = noteRef.current;
+    const main = card?.closest('.hs-main');
+    if (!card || !main) return;
+    const fit = () => {
+      // measured as if the page were scrolled to the top: room left from the card's top to the page's bottom
+      const top = card.getBoundingClientRect().top + main.scrollTop;
+      const room = Math.round(main.getBoundingClientRect().bottom - top - 24);
+      // a card further down than one screen (phones): it may fill most of the screen once scrolled to
+      card.style.setProperty('--note-max', (room >= 220 ? room : Math.max(main.clientHeight - 140, 180)) + 'px');
+      const p = card.querySelector('p');
+      card.classList.toggle('more', !!p && p.scrollHeight > p.clientHeight + 2 && p.scrollTop + p.clientHeight < p.scrollHeight - 2);
+    };
+    fit();
+    const p = card.querySelector('p');
+    const ro = new ResizeObserver(fit);
+    ro.observe(main);
+    window.addEventListener('resize', fit);
+    p?.addEventListener('scroll', fit, { passive: true });
+    const t = setTimeout(fit, 500); // after the cards' rise animation
+    return () => (ro.disconnect(), window.removeEventListener('resize', fit), p?.removeEventListener('scroll', fit), clearTimeout(t));
+  }, [noteKey]);
   // the bank deposit form and the complaint form
   const [bk, setBk] = useState({ amt: '', ref: '', slip: null, err: '' });
+  const [paOn, setPaOn] = useState(true); // "Alerts on this device" is on: the choices under it can be changed
   const [rep, setRep] = useState({ kind: 'Water', text: '', err: '' });
   const [busy, setBusy] = useState(false);
   const [railOpen, setRailOpen] = useState(() => localStorage.getItem(RAIL) !== '0');
@@ -423,6 +450,8 @@ function Dash({ d, reload }) {
 
   return (
     <div className={'hs-root' + railCls} style={hsLook(h)}>
+      {/* alerts on by default: turns them on, or asks once */}
+      <AlertsAsk as="student" />
       <div className="hs-stu">
         {/* header: menu button, logo, hostel name and school, your card, sign out */}
         <div className="hs-shead">
@@ -533,7 +562,7 @@ function Dash({ d, reload }) {
                           : 'Tell the hostel before the semester ends.'}
                     </small>
                   </div>
-                  <div className="hs-card hs-notice">
+                  <div className="hs-card hs-notice hs-homenote" ref={noteRef}>
                     <small className="hs-meta hs-lbl-i">
                       <Icon name="bell" size={14} />
                       Latest notice{latest ? ' · ' + hsAgo(latest.created_at) : ''}
@@ -919,10 +948,11 @@ function Dash({ d, reload }) {
                 </div>
                 <div className="hs-card np-hs">
                   <div className="np-h">
-                    <b>Phone alerts</b>
+                    <b>Alerts</b>
                   </div>
-                  <PhoneAlerts as="student" url="/hostels/student" />
-                  <div className="np-sw">
+                  <PhoneAlerts as="student" url="/hostels/student" onState={(s) => setPaOn(s === 'on')} />
+                  {/* greyed out while alerts are off on this device */}
+                  <div className={'np-sw' + (paOn ? '' : ' np-off')} aria-disabled={!paOn}>
                     {ALERTS.map(([k, label, hint]) => (
                       <div className="srow" key={k}>
                         <span style={{ flex: 1 }}>
@@ -935,7 +965,7 @@ function Dash({ d, reload }) {
                           aria-checked={al[k] !== false}
                           aria-label={label}
                           onClick={() => flip(k)}
-                          disabled={busy}
+                          disabled={busy || !paOn}
                         >
                           <i />
                         </button>
@@ -990,7 +1020,7 @@ function Dash({ d, reload }) {
 
       {/* help button (drag it anywhere): Live chat with the AGENTX team, Rate AGENTX and email, like the manager's */}
       <button className="ll-fab hs-fab" {...fab} onClick={() => (agxSound('msg'), setModal('help'))} aria-label="Help" title="Help">
-        <Icon name="chat" size={22} />
+        <Icon name="chatPen" size={22} />
       </button>
 
       {modal === 'me' && <EditMe h={{ me, role: 'student', name: h.name }} run={run} say={say} onClose={() => setModal('')} />}

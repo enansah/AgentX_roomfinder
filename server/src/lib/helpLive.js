@@ -25,6 +25,12 @@ export function onlineSql() {
   return `(s.active and not s.away and s.id = any(array[${ids.join(',')}]::bigint[]))`;
 }
 
+// the chat each staff-site page is showing while it is in front: socket id -> { staffId, chatId }
+const viewing = new Map();
+// is this staff member looking at this chat now (on any of their open pages)?
+export const isViewing = (staffId, chatId) =>
+  [...viewing.values()].some((v) => v.staffId === String(staffId) && v.chatId === String(chatId));
+
 // staff-site pages this staff member has open now (signing out on one device keeps chats when another is open)
 export const staffPages = (staffId) => staffOn.get(String(staffId)) || 0;
 
@@ -160,12 +166,18 @@ export function startHelp(io) {
         leaving.delete(w.id);
       }
       sayTeam().catch(() => {});
+      // the chat this page shows (null: none, or the tab is hidden)
+      socket.on('help:view', ({ chatId } = {}) => {
+        if (chatId && /^\d+$/.test(String(chatId))) viewing.set(socket.id, { staffId: w.id, chatId: String(chatId) });
+        else viewing.delete(socket.id);
+      });
       // staff typing in a chat: the person sees "typing…"
       socket.on('help:typing', async ({ chatId } = {}) => {
         const c = await chatById(chatId).catch(() => null);
         if (c && c.status !== 'solved' && (await canSee(w, c.id).catch(() => false))) toPerson(c, 'help:typing', { chatId: String(c.id) });
       });
       socket.on('disconnect', () => {
+        viewing.delete(socket.id);
         const left = (staffOn.get(w.id) || 1) - 1;
         if (left > 0) staffOn.set(w.id, left);
         else {

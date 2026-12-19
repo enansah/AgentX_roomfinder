@@ -2583,6 +2583,30 @@ html:has(.sx-out) body {
   border-color: #0e6e8c;
   color: #fff;
 }
+/* chat sound on/off, a small switch under the tabs */
+.sxc-mute {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  width: max-content;
+  margin: 8px 0 0;
+  padding: 5px 10px;
+  border: 1px solid #cfe3ea;
+  border-radius: 999px;
+  background: #eef7fa;
+  color: #0e6e8c;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sxc-mute.off {
+  border-color: #e1e8ec;
+  background: #f4f6f7;
+  color: #6b7b85;
+  text-decoration: line-through;
+}
 
 /* ---------- Money ---------- */
 .mx-kpis {
@@ -4078,4 +4102,107 @@ html:has(.sx-out) body {
 .sx-db-top {
   font-size: 12px;
   color: #52626c;
+}
+
+/* tablets (768-1099px): the menu is icons only, so the ☰ button shows here too and opens the full menu over the page
+   (lib/railShut.js); a tap outside it, or on a page in it, closes it */
+.sx-pscrim {
+  display: none;
+}
+@media (min-width: 768px) and (max-width: 1099px) {
+  .sx-root .rail-logo .ll-railbtn {
+    display: grid;
+    margin-left: 0;
+  }
+  /* the fold button: no box, its icon in the same column as the menu icons (open: 8px in, so its middle is at 32px like each item icon) */
+  .sx-root .snav .rail-logo .ll-railbtn {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    background: none;
+    transition: background-color 0.18s ease, color 0.18s ease;
+  }
+  /* its colour on its own, so dark mode keeps it white on the teal menu */
+  .sx-root .snav .rail-logo .ll-railbtn {
+    color: rgba(255, 255, 255, 0.82);
+  }
+  .sx-root .snav .rail-logo .ll-railbtn:hover {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+  }
+  .sx-root .snav .rail-logo .ll-railbtn:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+  .sx-root.rail-peek .snav .rail-logo .ll-railbtn {
+    margin-left: 8px;
+  }
+  .rail-logo {
+    gap: 10px;
+  }
+  .sx-root.rail-peek .rail-logo {
+    justify-content: flex-start;
+    padding-left: 0;
+  }
+  .sx-root.rail-peek .rail-logo .logo {
+    display: inline-flex;
+  }
+  .sx-root.rail-peek .snav .nt,
+  .sx-root.rail-peek .snav-user .nt {
+    display: flex;
+  }
+  .sx-root.rail-peek .snav .nb {
+    justify-content: flex-start;
+    padding: 0 5px;
+  }
+  .sx-root.rail-peek .nb .nchev {
+    display: block;
+    margin-left: auto;
+    opacity: 0.75;
+  }
+  .sx-root.rail-peek .nsub {
+    margin-left: 22px;
+    padding-left: 10px;
+    border-left: 2px solid rgba(255, 255, 255, 0.28);
+    align-items: stretch;
+  }
+  .sx-root.rail-peek .nsub .nt {
+    display: inline;
+  }
+  .sx-root.rail-peek .snav-user,
+  .sx-root.rail-peek .snav-out {
+    justify-content: flex-start;
+  }
+  /* open: avatar and sign-out icon start where their middles land at 32px, like the menu icons; long sub-menu names wrap in the narrow menu */
+  .sx-root.rail-peek .snav-user {
+    padding: 4px 8px 4px 10px;
+  }
+  .sx-root.rail-peek .snav-out {
+    padding: 0 8px 0 15px;
+  }
+  .sx-root.rail-peek .nsub {
+    margin-left: 23px;
+  }
+  .sx-root.rail-peek .nsub button {
+    padding: 6px 8px;
+    white-space: normal;
+    line-height: 1.25;
+    text-align: left;
+  }
+  .sx-root.rail-peek .snav {
+    z-index: 60;
+    width: 184px;
+    box-shadow: 14px 0 34px rgba(20, 33, 42, 0.28);
+    background-color: #0e6e8c;
+    background-image: linear-gradient(160deg, #083f52 0%, #0e6e8c 30%, #1592b8 50%, #0e6e8c 70%, #0b5870 85%, #083f52 100%);
+    background-size: 300% 300%;
+    animation: bgflow 12s ease-in-out infinite;
+  }
+  .sx-root.rail-peek .sx-pscrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: rgba(8, 20, 28, 0.35);
+  }
 }

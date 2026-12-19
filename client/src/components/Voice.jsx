@@ -2,9 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
 import { useToast } from '../lib/toast.jsx';
 import { noteError } from '../lib/errorBuzz.js';
+import { agxSound } from '../lib/sound.js';
 
 // Voice notes in chats: the mic button that records one, and the player in a message.
 export const VOICE_MAX = 120; // seconds; the note sends itself at 2 minutes
+const BARS = 48; // bars in the live sound line while recording
+const still = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const clock = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
 // the sound type this phone or computer can record (Android and Chrome: WebM; iPhone and Safari: MP4)
@@ -39,16 +42,23 @@ export function VoiceButton({ onSend, disabled, className = '' }) {
   const started = useRef(0);
   const tick = useRef(null);
   const keep = useRef(false);
+  const [levels, setLevels] = useState([]); // the live sound line: how loud the mic was, newest last (0 to 1)
+  const [trash, setTrash] = useState(false); // the bin animation after Delete
+  const ac = useRef(null); // the sound reader on the mic (Web Audio)
+  const trashT = useRef(null);
 
   const stopAll = () => {
     clearInterval(tick.current);
     mr.current?.stream.getTracks().forEach((t) => t.stop());
+    ac.current?.close().catch(() => {});
+    ac.current = null;
   };
-  useEffect(() => () => (keep.current = false, mr.current?.state === 'recording' && mr.current.stop(), stopAll()), []);
+  useEffect(() => () => (keep.current = false, clearTimeout(trashT.current), mr.current?.state === 'recording' && mr.current.stop(), stopAll()), []);
 
   const start = async () => {
     const type = pickType();
     if (type === null || !navigator.mediaDevices?.getUserMedia) return say('This browser cannot record voice notes. Update it, or type your message.');
+    agxSound('rec'); // a short blip before the mic opens, so it stays out of the note
     let stream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
@@ -61,8 +71,12 @@ export function VoiceButton({ onSend, disabled, className = '' }) {
     r.onstop = async () => {
       stopAll();
       const secs = Math.min(VOICE_MAX, Math.round((Date.now() - started.current) / 1000));
+      // deleted: the note drops into the bin, then the typing row comes back
+      if (!keep.current) {
+        trashT.current = setTimeout(() => (setRec(null), setTrash(false)), still() ? 0 : 950);
+        return;
+      }
       setRec(null);
-      if (!keep.current) return;
       if (secs < 1) return say('Hold on a moment longer before you send a voice note.');
       const blob = new Blob(parts.current, { type: (r.mimeType || type || 'audio/webm').split(';')[0] });
       setBusy(true);
@@ -76,18 +90,42 @@ export function VoiceButton({ onSend, disabled, className = '' }) {
     };
     mr.current = r;
     keep.current = false;
+    // read how loud the mic is, for the moving sound line
+    let read = null;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      ac.current = new AC();
+      const an = ac.current.createAnalyser();
+      an.fftSize = 512;
+      ac.current.createMediaStreamSource(stream).connect(an);
+      const buf = new Uint8Array(an.fftSize);
+      read = () => {
+        an.getByteTimeDomainData(buf);
+        let sum = 0;
+        for (const v of buf) sum += ((v - 128) / 128) ** 2;
+        return Math.min(1, Math.sqrt(sum / buf.length) * 4); // speech is quiet: lift it so the bars move
+      };
+    } catch {
+      ac.current = null; // no sound line on this browser; recording still works
+    }
     started.current = Date.now();
     r.start(1000);
     navigator.vibrate?.(30);
+    setTrash(false);
+    setLevels([]);
     setRec({ secs: 0 });
+    // about 20 times a second: the time, and a new bar at the right of the sound line
     tick.current = setInterval(() => {
       const secs = (Date.now() - started.current) / 1000;
       setRec({ secs });
+      if (read) setLevels((l) => [...l.slice(-(BARS - 1)), read()]);
       if (secs >= VOICE_MAX) finish(true);
-    }, 250);
+    }, 50);
   };
   const finish = (send) => {
     keep.current = send;
+    if (!send) setTrash(true);
+    agxSound(send ? 'sent' : 'bin'); // the bin's thud lands as the note drops in
     if (mr.current?.state === 'recording') mr.current.stop();
   };
 
@@ -104,14 +142,29 @@ export function VoiceButton({ onSend, disabled, className = '' }) {
         {busy ? <span className="vn-spin" /> : <Icon name="mic" />}
       </button>
       {rec && (
-        <div className="vn-rec" role="group" aria-label="Recording a voice note">
-          <button type="button" className="ib vn-del" onClick={() => finish(false)} aria-label="Delete the voice note" title="Delete">
-            <Icon name="trash" />
+        <div className={'vn-rec' + (trash ? ' trash' : '')} role="group" aria-label="Recording a voice note">
+          {/* Delete: a bin whose lid opens, the note drops in and the lid closes */}
+          <button type="button" className="ib vn-del" onClick={() => finish(false)} disabled={trash} aria-label="Delete the voice note" title="Delete">
+            <svg className="icon vn-bin" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+              <path className="vn-lid" d="M3 6h18M9 6V4h6v2" />
+              <path d="M6 6l1 15h10l1-15M10 11v6M14 11v6" />
+            </svg>
+            {trash && (
+              <span className="vn-fly" aria-hidden="true">
+                <Icon name="mic" size={13} />
+              </span>
+            )}
           </button>
           <span className="vn-dot" />
           <span className="vn-time">{clock(rec.secs)}</span>
-          <span className="vn-hint">{rec.secs > VOICE_MAX - 10 ? 'Sends at 2:00' : 'Recording…'}</span>
-          <button type="button" className="btn pri vn-go" onClick={() => finish(true)} aria-label="Send the voice note">
+          {/* the sound line: thin bars, as loud as the mic, moving right to left */}
+          <span className="vn-wave" aria-hidden="true">
+            {levels.map((v, i) => (
+              <i key={i} style={{ height: Math.max(3, Math.round(v * 22)) + 'px' }} />
+            ))}
+          </span>
+          {rec.secs > VOICE_MAX - 10 && <span className="vn-hint">Sends at 2:00</span>}
+          <button type="button" className="btn pri vn-go" onClick={() => finish(true)} disabled={trash} aria-label="Send the voice note">
             <Icon name="send" size={18} /> Send
           </button>
         </div>

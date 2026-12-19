@@ -8,6 +8,7 @@ import { checkPayouts } from './payments.js';
 import { sendPlanWarnings } from './plan.js';
 import { dropOldIdFiles } from './idcheck.js';
 import { VOICE_DAYS, dropVoice } from './voice.js';
+import { sendDue as sendRoomAlerts } from './roomAlerts.js';
 
 // Hostel plans: a price per bed each semester. The semester a hostel joins in is free.
 export const HS_PRICE = { basic: 4, pro: 8 };
@@ -114,6 +115,13 @@ export async function startJobs() {
   await boss.work('id-files-cleanup', async () => {
     const n = await dropOldIdFiles();
     if (n) console.log(`landlord ID photos deleted: ${n}`);
+  });
+  // every 30 minutes: "New rooms" alerts that waited for their one-a-day turn
+  await boss.createQueue('room-alerts');
+  await boss.schedule('room-alerts', '*/30 * * * *', null, { tz: 'UTC' });
+  await boss.work('room-alerts', async () => {
+    const n = await sendRoomAlerts();
+    if (n) console.log(`new rooms alerts sent: ${n}`);
   });
   // every day at 3:30: delete voice notes 90 days after they were sent
   await boss.createQueue('voice-cleanup');

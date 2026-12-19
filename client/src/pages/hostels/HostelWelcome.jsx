@@ -12,6 +12,7 @@ import '../welcome.css';
 import './hostels.css';
 import { useBack } from '../../lib/back.js';
 import SiteFooter from '../../components/SiteFooter.jsx';
+import { useFitStage } from '../../lib/fitStage.js';
 
 // the beat ticks round the outer ring: angle and delay of each
 const TICKS = [
@@ -60,6 +61,8 @@ export default function HostelWelcome() {
   const nav = useNavigate();
   const say = useToast();
   const [menu, setMenu] = useState(false);
+  // the picture group is 800 x 660 (the cards reach past the rings) before scaling; the top bar sits over the top of it side by side
+  const fitRef = useFitStage({ w: 800, h: 660, top: 60, topNarrow: 0, min: 0.4, max: 1.15, wide: 0.98 });
   useBack(() => setMenu(false), menu); // phone Back closes the menu
   const [mine, setMine] = useState([]);
 
@@ -206,7 +209,9 @@ export default function HostelWelcome() {
         </div>
 
         {/* the moving picture: a hostel app with students going round it, and booking cards popping out */}
-        <div className="hsw-stage" aria-hidden="true">
+        <div className="hsw-stage" aria-hidden="true" ref={fitRef}>
+          {/* the phone, rings, students and cards: one group that grows and shrinks with the window (lib/fitStage.js) */}
+          <div className="hsw-grp" data-fit>
           <div className="hsw-orb" ref={orb}>
             {/* the rings, tipped back so they look like a ring seen at an angle; the phone sits inside the inner ring */}
             {rings('back')}
@@ -283,6 +288,7 @@ export default function HostelWelcome() {
               <b>Notice seen</b>
               <small>212 of 240 students</small>
             </span>
+          </div>
           </div>
         </div>
 

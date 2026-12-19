@@ -36,13 +36,13 @@ router.get('/state', async (req, res) => {
 
 // POST /api/push/on { as, sub }: save this phone's alert address
 router.post('/on', async (req, res) => {
-  if (!pushKey()) return res.status(503).json({ error: 'Phone alerts are not set up on AGENTX yet.' });
+  if (!pushKey()) return res.status(503).json({ error: 'Alerts are not set up on AGENTX yet.' });
   const o = await ownerOf(req, res);
   if (!o) return;
   try {
-    if (!(await savePush(o.kind, o.id, req.body.sub, req.headers['user-agent']))) return res.status(400).json({ error: 'This phone could not turn alerts on.' });
+    if (!(await savePush(o.kind, o.id, req.body.sub, req.headers['user-agent']))) return res.status(400).json({ error: 'This device could not turn alerts on.' });
   } catch (e) {
-    if (e.code === '42P01') return res.status(503).json({ error: 'Phone alerts are not set up on AGENTX yet.' });
+    if (e.code === '42P01') return res.status(503).json({ error: 'Alerts are not set up on AGENTX yet.' });
     throw e;
   }
   res.json({ on: true });

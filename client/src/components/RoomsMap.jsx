@@ -3,7 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { TYPE_COLOR } from '../lib/rooms.js';
 import { REGION_MID, isShut } from '../lib/find.js';
-import { baseLayer } from '../lib/tiles.js';
+import { MAX_ZOOM, baseLayer } from '../lib/tiles.js';
 
 const GHANA = [
   [4.6, -3.3],
@@ -25,7 +25,7 @@ export default function RoomsMap({ rooms, all, region, area, selId, onRegion, on
 
   // create the map once
   useEffect(() => {
-    const m = L.map(box.current, { zoomControl: false, attributionControl: true, minZoom: 6, maxZoom: 19, zoomSnap: 0.25 });
+    const m = L.map(box.current, { zoomControl: false, attributionControl: true, minZoom: 6, maxZoom: MAX_ZOOM, zoomSnap: 0.25 });
     m.fitBounds(GHANA);
     L.control.zoom({ position: 'bottomright' }).addTo(m);
     layer.current = L.layerGroup().addTo(m);

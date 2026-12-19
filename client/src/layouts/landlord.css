@@ -766,3 +766,32 @@
   font-size: 12px;
   color: #52626c;
 }
+
+/* tablets: the side menu is icons only, so its button opens it full width over the page (lib/railShut.js) */
+.ll-scrim {
+  display: none;
+}
+@media (min-width: 768px) and (max-width: 1099px) {
+  .ll.rail-peek .ll-nav {
+    z-index: 60;
+    width: 184px;
+    box-shadow: 14px 0 34px rgba(20, 33, 42, 0.28);
+  }
+  .ll.rail-peek .ll-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 59;
+    background: rgba(8, 20, 28, 0.35);
+  }
+  .ll.rail-peek .nt,
+  .ll.rail-peek .ll-me-t {
+    display: flex;
+  }
+  .ll.rail-peek .ll-grp {
+    visibility: visible;
+  }
+  .ll.rail-peek .ll-top .logo {
+    display: inline-flex;
+  }
+}

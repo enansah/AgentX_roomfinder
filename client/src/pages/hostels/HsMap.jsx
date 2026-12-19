@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { baseLayer } from '../../lib/tiles.js';
+import { MAX_ZOOM, baseLayer } from '../../lib/tiles.js';
 
 const GHANA = [
   [4.6, -3.3],
@@ -123,7 +123,7 @@ export default function HsMap({ camps, zoomed, fitPts, pins, ghosts, blds, tags,
 
   // create the map once
   useEffect(() => {
-    const m = L.map(box.current, { zoomControl: false, attributionControl: true, minZoom: 6, maxZoom: 19, zoomSnap: 0.25 });
+    const m = L.map(box.current, { zoomControl: false, attributionControl: true, minZoom: 6, maxZoom: MAX_ZOOM, zoomSnap: 0.25 });
     m.fitBounds(GHANA);
     L.control.zoom({ position: 'bottomleft' }).addTo(m);
     layer.current = L.layerGroup().addTo(m);

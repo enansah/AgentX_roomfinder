@@ -19,6 +19,7 @@ import { networkFor, payoutLine } from '../../lib/payout.js';
 import PayoutFields, { payoutBody, payoutStart } from '../../components/PayoutFields.jsx';
 import PaySheet from '../../components/PaySheet.jsx';
 import { toHostels } from '../../lib/sides.js';
+import { useLiveOpen } from '../../lib/liveHours.js';
 
 const initialsOf = (name) =>
   String(name || '')
@@ -46,6 +47,7 @@ export default function Account() {
   const [data, setData] = useState(null);
   const [loadErr, setLoadErr] = useState('');
   const [sheet, setSheet] = useState('');
+  const liveOn = useLiveOpen();
   const [legal, setLegal] = useState('');
   const [askOut, setAskOut] = useState(false);
   const [push, setPush] = useState(null);
@@ -104,7 +106,7 @@ export default function Account() {
   const acctPath = isLandlord ? '/landlord/account' : '/account';
   const helpPath = isLandlord ? '/landlord/help' : '/help';
   const roleText = u.role === 'both' ? 'Tenant & landlord' : isLandlord ? 'Landlord' : 'Tenant';
-  const notifText = [data.notifs.rent && 'Rent reminders', data.notifs.rooms && 'New rooms'].filter(Boolean).join(', ') || 'Off';
+  const notifText = [data.notifs.rent && 'Payment notices', data.notifs.rooms && 'New rooms'].filter(Boolean).join(', ') || 'Off';
 
   return (
     <div className="page-in acc">
@@ -253,9 +255,12 @@ export default function Account() {
       {sheet === 'reports' && (
         <Sheet title={TITLES.reports} onClose={() => setSheet('')}>
           <ReportsList />
-          <button className="btn sec block" onClick={() => setSheet('chat')}>
-            <Icon name="chat" /> Ask about a report in live chat
-          </button>
+          {/* Live chat only in its hours (lib/liveHours.js) */}
+          {liveOn && (
+            <button className="btn sec block" onClick={() => setSheet('chat')}>
+              <Icon name="chat" /> Ask about a report in live chat
+            </button>
+          )}
         </Sheet>
       )}
       {sheet === 'chat' && <HelpChat draft="I want to ask about a report I sent." onClose={() => setSheet('')} />}
@@ -564,7 +569,23 @@ export function PayoutSheet({ u, payout, onClose, onSaved }) {
 // Notifications: switches save straight away; a phone screen shows how alerts look
 function NotifsSheet({ notifs, onClose, onSaved, onTest }) {
   const [n, setN] = useState(notifs);
+  const [paOn, setPaOn] = useState(true); // "Alerts on this device" is on
   const [error, setError] = useState('');
+  // New rooms: the areas saved with the bell on Find a room (at most 3)
+  const [areas, setAreas] = useState(null);
+  useEffect(() => {
+    api('/account/areas')
+      .then((d) => setAreas(d.areas))
+      .catch(() => setAreas([]));
+  }, []);
+  const dropArea = async (id) => {
+    setError('');
+    try {
+      setAreas((await api('/account/areas/' + id, { method: 'DELETE' })).areas);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
 
   const flip = async (k) => {
     const next = { ...n, [k]: !n[k] };
@@ -578,20 +599,32 @@ function NotifsSheet({ notifs, onClose, onSaved, onTest }) {
     }
   };
 
+  // rent and room alerts need a way to arrive: alerts on this device, or SMS
+
   return (
     <Sheet title={TITLES.notifs} onClose={onClose}>
       <div className="card acc-set acc-pa">
-        <PhoneAlerts as="user" url="/" />
+        <PhoneAlerts as="user" url="/" onState={(s) => setPaOn(s === 'on')} />
       </div>
       <div className="card acc-set">
+        {/* Payment notices: a landlord's rent reminders (they send them; nothing is automatic), and rent paid */}
         <div className="srow">
           <span className="grow">
-            Rent reminders<small>A few days before rent is due, and when it is paid</small>
+            Payment notices<small>When your landlord reminds you about rent, and when rent is paid</small>
           </span>
-          <button className={'tg' + (n.rent ? ' on' : '')} role="switch" aria-checked={n.rent} aria-label="Rent reminders" onClick={() => flip('rent')}>
+          <button className={'tg' + (n.rent ? ' on' : '')} role="switch" aria-checked={n.rent} aria-label="Payment notices" onClick={() => flip('rent')}>
             <i />
           </button>
         </div>
+        <div className="srow">
+          <span className="grow">
+            Payment notices by SMS<small>For phones without data. Off: your landlord's reminders come in the app only</small>
+          </span>
+          <button className={'tg' + (n.sms ? ' on' : '')} role="switch" aria-checked={n.sms} aria-label="Payment notices by SMS" onClick={() => flip('sms')}>
+            <i />
+          </button>
+        </div>
+        {/* New rooms: an alert when rooms are listed in an area saved on Find a room. Off keeps the areas */}
         <div className="srow">
           <span className="grow">
             New rooms<small>When a room is listed in an area you saved</small>
@@ -600,14 +633,30 @@ function NotifsSheet({ notifs, onClose, onSaved, onTest }) {
             <i />
           </button>
         </div>
-        <div className="srow">
-          <span className="grow">
-            Also send by SMS<small>For phones without data</small>
-          </span>
-          <button className={'tg' + (n.sms ? ' on' : '')} role="switch" aria-checked={n.sms} aria-label="Also send by SMS" onClick={() => flip('sms')}>
-            <i />
-          </button>
-        </div>
+        {areas && (
+          <div className={'acc-areas' + (n.rooms ? '' : ' off')}>
+            {areas.map((a) => (
+              <div className="acc-area" key={a.id}>
+                <Icon name="pin" size={16} />
+                <span>
+                  <b>{a.area || a.region + ' Region'}</b>
+                  <small>
+                    {[a.area && a.region + ' Region', a.room_type || 'Any room', a.max_price ? 'up to GH₵' + Number(a.max_price).toLocaleString('en-GB') : 'any price'].filter(Boolean).join(' · ')}
+                  </small>
+                </span>
+                <button className="acc-area-x" onClick={() => dropArea(a.id)} aria-label={'Remove ' + (a.area || a.region)}>
+                  <Icon name="close" size={16} />
+                </button>
+              </div>
+            ))}
+            {areas.length < 3 && (
+              <Link className="acc-area-add" to="/rooms" onClick={onClose}>
+                <Icon name="bell" size={16} /> {areas.length ? 'Save another area' : 'Save an area'} on Find a room
+                <small>Pick an area, then tap Notify me</small>
+              </Link>
+            )}
+          </div>
+        )}
       </div>
       {error && (
         <p className="auth-err" role="alert">

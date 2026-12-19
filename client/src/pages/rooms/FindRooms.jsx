@@ -16,6 +16,7 @@ import { TYPE_COLOR, money, roomFacts } from '../../lib/rooms.js';
 import { months } from '../../lib/roomForm.js';
 import { CAPITALS, F0, REGION_MID, REGION_NAMES, TYPES, countText, filterCount, googleDir, isShut, savedIds, toggleSaved, tripTime, visibleRooms } from '../../lib/find.js';
 import { AiSheet, FilterSheet, ListSheet, RegionSheet } from './FindSheets.jsx';
+import { useFabDrag } from '../../lib/fabDrag.js';
 
 // "6 months advance · Landlord lives elsewhere"
 const advLine = (r) => months(r.advance_months) + ' advance · ' + (r.landlord_on_site ? 'Landlord lives here' : 'Landlord lives elsewhere');
@@ -26,6 +27,8 @@ const midOf = (rs) => [rs.reduce((t, r) => t + r.lat, 0) / rs.length, rs.reduce(
 // Find a room: search bar, choice buttons and the map of Ghana. A room's page opens over it.
 export default function FindRooms() {
   const nav = useNavigate();
+  // Ask AI button: drag it anywhere on the map; a tap still opens it
+  const aiFab = useFabDrag('ai-rooms');
   const say = useToast();
   const { user } = useAuth();
   const { id: openId } = useParams();
@@ -66,6 +69,42 @@ export default function FindRooms() {
   useEffect(load, [load]);
 
   const rooms = useMemo(() => all || [], [all]);
+
+  // "New rooms" alerts: the areas I saved (signed in), and the bell that saves the area on the map
+  const [myAreas, setMyAreas] = useState([]);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (user)
+      api('/account/areas')
+        .then((d) => setMyAreas(d.areas))
+        .catch(() => {});
+  }, [user]);
+  const areaSaved = myAreas.some((a) => a.region === place.region && (a.area || '').toLowerCase() === (place.area || '').toLowerCase());
+  const notifyHere = async () => {
+    if (!user) return (say('Sign in to get alerts for new rooms here.'), nav('/sign-in?next=/rooms'));
+    const inArea = rooms.filter((r) => r.region === place.region && (!place.area || r.area === place.area));
+    const at = found?.at || (inArea.length ? midOf(inArea) : null);
+    setSaving(true);
+    try {
+      const d = await api('/account/areas', {
+        method: 'POST',
+        body: { region: place.region, area: place.area, lat: at?.[0], lng: at?.[1], maxPrice: f.budget || null, type: f.type || null },
+      });
+      setMyAreas(d.areas);
+      say(
+        "We'll tell you about new " +
+          (f.type ? f.type.toLowerCase() + 's' : 'rooms') +
+          ' in ' +
+          (place.area || place.region + ' Region') +
+          (f.budget ? ' up to GH₵' + Number(f.budget).toLocaleString('en-GB') : '') +
+          '. Manage this in Account > Notifications.',
+      );
+    } catch (e) {
+      say(e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
   const look = { ...place, f };
   const shown = useMemo(() => visibleRooms(rooms, { ...place, f }), [rooms, place, f]);
   const count = countText(shown.length);
@@ -215,6 +254,18 @@ export default function FindRooms() {
           <button className={'chip' + (place.region ? ' on' : '')} onClick={() => setSheet('region')}>
             <Icon name="pin" size={16} /> {place.area || place.region || 'All 16 regions'}
           </button>
+          {/* once a region or area is picked: get a phone alert when new rooms are listed here */}
+          {place.region && (
+            <button
+              className={'chip fx-notify' + (areaSaved ? ' on' : '')}
+              onClick={notifyHere}
+              disabled={saving}
+              aria-label={areaSaved ? 'Alerts on for new rooms here. Tap to update them with your budget and type' : 'Notify me of new rooms here'}
+              title="Notify me of new rooms here"
+            >
+              <Icon name="bell" size={16} /> {areaSaved ? 'Alerts on' : 'Notify me'}
+            </button>
+          )}
           <button className={'chip' + (f.budget ? ' on' : '')} onClick={() => setSheet('budget')}>
             <Icon name="cash" size={16} /> {f.budget ? 'Up to ₵' + Number(f.budget).toLocaleString('en-GB') + '/mo' : 'Budget'}
           </button>
@@ -346,8 +397,8 @@ export default function FindRooms() {
         </button>
         {/* Ask AI: describe the room in your own words (same round button as the Hostels map) */}
         {!sel && !route && (
-          <button className="fx-ai-fab" onClick={() => setSheet('ai')} aria-label="Ask AI: describe your room" title="Ask AI">
-            <Icon name="ai" size={16} />
+          <button className="fx-ai-fab" {...aiFab} onClick={() => setSheet('ai')} aria-label="Ask AI: describe your room" title="Ask AI">
+            <Icon name="ai" size={22} />
           </button>
         )}
 

@@ -25,7 +25,7 @@ import TenantView from './pages/landlord/TenantView.jsx';
 import RentHelp from './pages/help/RentHelp.jsx';
 import MyRent from './pages/tenant/MyRent.jsx';
 import Saved from './pages/tenant/Saved.jsx';
-import ChatPage from './pages/chat/ChatPage.jsx';
+import ChatsPage from './pages/chat/ChatsPage.jsx';
 import HostelWelcome from './pages/hostels/HostelWelcome.jsx';
 import ListHostel from './pages/hostels/ListHostel.jsx';
 import HostelSignIn from './pages/hostels/HostelSignIn.jsx';
@@ -165,7 +165,7 @@ export default function App() {
                         </RequireUser>
                       }
                     >
-                      <Route path="/chats/:id" element={<ChatPage />} />
+                      <Route path="/chats/:id?" element={<ChatsPage />} />
                     </Route>
                     <Route path="/setup" element={<Status />} />
 

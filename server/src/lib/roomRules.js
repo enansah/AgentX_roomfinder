@@ -3,7 +3,7 @@ export const REGIONS = [
   'Ahafo', 'Ashanti', 'Bono', 'Bono East', 'Central', 'Eastern', 'Greater Accra', 'North East',
   'Northern', 'Oti', 'Savannah', 'Upper East', 'Upper West', 'Volta', 'Western', 'Western North',
 ];
-const TYPES = ['Single room', 'Chamber & hall', 'Self-contained', '2-bedroom apartment'];
+export const TYPES = ['Single room', 'Chamber & hall', 'Self-contained', '2-bedroom apartment'];
 const ONE_OF = {
   size: ['small', 'medium', 'large'],
   water: ['inside', 'compound', 'none'],

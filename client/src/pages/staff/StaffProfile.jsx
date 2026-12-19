@@ -241,7 +241,7 @@ export default function StaffProfile({ me, setMe, toggleAway, askOut }) {
           </div>
 
           <div className="card spf-det spf-pa">
-            <h3 className="h3">Phone alerts</h3>
+            <h3 className="h3">Alerts</h3>
             <p className="spf-pa-s">New help chats when nobody has the staff site open, and your payouts.</p>
             <PhoneAlerts as="staff" url="/chat" />
           </div>

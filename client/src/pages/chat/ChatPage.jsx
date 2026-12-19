@@ -8,6 +8,8 @@ import { money } from '../../lib/rooms.js';
 import { seenText, useLive, useLiveEvent } from '../../lib/realtime.jsx';
 import { useBack } from '../../lib/back.js';
 import { VoiceButton, VoiceNote, postVoice } from '../../components/Voice.jsx';
+import NotifyBell from '../../components/NotifyBell.jsx';
+import MsgMenu, { Deleted, Edited } from '../../components/MsgMenu.jsx';
 
 const QUICK = ['Is the room still free?', 'Can I come and see it?', 'What about water and light?'];
 const ONE = 'M4 12.5l5 5L20 6.5';
@@ -35,6 +37,7 @@ export default function ChatPage({ chatId, onBack }) {
   const [msgs, setMsgs] = useState([]);
   const [error, setError] = useState('');
   const [draft, setDraft] = useState('');
+  const [editing, setEditing] = useState(null); // the message I'm changing: { id, text }
   const [typing, setTyping] = useState(false);
   const body = useRef(null);
   const typingT = useRef(null);
@@ -70,6 +73,11 @@ export default function ChatPage({ chatId, onBack }) {
         .catch(() => {});
     }
   });
+  // a message was changed or deleted (by me on another page, or by the other person)
+  useLiveEvent('msg:edit', (m) => {
+    if (String(m.chat_id) !== String(id)) return;
+    setMsgs((L) => L.map((x) => (String(x.id) === String(m.id) ? m : x)));
+  });
   useLiveEvent('ticks', ({ chatId, ids, state }) => {
     if (String(chatId) !== String(id)) return;
     const now = new Date().toISOString();
@@ -90,6 +98,7 @@ export default function ChatPage({ chatId, onBack }) {
   const send = async (raw) => {
     const text = String(raw ?? draft).trim();
     if (!text) return;
+    if (editing && raw == null) return saveEdit(text);
     if (raw == null) setDraft('');
     try {
       const d = await api('/chats/' + id + '/messages', { method: 'POST', body: { text } });
@@ -99,6 +108,20 @@ export default function ChatPage({ chatId, onBack }) {
       if (raw == null) setDraft(text);
     }
   };
+  // edit and delete my own messages (the ⋮ on a message)
+  const putMsg = (m) => setMsgs((L) => L.map((x) => (String(x.id) === String(m.id) ? m : x)));
+  const startEdit = (m) => (setEditing({ id: m.id, text: m.body }), setDraft(m.body));
+  const stopEdit = () => (setEditing(null), setDraft(''));
+  const saveEdit = async (text) => {
+    try {
+      const d = await api('/chats/' + id + '/messages/' + editing.id, { method: 'PATCH', body: { text } });
+      putMsg(d.message);
+      stopEdit();
+    } catch (e) {
+      say(e.message);
+    }
+  };
+  const delMsg = async (m) => putMsg((await api('/chats/' + id + '/messages/' + m.id, { method: 'DELETE' })).message);
   // send a voice note
   const sendVoice = async (blob, secs) => {
     const d = await postVoice('/chats/' + id + '/voice', blob, secs);
@@ -139,6 +162,8 @@ export default function ChatPage({ chatId, onBack }) {
               <b>{o.name}</b>
               <small className={o.online ? 'on' : ''}>{typing ? 'typing…' : seenText(o.online, o.last_seen)}</small>
             </span>
+            {/* the renter: tell me when the landlord replies (phone alert and/or one email) */}
+            {!chat.mine && <NotifyBell base={'/chats/' + chat.id} url={'/chats/' + chat.id} who={o.name.split(' ')[0]} check={chat.id} />}
             {!chat.readOnly && (
               <button className="ib gh" onClick={call} aria-label={chat.mine ? 'Call' : 'Call landlord'} title={chat.mine ? 'Call' : 'Call landlord'}>
                 <Icon name="phone" />
@@ -194,14 +219,27 @@ export default function ChatPage({ chatId, onBack }) {
                       <Icon name="phone" size={14} /> {callText(m)} · {time(m.created_at)}
                     </span>
                   ) : (
-                    <div className={'lc-m ' + (mine ? 'me' : 'them') + (m.kind === 'voice' ? ' lc-voice' : '')}>
-                      {m.kind === 'voice' ? (
+                    <div className={'lc-m ' + (mine ? 'me' : 'them') + (m.kind === 'voice' && !m.deleted_at ? ' lc-voice' : '') + (m.deleted_at ? '' : ' has-msgm')}>
+                      {/* ⋮: copy, edit, delete */}
+                      {!m.deleted_at && (
+                        <MsgMenu
+                          text={m.kind === 'voice' ? '' : m.body}
+                          mine={mine && !chat.readOnly}
+                          sentAt={m.created_at}
+                          onEdit={() => startEdit(m)}
+                          onDelete={() => delMsg(m)}
+                        />
+                      )}
+                      {m.deleted_at ? (
+                        <Deleted />
+                      ) : m.kind === 'voice' ? (
                         <VoiceNote src={m.voice_on ? `/api/chats/${id}/voice/${m.id}` : null} secs={m.voice_secs} mine={mine} />
                       ) : (
                         <span>{m.body}</span>
                       )}
                       <small>
                         {time(m.created_at)}
+                        <Edited m={m} />
                         {mine && (
                           <svg className={'lc-tick' + (state === 'read' ? ' read' : '')} viewBox="0 0 24 24" role="img" aria-label={state === 'read' ? 'Read' : state === 'got' ? 'Delivered' : 'Sent'}>
                             <path d={state === 'sent' ? ONE : TWO} />
@@ -233,6 +271,17 @@ export default function ChatPage({ chatId, onBack }) {
               </button>
             </div>
           ) : (
+            <>
+            {/* changing a message: the old words and ✕ */}
+            {editing && (
+              <div className="msg-editbar lc-editbar">
+                <Icon name="edit" size={14} />
+                <span>Editing: {editing.text}</span>
+                <button type="button" onClick={stopEdit} aria-label="Cancel editing">
+                  <Icon name="close" size={14} />
+                </button>
+              </div>
+            )}
             <div className="lc-foot">
               <input
                 className="in"
@@ -248,11 +297,12 @@ export default function ChatPage({ chatId, onBack }) {
                 aria-label="Message"
                 maxLength={2000}
               />
-              <VoiceButton onSend={sendVoice} />
+              {!editing && <VoiceButton onSend={sendVoice} />}
               <button className="btn pri msg-send lc-send" onClick={() => send()}>
-                Send
+                {editing ? 'Save' : 'Send'}
               </button>
             </div>
+            </>
           )}
         </>
       )}

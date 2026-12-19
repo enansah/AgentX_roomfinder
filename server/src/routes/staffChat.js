@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { query } from '../db.js';
 import { sendSms } from '../lib/sms.js';
 import { sendPush } from '../lib/push.js';
+import { notifyReply } from '../lib/replyNotify.js';
+import { EDIT_COLS, PREVIEW, changeMsg, newText } from '../lib/msgEdit.js';
 import { canDo, logStaff, requireStaff } from '../lib/staffSession.js';
 import { VOICE_COLS, readVoice, sendVoice, storeVoice } from '../lib/voice.js';
 import { SEES, canSee, firstName, isPersonOn, onlineSql, releaseChats, sayTeam, systemLine, toChatStaff, toPerson, toStaff, toTeam } from '../lib/helpLive.js';
@@ -50,7 +52,7 @@ router.get('/chats', requireStaff(), async (req, res) => {
   const me = req.staff;
   const { rows: team } = await query(
     `select (select count(*)::int from staff where active) as members,
-            (select row_to_json(t) from (select m.body, m.voice_secs, m.created_at, s.name from team_messages m left join staff s on s.id = m.staff_id order by m.id desc limit 1) t) as last,
+            (select row_to_json(t) from (select ${PREVIEW('m')} as body, m.voice_secs, m.created_at, s.name from team_messages m left join staff s on s.id = m.staff_id order by m.id desc limit 1) t) as last,
             (select count(*)::int from team_messages where staff_id is distinct from $1 and created_at > coalesce($2::timestamptz, 'epoch')) as unread`,
     [me.id, me.team_read_at],
   );
@@ -59,7 +61,7 @@ router.get('/chats', requireStaff(), async (req, res) => {
   const { rows } = await query(
     `${CHAT.replace(
       'select c.*,',
-      `select c.*, (select row_to_json(l) from (select kind, body, voice_secs, created_at from support_messages where chat_id = c.id order by id desc limit 1) l) as last,
+      `select c.*, (select row_to_json(l) from (select kind, ${PREVIEW('sm')} as body, voice_secs, created_at from support_messages sm where sm.chat_id = c.id order by sm.id desc limit 1) l) as last,
               exists (select 1 from support_messages m where m.chat_id = c.id and m.kind = 'user' and m.created_at > coalesce(c.staff_read_at, 'epoch')) as unread_any,`,
     )}
       where (c.status <> 'solved' or c.solved_at > now() - interval '30 days') and ($2::boolean or ${SEES})
@@ -84,7 +86,7 @@ router.get('/chats/:id', requireStaff(), async (req, res) => {
   const c = await myChat(req.staff, req.params.id);
   if (!c) return res.status(404).json({ error: 'Chat not found.' });
   const { rows: msgs } = await query(
-    `select m.id, m.kind, m.body, ${VOICE_COLS('m.')}, m.created_at, m.staff_id, s.name as by from support_messages m left join staff s on s.id = m.staff_id
+    `select m.id, m.kind, m.body, ${VOICE_COLS('m.')}, m.created_at, ${EDIT_COLS('m')}, m.staff_id, s.name as by from support_messages m left join staff s on s.id = m.staff_id
       where m.chat_id = $1 order by m.created_at, m.id`,
     [c.id],
   );
@@ -199,6 +201,15 @@ async function reply(req, res, c, note, text, voice) {
   if (!note) {
     await query('update support_chats set last_at = now(), staff_read_at = now(), first_reply_at = coalesce(first_reply_at, now()) where id = $1', [c.id]);
     toPerson(c, 'help:msg', { ...msg, by: firstName(req.staff.name) });
+    // they asked to be emailed when the team replies (once)
+    const to = c.user_id ? { col: 'user_id', id: c.user_id } : { col: 'student_id', id: c.student_id };
+    notifyReply('help', c.id, to, {
+      on: isPersonOn(c),
+      from: firstName(req.staff.name) + ' from AGENTX support',
+      text,
+      voice,
+      path: c.user_id ? '/help' : '/hostels/student',
+    });
     // not in the app: one SMS, at most every 10 minutes (inline for now; goes on the pg-boss queue later)
     if (!isPersonOn(c)) {
       const alert = { title: 'AGENTX team', body: `${firstName(req.staff.name)} replied to your chat.`, tag: 'help' };
@@ -235,10 +246,39 @@ router.post('/chats/start', requireStaff(), async (req, res) => {
   res.json({ id: c.id });
 });
 
+// edit or delete my own reply or note in a help chat; the person's page and the team's update at once
+async function changeReply(req, res, text) {
+  if (!canChat(req.staff)) return noAccess(res);
+  const c = await myChat(req.staff, req.params.id);
+  if (!c) return res.status(404).json({ error: 'Chat not found.' });
+  if (!(await changeMsg(res, 'support_messages', req.params.mid, "t.chat_id = $2 and t.staff_id = $3 and t.kind in ('staff', 'note')", [c.id, req.staff.id], text))) return;
+  toPerson(c, 'help:msg', {});
+  await toChatStaff(c, 'help:chat', { chatId: String(c.id) });
+  res.json({ ok: true });
+}
+// PATCH /api/staff/chats/:id/messages/:mid { text } and DELETE: change or delete my reply or note
+router.patch('/chats/:id/messages/:mid', requireStaff(), async (req, res) => {
+  const text = newText(req, res);
+  if (text) await changeReply(req, res, text);
+});
+router.delete('/chats/:id/messages/:mid', requireStaff(), (req, res) => changeReply(req, res, null));
+
+// PATCH /api/staff/team-chat/:mid { text } and DELETE: change or delete my Team chat message
+async function changeTeam(req, res, text) {
+  if (!(await changeMsg(res, 'team_messages', req.params.mid, 't.staff_id = $2', [req.staff.id], text))) return;
+  toTeam('team:msg', { changed: String(req.params.mid) });
+  res.json({ ok: true });
+}
+router.patch('/team-chat/:mid', requireStaff(), async (req, res) => {
+  const text = newText(req, res);
+  if (text) await changeTeam(req, res, text);
+});
+router.delete('/team-chat/:mid', requireStaff(), (req, res) => changeTeam(req, res, null));
+
 // GET /api/staff/team-chat: the team room's messages; marks them read
 router.get('/team-chat', requireStaff(), async (req, res) => {
   const { rows } = await query(
-    `select * from (select m.id, m.body, ${VOICE_COLS('m.')}, m.created_at, m.staff_id, s.name as by, s.photo_url as photo from team_messages m left join staff s on s.id = m.staff_id
+    `select * from (select m.id, m.body, ${VOICE_COLS('m.')}, m.created_at, ${EDIT_COLS('m')}, m.staff_id, s.name as by, s.photo_url as photo from team_messages m left join staff s on s.id = m.staff_id
        order by m.id desc limit 300) t order by id`,
   );
   const { rows: n } = await query('select count(*)::int as n from staff where active');

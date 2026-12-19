@@ -619,11 +619,11 @@
 }
 
 /* tablets: the picture fills the space above the card and sits in its middle, so the page fits the screen */
-@media (min-width: 768px) and (max-width: 1099px) {
+@media (min-width: 768px) and (max-width: 899px) {
   .wflow {
     height: auto;
     flex: 1 1 auto;
-    min-height: 420px;
+    min-height: 480px;
   }
   .wpanel {
     flex: 0 0 auto;
@@ -635,14 +635,14 @@
 }
 
 /* short tablets (landscape): a smaller picture so it clears the top bar */
-@media (min-width: 768px) and (max-width: 1099px) and (max-height: 900px) {
+@media (min-width: 768px) and (max-width: 899px) and (max-height: 900px) {
   .wstage {
     transform: translate(-50%, -50%) scale(0.9);
   }
 }
 
 /* PCs: picture on the left, the panel as a card on the right */
-@media (min-width: 1100px) {
+@media (min-width: 900px) {
   .welcome {
     flex-direction: row;
     height: 100dvh;
@@ -910,7 +910,7 @@
 
 /* PCs: the Homes card sits in the middle of the page's right side, like the Hostels cover,
    so Sign in moves to the page's top right corner; more room between the buttons */
-@media (min-width: 1100px) {
+@media (min-width: 900px) {
   .wpanel {
     margin: auto 40px auto 0;
     padding: 40px;
@@ -991,7 +991,7 @@
 
 /* laptops and PCs: the map a little taller than the card, the dots run on behind the card (like Hostels),
    and Sign in lines up with the card's right edge */
-@media (min-width: 1100px) {
+@media (min-width: 900px) {
   .welcome {
     position: relative;
   }
@@ -1115,12 +1115,12 @@
 .ip-open {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 7px 12px;
+  gap: 2px;
+  padding: 4px 9px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.16);
   color: #fff;
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 700;
   text-decoration: none;
 }
@@ -1167,7 +1167,7 @@
   flex: 0 0 auto;
   padding: 7px 13px;
   border: 1px solid #e1eaee;
-  border-radius: 999px;
+  border-radius: 8px;
   background: #ffffff;
   color: #52626c;
   font: inherit;
@@ -1467,5 +1467,138 @@ a.ip-way:hover {
   }
   .ip-card {
     padding: 22px 24px;
+  }
+}
+
+/* bigger screens: the info pages use more of the width */
+@media (min-width: 1100px) {
+  .ip-bar,
+  .ip-head,
+  .ip-main,
+  .ip-foot {
+    max-width: 1080px;
+  }
+  .ip-head p {
+    max-width: 720px;
+  }
+  .ip-grid:not(.two) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+@media (min-width: 1500px) {
+  .ip-bar,
+  .ip-head,
+  .ip-main,
+  .ip-foot {
+    max-width: 1240px;
+  }
+}
+
+/* bigger screens: wider page tabs; the Renters / Landlords tabs in the middle */
+@media (min-width: 1024px) {
+  .ip-nav a {
+    min-width: 96px;
+    padding: 8px 18px;
+    text-align: center;
+  }
+}
+@media (min-width: 640px) {
+  .ip-tabs {
+    justify-content: center;
+  }
+}
+
+/* Contact: Email, Live chat and Report side by side on bigger screens */
+.ip-report small {
+  font-size: 13px;
+  line-height: 1.5;
+}
+@media (min-width: 1024px) {
+  .ip-grid.ip-ways {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Front page sizes, in fixed bands so every window size has a tested layout:
+   phones (under 768px): as before.  tablets (768-899px): map above the card.
+   small laptops (900-1099px): map left, a 400px card right.  laptops (1100-1279px): 480px card.  PCs (1280px+): 560px card.
+   In every band from 768px the map, its price tags and the two floating cards are one group scaled to fill
+   the space it has (--fit, from lib/fitStage.js), so they never drift apart or get squeezed. */
+@media (min-width: 900px) and (max-width: 1099px) {
+  .wpanel {
+    flex: 0 0 400px;
+    margin-right: 24px;
+    padding: 32px 28px;
+  }
+  .wtop {
+    right: -400px;
+  }
+  .wfor {
+    gap: 8px;
+  }
+}
+@media (min-width: 768px) {
+  .wstage[style*='--fit'] {
+    transform: translate(-50%, -50%) scale(var(--fit)) !important;
+    scale: 1 !important;
+  }
+}
+
+/* side by side (900px+): the card always starts below Sign in, however short the window; the map side still fills the
+   full height (its negative margins cancel the page's top and bottom padding) */
+@media (min-width: 900px) {
+  .welcome {
+    box-sizing: border-box;
+    padding-block: 72px 16px;
+  }
+  .wflow {
+    margin-block: -72px -16px;
+  }
+  .wstage {
+    translate: 0 -16px; /* the map's middle stays level with the card's middle (the card sits 28px lower now) */
+  }
+}
+
+/* phones and small windows (under 768px): the map and its cards stay one group, at most 390px wide in the middle,
+   so on a wider window the cards don't run off to the edges */
+@media (max-width: 767px) {
+  .wstage {
+    left: 50%;
+    right: auto;
+    width: min(390px, 100%);
+    translate: -50% -50%;
+  }
+}
+
+/* tablets (768-899px, picture above the card): no For tenants / For landlords boxes, so the card is laid out like the
+   Hostels one, and the map gets more room and is bigger than on phones */
+@media (min-width: 768px) and (max-width: 899px) {
+  .wfor {
+    display: none;
+  }
+  /* one screen, no scrolling: the card sits at the bottom and the map takes what is left (it shrinks with the height) */
+  .welcome {
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .wflow {
+    min-height: 0;
+    flex: 1 1 auto;
+  }
+  /* the same floating card as the Hostels page: rounded, inset 60px, compact, about 20px off the bottom */
+  .wpanel {
+    flex: 0 0 auto;
+    margin: 0 60px max(20px, env(safe-area-inset-bottom));
+    padding: 24px 28px 20px;
+    gap: 10px;
+    border-radius: 28px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  }
+  .wpanel .wbtns,
+  .wpanel .wland {
+    gap: 8px;
+  }
+  .wbtns {
+    margin-top: 6px;
   }
 }

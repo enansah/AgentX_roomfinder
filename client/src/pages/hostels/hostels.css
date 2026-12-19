@@ -1665,12 +1665,12 @@ button.hs-srow:hover {
     bottom: 18%;
   }
 }
-@media (min-width: 768px) and (max-width: 1099px) {
+@media (min-width: 768px) and (max-width: 899px) {
   .hsw {
     flex-direction: column;
   }
 }
-@media (min-width: 768px) and (max-width: 1099px) {
+@media (min-width: 768px) and (max-width: 899px) {
   .hsw-panel {
     width: auto;
     margin: 0 60px 60px;
@@ -2084,7 +2084,7 @@ button.hs-srow:hover {
     top: 66%;
   }
 }
-@media (min-width: 768px) and (max-width: 1099px) {
+@media (min-width: 768px) and (max-width: 899px) {
   .hsw-stage {
     /* tablets: the picture gives way on shorter screens, so the card and its footer links fit */
     min-height: clamp(260px, calc(100dvh - 460px), 480px);
@@ -7606,15 +7606,15 @@ button.hs-navme:hover {
 .hs-ai-fab.hs-ai-fab {
   right: 40px;
   bottom: 87px;
-  width: 40px;
-  height: 40px;
+  width: 54px;
+  height: 54px;
 }
 .hs-ai-fab.hs-ai-fab.up {
   bottom: 176px;
 }
 .hs-ai-fab.hs-ai-fab .icon {
-  width: 19px;
-  height: 19px;
+  width: 24px;
+  height: 24px;
 }
 .hs-mspage {
   z-index: 40;
@@ -8383,7 +8383,6 @@ button.hs-navme:hover {
   }
 }
 @media (min-width: 768px) and (max-width: 1099px) {
-  .hs-stu:has(.hs-stabs) .hs-out,
   .hs-stu:has(.hs-stabs) .hs-headme {
     display: none;
   }
@@ -8451,34 +8450,42 @@ button.hs-navme:hover {
   .hs-ai-fab.hs-ai-fab {
     right: 36px;
     bottom: 86px;
-    width: 48px;
-    height: 48px;
+    width: 68px;
+    height: 68px;
   }
   .hs-ai-fab.hs-ai-fab.up {
     bottom: 185px;
   }
   .hs-ai-fab.hs-ai-fab .icon {
-    width: 22px;
-    height: 22px;
+    width: 28px;
+    height: 28px;
   }
 }
 @media (min-width: 1100px) {
   .hs-ai-fab.hs-ai-fab {
     right: 36px;
     bottom: 37px;
-    width: 48px;
-    height: 48px;
+    width: 68px;
+    height: 68px;
   }
   .hs-ai-fab.hs-ai-fab.up {
     bottom: 136px;
   }
   .hs-ai-fab.hs-ai-fab .icon {
-    width: 22px;
-    height: 22px;
+    width: 28px;
+    height: 28px;
   }
   .hs-fx-top .hs-fx-q {
     width: 630px;
     max-width: 630px;
+  }
+}
+/* phones: Ask AI starts at the bottom left, away from the map's buttons; drag it anywhere (lib/fabDrag.js) */
+@media (max-width: 767px) {
+  .hs-ai-fab.hs-ai-fab {
+    left: 16px;
+    right: auto;
+    bottom: 24px;
   }
 }
 /* a grey hostel's card is taller (Google Maps and Claim it), so the Ask AI button moves higher */
@@ -10405,13 +10412,11 @@ html .hs-root .hs-stu .hs-ucard.hs-stucard {
   border-radius: 10px !important;
 }
 html:root[data-theme='dark'] .hs-root .hs-stu .hs-ucard.hs-stucard {
-  background: #fff !important;
+  background: #141414 !important;
   border: 0 !important;
 }
 html:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-head-t b,
 html:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-head-t small,
-html:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-ucard b,
-html:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-ucard small,
 html:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-rbtn,
 html:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-out {
   color: #000 !important;
@@ -10616,4 +10621,123 @@ html:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-out {
     0 0 0 5px rgba(255, 255, 255, 0.18),
     0 18px 40px rgba(0, 0, 0, 0.35),
     0 0 60px rgba(255, 255, 255, 0.3);
+}
+
+/* Hostels cover bands, like Homes: phones under 768px; tablets 768-899px (picture above the card);
+   small laptops 900-1099px (picture left, a 380px card right); 1100px+ as before */
+@media (min-width: 900px) and (max-width: 1099px) {
+  .hsw-panel {
+    width: 380px;
+    margin-right: 24px;
+    padding: 28px;
+  }
+}
+
+/* Hostels cover: the phone, rings, students and pop-up cards are one group (.hsw-grp). On phones it fills the stage
+   as before; from 768px it is an 800 x 660 box scaled to fit the space it has (--fit, from lib/fitStage.js),
+   so nothing drifts apart, hides under the top bar or slides under the card */
+.hsw-grp {
+  position: absolute;
+  inset: 0;
+}
+@media (min-width: 768px) {
+  .hsw-grp {
+    inset: auto;
+    left: 50%;
+    top: 50%;
+    width: 800px;
+    height: 660px;
+    transform: translate(-50%, -50%) scale(var(--fit, 1));
+  }
+}
+/* side by side: the top bar covers the top 60px, so the group sits a little lower */
+@media (min-width: 900px) {
+  .hsw-grp {
+    transform: translate(-50%, calc(-50% + 30px)) scale(var(--fit, 1));
+  }
+}
+/* tablets (picture above the card): the picture starts below the top bar and is never squashed to nothing */
+@media (min-width: 768px) and (max-width: 899px) {
+  .hsw-stage {
+    margin-top: 72px;
+    /* one screen, no scrolling: the card sits at the bottom and the picture takes the rest, shrinking with the height */
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}
+@media (min-width: 768px) and (max-width: 899px) {
+  .hsw {
+    overflow: hidden;
+  }
+  /* the same floating card, a bit tighter and nearer the bottom, so the phone picture gets more room above it */
+  .hsw-panel {
+    flex: 0 0 auto;
+    margin: 0 60px max(20px, env(safe-area-inset-bottom));
+    padding: 24px 28px 20px;
+    gap: 10px;
+  }
+  .hsw-panel .hsw-btns,
+  .hsw-panel .hsw-two {
+    gap: 8px;
+  }
+}
+/* hostel manager on tablets: your name card and Sign out at the foot of the side menu (like the landlord and student
+   menus), not in the top bar */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .hs-mgr .hs-navfoot {
+    display: flex;
+    flex-direction: column;
+    margin-top: auto;
+  }
+  .hs-mgr > .hs-head .hs-ucard,
+  .hs-mgr > .hs-head .hs-out {
+    display: none;
+  }
+}
+/* student pages on small laptops and tablets (768-1099px): the page fills the room beside the menu, like the manager's
+   pages, instead of a 560px phone column (the waiting-for-approval screen keeps its own size) */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .hs-stu .hs-main > .hs-in.hs-narrow:not(:has(.hs-gate:not(.hs-rulescard))) {
+    max-width: 1000px;
+  }
+}
+
+/* student top bar, dark mode: the name card is dark like other dark cards, with light words; the avatar keeps a light ring */
+html:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-ucard.hs-stucard b {
+  color: #f2f5f7 !important;
+}
+html:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-ucard.hs-stucard small {
+  color: #f2f5f7 !important;
+  opacity: 0.7;
+}
+html:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-ucard.hs-stucard .hs-ava {
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.35);
+}
+/* student top bar: Sign out sits beside the name card at every width (on tablets it is also at the bottom of the menu) */
+.hs-stu .hs-shead .hs-ucard.hs-stucard + .hs-out {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+
+/* Home's "Latest notice" (StudentDash.jsx): as tall as its words; a long one stops 24px above the page's bottom
+   (--note-max, measured in the page) and the words scroll inside, the title staying put, with a fade at the bottom */
+.hs-stu .hs-homenote {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  max-height: var(--note-max, none);
+  min-height: 0;
+  margin-bottom: 8px; /* with the page's own padding: 24px clear of the bottom */
+}
+.hs-stu .hs-homenote > p {
+  min-height: 0;
+  margin-bottom: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  white-space: pre-wrap;
+}
+.hs-stu .hs-homenote.more > p {
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
 }

@@ -6,6 +6,8 @@ import { requireUser, endSession } from '../lib/session.js';
 import { removeFile } from '../lib/storage.js';
 import { dropVoice } from '../lib/voice.js';
 import { readPayout } from '../lib/payout.js';
+import { REGIONS, TYPES } from '../lib/roomRules.js';
+import { MAX_AREAS } from '../lib/roomAlerts.js';
 
 const router = Router();
 router.use(requireUser());
@@ -13,7 +15,7 @@ router.use(requireUser());
 // everything the Account page shows
 async function accountFor(id) {
   const { rows } = await query(
-    `select id, phone, name, role, photo_url, verified, payout_kind, payout_network, payout_bank, payout_number, payout_name, notif_rent, notif_rooms, notif_sms, card_number,
+    `select id, phone, name, role, photo_url, verified, payout_kind, payout_network, payout_bank, payout_number, payout_name, notif_rent, notif_rooms, (to_jsonb(u) ->> 'notice_sms') is distinct from 'false' as notice_sms, card_number,
             to_jsonb(u) ->> 'id_status' as id_status, to_jsonb(u) ->> 'id_reason' as id_reason,
             (select count(*)::int from rooms r where r.landlord_id = u.id and r.removed_at is null) as rooms,
             (select count(*)::int from reports p where p.user_id = u.id) as reports,
@@ -31,7 +33,7 @@ async function accountFor(id) {
     // the Ghana Card check: none, pending (staff are looking), approved or rejected (with the reason)
     id: { status: u.verified ? 'approved' : u.id_status || 'none', reason: u.id_status === 'rejected' ? u.id_reason : null },
     payout: u.payout_kind ? { kind: u.payout_kind, network: u.payout_network, bank: u.payout_bank, number: u.payout_number, name: u.payout_name } : null,
-    notifs: { rent: u.notif_rent, rooms: u.notif_rooms, sms: u.notif_sms },
+    notifs: { rent: u.notif_rent, rooms: u.notif_rooms, sms: u.notice_sms }, // sms: Payment notices by SMS (default on)
   };
 }
 
@@ -113,16 +115,65 @@ router.put('/payout', async (req, res) => {
 // PUT /api/account/notifications
 router.put('/notifications', async (req, res) => {
   const b = req.body || {};
-  await query('update users set notif_rent = $1, notif_rooms = $2, notif_sms = $3 where id = $4', [
-    b.rent === true,
-    b.rooms === true,
-    b.sms === true,
-    req.user.id,
-  ]);
+  await query('update users set notif_rent = $1, notif_rooms = $2 where id = $3', [b.rent === true, b.rooms === true, req.user.id]);
+  // Payment notices by SMS (migration 044); before it has run, the switch can't be saved
+  try {
+    await query('update users set notice_sms = $1 where id = $2', [b.sms !== false, req.user.id]);
+  } catch (e) {
+    if (e.code !== '42703') throw e;
+    if (b.sms === false) return res.status(503).json({ error: 'This switch needs the latest database update. Run: npm run migrate -w server' });
+  }
   res.json(await accountFor(req.user.id));
 });
 
 // DELETE /api/account: remove the account, its rooms and its uploaded files
+// "New rooms" alerts: the areas I saved on Find a room (migration 045; before it runs, the list is empty)
+const NEEDS_DB = 'Saving areas needs the latest database update. Run: npm run migrate -w server';
+const areasOf = (id) =>
+  query('select id, region, area, max_price, room_type from saved_areas where user_id = $1 order by id', [id])
+    .then((r) => r.rows)
+    .catch((e) => {
+      if (e.code === '42P01') return null;
+      throw e;
+    });
+// GET /api/account/areas
+router.get('/areas', async (req, res) => {
+  const areas = await areasOf(req.user.id);
+  res.json({ areas: areas || [], max: MAX_AREAS, ready: areas !== null });
+});
+// POST /api/account/areas { region, area, lat, lng, maxPrice, type }: save one (at most 3; the same place again updates it)
+router.post('/areas', async (req, res) => {
+  const b = req.body || {};
+  if (!REGIONS.includes(b.region)) return res.status(400).json({ error: 'Pick a region or an area first.' });
+  const area = String(b.area || '').trim().slice(0, 80) || null;
+  const num = (v) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : null);
+  const lat = num(b.lat), lng = num(b.lng);
+  const maxPrice = num(b.maxPrice) > 0 ? Math.round(num(b.maxPrice)) : null;
+  const type = TYPES.includes(b.type) ? b.type : null;
+  const areas = await areasOf(req.user.id);
+  if (areas === null) return res.status(503).json({ error: NEEDS_DB });
+  const same = areas.find((a) => a.region === b.region && (a.area || '').toLowerCase() === (area || '').toLowerCase());
+  if (same) {
+    await query('update saved_areas set max_price = $2, room_type = $3, lat = coalesce($4, lat), lng = coalesce($5, lng) where id = $1', [same.id, maxPrice, type, lat, lng]);
+  } else {
+    if (areas.length >= MAX_AREAS) return res.status(400).json({ error: `You can save up to ${MAX_AREAS} areas. Remove one in Account > Notifications first.` });
+    await query('insert into saved_areas (user_id, region, area, lat, lng, max_price, room_type) values ($1, $2, $3, $4, $5, $6, $7)', [
+      req.user.id, b.region, area, lat, lng, maxPrice, type,
+    ]);
+  }
+  // saving an area turns New rooms alerts on
+  await query('update users set notif_rooms = true where id = $1', [req.user.id]);
+  res.json({ areas: await areasOf(req.user.id), max: MAX_AREAS, ready: true });
+});
+// DELETE /api/account/areas/:id
+router.delete('/areas/:id', async (req, res) => {
+  if (!/^\d+$/.test(req.params.id)) return res.status(404).json({ error: 'Area not found.' });
+  const areas = await areasOf(req.user.id);
+  if (areas === null) return res.status(503).json({ error: NEEDS_DB });
+  await query('delete from saved_areas where id = $1 and user_id = $2', [req.params.id, req.user.id]);
+  res.json({ areas: await areasOf(req.user.id), max: MAX_AREAS, ready: true });
+});
+
 router.delete('/', async (req, res) => {
   if (
     String(req.body?.confirm || '')

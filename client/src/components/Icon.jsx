@@ -42,6 +42,8 @@ const PATHS = {
   next: 'm9 6 6 6-6 6',
   minus: 'M5 12h14',
   chat: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z',
+  // the floating chat button: a rounded square bubble with a tail at the bottom left, a pencil across its top right corner
+  chatPen: 'M12 4H6a3 3 0 0 0-3 3v9a3 3 0 0 0 3 3h1v3l4-3h7a3 3 0 0 0 3-3v-4M18.4 2.6a2 2 0 0 1 2.8 2.8L13 13.6l-3.6.9.9-3.6z',
   heart: 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z',
   share: 'M18 8a3 3 0 1 0 0-6 3 3 0 1 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 1 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 1 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',

@@ -2,9 +2,12 @@ import { Router } from 'express';
 import { query } from '../db.js';
 import { currentUser } from '../lib/session.js';
 import { currentStudent } from '../lib/studentSession.js';
-import { assignChat, firstName, systemLine, teamOn, toPerson, toStaff, toTeam } from '../lib/helpLive.js';
-import { pushChatStaff } from '../lib/push.js';
+import { assignChat, firstName, isViewing, systemLine, teamOn, toChatStaff, toPerson, toStaff, toTeam } from '../lib/helpLive.js';
+import { pushChatStaff, sendPush } from '../lib/push.js';
 import { VOICE_COLS, readVoice, sendVoice, storeVoice } from '../lib/voice.js';
+import { EDIT_COLS, changeMsg, newText } from '../lib/msgEdit.js';
+import { CLOSED_MSG, liveOpen } from '../lib/liveHours.js';
+import { lastEmail, notifyCancel, notifyGet, notifySet } from '../lib/replyNotify.js';
 
 // Help live chat for people in the app: app accounts, or hostel students (?as=student)
 const router = Router();
@@ -42,7 +45,7 @@ const chatOut = (c) =>
 const msgsOf = async (chatId) =>
   (
     await query(
-      `select m.id, m.kind, m.body, ${VOICE_COLS('m.')}, m.created_at, s.name as staff_name from support_messages m left join staff s on s.id = m.staff_id
+      `select m.id, m.kind, m.body, ${VOICE_COLS('m.')}, m.created_at, ${EDIT_COLS('m')}, s.name as staff_name from support_messages m left join staff s on s.id = m.staff_id
         where m.chat_id = $1 and m.kind <> 'note' order by m.created_at, m.id`,
       [chatId],
     )
@@ -76,6 +79,7 @@ router.post('/send', async (req, res) => {
 
 // POST /api/help/voice?secs=12: a voice note to the team (the recording is the body)
 router.post('/voice', readVoice, async (req, res) => {
+  if (!(await mayWrite(req, res))) return; // (before the recording is stored)
   const voice = await storeVoice(req, res);
   if (voice) await post(req, res, '', voice);
 });
@@ -93,8 +97,18 @@ router.get('/voice/:mid', async (req, res) => {
   await sendVoice(res, rows[0].voice_id);
 });
 
+// outside Live chat hours a new chat can't start (an open or waiting one carries on, so the team can finish it)
+async function mayWrite(req, res) {
+  if (liveOpen()) return true;
+  const c = await latest(req.who);
+  if (c && c.status !== 'solved') return true;
+  res.status(403).json({ error: CLOSED_MSG, closed: true });
+  return false;
+}
+
 // a message from the person (voice: { id, secs } of a voice note)
 async function post(req, res, text, voice) {
+  if (!voice && !(await mayWrite(req, res))) return;
   let c = await latest(req.who);
   const fresh = !c || c.status === 'solved';
   if (fresh) c = (await query(`insert into support_chats (${req.who.col}) values ($1) returning *`, [req.who.id])).rows[0];
@@ -112,8 +126,66 @@ async function post(req, res, text, voice) {
   // a new chat nobody could take (no one has the staff site open): a phone alert to the team
   if (fresh && now?.status === 'waiting')
     pushChatStaff({ title: 'New help chat', body: `${firstName(req.who.name)}: ${voice ? '🎤 Voice note' : text.slice(0, 120)}`, url: '/chat', tag: 'help-waiting' });
+  // the staff member helping them isn't looking at this chat: a phone alert to them
+  if (now?.status === 'open' && now.assignee) alertHelper(now, req.who.name, text, voice).catch(() => {});
   res.status(201).json({ chat: chatOut(now), msg });
 }
+
+// "Notify me when they reply" for the chat going now (lib/replyNotify.js): only while a chat is open or waiting
+const liveChat = async (who) => {
+  const c = await latest(who);
+  return c && c.status !== 'solved' ? c : null;
+};
+// GET /api/help/notify: { can, on, email }
+router.get('/notify', async (req, res) => {
+  const c = await liveChat(req.who);
+  if (!c) return res.json({ can: false, on: false, email: await lastEmail(req.who) });
+  res.json({ can: true, email: await lastEmail(req.who), ...(await notifyGet('help', c.id, req.who)) });
+});
+// POST /api/help/notify { email }: email me once when the team replies
+router.post('/notify', async (req, res) => {
+  const c = await liveChat(req.who);
+  if (!c) return res.status(400).json({ error: 'Send a message first, then we can tell you when the team replies.' });
+  const r = await notifySet('help', c.id, req.who, req.body?.email);
+  if (r.error) return res.status(400).json(r);
+  res.json({ can: true, ...(await notifyGet('help', c.id, req.who)) });
+});
+// DELETE /api/help/notify: stop it
+router.delete('/notify', async (req, res) => {
+  const c = await latest(req.who);
+  if (c) await notifyCancel('help', c.id, req.who);
+  res.json({ can: !!c && c.status !== 'solved', on: false });
+});
+
+// a phone alert to the staff member on the chat, unless they have it open in front of them or are Away;
+// at most one per chat every 2 minutes, so a burst of messages is one alert
+const lastAlert = new Map(); // chat id -> time of the last alert
+async function alertHelper(c, name, text, voice) {
+  if (isViewing(c.assignee, c.id)) return;
+  if (Date.now() - (lastAlert.get(String(c.id)) || 0) < 2 * 60 * 1000) return;
+  const { rows } = await query('select away from staff where id = $1 and active', [c.assignee]);
+  if (!rows.length || rows[0].away) return;
+  lastAlert.set(String(c.id), Date.now());
+  const said = voice ? '🎤 Voice note' : text.length > 80 ? text.slice(0, 80) + '…' : text;
+  await sendPush('staff', c.assignee, { title: firstName(name) + ' wrote in live chat', body: said, url: '/chat?c=' + c.id, tag: 'help-' + c.id });
+}
+
+// edit or delete my own message in a help chat; my page and the team's update at once
+async function change(req, res, text) {
+  const mine = `t.kind = 'user' and t.chat_id in (select id from support_chats where ${req.who.col} = $2)`;
+  if (!(await changeMsg(res, 'support_messages', req.params.mid, mine, [req.who.id], text))) return;
+  const { rows } = await query('select c.* from support_chats c join support_messages m on m.chat_id = c.id where m.id = $1', [req.params.mid]);
+  toPerson(rows[0], 'help:msg', {});
+  await toChatStaff(rows[0], 'help:chat', { chatId: String(rows[0].id) });
+  res.json({ ok: true });
+}
+// PATCH /api/help/msg/:mid { text }: change my words (within 15 minutes)
+router.patch('/msg/:mid', async (req, res) => {
+  const text = newText(req, res);
+  if (text) await change(req, res, text);
+});
+// DELETE /api/help/msg/:mid: delete my message for everyone
+router.delete('/msg/:mid', (req, res) => change(req, res, null));
 
 // POST /api/help/end: the person ends the chat
 router.post('/end', async (req, res) => {

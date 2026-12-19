@@ -133,6 +133,7 @@ Set these on Render under **agentx → Environment**. Names only are listed here
 | ★ `PARTNERS_URL` | The partners site | `https://partners.myagentxrent.com` |
 | ★ `VITE_SITE_URL`, `VITE_STAFF_URL`, `VITE_PARTNERS_URL` | The same three addresses, for the app itself | Same values as `CLIENT_URL`, `STAFF_URL` and `PARTNERS_URL`. **Set them before the first deploy**: the app is built with them, so a change only shows after the next deploy (agentx → Manual Deploy). Not secret. |
 | ★ `VITE_SUPPORT_EMAIL` | The help email shown in the app | Your support inbox. Set it before the build too. |
+| `VITE_ARCGIS_KEY` | The satellite map's key (Esri photos) | A free key from developers.arcgis.com (an API key with basemap access). Left empty, the map uses Esri's open address, which is meant for testing: add a key before launch. Set it before the build. Visible in the website's code, so limit the key to your site's address in ArcGIS. |
 | `VITE_BIZ_NAME` | The registered business name on About, Contact and the policy pages | As on the ORC certificate. Left empty, the pages say "AGENTX". |
 | `VITE_BIZ_REG` | The ORC registration number on About and Contact | Left empty, it isn't shown. |
 | `VITE_BIZ_ADDRESS` | The office or postal address on About and Contact | Left empty, it isn't shown. |

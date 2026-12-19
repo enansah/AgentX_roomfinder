@@ -5,6 +5,7 @@ import Logo from '../components/Logo.jsx';
 import SiteFooter, { SITE_LINKS } from '../components/SiteFooter.jsx';
 import { api } from '../lib/api.js';
 import { BIZ } from '../lib/business.js';
+import { LIVE_SHORT, useLiveOpen } from '../lib/liveHours.js';
 import * as L from '../lib/legal.js';
 
 // The public pages anyone can open without an account: About, FAQ, Terms, Privacy, Refunds and Contact.
@@ -40,7 +41,7 @@ export default function InfoPage({ page }) {
           </Link>
           <Link to="/" className="ip-open">
             Open AGENTX
-            <Icon name="next" size={14} />
+            <Icon name="next" size={11} />
           </Link>
         </div>
         <div className="ip-head">
@@ -120,7 +121,6 @@ function About() {
           search on a map, talk to the landlord or hostel manager yourself, and pay rent or hostel fees with mobile money. No agents in the
           middle and no viewing fees.
         </p>
-        <p>We started in Kumasi and are growing to more cities and campuses.</p>
       </Card>
 
       <Card icon="users" title="Who it's for">
@@ -316,7 +316,6 @@ const SIDES = [
   ['landlord', 'Landlords', L.LANDLORD_TERMS, L.LANDLORD_PRIVACY],
   ['student', 'Students', L.STUDENT_TERMS, L.STUDENT_PRIVACY],
   ['manager', 'Hostel managers', L.MANAGER_TERMS, L.MANAGER_PRIVACY],
-  ['marketer', 'Marketers', L.MARKETER_TERMS, L.MARKETER_PRIVACY],
 ];
 
 function Legal({ kind }) {
@@ -346,12 +345,6 @@ function Legal({ kind }) {
             </div>
           ))}
         </div>
-        {kind === 'terms' && (
-          <p className="ip-muted">
-            Money back is covered in our <Link to="/refunds">refunds and cancellations policy</Link>. How we use your information is in our{' '}
-            <Link to={'/privacy?for=' + side[0]}>privacy policy</Link>.
-          </p>
-        )}
         <p className="ip-muted">
           {BIZ.name} runs AGENTX. Last updated {L.LEGAL_DATE}. Questions? <Link to="/contact">Contact us</Link>.
         </p>
@@ -421,7 +414,7 @@ function Refunds() {
       <Card icon="mail" title="How to ask for a refund">
         <ol className="ip-steps">
           <li>
-            Email <a href={'mailto:' + BIZ.email}>{BIZ.email}</a> or use Live chat in the app (Help &amp; contact).
+            Email <a href={'mailto:' + BIZ.email}>{BIZ.email}</a> or use Live chat in the app (Help &amp; contact, {LIVE_SHORT}).
           </li>
           <li>Give us the payment reference (on your receipt), the phone number you paid from, and what went wrong.</li>
           <li>We reply within 2 working days and tell you what we can do.</li>
@@ -436,9 +429,10 @@ function Refunds() {
 }
 
 function Contact() {
+  const liveOn = useLiveOpen(); // Live chat only in its hours; a short line in its place otherwise
   return (
     <>
-      <div className="ip-grid two">
+      <div className="ip-grid two ip-ways">
         <a className="ip-way" href={'mailto:' + BIZ.email}>
           <span className="ip-ic">
             <Icon name="mail" size={20} />
@@ -447,14 +441,34 @@ function Contact() {
           <span>{BIZ.email}</span>
           <small>We reply within 2 working days.</small>
         </a>
-        <Link className="ip-way" to="/sign-in?next=/help">
+        {liveOn ? (
+          <Link className="ip-way" to="/sign-in?next=/help">
+            <span className="ip-ic">
+              <Icon name="chat" size={20} />
+            </span>
+            <b>Live chat</b>
+            <span>Chat with our team in the app</span>
+            <small>Sign in, then open Help &amp; contact → Live chat. Open {LIVE_SHORT}.</small>
+          </Link>
+        ) : (
+          <div className="ip-way">
+            <span className="ip-ic">
+              <Icon name="clock" size={20} />
+            </span>
+            <b>Live chat is closed now</b>
+            <small>Live chat is open {LIVE_SHORT} (Ghana time). Email us any time.</small>
+          </div>
+        )}
+        {/* next to Live chat on bigger screens */}
+        <div className="ip-way ip-report">
           <span className="ip-ic">
-            <Icon name="chat" size={20} />
+            <Icon name="flag" size={20} />
           </span>
-          <b>Live chat</b>
-          <span>Chat with our team in the app</span>
-          <small>Sign in, then open Help &amp; contact → Live chat.</small>
-        </Link>
+          <b>Report a room or a person</b>
+          <small>
+            Open the room in the app and tap Report, or tell us on Live chat. Never pay a viewing fee or send money before you've seen a place.
+          </small>
+        </div>
         {BIZ.phone && (
           <a className="ip-way" href={'tel:' + BIZ.phone.replace(/\s/g, '')}>
             <span className="ip-ic">
@@ -476,11 +490,6 @@ function Contact() {
           </div>
         )}
       </div>
-      <Card icon="flag" title="Report a room or a person">
-        <p>
-          Open the room in the app and tap Report, or tell us on Live chat. Never pay a viewing fee or send money before you've seen a place.
-        </p>
-      </Card>
       <Card icon="file" title="The company">
         <Company />
         <p className="ip-muted">

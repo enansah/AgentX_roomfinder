@@ -461,7 +461,7 @@ function Pages({ d, tab, go }) {
               <span className="mp2-bub">
                 <Icon name="bell" />
               </span>
-              Phone alerts
+              Alerts
             </h2>
             <p className="mp2-sub">Know when your payout is sent to your MoMo, even when this page is closed.</p>
             <PhoneAlerts as="marketer" url="/money" />

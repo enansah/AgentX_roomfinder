@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
+import AlertsAsk from '../../components/AlertsAsk.jsx';
 import Logo from '../../components/Logo.jsx';
 import SignOutAsk from '../../components/SignOutAsk.jsx';
 import { useIconPop } from '../../lib/iconPop.js';
@@ -28,6 +29,7 @@ import './staff.css';
 import { useBack } from '../../lib/back.js';
 import { useRailShut } from '../../lib/railShut.js';
 import { enterSound } from '../../lib/sound.js';
+import { chatDing, isViewing } from '../../lib/staffAlert.js';
 import { onStaffHost, staffPath, mainUrl, useNoIndex } from '../../lib/site.js';
 
 // each page's title and header icon
@@ -88,10 +90,10 @@ export default function StaffSite() {
   const [resetLink, setResetLink] = useState(() => new URLSearchParams(window.location.search).has('reset'));
   // the sign-in shows at once; its button waits while we check who is signed in
   // the PC side menu folded to icons gives the page more room (remembered on this device)
-  const [shut, toggleRail] = useRailShut('agx-staff-rail');
+  const [shut, toggleRail, peek, setPeek] = useRailShut('agx-staff-rail'); // peek: the menu opened over the page on tablets
   return (
-    <div className={'sx-root' + (shut ? ' rail-shut' : '')}>
-      {me && !resetLink ? <StaffShell me={me} setMe={setMe} shut={shut} toggleRail={toggleRail} /> : <StaffSignIn wait={me === undefined} onIn={(m) => (setResetLink(false), setMe(m))} />}
+    <div className={'sx-root' + (shut ? ' rail-shut' : '') + (peek ? ' rail-peek' : '')}>
+      {me && !resetLink ? <StaffShell me={me} setMe={setMe} shut={shut} toggleRail={toggleRail} peek={peek} setPeek={setPeek} /> : <StaffSignIn wait={me === undefined} onIn={(m) => (setResetLink(false), setMe(m))} />}
     </div>
   );
 }
@@ -102,7 +104,7 @@ const IDLE_MS = 60 * 60 * 1000;
 const ACT = 'agx-staff-act'; // when this device last did something on the staff site
 export const IDLE_NOTE = 'agx-staff-idle'; // the sign-in page shows "You were signed out after an hour of no activity"
 
-function StaffShell({ me, setMe, shut, toggleRail }) {
+function StaffShell({ me, setMe, shut, toggleRail, peek, setPeek }) {
   const nav = useNavigate();
   useEffect(enterSound, []); // signed in to the staff site: the entry sound
   // taps, typing and scrolling count as activity; an hour without any signs this device out
@@ -134,6 +136,7 @@ function StaffShell({ me, setMe, shut, toggleRail }) {
   const wide = useWide();
   const sideways = useWide(PHONE_SIDE); // a phone on its side gets the side menu, but Money still opens its page like on a phone
   const isMgr = me.role === 'manager';
+  const meId = me.id;
   const can = (area) => isMgr && me.can?.[area] !== false;
   const loc = useLocation();
   const param = useParams().view || 'home';
@@ -199,9 +202,14 @@ function StaffShell({ me, setMe, shut, toggleRail }) {
     s.on('help:new', () => {
       countChats();
       say('A new chat came to you.');
+      chatDing(meId);
+    });
+    // a message in one of my chats that I'm not looking at: a soft sound
+    s.on('help:msg', ({ chatId } = {}) => {
+      if (!isViewing(chatId)) chatDing(meId);
     });
     return () => s.disconnect();
-  }, [countChats, say]);
+  }, [countChats, say, meId]);
 
   // Online or Away
   const toggleAway = async () => {
@@ -284,6 +292,8 @@ function StaffShell({ me, setMe, shut, toggleRail }) {
 
   return (
     <div className={'sx-shell' + (view === 'chat' ? ' onchat' : '') + (wide && view === 'chat' ? ' chatsplit' : '')}>
+      {/* alerts on by default: turns them on, or asks once */}
+      <AlertsAsk as="staff" />
       {/* header: page title, Online/Away, name card and the sign-out icon at the far right (asks first); on Chat only the photo, no name or sign-out */}
       <div className="sx-hero sx-top">
         <span className="sx-tic" key={view}>
@@ -347,10 +357,20 @@ function StaffShell({ me, setMe, shut, toggleRail }) {
 
       {/* the menu */}
       {menu && !wide && <div className="nscrim" onClick={() => setMenu('')} />}
-      <nav className="snav" aria-label="Staff" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+      {/* tablets: the menu opened over the page; a tap outside it closes it */}
+      {peek && <div className="sx-pscrim" onClick={() => setPeek(false)} />}
+      <nav
+        className="snav"
+        aria-label="Staff"
+        onClick={(e) => {
+          // tablets: picking a page closes the opened menu (a group with its own list, like Money, stays open)
+          const t = peek && e.target.closest('.nb, .nsub button, .snav-user, .snav-out');
+          if (t && !t.querySelector('.nchev')) setPeek(false);
+        }}
+        style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
         {/* fold button (PC only, as on the user side) and logo */}
         <div className="rail-logo">
-          <button className="ll-railbtn" onClick={toggleRail} aria-label={shut ? 'Open the menu' : 'Fold the menu'} aria-expanded={!shut} title={shut ? 'Open the menu' : 'Fold the menu'}>
+          <button className="ll-railbtn" onClick={toggleRail} aria-label={shut || !peek ? 'Open the menu' : 'Fold the menu'} aria-expanded={peek || !shut} title={shut ? 'Open the menu' : 'Fold the menu'}>
             <Icon name="menu" size={20} />
           </button>
           <Logo />

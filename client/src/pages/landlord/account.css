@@ -250,6 +250,14 @@ button.srow:hover {
 .tg.on i {
   transform: translateX(18px);
 }
+/* a switch that can't be changed now (e.g. alerts are off on this device): greyed out */
+.tg:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.np-sw.np-off .srow > span {
+  opacity: 0.55;
+}
 
 /* pop-up buttons at the bottom */
 .sheet-foot {
@@ -814,4 +822,83 @@ button.srow:hover {
 }
 .idv-back .idv-t small {
   color: #8a1f1f;
+}
+
+/* New rooms: the saved areas under the switch, each with a remove button */
+.acc-areas {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 16px 12px;
+  background: #fff;
+}
+.acc-areas.off .acc-area {
+  opacity: 0.55;
+}
+.acc-area {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 6px 8px 12px;
+  border: 1px solid #e1e8ec;
+  border-radius: 12px;
+  background: #f6fafb;
+}
+.acc-area > .icon {
+  flex: 0 0 auto;
+  color: #0e6e8c;
+}
+.acc-area > span {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.acc-area b {
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.acc-area small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.acc-area-x {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: #6b7b85;
+  cursor: pointer;
+}
+.acc-area-x:hover {
+  background: #fde8e6;
+  color: #c0392b;
+}
+.acc-area-add {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 8px;
+  padding: 10px 12px;
+  border: 1px dashed #b9cdd6;
+  border-radius: 12px;
+  color: #0e6e8c;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.acc-area-add small {
+  grid-column: 2;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.acc-area-add:hover {
+  background: #f2f8fa;
 }

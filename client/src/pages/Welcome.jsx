@@ -12,6 +12,7 @@ import ghana from '../assets/ghana.svg';
 import roomPic from '../assets/welcome-room.svg';
 import { useBack } from '../lib/back.js';
 import SiteFooter from '../components/SiteFooter.jsx';
+import { useFitStage } from '../lib/fitStage.js';
 
 // Front page for people who are not signed in: what AGENTX is, then Find a room or the landlord side.
 // Signed-in landlords go straight to their home page.
@@ -20,6 +21,7 @@ export default function Welcome({ join = false }) {
   const { user, loading } = useAuth();
   const nav = useNavigate();
   const [menu, setMenu] = useState(false); // Homes / Hostels menu
+  const fitRef = useFitStage({ min: 0.35 }); // the map and its cards grow and shrink together with the window
   useBack(() => setMenu(false), menu);
   const [joining, setJoining] = useState(join);
   const [house, setHouse] = useState('');
@@ -61,7 +63,7 @@ export default function Welcome({ join = false }) {
   return (
     <div className="welcome">
       {/* top half: moving teal background, Ghana with price tags, two floating cards */}
-      <div className="wflow">
+      <div className="wflow" ref={fitRef}>
         <div className="hsw-dots" />
         <div className="wtop">
           <span className="wbrand">
@@ -106,7 +108,7 @@ export default function Welcome({ join = false }) {
           </Link>
         </div>
 
-        <div className="wstage">
+        <div className="wstage" data-fit>
           <div className="wmap">
             <img src={ghana} alt="Map of Ghana" />
             <span className="wpin wp1">₵450 · Tamale</span>

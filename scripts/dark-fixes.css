@@ -194,9 +194,9 @@
   animation: none !important;
 }
 
-/* student top bar name card: white with black text in dark mode too (owner's ask) */
+/* student top bar name card in dark mode: dark like the other dark cards, light words (owner's later ask) */
 html:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-head .hs-ucard.hs-stucard {
-  background: #ffffff !important;
+  background: #141414 !important;
   border: 0 !important;
 }
 
@@ -237,3 +237,20 @@ html:root[data-theme='dark'] .hs-root .hs-stu .hs-compose .hs-ret.hs-ret-no.on {
   border-color: #c43d3d;
 }
 
+
+/* staff chat sound switch, dark: readable in both states */
+:root[data-theme='dark'] .sxc-mute {
+  border-color: #1f4a58;
+  background: #10323d;
+  color: #8fd3e8;
+}
+:root[data-theme='dark'] .sxc-mute.off {
+  border-color: #3a4248;
+  background: #1c2226;
+  color: #aab4ba;
+}
+
+/* voice note sound line while recording, dark: a lighter teal so the bars show on the dark bar */
+:root[data-theme='dark'] .vn-wave i {
+  background: #5fc0dc;
+}

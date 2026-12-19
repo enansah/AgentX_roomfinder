@@ -1,21 +1,29 @@
 import { useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
 import { useToast } from '../lib/toast.jsx';
-import { alertState, alertsOff, alertsOn, canInstall, install, isIos, onAppChange, testAlert } from '../lib/push.js';
+import { agxSound, setSoundOff, soundOff } from '../lib/sound.js';
+import { alertState, alertsOff, alertsOn, canInstall, install, isIos, markOff, onAppChange, testAlert } from '../lib/push.js';
 import './phonealerts.css';
 
-// The "Alerts on this phone" switch, with help to add AGENTX to the home screen.
-// as: whose page it is ('user', 'student', 'staff' or 'marketer'); url: the page a test alert opens
-export default function PhoneAlerts({ as, url = '/' }) {
+// The "Alerts on this device" switch (phones and computers), with help to add AGENTX to the home screen.
+// as: whose page it is ('user', 'student', 'staff' or 'marketer'); url: the page a test alert opens;
+// onState: told how the switch stands ('on', 'ask', 'off', 'blocked'…), so a page can grey out its own alert choices.
+// 'ask' (this browser was never asked) shows as off: a tap asks the browser, and the switch turns on once they allow it.
+export default function PhoneAlerts({ as, url = '/', onState }) {
   const say = useToast();
   const [state, setState] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [sound, setSound] = useState(() => !soundOff()); // the "Sounds" switch
   const [, redraw] = useState(0);
 
   useEffect(() => {
     let live = true;
     alertState(as).then((s) => live && setState(s));
-    const off = onAppChange(() => redraw((n) => n + 1));
+    // alerts came on by themselves (lib/push.js autoAlerts), or the app was installed: look again
+    const off = onAppChange(() => {
+      redraw((n) => n + 1);
+      alertState(as).then((s) => live && setState(s));
+    });
     return () => {
       live = false;
       off();
@@ -27,10 +35,12 @@ export default function PhoneAlerts({ as, url = '/' }) {
     try {
       if (state === 'on') {
         await alertsOff();
+        markOff(as, true); // they chose off: we don't turn it back on by ourselves
         setState('off');
-        say('Alerts are off on this phone.');
+        say('Alerts are off on this device.');
       } else {
         await alertsOn(as);
+        markOff(as, false);
         setState('on');
         say('Alerts are on. You will get them even when AGENTX is closed.');
       }
@@ -53,7 +63,11 @@ export default function PhoneAlerts({ as, url = '/' }) {
     }
   };
 
-  if (state === null) return <div className="pa pa-wait" aria-hidden="true" />;
+  // tell the page how the switch stands
+  useEffect(() => {
+    if (state !== null) onState?.(state);
+  }, [state, onState]);
+
   return (
     <div className="pa">
       {state === 'ios' ? (
@@ -68,38 +82,61 @@ export default function PhoneAlerts({ as, url = '/' }) {
           </span>
         </div>
       ) : state === 'nosupport' ? (
-        <p className="pa-msg">This browser can't show phone alerts. Open AGENTX in Chrome, or add it to your home screen.</p>
+        <p className="pa-msg">This browser can't show alerts. Open AGENTX in Chrome, Edge or Firefox, or add it to your home screen.</p>
       ) : state === 'nokey' ? (
         null
       ) : (
         <>
-          <div className="pa-row">
+          {/* the main switch: a highlighted row with a bell, bigger than the choices under it, orange when on */}
+          <div className={'pa-row pa-main' + (state === 'on' ? ' on' : '')}>
+            <span className="pa-bell" aria-hidden="true">
+              <Icon name="bell" size={18} />
+            </span>
             <span className="pa-t">
-              Alerts on this phone
-              <small>
-                {state === 'blocked'
-                  ? 'Blocked. Allow notifications for AGENTX in your phone settings, then come back.'
-                  : 'They show even when AGENTX is closed.'}
-              </small>
+              Alerts on this device
+              {state === 'blocked' && <small>Blocked in browser settings</small>}
             </span>
             <button
-              className={'pa-tg' + (state === 'on' ? ' on' : '')}
+              className={'pa-tg' + (state === 'on' ? ' on' : '') + (state === null ? ' wait' : '')}
               role="switch"
               aria-checked={state === 'on'}
-              aria-label="Alerts on this phone"
+              aria-label="Alerts on this device"
               onClick={flip}
-              disabled={busy || state === 'blocked'}
+              disabled={busy || state === 'blocked' || state === null /* still checking this device: shown off for a moment */}
             >
               <i />
             </button>
           </div>
           {state === 'on' && (
             <button className="btn sec sm pa-test" onClick={test} disabled={busy}>
-              <Icon name="bell" size={16} /> Test on this phone
+              <Icon name="bell" size={16} /> Test on this device
             </button>
           )}
         </>
       )}
+      {/* Sounds: chat and voice note sounds on this device (works whether alerts are on or not) */}
+      <div className={'pa-row pa-snd' + (sound ? ' on' : '')}>
+        <span className="pa-bell" aria-hidden="true">
+          <Icon name="speaker" size={18} />
+        </span>
+        <span className="pa-t">
+          Sounds
+          <small>Chat and voice note sounds</small>
+        </span>
+        <button
+          className={'pa-tg' + (sound ? ' on' : '')}
+          role="switch"
+          aria-checked={sound}
+          aria-label="Sounds"
+          onClick={() => {
+            setSoundOff(sound);
+            setSound(!sound);
+            if (!sound) agxSound('enter'); // turned on: a short chime to show it works
+          }}
+        >
+          <i />
+        </button>
+      </div>
       {canInstall() && (
         <button className="btn sec sm pa-add" onClick={install}>
           <Icon name="plus" size={16} /> Add AGENTX to your home screen

@@ -28,11 +28,12 @@
   font-weight: 500;
   line-height: 1.4;
 }
+/* the main switch: bigger than the choices under it, brand orange when on */
 .pa-tg {
   position: relative;
   flex: 0 0 auto;
-  width: 46px;
-  height: 28px;
+  width: 56px;
+  height: 32px;
   padding: 3px;
   border: 0;
   border-radius: 999px;
@@ -42,18 +43,114 @@
 }
 .pa-tg i {
   display: block;
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
   transition: transform 0.2s;
 }
 .pa-tg.on {
-  background: #0e6e8c;
+  background: #f08a24;
 }
 .pa-tg.on i {
-  transform: translateX(18px);
+  transform: translateX(24px);
+}
+/* while the device is checked (a moment after opening): the knob pulses softly */
+.pa-tg.wait {
+  cursor: default;
+}
+.pa-tg.wait i {
+  animation: pa-wait 1s ease-in-out infinite alternate;
+}
+@keyframes pa-wait {
+  to {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pa-tg.wait i {
+    animation: none;
+  }
+}
+/* its row: a soft card with a bell, warm when on */
+.pa-main {
+  padding: 10px 12px;
+  border: 1px solid #e1e8ec;
+  border-radius: 14px;
+  background: #f4f6f7;
+}
+.pa-main.on {
+  border-color: #f6cfa6;
+  background: #fff4e8;
+}
+.pa-bell {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #e1e8ec;
+  color: #5b6b75;
+}
+.pa-main.on .pa-bell,
+.pa-ask .pa-bell {
+  background: #f08a24;
+  color: #fff;
+}
+/* Sounds: its own row under the alerts switch, a speaker that turns blue when on */
+.pa-snd {
+  padding: 4px 12px;
+}
+.pa-snd.on .pa-bell {
+  background: #0e6e8c;
+  color: #fff;
+}
+/* "Turn on alerts?" after sign-in (components/AlertsAsk.jsx): a small card at the bottom */
+.pa-ask {
+  position: fixed;
+  left: 50%;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 90;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  width: min(440px, calc(100vw - 32px));
+  padding: 12px 14px;
+  box-sizing: border-box;
+  border: 1px solid #f6cfa6;
+  border-radius: 16px;
+  background: #fff;
+  color: #14212a;
+  box-shadow: 0 16px 40px rgba(20, 33, 42, 0.22);
+  transform: translateX(-50%);
+  animation: pa-up 0.3s ease-out;
+}
+@keyframes pa-up {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 16px);
+  }
+}
+.pa-ask-t {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.pa-ask-t b {
+  display: block;
+  font-size: 14.5px;
+}
+.pa-ask-t small {
+  display: block;
+  color: #5b6b75;
+  font-size: 12.5px;
+}
+.pa-ask-b {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
 }
 .pa-tg:disabled {
   opacity: 0.5;
@@ -86,4 +183,46 @@
 .pa-test,
 .pa-add {
   align-self: flex-start;
+}
+
+/* nothing to show (no push key on the server, so no switch): hide the empty card it sits in, e.g. on the Notifications pop-up */
+.card:has(> .pa:only-child:empty) {
+  display: none;
+}
+
+/* dark mode: the main switch row, its bell and the "Turn on alerts?" card */
+:root[data-theme='dark'] .pa-main {
+  border-color: #2a3238;
+  background: #1a1f23;
+}
+:root[data-theme='dark'] .pa-main.on {
+  border-color: #6b3d12;
+  background: #2b1d10;
+}
+:root[data-theme='dark'] .pa-bell {
+  background: #2a3238;
+  color: #aab4ba;
+}
+:root[data-theme='dark'] .pa-main.on .pa-bell,
+:root[data-theme='dark'] .pa-ask .pa-bell {
+  background: #f08a24;
+  color: #fff;
+}
+:root[data-theme='dark'] .pa-tg {
+  background: #3a444b;
+}
+:root[data-theme='dark'] .pa-tg.on {
+  background: #f08a24;
+}
+:root[data-theme='dark'] .pa-ask {
+  border-color: #6b3d12;
+  background: #141414;
+  color: #f2f5f7;
+}
+:root[data-theme='dark'] .pa-ask-t small {
+  color: #aab4ba;
+}
+:root[data-theme='dark'] .pa-snd.on .pa-bell {
+  background: #1592b8;
+  color: #fff;
 }

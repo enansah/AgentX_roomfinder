@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
+import AlertsAsk from '../../components/AlertsAsk.jsx';
 import ClearX from '../../components/ClearX.jsx';
 import SignOutAsk from '../../components/SignOutAsk.jsx';
 import { api } from '../../lib/api.js';
@@ -280,6 +281,8 @@ function Dash() {
 
   return (
     <div className={'hs-root' + railCls} style={hsLook(h)}>
+      {/* alerts on by default: turns them on, or asks once */}
+      <AlertsAsk as="user" />
       <div className="hs-mgr">
         {/* header: menu button, logo, hostel name and semester, you, sign out */}
         <div className="hs-head">
@@ -880,7 +883,7 @@ function Dash() {
 
       {/* help button (drag it anywhere): live chat with the AGENTX team, Rate AGENTX, email (same round button as the rest of the app) */}
       <button className="ll-fab hs-fab" {...fab} onClick={() => (agxSound('msg'), setModal('help'))} aria-label="Help" title="Help">
-        <Icon name="chat" size={22} />
+        <Icon name="chatPen" size={22} />
       </button>
       {modal === 'help' && <HostelHelpSheet onClose={() => (agxSound('exit'), setModal(''))} corner="up" />}
 

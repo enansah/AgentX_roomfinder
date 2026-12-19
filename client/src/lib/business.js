@@ -5,6 +5,7 @@
 //   VITE_BIZ_PHONE    the phone number people can call
 // A detail that isn't set is left off the page (nothing shows a blank).
 import { SUPPORT_EMAIL } from '../pages/help/HelpSheets.jsx';
+import { LIVE_TEXT } from './liveHours.js';
 
 const env = import.meta.env;
 export const BIZ = {
@@ -13,5 +14,5 @@ export const BIZ = {
   address: env.VITE_BIZ_ADDRESS || '',
   phone: env.VITE_BIZ_PHONE || '',
   email: SUPPORT_EMAIL,
-  hours: 'Monday to Saturday, 8am to 6pm',
+  hours: LIVE_TEXT, // (lib/liveHours.js)
 };
