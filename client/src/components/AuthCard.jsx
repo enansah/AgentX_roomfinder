@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import Logo from './Logo.jsx';
 import Icon from './Icon.jsx';
+import Arcs from './Arcs.jsx';
 import { useIconPop } from '../lib/iconPop.js';
 import { useBack } from '../lib/back.js';
 
@@ -67,6 +68,7 @@ export default function AuthCard({
         <div className="auth-main">
           {/* header band */}
           <header className="auth-band">
+            <Arcs />
             <div className="auth-band-top">
               <Logo />
               <Link to={closeTo} className="auth-x" aria-label="Close">

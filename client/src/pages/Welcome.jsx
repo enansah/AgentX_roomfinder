@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import Logo from '../components/Logo.jsx';
+import Arcs from '../components/Arcs.jsx';
 import { useAuth, hasRole, hasSide, lastTenant } from '../lib/auth.jsx';
 import { api } from '../lib/api.js';
 import JoinSheet from './tenant/JoinSheet.jsx';
@@ -64,6 +65,7 @@ export default function Welcome({ join = false }) {
     <div className="welcome">
       {/* top half: moving teal background, Ghana with price tags, two floating cards */}
       <div className="wflow" ref={fitRef}>
+        <Arcs />
         <div className="hsw-dots" />
         <div className="wtop">
           <span className="wbrand">

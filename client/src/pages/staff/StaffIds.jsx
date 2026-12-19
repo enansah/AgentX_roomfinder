@@ -75,7 +75,7 @@ export default function StaffIds({ onChange }) {
         </div>
       </div>
 
-      <div className="sx-two">
+      <div className="sx-two pin-cols">
         <div className="sx-col">
           <h3 className="h3">Waiting for review</h3>
           {d.waiting.length === 0 && <div className="card sx-none">No landlord checks waiting. New ones show here.</div>}

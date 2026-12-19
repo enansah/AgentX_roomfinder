@@ -20,6 +20,9 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      # security policy: empty = it only reports (logged as [csp report-only]); 1 = it blocks. Set 1 only once the logs stay quiet.
+      - key: CSP_ENFORCE
+        sync: false
       - key: NODE_VERSION
         value: '24'
       # Neon's DIRECT connection string (Connection pooling off): postgresql://…@ep-….eu-central-1.aws.neon.tech/agentx?sslmode=require

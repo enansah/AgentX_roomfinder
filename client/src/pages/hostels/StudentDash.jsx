@@ -356,7 +356,7 @@ function Dash({ d, reload }) {
     e.target.value = '';
     if (!f) return;
     act(async () => {
-      const up = await uploadFile(f, 'photo');
+      const up = await uploadFile(f, 'slip'); // kept private: only the hostel's fee staff see it
       setBk((b) => ({ ...b, slip: up.id, err: '' }));
     });
   };

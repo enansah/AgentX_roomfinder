@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { checkIds } from '../lib/ids.js';
 import { pool, query } from '../db.js';
 import { requireUser } from '../lib/session.js';
 import { sendSms } from '../lib/sms.js';
@@ -7,7 +8,7 @@ import { pausedStop } from '../lib/plan.js';
 import { APP_URL, LINK_DAYS, monthStart, ymd, newRef, dayText, firstName } from '../lib/rent.js';
 
 // Room requests: people who booked a landlord's room or said they moved in
-const router = Router();
+const router = checkIds(Router());
 router.use(requireUser('landlord'));
 router.param('id', (req, res, next, id) => (/^\d+$/.test(id) ? next() : res.status(404).json({ error: 'Request not found.' })));
 

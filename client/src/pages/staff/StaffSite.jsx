@@ -49,6 +49,8 @@ const VIEWS = {
 };
 // manager pages, each behind its area switch (the main manager can turn areas off for the other manager)
 const MGR_ONLY = { money: 'money', 'money-menu': 'money', team: 'team' };
+// pages whose count boxes stay at the top on tablets and PCs while their columns scroll
+const PINNED = ['home', 'team', 'ids', 'marketers'];
 
 // true on tablets and PCs (the menu becomes a side menu); useMedia(PHONE_SIDE): a phone turned sideways
 const PHONE_SIDE = '(min-width: 768px) and (max-height: 500px) and (pointer: coarse)';
@@ -178,12 +180,32 @@ function StaffShell({ me, setMe, shut, toggleRail, peek, setPeek }) {
   // landlord checks waiting, on the Landlord checks button (only for staff who review them)
   const [idsN, setIdsN] = useState(0);
   const mayIds = !!me.can?.ids;
-  useEffect(() => {
+  const countIds = useCallback(() => {
     if (mayIds)
       api('/staff/ids')
         .then((d) => setIdsN(d.waiting.length))
         .catch(() => {});
-  }, [view, mayIds]);
+  }, [mayIds]);
+  useEffect(() => {
+    countIds();
+  }, [view, countIds]);
+
+  // both counts stay up to date without changing page: a check every minute while this tab is in front, and straight
+  // away when the tab comes back (the live nudge from the server is set up with the connection below)
+  const countAll = useCallback(() => {
+    countReps();
+    countIds();
+  }, [countReps, countIds]);
+  useEffect(() => {
+    const seen = () => document.visibilityState === 'visible';
+    const t = setInterval(() => seen() && countAll(), 60 * 1000);
+    const back = () => seen() && countAll();
+    document.addEventListener('visibilitychange', back);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener('visibilitychange', back);
+    };
+  }, [countAll]);
 
   // unread chats on the Chat button: chats waiting or with me that have new messages, plus Team chat
   const countChats = useCallback(() => {
@@ -210,6 +232,13 @@ function StaffShell({ me, setMe, shut, toggleRail, peek, setPeek }) {
     });
     return () => s.disconnect();
   }, [countChats, say, meId]);
+
+  // a new report or landlord check, or one answered by someone on the team: fetch the counts again
+  useEffect(() => {
+    if (!socket) return;
+    socket.on('staff:counts', countAll);
+    return () => socket.off('staff:counts', countAll);
+  }, [socket, countAll]);
 
   // Online or Away
   const toggleAway = async () => {
@@ -328,7 +357,7 @@ function StaffShell({ me, setMe, shut, toggleRail, peek, setPeek }) {
       </div>
 
       {/* the page */}
-      <div className={'sx-scroll' + (view === 'log' || (view === 'money' && wide) ? ' fit' : '')} ref={popRef}>
+      <div className={'sx-scroll' + (view === 'log' || (view === 'money' && wide) ? ' fit' : PINNED.includes(view) ? ' pin-page' : '')} ref={popRef}>
         {view === 'home' && <StaffOverview me={me} go={go} />}
         {view === 'team' && <StaffTeam me={me} />}
         {view === 'profile' && <StaffProfile me={me} setMe={setMe} toggleAway={toggleAway} askOut={() => setAskOut(true)} />}

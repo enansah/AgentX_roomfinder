@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Icon from '../../components/Icon.jsx';
 import PwInput from './PwInput.jsx';
 import Logo from '../../components/Logo.jsx';
+import Arcs from '../../components/Arcs.jsx';
 import CodeBoxes from '../../components/CodeBoxes.jsx';
 import { useIconPop } from '../../lib/iconPop.js';
 import { api } from '../../lib/api.js';
@@ -188,7 +189,9 @@ export default function StaffSignIn({ onIn, wait }) {
 
   return (
     <div className="sx-out">
+      <Arcs />
       <div className="sx-hero" ref={heroRef}>
+        <Arcs />
         <div className="sx-brand">
           <span className="sx-shield">
             <Icon name="shield" />

@@ -10741,3 +10741,21 @@ html:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-ucard.hs-stucard .hs
   -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
   mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
 }
+/* Overview: requests and notices in one block (keeps the page's spacing) */
+.hs-ovlist {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* tablet and PC: the page stops scrolling as a whole, so the boxes stay put (see .pin-page in styles.css) */
+@media (min-width: 768px) and (min-height: 501px) {
+  .hs-main:has(> .pin-page) {
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .hs-main > .pin-page {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}

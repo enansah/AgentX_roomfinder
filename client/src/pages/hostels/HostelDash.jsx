@@ -344,7 +344,7 @@ function Dash() {
         </nav>
 
         <div className={'hs-main' + (tab === 'students' || tab === 'staff' ? ' hs-fixed' : '')} ref={popRef}>
-          <div className="hs-in">
+          <div className={'hs-in' + (tab === 'home' || tab === 'semester' ? ' pin-page' : '')}>
             {/* waiting for the owner to approve this hostel */}
             {h.pending && (
               <div className="hs-pend">
@@ -546,17 +546,20 @@ function Dash() {
                       </button>
                     ))}
                 </div>
-                <h3 className="h3">Bed requests</h3>
-                {h.requests.map((q) => (
-                  <BedRequest key={q.id} h={h} q={q} run={run} say={say} />
-                ))}
-                {!h.requests.length && <p className="hs-empty">No bed requests yet. Students ask for a bed from your hostel&apos;s page.</p>}
-                <h3 className="h3">Latest notices</h3>
-                <div className={'hs-ovnotes' + (h.notices.length > 3 ? ' scroll' : '')}>
-                  {h.notices.map((n) => (
-                    <NoticeCard key={n.id} h={h} n={n} />
+                {/* tablet and PC: the boxes and buttons above stay put while requests and notices scroll */}
+                <div className="hs-ovlist pin-fill">
+                  <h3 className="h3">Bed requests</h3>
+                  {h.requests.map((q) => (
+                    <BedRequest key={q.id} h={h} q={q} run={run} say={say} />
                   ))}
-                  {!h.notices.length && <p className="hs-empty">No notices yet. Your first one goes to every student.</p>}
+                  {!h.requests.length && <p className="hs-empty">No bed requests yet. Students ask for a bed from your hostel&apos;s page.</p>}
+                  <h3 className="h3">Latest notices</h3>
+                  <div className={'hs-ovnotes' + (h.notices.length > 3 ? ' scroll' : '')}>
+                    {h.notices.map((n) => (
+                      <NoticeCard key={n.id} h={h} n={n} />
+                    ))}
+                    {!h.notices.length && <p className="hs-empty">No notices yet. Your first one goes to every student.</p>}
+                  </div>
                 </div>
               </>
             )}

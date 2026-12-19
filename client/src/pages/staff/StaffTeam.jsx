@@ -132,8 +132,9 @@ export default function StaffTeam({ me }) {
         </div>
       </div>
 
-      {/* tablet and PC: inviting and the members on the left, pay and invites on the right */}
-      <div className="sx-two">
+      {/* tablet and PC: inviting and the members on the left, pay and invites on the right; the count boxes stay at
+          the top and each column scrolls on its own */}
+      <div className="sx-two pin-cols">
         <div className="sx-col">
           {/* invite a teammate */}
           {!form ? (

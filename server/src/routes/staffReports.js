@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { query, pool } from '../db.js';
 import { sendSms } from '../lib/sms.js';
 import { logStaff, requireStaff } from '../lib/staffSession.js';
+import { countsChanged } from '../lib/helpLive.js';
 
 // Staff site: Reports (check reported rooms, hide them or mark them fine) and Ratings (Rate AGENTX)
 const router = Router();
@@ -62,7 +63,8 @@ router.get('/reports', requireStaff(), async (req, res) => {
     const open = g.reports.some((r) => r.status !== 'done');
     return { ...g, state: g.hidden ? 'hidden' : open ? 'open' : 'done', fine: g.reports.some((r) => r.outcome === 'fine') };
   });
-  await query("update reports set status = 'checking' where status = 'open'");
+  const { rowCount: seen } = await query("update reports set status = 'checking' where status = 'open'");
+  if (seen) countsChanged();
   res.json({ groups: list });
 });
 
@@ -105,6 +107,7 @@ router.post('/reports/:roomId/hide', requireStaff(), async (req, res) => {
     `Your ${roomName(room)} on AGENTX was hidden after a report (${reason.toLowerCase()}). Chat with us and send proof to get it back.`,
   );
   await logStaff(req.staff.id, `Hid a ${roomName(room)}. Reporter and landlord told.`);
+  countsChanged();
   res.json({ ok: true });
 });
 
@@ -118,6 +121,7 @@ router.post('/reports/:roomId/fine', requireStaff(), async (req, res) => {
   );
   if (!rowCount) return res.status(400).json({ error: 'These reports were already checked.' });
   await logStaff(req.staff.id, `Marked a ${roomName(room)} as fine. Reporter told.`);
+  countsChanged();
   res.json({ ok: true });
 });
 
@@ -140,6 +144,7 @@ router.post('/reports/one/:id/close', requireStaff(), async (req, res) => {
   ]);
   if (!rowCount) return res.status(400).json({ error: 'This report was already checked.' });
   await logStaff(req.staff.id, 'Closed a report about a room no longer on AGENTX. Reporter told.');
+  countsChanged();
   res.json({ ok: true });
 });
 

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { checkIds } from '../lib/ids.js';
 import crypto from 'node:crypto';
 import { query, pool } from '../db.js';
 import { cleanPhone } from '../lib/phone.js';
@@ -9,7 +10,7 @@ import { onlineSql, releaseChats, sayTeam, staffPages } from '../lib/helpLive.js
 import { shareOf } from '../lib/staffPay.js';
 import { AREAS, MAIN_SQL, canDo, canList, hashPw, checkPw, pwProblem, startStaff, endStaff, logStaff, requireStaff } from '../lib/staffSession.js';
 
-const router = Router();
+const router = checkIds(Router());
 const isDev = process.env.NODE_ENV !== 'production';
 // the staff site: its own address when STAFF_URL is set (e.g. https://staff.myagentxrent.com), else /staff on the main one
 const SITE = (process.env.STAFF_URL || (process.env.CLIENT_URL || 'http://localhost:5173') + '/staff').replace(/\/$/, '');

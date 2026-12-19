@@ -1,5 +1,7 @@
 import { Router } from 'express';
+import { checkIds } from '../lib/ids.js';
 import { roomListed } from '../lib/roomAlerts.js';
+import { fileLink } from './files.js';
 import { pool, query } from '../db.js';
 import { requireUser } from '../lib/session.js';
 import { tellWatchers } from '../lib/watch.js';
@@ -9,7 +11,7 @@ import { fillNear } from '../lib/near.js';
 import { pausedStop } from '../lib/plan.js';
 import { startPayment, momoOf, BOOSTS } from '../lib/payments.js';
 
-const router = Router();
+const router = checkIds(Router());
 router.use(requireUser('landlord'));
 
 // room ids are numbers; anything else is "not found" rather than a database error
@@ -64,6 +66,9 @@ router.get('/:id', async (req, res) => {
   const agr = room.agreement_url
     ? (await query("select id, url, mime from uploads where user_id = $1 and url = $2 and kind = 'agreement' limit 1", [req.user.id, room.agreement_url])).rows[0]
     : null;
+  // a private agreement opens through the checked address
+  if (agr) agr.url = fileLink(agr.id, agr.url);
+  room.agreement_url = agr?.url || null;
   const rented = await query('select count(*)::int as n from tenants where room_id = $1 and left_at is null', [room.id]);
   res.json({ room: { ...room, photos: photos.rows, agreement: agr || null, landlord: req.user.name, rented: rented.rows[0].n } });
 });

@@ -100,7 +100,7 @@ export default function StaffOverview({ me, go }) {
       </div>
 
       {/* the team this week (manager) on the left, what needs attention on the right; one column on phones */}
-      <div className="sx-two">
+      <div className="sx-two pin-cols">
         {d.team && (
           <div className="sx-col">
             <div className="card sx-week">

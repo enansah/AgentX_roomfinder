@@ -1,11 +1,12 @@
 import { Router } from 'express';
+import { checkIds } from '../lib/ids.js';
 import { query } from '../db.js';
 import { requireUser, hasRole } from '../lib/session.js';
 import { momoOf, startPayment } from '../lib/payments.js';
 import { CALL_PACKS, creditLeft, useCredit } from '../lib/credit.js';
 import { chatFor, emitTo, otherIn } from '../lib/realtime.js';
 
-const router = Router();
+const router = checkIds(Router());
 router.use(requireUser());
 
 // Ringing a real phone needs a voice provider (e.g. Twilio Voice). Until one is set up, a stand-in "answers"

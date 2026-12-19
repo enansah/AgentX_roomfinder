@@ -154,6 +154,20 @@ export async function pushHostelStaff(hostelId, msg) {
   }
 }
 
+// every active staff member who is not Away (a new report: everyone on the team can check reports)
+export async function pushAllStaff(msg) {
+  if (!pushOn) return 0;
+  try {
+    const { rows } = await query('select id from staff where active and deleted_at is null and not away');
+    let n = 0;
+    for (const r of rows) n += await sendPush('staff', r.id, msg);
+    return n;
+  } catch (e) {
+    console.error('[push]', e.message);
+    return 0;
+  }
+}
+
 // staff who can take help chats and are not Away (a new chat is waiting and nobody has the staff site open)
 export async function pushChatStaff(msg) {
   if (!pushOn) return 0;

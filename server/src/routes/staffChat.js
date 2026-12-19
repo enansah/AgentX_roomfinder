@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { checkIds } from '../lib/ids.js';
 import { query } from '../db.js';
 import { sendSms } from '../lib/sms.js';
 import { sendPush } from '../lib/push.js';
@@ -9,7 +10,7 @@ import { VOICE_COLS, readVoice, sendVoice, storeVoice } from '../lib/voice.js';
 import { SEES, canSee, firstName, isPersonOn, onlineSql, releaseChats, sayTeam, systemLine, toChatStaff, toPerson, toStaff, toTeam } from '../lib/helpLive.js';
 
 // Staff site: Chat (people's help chats and Team chat), and the manager's chat access switch
-const router = Router();
+const router = checkIds(Router());
 router.param('id', (req, res, next, id) => (/^\d+$/.test(id) ? next() : res.status(404).json({ error: 'Chat not found.' })));
 
 const ROLE = { tenant: 'Tenant', landlord: 'Landlord', both: 'Tenant and landlord', hostel: 'Hostel manager' };

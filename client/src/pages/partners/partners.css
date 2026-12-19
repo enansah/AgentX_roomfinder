@@ -527,6 +527,18 @@
   line-height: 1.4;
 }
 
+/* tablet and PC, Home and Money: the page fits the screen so the boxes stay put and each card scrolls on its own
+   (see .pin-page in styles.css) */
+@media (min-width: 768px) and (min-height: 501px) {
+  .mp2-frame:has(> .pin-page) {
+    height: 100vh;
+    height: 100dvh;
+  }
+  .mp2-frame > .pin-page {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+}
 /* ---------- phones and small tablets ---------- */
 @container (max-width: 720px) {
   .mp2-pitch > b {

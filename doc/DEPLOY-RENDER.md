@@ -125,6 +125,7 @@ Set these on Render under **agentx → Environment**. Names only are listed here
 | Name | What it is | Where the value comes from |
 |---|---|---|
 | `NODE_ENV` | `production`, already set by render.yaml | Live mode: secure cookies, real SMS, and the server serves the app. |
+| `CSP_ENFORCE` | Leave empty at first | The security policy (server/src/lib/security.js) lists the only places pages may load from. Empty: it only reports, and anything outside the list shows in the Logs as `[csp report-only] …`, with nothing blocked. After a week or two with no such lines, set it to `1` to make it block. If something then stops loading (a map, photos), empty it again and add the address to the list. |
 | `NODE_VERSION` | `24`, already set by render.yaml | The Node version Render uses. |
 | `DB_SIZE_LIMIT_MB` | The database's size limit, for the **Database space** card on the managers' Overview | `1024` (Neon free is 1 GB a project; already set by render.yaml). Change it when you change plans to match the new size. The card turns amber at 70% and red at 85%. |
 | ★ `DATABASE_URL` | Database address | Neon's **direct** connection string (Connection pooling off), section 2a. Secret: it holds the password. |

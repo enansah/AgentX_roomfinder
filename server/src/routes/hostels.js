@@ -1,5 +1,7 @@
 import { Router } from 'express';
+import { checkIds } from '../lib/ids.js';
 import { pool, query } from '../db.js';
+import { fileLink } from './files.js';
 import { cleanPhone } from '../lib/phone.js';
 import { sendCode, checkCode } from '../lib/codes.js';
 import { currentUser, requireUser, startSession } from '../lib/session.js';
@@ -13,7 +15,7 @@ import { APP_URL } from '../lib/rent.js';
 import { randomBytes } from 'node:crypto';
 import { isOurFile } from '../lib/storage.js';
 
-const router = Router();
+const router = checkIds(Router());
 
 // room names use the floor's letter: Ground G1, First F1 ...; with more than one block the block letter goes first (AG1, BF2)
 const FLOOR_CODE = ['G', 'F', 'S', 'T', 'FO', 'FI', 'SI', 'SE', 'E', 'N'];
@@ -605,7 +607,8 @@ async function load(id, req) {
     // bank payments students say they made, waiting to be checked (staff who record payments)
     isMgr || req.can.fees
       ? query(
-          `select c.id, c.student_id, c.amount, c.ref, c.slip_url, c.via, c.created_at, s.name, s.photo_url
+          `select c.id, c.student_id, c.amount, c.ref, c.slip_url, c.via, c.created_at, s.name, s.photo_url,
+                  (select u.id from uploads u where u.url = c.slip_url and u.student_id = c.student_id limit 1) as slip_id
              from hostel_bank_claims c join hostel_students s on s.id = c.student_id
             where c.hostel_id = $1 and c.status = 'waiting' order by c.created_at, c.id`,
           [id],
@@ -699,7 +702,8 @@ async function load(id, req) {
     notices,
     payout,
     requests,
-    claims: claims.map((c) => ({ ...c, amount: num(c.amount) })),
+    // a private slip opens through the checked address
+    claims: claims.map(({ slip_id, ...c }) => ({ ...c, amount: num(c.amount), slip_url: fileLink(slip_id, c.slip_url) })),
     issues,
     // this semester's complaints, for the semester report (all of them, not only the ones listed)
     issues_sem: (

@@ -4,8 +4,9 @@ import { v2 as cloudinary } from 'cloudinary';
 
 // Where uploaded files are kept.
 // - Cloudinary when CLOUDINARY_URL is set (the live site: Render's own disk is wiped on every deploy, restart and sleep).
-//   Photos, logos, slips and agreements are public there; Ghana Card and face photos are "authenticated", so only
-//   this server can fetch them (it then passes them to staff reviewers itself, never a link).
+//   Photos and logos are public there; Ghana Card and face photos, payment slips and tenancy agreements are
+//   "authenticated", so only this server can fetch them (it passes them on itself, never a link: routes/files.js).
+//   (Slips and agreements uploaded before that stay public.)
 // - Otherwise the local disk: server/uploads (public, served at /uploads) and server/private (never served).
 // STORAGE=local forces the disk even when CLOUDINARY_URL is set.
 // Addresses saved in the uploads table:
@@ -96,11 +97,12 @@ export async function removeFile(url) {
 
 // send a private file: an ID photo to a staff reviewer, or a voice note to someone in its chat
 // (the caller has checked they may have it, and set the caching)
-export async function sendPrivate(res, url, what = 'photo') {
+export async function sendPrivate(res, url, what = 'photo', mime = null) {
   const gone = () => !res.headersSent && res.status(404).json({ error: `This ${what} was deleted.` });
   const audio = AUDIO[path.extname(url).slice(1)];
   if (audio) res.type(audio);
   const id = cloudId(url);
+  if (mime && !audio) res.type(mime);
   if (!id) return res.sendFile(fileOnDisk(url), (err) => err && gone());
   if (!process.env.CLOUDINARY_URL) return gone();
   // a signed address only this server ever sees; the bytes are sent on, not the address
@@ -108,5 +110,5 @@ export async function sendPrivate(res, url, what = 'photo') {
   const link = cld().url(id.public_id, { type: 'authenticated', resource_type: id.resource_type, ...(raw ? {} : { format: id.format }), sign_url: true, secure: true });
   const r = await fetch(link, { signal: AbortSignal.timeout(15000) }).catch(() => null);
   if (!r?.ok) return gone();
-  res.type(audio || r.headers.get('content-type') || 'image/jpeg').send(Buffer.from(await r.arrayBuffer()));
+  res.type(audio || mime || r.headers.get('content-type') || 'image/jpeg').send(Buffer.from(await r.arrayBuffer()));
 }

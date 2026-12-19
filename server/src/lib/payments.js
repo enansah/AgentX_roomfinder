@@ -13,7 +13,7 @@ const KEY = process.env.PAYSTACK_SECRET_KEY || '';
 const LIVE = process.env.NODE_ENV === 'production';
 export const PAY_FEE = 0.0195; // the provider's charge in Ghana; the one paying covers all of it
 export const SMS_PRICE = 0.05; // GH₵5 for 100
-// boost prices by days (placeholders until the owner sets them)
+// boost prices by days (set by the owner: 7 days GH₵10, 14 days GH₵18, 30 days GH₵30)
 export const BOOSTS = { 7: 10, 14: 18, 30: 30 };
 export const SIMS = ['declined', 'low', 'timeout', 'check', 'otp']; // stand-in answers for testing failures ('otp': asks for a code, 123456 works)
 

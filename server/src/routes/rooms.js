@@ -1,15 +1,18 @@
 import { Router } from 'express';
+import { checkIds } from '../lib/ids.js';
 import { query } from '../db.js';
+import { fileLink } from './files.js';
 import { cleanPhone } from '../lib/phone.js';
 import { sendCode, checkCode } from '../lib/codes.js';
 import { currentUser } from '../lib/session.js';
 import { sendSms } from '../lib/sms.js';
 import { firstName } from '../lib/rent.js';
 import { isOnline } from '../lib/realtime.js';
-import { pushToPhone } from '../lib/push.js';
+import { pushAllStaff, pushToPhone } from '../lib/push.js';
+import { countsChanged } from '../lib/helpLive.js';
 
 // Find a room: the public map and room pages. No sign-in needed.
-const router = Router();
+const router = checkIds(Router());
 
 // room ids are numbers; anything else is "not found"
 router.param('id', (req, res, next, id) => (/^\d+$/.test(id) ? next() : res.status(404).json({ error: 'Room not found.' })));
@@ -52,8 +55,11 @@ router.get('/:id', async (req, res) => {
     [room.id],
   );
   const agr = room.agreement_url
-    ? (await query("select url, mime from uploads where user_id = $1 and url = $2 and kind = 'agreement' limit 1", [landlord_id, room.agreement_url])).rows[0]
+    ? (await query("select id, url, mime from uploads where user_id = $1 and url = $2 and kind = 'agreement' limit 1", [landlord_id, room.agreement_url])).rows[0]
     : null;
+  // a private agreement opens through the checked address; its stored address is never sent
+  if (agr) agr.url = fileLink(agr.id, agr.url);
+  room.agreement_url = agr?.url || null;
   const rented = await query('select count(*)::int as n from tenants where room_id = $1 and left_at is null', [room.id]);
   const me = await currentUser(req);
   const watching = me ? (await query('select 1 from room_watches where room_id = $1 and user_id = $2', [room.id, me.id])).rows.length > 0 : false;
@@ -161,6 +167,10 @@ router.post('/:id/report', async (req, res) => {
     done ? 'hidden' : null,
     done ? new Date() : null,
   ]);
+  if (!done) {
+    countsChanged();
+    pushAllStaff({ title: 'New room report', body: reason, url: process.env.STAFF_URL ? '/reports' : '/staff/reports', tag: 'report-' + rows[0].id }).catch(() => {});
+  }
   res.status(201).json({ ok: true });
 });
 

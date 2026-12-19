@@ -537,6 +537,17 @@ html:has(.sx-out) body {
 .sx-scroll.fit > * {
   flex: 0 0 auto;
 }
+/* pinned pages (see .pin-page in styles.css): lists show everything, as their column scrolls instead */
+@media (min-width: 768px) and (min-height: 501px) {
+  .pin-cols .sx-mem,
+  .pin-cols .mk-list {
+    max-height: none;
+    overflow: hidden;
+  }
+  .pin-cols .sx-more {
+    display: none;
+  }
+}
 .sx-scroll.fit .fitlist {
   flex: 1 1 0;
   min-height: 140px;

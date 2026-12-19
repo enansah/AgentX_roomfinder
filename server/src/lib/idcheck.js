@@ -4,6 +4,7 @@ import { query } from '../db.js';
 import { removeFile } from './storage.js';
 import { sendSms } from './sms.js';
 import { sendPush } from './push.js';
+import { countsChanged } from './helpLive.js';
 
 // While developing a check passes straight away, so the rest of the app can be tried. Set IDCHECK_DEV_AUTOPASS=false
 // in server/.env to try the staff review on your computer (it needs migration 040). The live site always waits for staff.
@@ -33,6 +34,7 @@ export async function reviewers() {
 
 // a landlord sent their card and selfie: tell the reviewers
 export async function tellReviewers(name) {
+  countsChanged(); // open staff-site pages update the Landlord checks count
   const people = await reviewers().catch(() => []);
   for (const s of people)
     sendPush('staff', s.id, { title: 'Landlord check waiting', body: `${name || 'A landlord'} sent their Ghana Card and selfie.`, url: process.env.STAFF_URL ? '/ids' : '/staff/ids', tag: 'id-check' }).catch(
@@ -42,6 +44,7 @@ export async function tellReviewers(name) {
 
 // tell the landlord the result, by SMS and phone alert
 export async function tellLandlord(u, ok, reason) {
+  countsChanged(); // one check fewer waiting
   const first = String(u.name || '').trim().split(/\s+/)[0] || 'there';
   const text = ok
     ? `AGENTX: Hi ${first}, your Ghana Card check is approved. You're verified and can now list rooms and add tenants.`

@@ -38,6 +38,8 @@ export const roomOf = (chat) => (chat.user_id ? 'p:u:' + chat.user_id : 'p:s:' +
 export const toPerson = (chat, event, data) => nsp && nsp.to(roomOf(chat)).emit(event, data);
 export const toStaff = (staffId, event, data) => nsp && nsp.to('x:' + staffId).emit(event, data);
 export const toTeam = (event, data) => nsp && nsp.to('staff').emit(event, data);
+// the Reports or Landlord checks counts changed: open staff-site pages fetch them again
+export const countsChanged = () => toTeam('staff:counts', {});
 export const isPersonOn = (chat) => !!nsp && (nsp.adapter.rooms.get(roomOf(chat))?.size || 0) > 0;
 export const firstName = (name) => String(name || '').split(/\s+/)[0];
 

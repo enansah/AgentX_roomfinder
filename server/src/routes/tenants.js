@@ -1,5 +1,7 @@
 import { Router } from 'express';
+import { checkIds } from '../lib/ids.js';
 import { tellWatchers } from '../lib/watch.js';
+import { fileLink } from './files.js';
 import { roomListed } from '../lib/roomAlerts.js';
 import { pool, query } from '../db.js';
 import { requireUser } from '../lib/session.js';
@@ -9,7 +11,7 @@ import { sendPush } from '../lib/push.js';
 import { FREE_SMS, planFor, pausedStop, smsLeft } from '../lib/plan.js';
 import { APP_URL, monthStart, ymd, newRef } from '../lib/rent.js';
 
-const router = Router();
+const router = checkIds(Router());
 router.use(requireUser('landlord'));
 router.param('id', (req, res, next, id) => (/^\d+$/.test(id) ? next() : res.status(404).json({ error: 'Tenant not found.' })));
 
@@ -51,11 +53,12 @@ router.get('/:id', async (req, res) => {
   const { rows } = await query('select ref, months, from_month, amount, charge, source, method, paid_at from rent_payments where tenant_id = $1 order by paid_at desc, id desc', [t.id]);
   // bank transfers the tenant says they made, waiting for the landlord to check
   const claims = await query(
-    `select c.id, c.months, c.amount, c.ref, c.created_at, u.url as slip from bank_claims c left join uploads u on u.id = c.slip_id
+    `select c.id, c.months, c.amount, c.ref, c.created_at, u.id as slip_id, u.url as slip from bank_claims c left join uploads u on u.id = c.slip_id
       where c.tenant_id = $1 and c.status = 'waiting' order by c.created_at`,
     [t.id],
   );
-  res.json({ tenant: t, payments: rows, claims: claims.rows });
+  // a private slip opens through the checked address
+  res.json({ tenant: t, payments: rows, claims: claims.rows.map(({ slip_id, ...c }) => ({ ...c, slip: fileLink(slip_id, c.slip) })) });
 });
 
 // POST /api/landlord/tenants/:id/claims/:cid: confirm a bank transfer (it becomes a payment) or say it was not found

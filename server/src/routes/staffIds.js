@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { checkIds } from '../lib/ids.js';
 import { query } from '../db.js';
 import { canCheckIds, logStaff, requireStaff } from '../lib/staffSession.js';
 import { REJECT_REASONS, dropIdFiles, tellLandlord } from '../lib/idcheck.js';
@@ -6,7 +7,7 @@ import { sendPrivate } from '../lib/storage.js';
 
 // Landlord checks on the staff site: landlords' Ghana Card photos and selfies, approved or sent back by staff.
 // Only managers (the second one with their Landlord checks switch on) and Support members switched on for it.
-const router = Router();
+const router = checkIds(Router());
 const mayCheck = (req, res, next) => (canCheckIds(req.staff) ? next() : res.status(403).json({ error: "You don't review landlord checks. Ask your manager." }));
 // the review columns come with migration 040
 const noColumns = (res) => res.status(503).json({ error: 'Run the database update first (npm run migrate -w server).' });

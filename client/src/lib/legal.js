@@ -1,5 +1,34 @@
 // Terms of use and privacy policies for every AGENTX side (landlords, renters, hostel managers, students, marketers).
-export const LEGAL_DATE = '1 December 2026';
+export const LEGAL_DATE = '19 December 2026';
+
+// privacy sections more than one side shares
+const P_ID_CHECK = [
+  'shield',
+  'Your Ghana Card check',
+  "To check you're who you say you are, we ask for a photo of your Ghana Card and a selfie. They're stored privately, used only to verify your identity, and deleted 30 days after your check is approved.",
+];
+const P_MESSAGES = [
+  'chat',
+  'Messages',
+  'Your chats with landlords, tenants and AGENTX support are stored so you can read them again. Voice notes are deleted after 90 days. A message you delete is removed.',
+];
+const P_ALERTS = [
+  'bell',
+  'Alerts and email',
+  'If you turn on alerts, we keep a code from your browser so we can reach that device. If you give an email for reply alerts, we use it only to tell you about new replies.',
+];
+const P_AI = [
+  'search',
+  'Ask AI',
+  "When you use Ask AI to search, what you type is sent to an AI service so it can understand what you're looking for. Please don't type personal details there.",
+];
+const P_AREAS = ['pin', 'Saved areas', 'If you save an area for New rooms alerts, we keep it, with the budget and room type you chose, until you remove it.'];
+const P_SERVICES = [
+  'globe',
+  'Services we use',
+  'Paystack handles payments. Cloudinary stores photos and files. Arkesel sends our texts and Brevo our emails. Neon keeps our database, on servers outside Ghana, and Render runs the app. Cloudflare connects internet calls. AI services (Groq, Google Gemini and OpenRouter) only get the words of an AI search. Maps come from Esri (ArcGIS) and OpenStreetMap.',
+];
+
 
 export const LANDLORD_TERMS = [
   ['sparkle', 'Welcome', "AGENTX connects you straight to tenants, with no agents in between. Here's how it works."],
@@ -26,6 +55,11 @@ export const LANDLORD_PRIVACY = [
   ['file', 'What we keep', 'Your name, phone number, Ghana Card number, payout details and your listings.'],
   ['users', 'Who sees it', "Renters see your first name, that you're verified, and your listings. Your number is shared only when someone calls you."],
   ['users', "Your tenants' details", "You'll see the details of tenants you add. Keep them private and use them only for the tenancy."],
+  P_ID_CHECK,
+  P_MESSAGES,
+  P_ALERTS,
+  P_AI,
+  P_SERVICES,
   ['shield', 'Keeping it safe', 'We store your details securely, and only people who need them for their work at AGENTX can see them.'],
   [
     'check',
@@ -56,8 +90,13 @@ export const RENTER_PRIVACY = [
   ['file', 'What we keep', "Your name, phone number and Ghana Card number, to show you're a real person. Your face photo is used only for that one check."],
   ['users', 'Who sees it', "Landlords see your first name and that you're verified. Your phone number is shared only when you call someone."],
   ['search', 'Your searches', "We remember the rooms you save and the areas you search so the app can help you. We don't share them with anyone."],
-  LANDLORD_PRIVACY[3],
-  LANDLORD_PRIVACY[4],
+  P_AREAS,
+  P_MESSAGES,
+  P_ALERTS,
+  P_AI,
+  P_SERVICES,
+  LANDLORD_PRIVACY.at(-2), // keeping it safe
+  LANDLORD_PRIVACY.at(-1), // your choices
 ];
 
 // Terms of use and privacy policy for hostel managers, from the prototype
@@ -95,6 +134,11 @@ export const MANAGER_PRIVACY = [
   ],
   ['bank', 'Payout details', 'Your bank or mobile money details go to the payment provider so it can pay you. On screen we only show the last few digits.'],
   ['edit', 'Change records', 'When you, a porter or a student changes a name or number, we keep a short record so you can see who changed what, and when.'],
+  P_MESSAGES,
+  P_ALERTS,
+  P_SERVICES,
+  LANDLORD_PRIVACY.at(-2),
+  LANDLORD_PRIVACY.at(-1),
 ];
 
 export const STUDENT_TERMS = [
@@ -139,6 +183,9 @@ export const STUDENT_PRIVACY = [
     'Texts from us',
     'Notices from your hostel may come by SMS as well as in the app. We only text you about your hostel, your fees and your account. Never adverts.',
   ],
+  P_MESSAGES,
+  P_ALERTS,
+  P_SERVICES,
   ['shield', 'Keeping it safe', 'We store your details securely, and only people who need them for their work at AGENTX can see them.'],
   [
     'check',
@@ -167,6 +214,7 @@ export const MARKETER_TERMS = [
 export const MARKETER_PRIVACY = [
   ['file', 'What we keep', 'Your name, MoMo number, your code, the accounts you brought and the payments to you.'],
   ['users', 'Who sees it', 'The AGENTX team sees your details to pay you. The owners you bring see only your code.'],
+  P_SERVICES,
   ['shield', 'Keeping it safe', 'We store your details securely, and only people who need them for their work at AGENTX can see them.'],
   [
     'check',

@@ -325,6 +325,19 @@
   background: none;
   color: inherit;
 }
+:root[data-theme='dark'] .arcs {
+  --arc-l: rgba(255, 255, 255, 0.08);
+  background: radial-gradient(
+    circle at calc(100% - clamp(84px, 11vw, 150px) * 0.8) calc(clamp(84px, 11vw, 150px) * 0.53),
+    transparent calc(var(--a1) - 1px),
+    var(--arc-l) calc(var(--a1) - 1px) calc(var(--a1) + 1px),
+    transparent calc(var(--a1) + 1px) calc(var(--a2) - 1px),
+    var(--arc-l) calc(var(--a2) - 1px) calc(var(--a2) + 1px),
+    transparent calc(var(--a2) + 1px) calc(var(--a3) - 1px),
+    var(--arc-l) calc(var(--a3) - 1px) calc(var(--a3) + 1px),
+    transparent calc(var(--a3) + 1px)
+  );
+}
 /* ---------- pages/status.css ---------- */
 :root[data-theme='dark'] .st-card {
   color: #99c7d7;
@@ -7880,4 +7893,9 @@ html:root[data-theme='dark'] .hs-root .hs-stu .hs-compose .hs-ret.hs-ret-no.on {
 /* voice note sound line while recording, dark: a lighter teal so the bars show on the dark bar */
 :root[data-theme='dark'] .vn-wave i {
   background: #5fc0dc;
+}
+/* pinned pages: the columns' thin scrollbars stay visible on dark pages */
+:root[data-theme='dark'] .pin-page > .pin-fill,
+:root[data-theme='dark'] .pin-page > .pin-cols > * {
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
 }

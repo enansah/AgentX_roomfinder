@@ -396,7 +396,7 @@ router.post('/claims', requireStudent(), async (req, res) => {
   if (!ref) return res.status(400).json({ error: via === 'transfer' ? 'Enter the transaction ID from your bank app' : 'Enter the reference or slip number' });
   let slip = null;
   if (b.slip) {
-    const { rows } = await query("select url from uploads where id::text = $1 and student_id = $2 and kind = 'photo'", [String(b.slip), s.id]);
+    const { rows } = await query("select url from uploads where id::text = $1 and student_id = $2 and kind in ('slip', 'photo')", [String(b.slip), s.id]);
     if (!rows.length) return res.status(400).json({ error: 'Add the slip photo again.' });
     slip = rows[0].url;
   }

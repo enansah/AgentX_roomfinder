@@ -254,3 +254,8 @@ html:root[data-theme='dark'] .hs-root .hs-stu .hs-compose .hs-ret.hs-ret-no.on {
 :root[data-theme='dark'] .vn-wave i {
   background: #5fc0dc;
 }
+/* pinned pages: the columns' thin scrollbars stay visible on dark pages */
+:root[data-theme='dark'] .pin-page > .pin-fill,
+:root[data-theme='dark'] .pin-page > .pin-cols > * {
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}

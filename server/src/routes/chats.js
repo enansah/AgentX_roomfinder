@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { checkIds } from '../lib/ids.js';
 import { query } from '../db.js';
 import { requireUser } from '../lib/session.js';
 import { chatFor, emitTo, isOnline, otherIn } from '../lib/realtime.js';
@@ -9,7 +10,7 @@ import { EDIT_COLS, PREVIEW, changeMsg, newText } from '../lib/msgEdit.js';
 import { lastEmail, notifyCancel, notifyGet, notifyReply, notifySet } from '../lib/replyNotify.js';
 
 // Chats between renters and landlords about a room (signed-in users only).
-const router = Router();
+const router = checkIds(Router());
 router.use(requireUser());
 
 const MSG = `id, chat_id, sender_id, kind, body, call_secs, ${VOICE_COLS()}, created_at, delivered_at, read_at, ${EDIT_COLS('messages')}`;

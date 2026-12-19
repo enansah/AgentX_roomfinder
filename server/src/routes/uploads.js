@@ -5,6 +5,7 @@ import { currentUser } from '../lib/session.js';
 import { currentStudent } from '../lib/studentSession.js';
 import { currentStaff } from '../lib/staffSession.js';
 import { saveFile } from '../lib/storage.js';
+import { fileLink } from './files.js';
 
 const router = Router();
 // where files are kept (Cloudinary on the live site, the disk while developing): see lib/storage.js
@@ -33,7 +34,8 @@ const uploader = async (req, res, next) => {
       if (!req.user) req.student = await currentStudent(req);
     }
     if (!req.user && !req.student && !req.staff) return res.status(401).json({ error: 'Please sign in first.' });
-    if ((req.student || req.staff) && req.query.kind && req.query.kind !== 'photo')
+    // students: their photo or a fee slip; staff: their photo
+    if ((req.student || req.staff) && req.query.kind && req.query.kind !== 'photo' && !(req.student && req.query.kind === 'slip'))
       return res.status(403).json({ error: 'Only a photo can be uploaded here.' });
     next();
   } catch (e) {
@@ -52,11 +54,11 @@ router.post('/', uploader, express.raw({ type: () => true, limit: MAX_BYTES }), 
   }
 
   // random file name, so nobody can guess other people's files
-  // Ghana Card and face photos are kept apart and never served to the web
+  // Ghana Card and face photos, payment slips and tenancy agreements are kept apart: never a public link
   const name = crypto.randomBytes(16).toString('hex');
   let url;
   try {
-    url = await saveFile(buf, { name, ext: type.ext, mime: type.mime, isPrivate: kind === 'idcard' || kind === 'face' });
+    url = await saveFile(buf, { name, ext: type.ext, mime: type.mime, isPrivate: ['idcard', 'face', 'slip', 'agreement'].includes(kind) });
   } catch (e) {
     console.warn('[uploads] could not store the file:', e?.message || e?.error?.message || 'unknown');
     return res.status(502).json({ error: 'The file could not be saved. Try again.' });
@@ -71,7 +73,8 @@ router.post('/', uploader, express.raw({ type: () => true, limit: MAX_BYTES }), 
     type.mime,
     buf.length,
   ]);
-  res.json({ id: rows[0].id, url: url.startsWith('/private/') ? null : url });
+  // ID photos: no address at all; slips and agreements: the checked address (routes/files.js)
+  res.json({ id: rows[0].id, url: kind === 'idcard' || kind === 'face' ? (url.startsWith('/private/') ? null : url) : fileLink(rows[0].id, url) });
 });
 
 // files over the size limit

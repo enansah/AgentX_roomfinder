@@ -62,7 +62,7 @@ How the GH₵50,000 is worked out (first year, AGENTX's own charges only, no ren
 | SMS packs | 40 packs × GH₵5 | GH₵200 |
 | **Total** | | **GH₵45,680, rounded up to GH₵50,000** |
 
-Boost prices are still placeholders in the app. If you change them, change this too. Keep the guess low and honest: going over the estimate can trigger a review, and you can ask Paystack to raise it later.
+Boost prices are set: 7 days GH₵10, 14 days GH₵18, 30 days GH₵30. If you change them, change this too. Keep the guess low and honest: going over the estimate can trigger a review, and you can ask Paystack to raise it later.
 
 **Do you take payments for other people?** Yes, later. Renters will pay rent to landlords through AGENTX. Until AGENTX is registered, only AGENTX's own charges (plans, boosts, SMS) go through this account.
 

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { checkIds } from '../lib/ids.js';
 import { query, pool } from '../db.js';
 import { canDo, logStaff, requireStaff } from '../lib/staffSession.js';
 import { cleanPhone } from '../lib/phone.js';
@@ -10,7 +11,7 @@ import { sendSms } from '../lib/sms.js';
 // the Partners site, for the welcome SMS: its own address when PARTNERS_URL is set, else /partners on the main one
 const PARTNERS = (process.env.PARTNERS_URL || (process.env.CLIENT_URL || 'http://localhost:5173') + '/partners').replace(/\/$/, '').replace(/^https?:\/\//, '');
 
-const router = Router();
+const router = checkIds(Router());
 const n2 = (v) => Math.round(Number(v || 0) * 100) / 100;
 
 // GET /api/staff/marketers: totals and marketers. A manager (with the marketers area on) sees every marketer; others only

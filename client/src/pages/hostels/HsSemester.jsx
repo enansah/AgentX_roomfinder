@@ -255,72 +255,75 @@ export function SemesterTab({ h, run, say, onRecord, onBill }) {
         </button>
       )}
 
-      {/* students leaving when this semester ends */}
-      {no.length > 0 && (
-        <div className="hs-card hs-leave">
-          <div className="hs-yr-h">
-            <span className="hs-yr-ic">
-              <Icon name="logout" size={16} />
-            </span>
-            <span className="hs-grow">
-              <b>Leaving at the end of this semester</b>
-              <small>{plural(no.length, 'student')} · their beds free up when the semester ends</small>
-            </span>
-          </div>
-          <div className="hs-chips wrap">
-            {no.map((s) => (
-              <span key={s.id} className="hs-chip">
-                {s.name} · {hsRoomOf(h, s) ? hsRoomOf(h, s).name + ' · bed ' + s.bed : 'no bed'}
+      {/* tablet and PC: the boxes above stay put while the rest scrolls */}
+      <div className="hs-ovlist pin-fill">
+        {/* students leaving when this semester ends */}
+        {no.length > 0 && (
+          <div className="hs-card hs-leave">
+            <div className="hs-yr-h">
+              <span className="hs-yr-ic">
+                <Icon name="logout" size={16} />
               </span>
-            ))}
+              <span className="hs-grow">
+                <b>Leaving at the end of this semester</b>
+                <small>{plural(no.length, 'student')} · their beds free up when the semester ends</small>
+              </span>
+            </div>
+            <div className="hs-chips wrap">
+              {no.map((s) => (
+                <span key={s.id} className="hs-chip">
+                  {s.name} · {hsRoomOf(h, s) ? hsRoomOf(h, s).name + ' · bed ' + s.bed : 'no bed'}
+                </span>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* end the semester: check first */}
-      {isMgr && !ask && (
-        <button className="btn block hs-btn" onClick={() => (setAsk(true), setSure(false))}>
-          <Icon name="calendar" size={16} /> End semester and start the next
-        </button>
-      )}
-      {isMgr && ask && (
-        <div className="mo-ask hs-semwarn">
-          <b className="hs-semwarn-h">
-            <Icon name="info" size={16} /> Check before you end this semester
-          </b>
-          <span>
-            End only when the semester is over. Leaving students are removed and fees reset for those who stay. You can reopen it from Records by year.
-          </span>
-          <span>
-            {no.length ? plural(no.length, 'leaving student') + ' removed, beds freed.' : 'No one leaving.'}{' '}
-            {yes.length + none.length ? 'Fees reset for ' + plural(yes.length + none.length, 'student') + '. ' : ''}Saved under {yy(h.sem.year)} in Records by year.
-            {stayOwe ? ' ' + money(stayOwe) + ' still unpaid by students who stay moves to the new semester as old debt.' : ''}
-            {leaveOwe ? ' ' + money(leaveOwe) + ' owed by leaving students stays on the record.' : ''}
-          </span>
-          {/* the next semester's dates, optional */}
-          <div className="hs-f hs-nextsem">
-            <span className="lbl">Dates for the next semester, {semLabel(next.year, next.no)}</span>
-            <SemesterFields datesOnly v={nv} set={(o) => setDates((x) => ({ ...x, ...o }))} />
-          </div>
-          <button className={'hs-agree hs-keep' + (sure ? ' on' : '')} onClick={() => setSure(!sure)} role="checkbox" aria-checked={sure}>
-            <span className="hs-tick">
-              <Icon name="check" size={16} />
-            </span>
-            <span className="hs-keep-t">I have checked that this semester is really over</span>
+        {/* end the semester: check first */}
+        {isMgr && !ask && (
+          <button className="btn block hs-btn" onClick={() => (setAsk(true), setSure(false))}>
+            <Icon name="calendar" size={16} /> End semester and start the next
           </button>
-          <div className="mo-btns">
-            <button className="btn ghost sm" onClick={() => (setAsk(false), setSure(false))}>
-              Not yet
+        )}
+        {isMgr && ask && (
+          <div className="mo-ask hs-semwarn">
+            <b className="hs-semwarn-h">
+              <Icon name="info" size={16} /> Check before you end this semester
+            </b>
+            <span>
+              End only when the semester is over. Leaving students are removed and fees reset for those who stay. You can reopen it from Records by year.
+            </span>
+            <span>
+              {no.length ? plural(no.length, 'leaving student') + ' removed, beds freed.' : 'No one leaving.'}{' '}
+              {yes.length + none.length ? 'Fees reset for ' + plural(yes.length + none.length, 'student') + '. ' : ''}Saved under {yy(h.sem.year)} in Records by year.
+              {stayOwe ? ' ' + money(stayOwe) + ' still unpaid by students who stay moves to the new semester as old debt.' : ''}
+              {leaveOwe ? ' ' + money(leaveOwe) + ' owed by leaving students stays on the record.' : ''}
+            </span>
+            {/* the next semester's dates, optional */}
+            <div className="hs-f hs-nextsem">
+              <span className="lbl">Dates for the next semester, {semLabel(next.year, next.no)}</span>
+              <SemesterFields datesOnly v={nv} set={(o) => setDates((x) => ({ ...x, ...o }))} />
+            </div>
+            <button className={'hs-agree hs-keep' + (sure ? ' on' : '')} onClick={() => setSure(!sure)} role="checkbox" aria-checked={sure}>
+              <span className="hs-tick">
+                <Icon name="check" size={16} />
+              </span>
+              <span className="hs-keep-t">I have checked that this semester is really over</span>
             </button>
-            <button className="btn sm mo-yes" onClick={end} disabled={!sure || busy}>
-              End semester
-            </button>
+            <div className="mo-btns">
+              <button className="btn ghost sm" onClick={() => (setAsk(false), setSure(false))}>
+                Not yet
+              </button>
+              <button className="btn sm mo-yes" onClick={end} disabled={!sure || busy}>
+                End semester
+              </button>
+            </div>
           </div>
-        </div>
-      )}
-      {err && <span className="err">{err}</span>}
+        )}
+        {err && <span className="err">{err}</span>}
 
-      {(isMgr || h.can.fees) && h.records.length > 0 && <RecordsByYear h={h} onOpen={onRecord} />}
+        {(isMgr || h.can.fees) && h.records.length > 0 && <RecordsByYear h={h} onOpen={onRecord} />}
+      </div>
     </>
   );
 }

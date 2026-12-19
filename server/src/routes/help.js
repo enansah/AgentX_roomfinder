@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { checkIds } from '../lib/ids.js';
 import { query } from '../db.js';
 import { currentUser } from '../lib/session.js';
 import { currentStudent } from '../lib/studentSession.js';
@@ -10,7 +11,7 @@ import { CLOSED_MSG, liveOpen } from '../lib/liveHours.js';
 import { lastEmail, notifyCancel, notifyGet, notifySet } from '../lib/replyNotify.js';
 
 // Help live chat for people in the app: app accounts, or hostel students (?as=student)
-const router = Router();
+const router = checkIds(Router());
 
 // the person asking: { col, id, name } or a 401
 router.use(async (req, res, next) => {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import Logo from '../../components/Logo.jsx';
+import Arcs from '../../components/Arcs.jsx';
 import LegalBox from '../../components/LegalBox.jsx';
 import AppearanceBox from '../../components/AppearanceBox.jsx';
 import AppearanceCard from '../../components/AppearanceCard.jsx';
@@ -96,6 +97,7 @@ export default function Partners() {
 
   return (
     <div className="mp2-page">
+      <Arcs />
       <div className="mp2-frame">
         <div className={'mp2-top' + (d ? '' : ' cover')}>
           <span className="mp2-brand">
@@ -303,14 +305,14 @@ function Pages({ d, tab, go }) {
       </nav>
 
       {tab === 'home' && (
-        <div className="mp2-pg" ref={popRef}>
+        <div className="mp2-pg pin-page" ref={popRef}>
           <div className="mp2-kpis">
             <Kpi label="To be paid to you" value={money2(me.owed)} sub={'Sent to ' + phone + ' by MoMo'} icon="cash" tone="amber" />
             <Kpi label="Earned so far" value={money2(me.earned)} sub={'Paid to you: ' + money2(me.paid)} icon="sparkle" tone="green" />
             <Kpi label="Landlords and hostels" value={String(rows.length)} sub={onN + ' still earning'} icon="users" tone="teal" />
             <Kpi label="Your commission" value={me.rate + '%'} sub="Of what AGENTX earns, first 12 months" icon="tag" tone="grey" />
           </div>
-          <div className="mp2-two">
+          <div className="mp2-two pin-cols">
             <section className="card mp2-card mp2-code" aria-label="Your code">
               <h2 className="mp2-h2">
                 <span className="mp2-bub">
@@ -408,13 +410,13 @@ function Pages({ d, tab, go }) {
       )}
 
       {tab === 'money' && (
-        <div className="mp2-pg" ref={popRef}>
+        <div className="mp2-pg pin-page" ref={popRef}>
           <div className="mp2-kpis three">
             <Kpi label="Earned so far" value={money2(me.earned)} sub={'From ' + rows.length + (rows.length === 1 ? ' account' : ' accounts')} icon="sparkle" tone="green" />
             <Kpi label="Paid to you" value={money2(me.paid)} sub={'Sent to ' + phone} icon="check" tone="grey" />
             <Kpi label="To be paid to you" value={money2(me.owed)} sub="Paid every Monday" icon="cash" tone="amber" />
           </div>
-          <div className="mp2-two">
+          <div className="mp2-two pin-cols">
             <section className="card mp2-card">
               <h2 className="mp2-h2">
                 <span className="mp2-bub">

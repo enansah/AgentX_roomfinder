@@ -1451,3 +1451,207 @@ input[type='search']::-webkit-search-cancel-button {
   color: inherit;
   cursor: pointer;
 }
+
+/* Pages with count boxes on top (staff, landlord, hostel and Partners dashboards), tablet and PC only:
+   .pin-page is the page's scrolling area; the boxes and anything else stay at the top, and
+   .pin-cols (two columns side by side) or .pin-fill (one) fill the rest, each column scrolling on its own.
+   Phones, and phones turned sideways, keep one normal scroll. */
+@media (min-width: 768px) and (min-height: 501px) {
+  .pin-page.pin-page {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .pin-page > * {
+    flex: 0 0 auto;
+  }
+  .pin-page > .pin-cols.pin-cols {
+    flex: 1 1 0;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .pin-page > .pin-fill,
+  .pin-page > .pin-cols > * {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(20, 33, 42, 0.22) transparent;
+  }
+  /* room for card shadows at the sides and a gap under the last card */
+  .pin-page > .pin-fill,
+  .pin-page > .pin-cols > :not(.card) {
+    margin: 0 -6px;
+    padding: 2px 6px 24px;
+  }
+  /* a column that is one card: only as tall as it needs, scrolling inside when longer */
+  .pin-page > .pin-cols > .card {
+    align-self: start;
+    max-height: 100%;
+  }
+  .pin-page > .pin-fill {
+    flex: 1 1 0;
+  }
+  /* cards keep their full height: the column scrolls instead */
+  .pin-page > .pin-fill > *,
+  .pin-page > .pin-cols > * > * {
+    flex-shrink: 0;
+  }
+}
+
+/* Pop-ups fit the window, for every pop-up (.sheet) and question box (.dlg) in the app:
+   - the title and the buttons stay, and only the middle scrolls, as one area
+   - what's inside keeps its full height (it never gets squashed and clipped; the middle scrolls instead)
+   - spacing and rows get smaller as the window gets shorter, before anything needs to scroll */
+.sheet-bg .sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+  padding: clamp(12px, 2.6vh, 16px) clamp(14px, 3vw, 20px);
+  gap: clamp(10px, 2.2vh, 16px);
+  scrollbar-width: thin;
+}
+.sheet-bg .sheet-body > *,
+.sheet-bg .sheet > * {
+  flex-shrink: 0;
+}
+.sheet-bg .sheet > .sheet-body {
+  flex-shrink: 1;
+}
+.dlg-bg .dlg {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 24px);
+  padding: clamp(16px, 3.5vh, 22px);
+}
+.dlg-bg .dlg > * {
+  flex-shrink: 0;
+}
+.dlg-bg .dlg-msg {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* tablet and PC: the whole pop-up (text, rows, switches, icons and spacing) gets smaller in steps as the window
+   gets narrower or shorter, and its height is worked out at that size so it still fits the window */
+@media (min-width: 768px) {
+  .sheet-bg .sheet,
+  .dlg-bg .dlg {
+    zoom: var(--pz, 1);
+  }
+  .sheet-bg .sheet {
+    max-height: calc((100dvh - clamp(16px, 6vh, 64px)) / var(--pz, 1));
+  }
+  .dlg-bg .dlg {
+    max-height: calc((100dvh - 24px) / var(--pz, 1));
+  }
+}
+@media (min-width: 768px) and (max-width: 1180px), (min-width: 768px) and (max-height: 820px) {
+  :root {
+    --pz: 0.95;
+  }
+}
+@media (min-width: 768px) and (max-width: 920px), (min-width: 768px) and (max-height: 700px) {
+  :root {
+    --pz: 0.9;
+  }
+}
+@media (min-width: 768px) and (max-height: 580px) {
+  :root {
+    --pz: 0.86;
+  }
+}
+@media (max-height: 700px) {
+  .sheet-bg .sheet-head {
+    padding-top: 8px;
+    padding-bottom: 6px;
+  }
+  .sheet-bg .sheet-head h2 {
+    font-size: 16px;
+  }
+  .sheet-bg .srow {
+    min-height: 48px;
+    padding-top: 7px;
+    padding-bottom: 7px;
+    font-size: 14px;
+  }
+  .sheet-bg .sheet-foot {
+    padding-top: 8px;
+    padding-bottom: 10px;
+  }
+  .dlg-bg .dlg-btns {
+    margin-top: 12px;
+  }
+}
+@media (max-height: 560px) {
+  .sheet-bg .sheet {
+    max-height: calc(100dvh - 8px);
+  }
+  .sheet-bg .srow {
+    min-height: 42px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+  .sheet-bg .srow small {
+    font-size: 12px;
+  }
+}
+
+/* faint rings in the top right corner of the teal tops (sign-in pages, front pages), like the share picture; they get smaller on small screens */
+:root {
+  --arc: clamp(84px, 11vw, 150px);
+}
+.arcs {
+  --arc-l: rgba(255, 255, 255, 0.08);
+  --a1: var(--arc);
+  --a2: calc(var(--arc) * 1.73);
+  --a3: calc(var(--arc) * 2.53);
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: -1;
+  width: calc(var(--arc) * 3.4);
+  height: calc(var(--arc) * 3.1);
+  max-width: 100%;
+  max-height: 100%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at calc(100% - var(--arc) * 0.8) calc(var(--arc) * 0.53),
+    transparent calc(var(--a1) - 1px),
+    var(--arc-l) calc(var(--a1) - 1px) calc(var(--a1) + 1px),
+    transparent calc(var(--a1) + 1px) calc(var(--a2) - 1px),
+    var(--arc-l) calc(var(--a2) - 1px) calc(var(--a2) + 1px),
+    transparent calc(var(--a2) + 1px) calc(var(--a3) - 1px),
+    var(--arc-l) calc(var(--a3) - 1px) calc(var(--a3) + 1px),
+    transparent calc(var(--a3) + 1px)
+  );
+}
+/* the rings sit on the teal but under the words and buttons */
+:has(> .arcs) {
+  isolation: isolate;
+}
+.auth-band,
+.sx-out > .sx-hero,
+.mp2-page {
+  position: relative;
+}
+/* the wide sign-in band puts its children in the middle column; the rings stay at the right edge */
+.auth-page .auth-card .auth-band > .arcs.arcs {
+  position: absolute;
+  z-index: -1;
+  grid-column: auto;
+}
+/* staff sign-in: on phones in the teal top; on tablet and PC across the whole teal page */
+.sx-out > .arcs {
+  display: none;
+}
+@media (min-width: 768px) {
+  .sx-out > .arcs {
+    display: block;
+  }
+  .sx-out > .sx-hero > .arcs {
+    display: none;
+  }
+}

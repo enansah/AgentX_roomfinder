@@ -1,5 +1,25 @@
-# AGENTX: search engines may list the public pages (welcome, rooms, hostels).
-# Private pages also carry a "noindex" tag; the staff and Partners sites have their own addresses and are never listed.
+# AGENTX (the live server sends this same file; the staff and Partners addresses get "Disallow: /"):
+# search engines may list the public pages (front pages, rooms, hostels and the help pages).
 User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /private/
 Disallow: /staff
 Disallow: /partners
+Disallow: /landlord
+Disallow: /hostel$
+Disallow: /hostel?
+Disallow: /hostels/student
+Disallow: /hostels/sign-in
+Disallow: /hostels/join
+Disallow: /hostels/approve/
+Disallow: /rent
+Disallow: /account
+Disallow: /help
+Disallow: /chats
+Disallow: /saved
+Disallow: /setup
+Disallow: /sign-in
+Disallow: /join
+
+Sitemap: https://myagentxrent.com/sitemap.xml

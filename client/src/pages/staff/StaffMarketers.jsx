@@ -151,7 +151,7 @@ export default function StaffMarketers({ me }) {
       {/* porters asking to join: under the totals */}
       {asksEl('')}
 
-      <div className="mk-two">
+      <div className="mk-two pin-cols">
         {/* the marketers */}
         <div className="mk-col">
           <h3 className="h3">Marketers · {count}</h3>

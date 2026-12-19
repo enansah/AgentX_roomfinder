@@ -1,12 +1,13 @@
 import { Router } from 'express';
+import { checkIds } from '../lib/ids.js';
 import { query } from '../db.js';
 import { logStaff, requireStaff } from '../lib/staffSession.js';
 import { networkOf } from '../lib/marketers.js';
 import { freshPayouts } from '../lib/payments.js';
-import { AUTO_MIN, bonusCheck, chatStats, lastPayouts, monthKey, monthName, payRule, payStaff, shareOf } from '../lib/staffPay.js';
+import { AUTO_MIN, DEFAULT_SHARE, bonusCheck, chatStats, lastPayouts, monthKey, monthName, payRule, payStaff, shareOf } from '../lib/staffPay.js';
 
 // Staff pay: the manager sets monthly pay, the support bonus and % shares on the Team page; Support members see theirs on Profile
-const router = Router();
+const router = checkIds(Router());
 const cedis2 = (n) => 'GH₵' + Number(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 // a payout row for the screen: paid, on its way, or failed (with why)
@@ -73,7 +74,7 @@ router.put('/pay/:id', requireStaff('money'), async (req, res) => {
   await query('update staff set pay_monthly = $2, pay_on = $3 where id = $1', [s.id, monthly, on]);
   // a new % only counts from now on
   const { rows: r } = await query('select pct from staff_share_rates where staff_id = $1 order by from_at desc limit 1', [s.id]);
-  const was = Number(r[0]?.pct || 0);
+  const was = Number(r[0]?.pct ?? DEFAULT_SHARE);
   if (was !== pct) await query('insert into staff_share_rates (staff_id, pct) values ($1, $2)', [s.id, pct]);
   const first = s.name.split(' ')[0];
   const bits = [];

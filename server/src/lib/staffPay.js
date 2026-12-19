@@ -6,6 +6,8 @@ import { logStaff } from './staffSession.js';
 
 // Paystack's smallest transfer: the Monday run waits until someone is owed this much
 export const AUTO_MIN = 10;
+// a Support member's share of AGENTX earnings until a manager sets their own (like the prototype)
+export const DEFAULT_SHARE = 5;
 const n2 = (v) => Math.round(Number(v || 0) * 100) / 100;
 const cedis2 = (n) => 'GH₵' + Number(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const KIND_WORD = { monthly: 'monthly pay', bonus: 'support bonus', share: 'share' };
@@ -57,7 +59,7 @@ export async function shareOf(staffId) {
     [staffId],
   );
   const { rows: rates } = await query('select pct, from_at from staff_share_rates where staff_id = $1 order by from_at', [staffId]);
-  const pctAt = (t) => Number(rates.filter((r) => new Date(r.from_at) <= new Date(t)).pop()?.pct || 0);
+  const pctAt = (t) => Number(rates.filter((r) => new Date(r.from_at) <= new Date(t)).pop()?.pct ?? DEFAULT_SHARE);
   const { rows: earns } = ms.length ? await query(EARN_SQL) : { rows: [] };
   const from = ms.map((m) => {
     const mine = earns.filter((e) => String(e.marketer_id) === String(m.id) && !e.ended);
@@ -70,7 +72,7 @@ export async function shareOf(staffId) {
   );
   const earned = n2(from.reduce((a, x) => a + x.earned, 0));
   const paid = n2(p[0].paid);
-  return { pct: Number(rates.at(-1)?.pct || 0), porterPct: PORTER_PCT, from, earned, paid, owed: Math.max(0, n2(earned - paid)) };
+  return { pct: Number(rates.at(-1)?.pct ?? DEFAULT_SHARE), porterPct: PORTER_PCT, from, earned, paid, owed: Math.max(0, n2(earned - paid)) };
 }
 
 // the newest payout of each kind this month (monthly, bonus), and the newest share payout, per person

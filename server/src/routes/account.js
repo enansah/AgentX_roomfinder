@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { checkIds } from '../lib/ids.js';
 import { query } from '../db.js';
 import { cleanPhone } from '../lib/phone.js';
 import { sendCode, checkCode } from '../lib/codes.js';
@@ -9,7 +10,7 @@ import { readPayout } from '../lib/payout.js';
 import { REGIONS, TYPES } from '../lib/roomRules.js';
 import { MAX_AREAS } from '../lib/roomAlerts.js';
 
-const router = Router();
+const router = checkIds(Router());
 router.use(requireUser());
 
 // everything the Account page shows
