@@ -338,6 +338,10 @@
     transparent calc(var(--a3) + 1px)
   );
 }
+:root[data-theme='dark'] .pg-wait::after {
+  border: 3px solid rgba(92, 173, 198, 0.18);
+  border-top-color: #2f98b8;
+}
 /* ---------- pages/status.css ---------- */
 :root[data-theme='dark'] .st-card {
   color: #99c7d7;

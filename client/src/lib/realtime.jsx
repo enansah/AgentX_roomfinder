@@ -1,8 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { io } from 'socket.io-client';
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useAuth } from './auth.jsx';
 import { api } from './api.js';
-import CallWindow from '../components/CallWindow.jsx';
+import { lazyPage } from './lazyPage.js';
+// the call window loads only when a call starts
+const CallWindow = lazy(lazyPage(() => import('../components/CallWindow.jsx')));
 
 const LiveContext = createContext(null);
 
@@ -38,10 +39,19 @@ export function LiveProvider({ children }) {
   // connect while signed in; reconnects on its own after a network drop
   useEffect(() => {
     if (!user) return setSocket(null);
-    const s = io({ withCredentials: true });
-    setSocket(s);
+    // the socket code loads only once someone is signed in
+    let s = null;
+    let gone = false;
+    import('socket.io-client').then(({ io }) => {
+      if (gone) return;
+      s = io({ withCredentials: true });
+      setSocket(s);
+    });
     refreshUnread();
-    return () => s.disconnect();
+    return () => {
+      gone = true;
+      s?.disconnect();
+    };
   }, [user, refreshUnread]);
 
   // new messages from others bump the unread count (the chat page marks them read)
@@ -257,7 +267,11 @@ export function LiveProvider({ children }) {
     <LiveContext.Provider value={{ socket, unread, refreshUnread, startCall, inCall: !!call }}>
       {children}
       <audio ref={audio} autoPlay playsInline hidden />
-      {call && <CallWindow call={call} {...actions} />}
+      {call && (
+        <Suspense fallback={null}>
+          <CallWindow call={call} {...actions} />
+        </Suspense>
+      )}
     </LiveContext.Provider>
   );
 }

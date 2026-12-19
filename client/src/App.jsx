@@ -1,44 +1,137 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Outlet, useLocation } from 'react-router-dom';
 import { AuthProvider, RequireUser, useAuth, hasRole } from './lib/auth.jsx';
 import { ToastProvider } from './lib/toast.jsx';
 import { ThemeProvider } from './lib/theme.jsx';
 import { LiveProvider } from './lib/realtime.jsx';
-import Status from './pages/Status.jsx';
-import Welcome from './pages/Welcome.jsx';
-import FindRooms from './pages/rooms/FindRooms.jsx';
-import TenantRoom from './pages/rooms/TenantRoom.jsx';
-import SignIn from './pages/auth/SignIn.jsx';
-import JoinLandlord from './pages/auth/JoinLandlord.jsx';
-import LandlordLayout from './layouts/LandlordLayout.jsx';
-import LandlordHome from './pages/landlord/LandlordHome.jsx';
-import BoostRoom from './pages/landlord/BoostRoom.jsx';
-import Plan from './pages/landlord/Plan.jsx';
-import MyRooms from './pages/landlord/MyRooms.jsx';
-import AddRoom from './pages/landlord/AddRoom.jsx';
-import RoomPage from './pages/landlord/RoomPage.jsx';
-import Account from './pages/landlord/Account.jsx';
-import Verify from './pages/landlord/Verify.jsx';
-import Tenants from './pages/landlord/Tenants.jsx';
-import AddTenant from './pages/landlord/AddTenant.jsx';
-import TenantView from './pages/landlord/TenantView.jsx';
-import RentHelp from './pages/help/RentHelp.jsx';
-import MyRent from './pages/tenant/MyRent.jsx';
-import Saved from './pages/tenant/Saved.jsx';
-import ChatsPage from './pages/chat/ChatsPage.jsx';
-import HostelWelcome from './pages/hostels/HostelWelcome.jsx';
-import ListHostel from './pages/hostels/ListHostel.jsx';
-import HostelSignIn from './pages/hostels/HostelSignIn.jsx';
-import HostelJoin from './pages/hostels/HostelJoin.jsx';
-import StudentDash from './pages/hostels/StudentDash.jsx';
-import HostelPage from './pages/hostels/HostelPage.jsx';
-import HostelApprove from './pages/hostels/HostelApprove.jsx';
-import HostelFind from './pages/hostels/HostelFind.jsx';
-import HostelDash from './pages/hostels/HostelDash.jsx';
-import StaffSite from './pages/staff/StaffSite.jsx';
-import Partners from './pages/partners/Partners.jsx';
-import JoinCode from './pages/partners/JoinCode.jsx';
-import InfoPage from './pages/InfoPage.jsx';
+import { lazyPage, prefetch, whenIdle } from './lib/lazyPage.js';
+
+// Every page loads as its own part when it is first opened (code splitting); a small spinner shows meanwhile
+const LOAD = {
+  Status: () => import('./pages/Status.jsx'),
+  Welcome: () => import('./pages/Welcome.jsx'),
+  FindRooms: () => import('./pages/rooms/FindRooms.jsx'),
+  TenantRoom: () => import('./pages/rooms/TenantRoom.jsx'),
+  SignIn: () => import('./pages/auth/SignIn.jsx'),
+  JoinLandlord: () => import('./pages/auth/JoinLandlord.jsx'),
+  LandlordLayout: () => import('./layouts/LandlordLayout.jsx'),
+  LandlordHome: () => import('./pages/landlord/LandlordHome.jsx'),
+  BoostRoom: () => import('./pages/landlord/BoostRoom.jsx'),
+  Plan: () => import('./pages/landlord/Plan.jsx'),
+  MyRooms: () => import('./pages/landlord/MyRooms.jsx'),
+  AddRoom: () => import('./pages/landlord/AddRoom.jsx'),
+  RoomPage: () => import('./pages/landlord/RoomPage.jsx'),
+  Account: () => import('./pages/landlord/Account.jsx'),
+  Verify: () => import('./pages/landlord/Verify.jsx'),
+  Tenants: () => import('./pages/landlord/Tenants.jsx'),
+  AddTenant: () => import('./pages/landlord/AddTenant.jsx'),
+  TenantView: () => import('./pages/landlord/TenantView.jsx'),
+  RentHelp: () => import('./pages/help/RentHelp.jsx'),
+  MyRent: () => import('./pages/tenant/MyRent.jsx'),
+  Saved: () => import('./pages/tenant/Saved.jsx'),
+  ChatsPage: () => import('./pages/chat/ChatsPage.jsx'),
+  HostelWelcome: () => import('./pages/hostels/HostelWelcome.jsx'),
+  ListHostel: () => import('./pages/hostels/ListHostel.jsx'),
+  HostelSignIn: () => import('./pages/hostels/HostelSignIn.jsx'),
+  HostelJoin: () => import('./pages/hostels/HostelJoin.jsx'),
+  StudentDash: () => import('./pages/hostels/StudentDash.jsx'),
+  HostelPage: () => import('./pages/hostels/HostelPage.jsx'),
+  HostelApprove: () => import('./pages/hostels/HostelApprove.jsx'),
+  HostelFind: () => import('./pages/hostels/HostelFind.jsx'),
+  HostelDash: () => import('./pages/hostels/HostelDash.jsx'),
+  StaffSite: () => import('./pages/staff/StaffSite.jsx'),
+  Partners: () => import('./pages/partners/Partners.jsx'),
+  JoinCode: () => import('./pages/partners/JoinCode.jsx'),
+  InfoPage: () => import('./pages/InfoPage.jsx'),
+};
+function PageWait() {
+  return <div className="pg-wait" aria-hidden="true" />;
+}
+const page = (load) => {
+  const Lazy = lazy(lazyPage(load));
+  return function Page(props) {
+    return (
+      <Suspense fallback={<PageWait />}>
+        <Lazy {...props} />
+      </Suspense>
+    );
+  };
+};
+const Status = page(LOAD.Status);
+const Welcome = page(LOAD.Welcome);
+const FindRooms = page(LOAD.FindRooms);
+const TenantRoom = page(LOAD.TenantRoom);
+const SignIn = page(LOAD.SignIn);
+const JoinLandlord = page(LOAD.JoinLandlord);
+const LandlordLayout = page(LOAD.LandlordLayout);
+const LandlordHome = page(LOAD.LandlordHome);
+const BoostRoom = page(LOAD.BoostRoom);
+const Plan = page(LOAD.Plan);
+const MyRooms = page(LOAD.MyRooms);
+const AddRoom = page(LOAD.AddRoom);
+const RoomPage = page(LOAD.RoomPage);
+const Account = page(LOAD.Account);
+const Verify = page(LOAD.Verify);
+const Tenants = page(LOAD.Tenants);
+const AddTenant = page(LOAD.AddTenant);
+const TenantView = page(LOAD.TenantView);
+const RentHelp = page(LOAD.RentHelp);
+const MyRent = page(LOAD.MyRent);
+const Saved = page(LOAD.Saved);
+const ChatsPage = page(LOAD.ChatsPage);
+const HostelWelcome = page(LOAD.HostelWelcome);
+const ListHostel = page(LOAD.ListHostel);
+const HostelSignIn = page(LOAD.HostelSignIn);
+const HostelJoin = page(LOAD.HostelJoin);
+const StudentDash = page(LOAD.StudentDash);
+const HostelPage = page(LOAD.HostelPage);
+const HostelApprove = page(LOAD.HostelApprove);
+const HostelFind = page(LOAD.HostelFind);
+const HostelDash = page(LOAD.HostelDash);
+const StaffSite = page(LOAD.StaffSite);
+const Partners = page(LOAD.Partners);
+const JoinCode = page(LOAD.JoinCode);
+const InfoPage = page(LOAD.InfoPage);
+
+// fetch a page's part as soon as a link to it is pointed at or touched, so it opens at once
+const AHEAD = [
+  ['/rooms', [LOAD.FindRooms, LOAD.TenantRoom]],
+  ['/saved', [LOAD.Saved]],
+  ['/sign-in', [LOAD.SignIn]],
+  ['/landlord/join', [LOAD.JoinLandlord]],
+  ['/landlord', [LOAD.LandlordLayout, LOAD.LandlordHome]],
+  ['/hostels/find', [LOAD.HostelFind, LOAD.HostelPage]],
+  ['/hostels/list', [LOAD.ListHostel]],
+  ['/hostels/sign-in', [LOAD.HostelSignIn]],
+  ['/hostels/join', [LOAD.HostelJoin]],
+  ['/hostels', [LOAD.HostelWelcome]],
+  ['/h/', [LOAD.HostelPage]],
+  ['/chats', [LOAD.LandlordLayout, LOAD.ChatsPage]],
+  ['/rent', [LOAD.LandlordLayout, LOAD.MyRent]],
+  ['/partners', [LOAD.Partners]],
+  ['/staff', [LOAD.StaffSite]],
+];
+for (const p of ['/about', '/faq', '/terms', '/privacy', '/refunds', '/contact']) AHEAD.push([p, [LOAD.InfoPage]]);
+function aheadFor(path) {
+  const hit = AHEAD.find(([p]) => path === p || path.startsWith(p.endsWith('/') ? p : p + '/'));
+  hit?.[1].forEach(prefetch);
+}
+if (typeof window !== 'undefined') {
+  const onPoint = (e) => {
+    const a = e.target.closest?.('a[href]');
+    if (a && a.origin === window.location.origin) aheadFor(a.pathname);
+  };
+  window.addEventListener('pointerover', onPoint, { passive: true });
+  window.addEventListener('touchstart', onPoint, { passive: true });
+  // when the page is quiet: the pages people usually open next from where they are
+  whenIdle(() => {
+    const here = window.location.pathname;
+    if (here === '/' || here === '/join') [LOAD.FindRooms, LOAD.TenantRoom, LOAD.SignIn].forEach(prefetch);
+    else if (here === '/hostels') [LOAD.HostelFind, LOAD.HostelPage].forEach(prefetch);
+    else if (here.startsWith('/rooms')) [LOAD.TenantRoom, LOAD.SignIn].forEach(prefetch);
+  });
+}
+
 import { usePullRefresh } from './lib/pullRefresh.jsx';
 import { onStaffHost, STAFF_URL, onPartnersHost, PARTNERS_URL, mainUrl } from './lib/site.js';
 
