@@ -1,4 +1,5 @@
-AGENTX app icons (stand-ins until the real logo is ready)
+AGENTX app icons: the 3D orange X on teal, lit from the top right.
+Source: scripts/app-icon.html (screenshot it at 1024x1024), then: python scripts/make-icons.py that-screenshot.png
 
 Replace these files with your own, keeping the same names and sizes (PNG, square):
   icon-192.png            192 x 192   Android home screen and app list

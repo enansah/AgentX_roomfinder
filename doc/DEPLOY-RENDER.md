@@ -153,7 +153,7 @@ Set these on Render under **agentx → Environment**. Names only are listed here
 | ★ `CLOUDINARY_URL` | Where uploaded photos and ID pictures are kept | Cloudinary console → API environment variable (`cloudinary://…`). Secret. See section 7. |
 | ★ `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Phone alerts | Make them once with `npx web-push generate-vapid-keys` on your PC. Use the **same** pair everywhere, so phones that turned alerts on keep getting them. Keep the private key secret. |
 | ★ `CLOUDFLARE_TURN_KEY_ID`, `CLOUDFLARE_TURN_API_TOKEN` | Relay for the free internet calls | See section 7a. Without them calls still work on most Wi-Fi but often fail on mobile data. Keep the token secret. |
-| `PHONE_CALLS` | Leave empty | Ringing a landlord's normal phone with call credit is off (no real voice provider yet): credit can't be bought and the option is hidden. |
+| `SENTRY_DSN`, `VITE_SENTRY_DSN` | Error tracking (Sentry) | See section 7b. Empty = off. The same DSN works for both. `VITE_SENTRY_DSN` only takes effect after the next deploy. |
 | `VAPID_SUBJECT` | Contact for phone alerts | `mailto:support@myagentxrent.com` |
 | `AI_PROVIDERS` | Order the AI search tries its providers in | Default: `groq,gemini,cerebras,openrouter,anthropic` |
 | `GROQ_API_KEY`, `GEMINI_API_KEY`, `CEREBRAS_API_KEY`, `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY` | AI search keys | Each provider's dashboard. One is enough, and any that have a key are tried in order. Empty means the AI search falls back to plain search. |
@@ -233,6 +233,24 @@ Calls between a tenant and a landlord go phone-to-phone over the internet and ar
 **Cost:** the first 1,000 GB are free, then $0.05 per GB. A voice call uses about 0.5 MB a minute through the relay, and only calls that can't connect directly use it at all, so that's tens of thousands of call hours. Cloudflare's dashboard shows what's used.
 
 **If calls still fail:** the Render logs show `[calls] the Cloudflare relay did not answer: …` when the key is wrong.
+
+## 7b. Error tracking (Sentry) and an uptime check (UptimeRobot)
+
+**Sentry** emails you when something breaks on the server or in someone's browser, with where in the code it happened. It is off until the keys are set. Nothing personal is sent: no IP addresses, phone numbers, emails, message text or what people typed.
+
+1. Sign up at **sentry.io** (the free Developer plan: 5,000 errors a month).
+2. Create a project: platform **Node.js**, name it `agentx`.
+3. Open **Settings → Projects → agentx → Client Keys (DSN)** and copy the DSN (`https://…@….ingest.sentry.io/…`).
+4. On Render: **agentx → Environment**, set `SENTRY_DSN` and `VITE_SENTRY_DSN` to that DSN. Save; it takes effect after the deploy that follows.
+5. In Sentry, **Settings → Security & Privacy**: turn on **Prevent Storing of IP Addresses** and keep **Data Scrubber** on.
+
+**UptimeRobot** checks every 5 minutes that the site and its database answer, and emails you when they don't.
+
+1. Sign up at **uptimerobot.com** (free).
+2. **Add New Monitor**: type **HTTP(s)**, name `AGENTX`, URL `https://myagentxrent.com/api/health/full`, interval **5 minutes**. Save.
+3. It answers 200 when all is well and 503 when the database doesn't answer. (Render's own check uses `/api/health`, which stays 200 while the database is slow, so a slow database never restarts the server.)
+
+On the free Render plan the server sleeps after 15 minutes with no visitors; the 5-minute check also keeps it awake.
 
 ## 8. Good to know
 

@@ -6,6 +6,7 @@ import Arcs from '../../components/Arcs.jsx';
 import LegalBox from '../../components/LegalBox.jsx';
 import AppearanceBox from '../../components/AppearanceBox.jsx';
 import AppearanceCard from '../../components/AppearanceCard.jsx';
+import LegalCard from '../../components/LegalCard.jsx';
 import SignOutAsk from '../../components/SignOutAsk.jsx';
 import PhoneAlerts from '../../components/PhoneAlerts.jsx';
 import { OtpBoxes } from '../staff/StaffSignIn.jsx';
@@ -97,7 +98,7 @@ export default function Partners() {
 
   return (
     <div className="mp2-page">
-      <Arcs />
+      {!d && <Arcs />}
       <div className="mp2-frame">
         <div className={'mp2-top' + (d ? '' : ' cover')}>
           <span className="mp2-brand">
@@ -353,6 +354,8 @@ function Pages({ d, tab, go }) {
           </div>
           {/* theme and text size on this device: drops down from its heading */}
           <AppearanceCard className="card mp2-card" />
+          {/* the marketers' terms of use and privacy policy */}
+          <LegalCard who="marketer" className="card mp2-card" />
         </div>
       )}
 

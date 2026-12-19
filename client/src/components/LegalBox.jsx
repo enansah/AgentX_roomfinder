@@ -10,12 +10,16 @@ import {
   MANAGER_PRIVACY,
   STUDENT_TERMS,
   STUDENT_PRIVACY,
-  MARKETER_TERMS,
-  MARKETER_PRIVACY,
   LEGAL_DATE,
 } from '../lib/legal.js';
 
-// Terms of use and Privacy policy pop-up, with a tab for each. start: 'terms' or 'privacy'; who: 'landlord', 'renter', 'manager', 'student' (hostels) or 'marketer'
+// the marketers' and staff's words load only when asked for, so they stay off the public pages and apps
+const LATER = {
+  marketer: () => import('../lib/legalMarketer.js').then((m) => [m.MARKETER_TERMS, m.MARKETER_PRIVACY, 'For marketers']),
+  staff: () => import('../lib/legalStaff.js').then((m) => [m.STAFF_TERMS, m.STAFF_PRIVACY, 'For AGENTX staff']),
+};
+
+// Terms of use and Privacy policy pop-up, with a tab for each. start: 'terms' or 'privacy'; who: 'landlord', 'renter', 'manager', 'student' (hostels), 'marketer' or 'staff'
 export default function LegalBox({ start = 'terms', who = 'landlord', onClose }) {
   // phone Back closes it
   useBack(onClose);
@@ -25,9 +29,12 @@ export default function LegalBox({ start = 'terms', who = 'landlord', onClose })
     renter: [RENTER_TERMS, RENTER_PRIVACY, 'For renters'],
     manager: [MANAGER_TERMS, MANAGER_PRIVACY, 'For hostel managers'],
     student: [STUDENT_TERMS, STUDENT_PRIVACY, 'For students'],
-    marketer: [MARKETER_TERMS, MARKETER_PRIVACY, 'For marketers'],
   };
-  const set = SETS[who] || SETS.landlord;
+  const [later, setLater] = useState(null);
+  useEffect(() => {
+    if (LATER[who]) LATER[who]().then(setLater, () => {});
+  }, [who]);
+  const set = LATER[who] ? later || [[], [], ''] : SETS[who] || SETS.landlord;
   const secs = tab === 'terms' ? set[0] : set[1];
   const title = tab === 'terms' ? 'Terms of use' : 'Privacy policy';
 

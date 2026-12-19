@@ -6,6 +6,7 @@ import Logo from '../../components/Logo.jsx';
 import SignOutAsk from '../../components/SignOutAsk.jsx';
 import PhoneAlerts from '../../components/PhoneAlerts.jsx';
 import AppearanceCard from '../../components/AppearanceCard.jsx';
+import LegalCard from '../../components/LegalCard.jsx';
 import { api } from '../../lib/api.js';
 import { shortName } from '../../lib/names.js';
 import { useToast } from '../../lib/toast.jsx';
@@ -945,6 +946,7 @@ function Dash({ d, reload }) {
                   </div>
                 </div>
                 <AppearanceCard className="hs-card" />
+                <LegalCard who="student" className="hs-card" />
                 </div>
                 <div className="hs-card np-hs">
                   <div className="np-h">

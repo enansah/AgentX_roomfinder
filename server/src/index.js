@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import cors from 'cors';
+import { report } from './lib/sentry.js';
 import health from './routes/health.js';
 import site from './routes/site.js';
 import auth from './routes/auth.js';
@@ -20,7 +21,6 @@ import requests from './routes/requests.js';
 import join from './routes/join.js';
 import rent from './routes/rent.js';
 import chats from './routes/chats.js';
-import credit from './routes/credit.js';
 import calls from './routes/calls.js';
 import hostels from './routes/hostels.js';
 import student from './routes/student.js';
@@ -83,7 +83,6 @@ app.use('/api/landlord/requests', requests);
 app.use('/api/join', join);
 app.use('/api/rent', rent);
 app.use('/api/chats', chats);
-app.use('/api/credit', credit);
 app.use('/api/calls', calls);
 app.use('/api/hostels', hostels);
 app.use('/api/student', student);
@@ -134,6 +133,7 @@ app.use((err, req, res, next) => {
   // a value the database can't read as a number or date (bad IDs in addresses are caught earlier, in lib/ids.js)
   if (err.code === '22P02' || err.code === '22003' || err.code === '22007' || err.code === '22008') return res.status(400).json({ error: 'Something in that is not right. Check it and try again.' });
   console.error(err);
+  report(err); // error tracking, when SENTRY_DSN is set
   res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
 });
 

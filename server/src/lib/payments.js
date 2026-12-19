@@ -123,7 +123,7 @@ export async function startPayment({
     });
     const st = out.data?.status;
     if (!out.status || st === 'failed') await failPayment(ref, reasonOf(out.data?.gateway_response || out.message));
-    else if (st === 'success') await settle(ref);
+    else if (st === 'success' && paidInFull(rows[0], out.data)) await settle(ref);
     else if (st === 'send_otp') waitForOtp(ref);
   } else if (sim === 'otp') waitForOtp(ref);
   return rows[0];
@@ -134,6 +134,13 @@ async function failPayment(ref, reason) {
 }
 
 // mark paid (even after Cancel: the provider confirmed the money), then add what was bought, only once
+// the provider's word that money came in counts only when it is in cedis and the full amount we asked for
+export function paidInFull(p, data) {
+  const ok = !!p && data?.currency === 'GHS' && Number(data?.amount) === Math.round(Number(p.total) * 100);
+  if (p && !ok) console.warn(`payment ${p.ref}: not settled, the provider sent ${data?.currency} ${data?.amount}`);
+  return ok;
+}
+
 export async function settle(ref) {
   const db = await pool.connect();
   let tell = null;
@@ -186,12 +193,7 @@ export async function settle(ref) {
         else await db.query('update hostels set sms_extra = sms_extra + $2 where id = $1', [p.hostel_id, p.qty]);
         plan = p;
       } else if (p.purpose === 'credit') {
-        // a pack of call credit minutes, good for 30 days
-        await db.query("insert into call_credits (user_id, minutes, expires_at, payment_id) values ($1, $2, now() + interval '30 days', $3)", [
-          p.user_id,
-          p.qty,
-          p.id,
-        ]);
+        // old call credit (phone calls were removed): nothing to add, so it never turns into SMS
       } else {
         await db.query('update users set sms_extra = sms_extra + $2 where id = $1', [p.user_id, p.qty]);
       }
@@ -298,8 +300,9 @@ export async function refresh(p) {
   else if (KEY) {
     const out = await provider('/transaction/verify/' + encodeURIComponent(p.ref));
     const st = out.data?.status;
-    if (st === 'success') await settle(p.ref);
-    else if (st === 'failed' || st === 'abandoned' || st === 'reversed') await failPayment(p.ref, reasonOf(out.data?.gateway_response || st));
+    if (st === 'success') {
+      if (paidInFull(p, out.data)) await settle(p.ref);
+    } else if (st === 'failed' || st === 'abandoned' || st === 'reversed') await failPayment(p.ref, reasonOf(out.data?.gateway_response || st));
   } else if (!LIVE && Date.now() - new Date(p.created_at).getTime() > 3000) {
     if (!p.sim) await settle(p.ref);
     else if (p.sim !== 'check') await failPayment(p.ref, p.sim);
@@ -324,8 +327,9 @@ export async function submitOtp(p, code) {
     const st = out.data?.status;
     if (out.status && st && st !== 'send_otp') {
       otpWait.delete(p.ref);
-      if (st === 'success') await settle(p.ref);
-      else if (st === 'failed') await failPayment(p.ref, reasonOf(out.data?.gateway_response || out.message));
+      if (st === 'success') {
+        if (paidInFull(p, out.data)) await settle(p.ref);
+      } else if (st === 'failed') await failPayment(p.ref, reasonOf(out.data?.gateway_response || out.message));
       return {}; // otherwise the MoMo prompt comes next
     }
   } else if (code === '123456') {

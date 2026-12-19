@@ -3,6 +3,7 @@ import Icon from '../../components/Icon.jsx';
 import PwInput from './PwInput.jsx';
 import Logo from '../../components/Logo.jsx';
 import Arcs from '../../components/Arcs.jsx';
+import LegalBox from '../../components/LegalBox.jsx';
 import CodeBoxes from '../../components/CodeBoxes.jsx';
 import { useIconPop } from '../../lib/iconPop.js';
 import { api } from '../../lib/api.js';
@@ -96,6 +97,7 @@ export default function StaffSignIn({ onIn, wait }) {
     return was;
   });
   const [busy, setBusy] = useState(false);
+  const [legal, setLegal] = useState(''); // the staff terms or privacy pop-up
   const set = (k) => (e) => setF({ ...f, [k]: k === 'phone' ? typePhone(e.target.value) : k === 'invite' ? typeInvite(e.target.value) : e.target.value });
 
   // the manager's reset link opens straight on "a new password"; drop it from the address
@@ -298,6 +300,21 @@ export default function StaffSignIn({ onIn, wait }) {
           </>
         )}
 
+        {/* set up and sign in: the staff terms, in a pop-up so the form stays filled */}
+        {((mode === 'up' && step === 2) || (mode === 'in' && step === 0)) && (
+          <span className="sx-terms">
+            {mode === 'up' ? 'By creating your account you agree to the ' : 'By signing in you agree to the '}
+            <button type="button" className="agree-link" onClick={() => setLegal('terms')}>
+              staff terms
+            </button>{' '}
+            and{' '}
+            <button type="button" className="agree-link" onClick={() => setLegal('privacy')}>
+              privacy policy
+            </button>
+            .
+          </span>
+        )}
+
         {/* reset: the new password */}
         {mode === 'reset' && step === 2 && (
           <>
@@ -393,6 +410,7 @@ export default function StaffSignIn({ onIn, wait }) {
           {SWITCH[mode][0]} <button onClick={() => goMode(mode === 'in' ? 'up' : 'in')}>{SWITCH[mode][1]}</button>
         </div>
       </div>
+      {legal && <LegalBox start={legal} who="staff" onClose={() => setLegal('')} />}
     </div>
   );
 }

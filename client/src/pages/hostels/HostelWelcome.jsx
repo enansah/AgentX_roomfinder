@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import Logo from '../../components/Logo.jsx';
-import Arcs from '../../components/Arcs.jsx';
 import { useAuth } from '../../lib/auth.jsx';
 import { toHomes as switchHomes } from '../../lib/sides.js';
 import { api } from '../../lib/api.js';
@@ -164,7 +163,6 @@ export default function HostelWelcome() {
   return (
     <div className="hs-root">
       <div className="hsw">
-        <Arcs />
         <div className="hsw-dots" />
         {/* logo, Homes/Hostels switch and Manager sign in */}
         <div className="hsw-top">
@@ -403,7 +401,7 @@ export default function HostelWelcome() {
             )}
           </div>
           {/* About, FAQ, the policies and Contact */}
-          <SiteFooter />
+          <SiteFooter who="student" />
         </div>
       </div>
     </div>

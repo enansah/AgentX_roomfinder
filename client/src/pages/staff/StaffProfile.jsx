@@ -3,6 +3,7 @@ import Icon from '../../components/Icon.jsx';
 import PwInput from './PwInput.jsx';
 import AppearanceCard from '../../components/AppearanceCard.jsx';
 import PhoneAlerts from '../../components/PhoneAlerts.jsx';
+import LegalCard from '../../components/LegalCard.jsx';
 import { api } from '../../lib/api.js';
 import { useToast } from '../../lib/toast.jsx';
 import { uploadFile } from '../../lib/upload.js';
@@ -240,13 +241,24 @@ export default function StaffProfile({ me, setMe, toggleAway, askOut }) {
             )}
           </div>
 
-          <div className="card spf-det spf-pa">
-            <h3 className="h3">Alerts</h3>
-            <p className="spf-pa-s">New help chats when nobody has the staff site open, and your payouts.</p>
+          {/* phone alerts: laid out like the Password card */}
+          <div className="card spf-pw">
+            <div className="ap-in-h">
+              <span className="ap-in-ic">
+                <Icon name="bell" />
+              </span>
+              <span>
+                <b>Alerts</b>
+                <small>New help chats when nobody has the staff site open, and your payouts.</small>
+              </span>
+            </div>
             <PhoneAlerts as="staff" url="/chat" />
           </div>
 
           <AppearanceCard />
+
+          {/* the staff terms and privacy policy (only on the staff site) */}
+          <LegalCard who="staff" className="card spf-pw" sub="The rules for working at AGENTX, and what we keep about you." />
 
           <button className="btn sec spf-out" onClick={askOut}>
             <Icon name="logout" size={18} />

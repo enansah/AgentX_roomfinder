@@ -1,0 +1,81 @@
+<!doctype html>
+<!-- AGENTX app icon source: a 3D orange X with round knobbed ends on teal, lit from the top right. Screenshot at 1024x1024 (scripts/make-icons.py makes the sizes) -->
+<html>
+<head>
+<style>
+  html, body { margin: 0; width: 1024px; height: 1024px; overflow: hidden; background: #083f52; }
+  /* ?mask=1: full-bleed square for the maskable icon; otherwise the same square (phones round the corners) */
+  .bg {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 88% 8%, rgba(255, 255, 255, 0.55) 0%, rgba(160, 230, 245, 0.28) 16%, rgba(21, 146, 184, 0.12) 38%, transparent 60%),
+      linear-gradient(210deg, #1aa0c4 0%, #0e6e8c 40%, #0a5269 72%, #073848 100%);
+  }
+  svg { position: absolute; inset: 0; }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<svg id="x" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <!-- front face: bright where the light hits (top right), deeper orange away from it -->
+    <linearGradient id="face" gradientUnits="userSpaceOnUse" x1="820" y1="200" x2="240" y2="820">
+      <stop offset="0" stop-color="#ffd08a" />
+      <stop offset="0.35" stop-color="#ffa53d" />
+      <stop offset="0.75" stop-color="#f08a24" />
+      <stop offset="1" stop-color="#c9661a" />
+    </linearGradient>
+    <!-- the sides (depth): darker burnt orange -->
+    <linearGradient id="side" gradientUnits="userSpaceOnUse" x1="800" y1="220" x2="220" y2="840">
+      <stop offset="0" stop-color="#c76419" />
+      <stop offset="1" stop-color="#7d3a0c" />
+    </linearGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="4" /></filter>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="22" />
+    </filter>
+  </defs>
+</svg>
+<script>
+  // two arms of the X, each thin in the middle and ending in a round knob (from Emmanuel's sketch);
+  // the 3D depth is the same arms drawn many times, stepping down-left (away from the light)
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.getElementById('x');
+  const C = 512, L = 258, R = 92, E = 89, M = 60, D = 34, A = 38; // centre, half length, knob radius, neck at the knob, waist, depth, angle
+  const el = (tag, attrs) => {
+    const e = document.createElementNS(ns, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  };
+  // one arm, upright, then turned; the waist curve is a quadratic so it narrows smoothly to M in the middle
+  const arm = (ang, dx, dy, fill) => {
+    const q = 2 * M - E; // control point that gives a waist of M
+    const x = C + dx, y = C + dy;
+    const g = el('g', { transform: `rotate(${ang} ${x} ${y})`, fill });
+    g.appendChild(el('path', { d: `M${x - E} ${y - L} Q${x - q} ${y} ${x - E} ${y + L} L${x + E} ${y + L} Q${x + q} ${y} ${x + E} ${y - L} Z` }));
+    g.appendChild(el('circle', { cx: x, cy: y - L, r: R }));
+    g.appendChild(el('circle', { cx: x, cy: y + L, r: R }));
+    return g;
+  };
+  const g = (kids, attrs = {}) => {
+    const e = el('g', attrs);
+    kids.forEach((k) => e.appendChild(k));
+    svg.appendChild(e);
+    return e;
+  };
+  // soft shadow on the teal, down-left
+  g([arm(-A, -D - 26, D + 40, '#021c25'), arm(A, -D - 26, D + 40, '#021c25')], { filter: 'url(#shadow)', opacity: 0.55 });
+  // depth
+  for (let i = D; i > 0; i -= 1) g([arm(-A, -i, i, 'url(#side)'), arm(A, -i, i, 'url(#side)')]);
+  // a bright rim on the top-right edges where the light hits, then the front face
+  g([arm(-A, 4, -4, '#ffe2b4'), arm(A, 4, -4, '#ffe2b4')]);
+  g([arm(-A, 0, 0, 'url(#face)'), arm(A, 0, 0, 'url(#face)')]);
+  // a small shine on each knob, on its top-right side where the light falls (the dots in the sketch)
+  const rad = (d) => (d * Math.PI) / 180;
+  for (const a of [-A, A]) for (const s of [-1, 1]) {
+    const cx = C + s * -Math.sin(rad(a)) * L * -1, cy = C + s * -Math.cos(rad(a)) * L;
+    g([el('ellipse', { cx: cx + 30, cy: cy - 30, rx: 26, ry: 16, transform: `rotate(-45 ${cx + 30} ${cy - 30})`, fill: '#fff', opacity: 0.55 })], { filter: 'url(#soft)' });
+  }
+</script>
+</body>
+</html>

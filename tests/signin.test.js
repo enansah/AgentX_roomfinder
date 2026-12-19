@@ -1,0 +1,84 @@
+// Signing in with a phone number and a 6-digit code (server/src/routes/auth.js)
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import express from 'express';
+import request from 'supertest';
+
+const db = vi.hoisted(() => ({}));
+vi.mock('../server/src/db.js', async () => {
+  const { fakeDb } = await import('./fakeDb.js');
+  Object.assign(db, fakeDb());
+  return { query: (...a) => db.query(...a), pool: { connect: (...a) => db.pool.connect(...a) }, dbIsUp: async () => true };
+});
+vi.mock('../server/src/lib/sms.js', () => ({ sendSms: vi.fn(async () => ({ ok: true })) }));
+
+const { default: auth } = await import('../server/src/routes/auth.js');
+const { hash } = await import('../server/src/lib/session.js');
+
+const PHONE = '0241234567';
+const app = express().use(express.json()).use('/api/auth', auth);
+
+// one code in the database, as sendCode would have saved it
+function codeRow(code, extra = {}) {
+  return { id: 1, code_hash: hash(PHONE + ':' + code), attempts: 0, expired: false, ...extra };
+}
+
+beforeEach(() => {
+  db.reset();
+  db.on(/select id from users where phone/, () => [{ id: 7 }]);
+  db.on(/select id, phone, name, role, photo_url, verified from users/, () => [{ id: 7, phone: PHONE, name: 'Ama Mensah', role: 'tenant', verified: true }]);
+});
+
+describe('sign in', () => {
+  it('signs in with the right code and sets the sign-in cookie', async () => {
+    db.on(/from login_codes where phone = \$1 and purpose/, () => [codeRow('123456')]);
+    const res = await request(app).post('/api/auth/verify').send({ phone: PHONE, purpose: 'signin', code: '123456' });
+    expect(res.status).toBe(200);
+    expect(res.body.user.id).toBe(7);
+    expect(res.headers['set-cookie']?.join(';')).toMatch(/agx_sid=[^;]+; .*HttpOnly/);
+    // the code is used up, and only the token's hash is saved
+    expect(db.seen.some((q) => /update login_codes set used_at/.test(q.sql))).toBe(true);
+    const saved = db.seen.find((q) => /insert into sessions/.test(q.sql));
+    expect(saved.params[0]).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('turns down a wrong code and counts the try', async () => {
+    db.on(/from login_codes where phone = \$1 and purpose/, () => [codeRow('123456')]);
+    const res = await request(app).post('/api/auth/verify').send({ phone: PHONE, purpose: 'signin', code: '654321' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/not right/);
+    expect(res.headers['set-cookie']).toBeUndefined();
+    expect(db.seen.some((q) => /attempts = attempts \+ 1/.test(q.sql))).toBe(true);
+  });
+
+  it('turns down an expired code', async () => {
+    db.on(/from login_codes where phone = \$1 and purpose/, () => [codeRow('123456', { expired: true })]);
+    const res = await request(app).post('/api/auth/verify').send({ phone: PHONE, purpose: 'signin', code: '123456' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/expired/);
+  });
+
+  it('locks the code after too many wrong tries, even when the right one comes', async () => {
+    db.on(/from login_codes where phone = \$1 and purpose/, () => [codeRow('123456', { attempts: 5 })]);
+    const res = await request(app).post('/api/auth/verify').send({ phone: PHONE, purpose: 'signin', code: '123456' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/Too many wrong tries/);
+    expect(res.headers['set-cookie']).toBeUndefined();
+  });
+
+  it('asks for 6 digits before looking anything up', async () => {
+    const res = await request(app).post('/api/auth/verify').send({ phone: PHONE, purpose: 'signin', code: '12' });
+    expect(res.status).toBe(400);
+    expect(db.seen.some((q) => /login_codes/.test(q.sql))).toBe(false);
+  });
+
+  it("won't send a sign-in code to a number with no account", async () => {
+    db.on(/select id from users where phone/, () => []);
+    const res = await request(app).post('/api/auth/code').send({ phone: PHONE, purpose: 'signin' });
+    expect(res.status).toBe(404);
+  });
+
+  it('only lets a signed-in device see who it is', async () => {
+    const res = await request(app).get('/api/auth/me');
+    expect(res.status).toBe(401);
+  });
+});

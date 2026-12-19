@@ -62,10 +62,10 @@ async function askClaude(p, system, user, maxTokens, timeoutMs) {
     return text;
   } catch (e) {
     // the package's own error kinds, most specific first; the key is never in these messages
-    if (e instanceof Anthropic.RateLimitError) throw new Error('rate limited');
-    if (e instanceof Anthropic.APIConnectionTimeoutError) throw Object.assign(new Error('too slow'), { name: 'TimeoutError' });
-    if (e instanceof Anthropic.APIConnectionError) throw new Error('no connection');
-    if (e instanceof Anthropic.APIError) throw new Error('status ' + e.status);
+    if (e instanceof Anthropic.RateLimitError) throw new Error('rate limited', { cause: e });
+    if (e instanceof Anthropic.APIConnectionTimeoutError) throw Object.assign(new Error('too slow', { cause: e }), { name: 'TimeoutError' });
+    if (e instanceof Anthropic.APIConnectionError) throw new Error('no connection', { cause: e });
+    if (e instanceof Anthropic.APIError) throw new Error('status ' + e.status, { cause: e });
     throw e;
   }
 }

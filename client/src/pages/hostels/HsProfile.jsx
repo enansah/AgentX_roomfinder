@@ -3,6 +3,7 @@ import PhoneAlerts from '../../components/PhoneAlerts.jsx';
 import Icon from '../../components/Icon.jsx';
 import CodeBoxes from '../../components/CodeBoxes.jsx';
 import AppearanceCard from '../../components/AppearanceCard.jsx';
+import LegalCard from '../../components/LegalCard.jsx';
 import { uploadFile } from '../../lib/upload.js';
 import { phoneOk, typePhone } from '../../lib/phone.js';
 import { hsFreeBeds, hsInitials } from '../../lib/hostels.js';
@@ -134,6 +135,7 @@ export function MeTab({ h, run, say, onEdit }) {
           <div className="hs-me2-side">
             <MarketerCard run={run} say={say} />
             <AppearanceCard className="hs-card" />
+            <LegalCard who="manager" className="hs-card" />
           </div>
         </div>
       )}
@@ -149,6 +151,8 @@ export function MeTab({ h, run, say, onEdit }) {
 
       {/* theme and text size on this device: drops down from its heading (the porter's is beside their card) */}
       {isMgr && <AppearanceCard className="hs-card" />}
+      {/* the hostel managers' terms of use and privacy policy */}
+      {isMgr && <LegalCard who="manager" className="hs-card" />}
     </>
   );
 }

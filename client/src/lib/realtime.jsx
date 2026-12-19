@@ -1,8 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 import { useAuth } from './auth.jsx';
-import { useToast } from './toast.jsx';
-import PaySheet from '../components/PaySheet.jsx';
 import { api } from './api.js';
 import CallWindow from '../components/CallWindow.jsx';
 
@@ -19,9 +17,6 @@ export function LiveProvider({ children }) {
   const [socket, setSocket] = useState(null);
   const [unread, setUnread] = useState(0);
   const [call, setCall] = useState(null);
-  const [buyFor, setBuyFor] = useState(null); // call credit sheet opened from a call: { chatId, who, sub, credit }
-  const say = useToast();
-  const phoneT = useRef([]);
   const callRef = useRef(null);
   const pc = useRef(null);
   const mic = useRef(null);
@@ -61,8 +56,6 @@ export function LiveProvider({ children }) {
   const hangUp = useCallback(() => {
     clearInterval(tick.current);
     clearTimeout(connectT.current);
-    phoneT.current.forEach(clearTimeout);
-    phoneT.current = [];
     pc.current?.close();
     pc.current = null;
     mic.current?.getTracks().forEach((t) => t.stop());
@@ -160,57 +153,11 @@ export function LiveProvider({ children }) {
     [socket, hangUp, loadIce],
   );
 
-  // the free call could not connect: say why, with Try again (calls are internet only, no call credit)
+  // the free call could not connect: say why, with Try again
   const offWith = useCallback(
     (why) => patch({ off: true, offWhy: why, phase: /offline|declined|noanswer/.test(why) ? 'Landlord unavailable' : 'Could not connect' }),
     [],
   );
-
-  // ring the landlord's normal phone with call credit (through the voice provider; a stand-in while developing)
-  const phoneCall = useCallback(
-    async ({ chatId, who, sub }) => {
-      hangUp();
-      setCall({ chatId, who, sub, out: true, kind: 'phone', phase: 'Calling their phone…', live: false, off: false, secs: 0, muted: false, speaker: false, size: 'card' });
-      try {
-        const r = await api('/credit/call', { method: 'POST', body: { chatId } });
-        patch({ phoneId: r.id, maxSecs: r.maxSecs });
-        phoneT.current.push(setTimeout(() => patch({ phase: 'Ringing…' }), 1200));
-        phoneT.current.push(
-          setTimeout(() => {
-            patch({ live: true, secs: 0 });
-            tick.current = setInterval(() => setCall((c) => (c && c.live ? { ...c, secs: c.secs + 1 } : c)), 1000);
-          }, r.answerMs),
-        );
-      } catch (e) {
-        say(e.message);
-        setCall(null);
-      }
-    },
-    [hangUp, say],
-  );
-
-  // end a phone call: the server counts the minutes used
-  const endPhone = useCallback(
-    async (msg) => {
-      const c = callRef.current;
-      ended();
-      if (!c?.phoneId) return;
-      try {
-        const r = await api('/credit/call/' + c.phoneId + '/end', { method: 'POST' });
-        const usedText = r.used ? r.used + (r.used === 1 ? ' minute' : ' minutes') + ' of call credit used, ' + r.left + ' left.' : '';
-        const t = [msg || '', usedText].filter(Boolean).join(' ');
-        if (t) say(t);
-      } catch (e) {
-        say(e.message);
-      }
-    },
-    [ended, say],
-  );
-
-  // the credit runs out during a phone call
-  useEffect(() => {
-    if (call?.kind === 'phone' && call.live && call.maxSecs && call.secs >= call.maxSecs) endPhone('Your call credit ran out.');
-  }, [call, endPhone]);
 
   // call events from the server
   useEffect(() => {
@@ -281,7 +228,6 @@ export function LiveProvider({ children }) {
     },
     end: () => {
       const c = callRef.current;
-      if (c?.kind === 'phone') return endPhone();
       if (c?.callId) socket.emit('call:end', { callId: c.callId });
       ended();
     },
@@ -293,17 +239,6 @@ export function LiveProvider({ children }) {
       const c = callRef.current;
       setCall(null);
       setTimeout(() => startCall({ chatId: c.chatId, who: c.who, sub: c.sub }), 0);
-    },
-    phoneCall: () => {
-      const c = callRef.current;
-      phoneCall({ chatId: c.chatId, who: c.who, sub: c.sub });
-    },
-    // no credit yet: buy some, then ring straight away
-    getCredit: () => {
-      const c = callRef.current;
-      hangUp();
-      setCall(null);
-      setBuyFor({ chatId: c.chatId, who: c.who, sub: c.sub, credit: c.credit || 0 });
     },
     mute: () => {
       const m = !callRef.current.muted;
@@ -323,9 +258,6 @@ export function LiveProvider({ children }) {
       {children}
       <audio ref={audio} autoPlay playsInline hidden />
       {call && <CallWindow call={call} {...actions} />}
-      {buyFor && (
-        <PaySheet kind="credit" credit={buyFor.credit} then={buyFor.who} onClose={() => setBuyFor(null)} onPaid={() => (setBuyFor(null), phoneCall(buyFor))} />
-      )}
     </LiveContext.Provider>
   );
 }

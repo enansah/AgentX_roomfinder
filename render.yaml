@@ -51,6 +51,9 @@ services:
       # satellite map: a free ArcGIS key (developers.arcgis.com), allowed for a live business; empty = Esri's open test address
       - key: VITE_ARCGIS_KEY
         sync: false
+      # error tracking in the browser (sentry.io → the project's Client Keys (DSN)); empty = off. Not secret.
+      - key: VITE_SENTRY_DSN
+        sync: false
       # email
       - key: SMTP_HOST
         sync: false
@@ -90,6 +93,9 @@ services:
       - key: CLOUDFLARE_TURN_KEY_ID
         sync: false
       - key: CLOUDFLARE_TURN_API_TOKEN
+        sync: false
+      # error tracking on the server (sentry.io, the same DSN as VITE_SENTRY_DSN is fine); empty = off
+      - key: SENTRY_DSN
         sync: false
       # phone alerts
       - key: VAPID_PUBLIC_KEY

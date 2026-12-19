@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import Icon from '../components/Icon.jsx';
 import Logo from '../components/Logo.jsx';
-import Arcs from '../components/Arcs.jsx';
 
 // First visit: "What are you looking for?" Homes or Hostels. The logo starts big in the middle and flies to the top.
 export default function Choose({ onPick }) {
@@ -23,7 +22,6 @@ export default function Choose({ onPick }) {
 
   return (
     <div className="wchoose" ref={host}>
-      <Arcs />
       <div className="wc-dots" />
       <div className="wc-in">
         <span className="wc-logo" ref={logo}>

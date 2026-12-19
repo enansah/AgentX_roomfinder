@@ -15,7 +15,7 @@ const OFF = {
 };
 
 // The call window: a card in the corner, full screen, or a small strip. Drag it by the top bar.
-export default function CallWindow({ call: c, answer, decline, end, close, retry, mute, speaker, size, phoneCall, getCredit }) {
+export default function CallWindow({ call: c, answer, decline, end, close, retry, mute, speaker, size }) {
   const first = c.who.split(/\s+/)[0];
   const [pos, setPos] = useState(null);
   const box = useRef(null);
@@ -50,7 +50,7 @@ export default function CallWindow({ call: c, answer, decline, end, close, retry
           <i></i>
           <i></i>
         </span>
-        <span className="ctop-t">{c.kind === 'phone' ? 'Phone call' : 'AGENTX call'}</span>
+        <span className="ctop-t">AGENTX call</span>
         <button className="cwin" onClick={() => size('min')} aria-label="Make the call window small" title="Minimise">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" className="cwin-ic">
             <path d="M6 12h12" />
@@ -83,7 +83,7 @@ export default function CallWindow({ call: c, answer, decline, end, close, retry
       </div>
 
       <span className="badge call-badge">
-        <Icon name="shield" size={14} /> {c.kind === 'phone' ? 'Phone call' : 'Internet call'}
+        <Icon name="shield" size={14} /> Internet call
       </span>
 
       {/* who and how the call is going */}

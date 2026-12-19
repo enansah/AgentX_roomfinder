@@ -18,7 +18,7 @@ const SLOTS = [
   ['kitchen', 'Kitchen', 'kitchen'],
   ['bath', 'Bathroom', 'bath'],
 ];
-const useText = (k, v) =>
+const textOfUse = (k, v) =>
   (k === 'kitchen'
     ? { own: 'Own kitchen', shared: 'Shared kitchen', none: 'No kitchen' }
     : { own: 'Own bathroom', shared: 'Shared bathroom', none: 'No bathroom' })[v || 'shared'];
@@ -122,7 +122,7 @@ export default function HostelPage({ pop }) {
                     {sizeName(t.beds)} · {money(t.fee)}
                   </b>
                   <small>
-                    {t.free > 0 ? t.free + ' free' : 'Full'} · {useText('kitchen', t.kitchenUse)}, {useText('bath', t.bathUse).toLowerCase()}
+                    {t.free > 0 ? t.free + ' free' : 'Full'} · {textOfUse('kitchen', t.kitchenUse)}, {textOfUse('bath', t.bathUse).toLowerCase()}
                   </small>
                 </button>
               ))}
@@ -146,11 +146,11 @@ export default function HostelPage({ pop }) {
                       ) : (
                         <span className="hs-pic off">
                           <Icon name={ic} />
-                          <span>{none ? useText(k, 'none') : 'No picture yet'}</span>
+                          <span>{none ? textOfUse(k, 'none') : 'No picture yet'}</span>
                         </span>
                       )}
                       <b className="hs-slot-t">{label}</b>
-                      <small className="hs-slot-s">{k === 'bed' ? money(T.fee) + ' a bed' : useText(k, T[k + 'Use'])}</small>
+                      <small className="hs-slot-s">{k === 'bed' ? money(T.fee) + ' a bed' : textOfUse(k, T[k + 'Use'])}</small>
                     </div>
                   );
                 })}

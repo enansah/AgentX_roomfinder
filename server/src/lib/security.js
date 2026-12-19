@@ -40,7 +40,7 @@ export function cspDirectives(indexHtml) {
     'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
     'img-src': ["'self'", 'data:', 'blob:', ...S.tiles, ...S.files],
     'media-src': ["'self'", 'data:', 'blob:', ...S.files], // voice notes, ringtones
-    'connect-src': ["'self'", 'wss:', 'ws:', ...S.files, ...S.tiles, 'https://api.paystack.co'], // the API, live chat and calls
+    'connect-src': ["'self'", 'wss:', 'ws:', ...S.files, ...S.tiles, 'https://api.paystack.co', 'https://*.ingest.sentry.io', 'https://*.ingest.de.sentry.io', 'https://*.ingest.us.sentry.io'], // the API, live chat and calls, error reports (Sentry)
     'frame-src': ["'self'", 'https://checkout.paystack.com'],
     'worker-src': ["'self'", 'blob:'], // the phone alerts worker
     'manifest-src': ["'self'"],

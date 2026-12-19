@@ -328,7 +328,7 @@
 :root[data-theme='dark'] .arcs {
   --arc-l: rgba(255, 255, 255, 0.08);
   background: radial-gradient(
-    circle at calc(100% - clamp(84px, 11vw, 150px) * 0.8) calc(clamp(84px, 11vw, 150px) * 0.53),
+    circle at calc(100% - clamp(52px, 6.6vw, 90px) * 0.8) calc(clamp(52px, 6.6vw, 90px) * 0.53),
     transparent calc(var(--a1) - 1px),
     var(--arc-l) calc(var(--a1) - 1px) calc(var(--a1) + 1px),
     transparent calc(var(--a1) + 1px) calc(var(--a2) - 1px),
@@ -7467,6 +7467,12 @@
   :root[data-theme='dark'] .sx-root.rail-peek .sx-pscrim {
     background: rgba(8, 20, 28, 0.35);
   }
+}
+:root[data-theme='dark'] .sx-terms {
+  color: #8f9da5;
+}
+:root[data-theme='dark'][data-theme='dark'] .sx-terms {
+  color: #a9b6bd;
 }
 /* ---------- pages/partners/partners.css ---------- */
 :root[data-theme='dark'] .mp2-page {

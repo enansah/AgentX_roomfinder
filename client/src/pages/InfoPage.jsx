@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import Logo from '../components/Logo.jsx';
-import SiteFooter, { SITE_LINKS } from '../components/SiteFooter.jsx';
+import SiteFooter, { SITE_LINKS, legalTo } from '../components/SiteFooter.jsx';
 import { api } from '../lib/api.js';
 import { BIZ } from '../lib/business.js';
 import { LIVE_SHORT, useLiveOpen } from '../lib/liveHours.js';
@@ -20,6 +20,9 @@ const HEAD = {
 };
 
 export default function InfoPage({ page }) {
+  // the Terms and Privacy links keep the kind of account picked on either page
+  const [params] = useSearchParams();
+  const who = params.get('for') || '';
   const [title, lead] = HEAD[page];
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -51,7 +54,7 @@ export default function InfoPage({ page }) {
       </header>
       <nav className="ip-nav" aria-label="AGENTX pages">
         {SITE_LINKS.map(([to, label]) => (
-          <Link key={to} to={to} className={to === '/' + page ? 'on' : ''} aria-current={to === '/' + page ? 'page' : undefined}>
+          <Link key={to} to={legalTo(to, who)} className={to === '/' + page ? 'on' : ''} aria-current={to === '/' + page ? 'page' : undefined}>
             {label}
           </Link>
         ))}
@@ -63,7 +66,7 @@ export default function InfoPage({ page }) {
         {page === 'refunds' && <Refunds />}
         {page === 'contact' && <Contact />}
       </main>
-      <SiteFooter className="ip-foot" />
+      <SiteFooter className="ip-foot" who={who} />
     </div>
   );
 }

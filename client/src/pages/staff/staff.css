@@ -4217,3 +4217,13 @@ html:has(.sx-out) body {
     background: rgba(8, 20, 28, 0.35);
   }
 }
+
+/* "By signing in you agree to the staff terms" under the form */
+.sx-terms {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #52626c;
+}
+:root[data-theme='dark'] .sx-terms {
+  color: #a9b6bd;
+}

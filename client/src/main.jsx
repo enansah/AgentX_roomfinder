@@ -6,6 +6,7 @@ import { startCascade } from './lib/cascade.js';
 import { startToTop } from './lib/toTop.js';
 import { startPopLayers } from './lib/popLayers.js';
 import { startApp } from './lib/push.js';
+import { startSentry } from './lib/sentry.js';
 import './styles.css';
 import './pages/status.css';
 import './pages/auth/auth.css';
@@ -25,6 +26,8 @@ import './pages/chat/chat.css';
 // dark mode goes last so it wins over the light styles
 import './dark.css';
 
+// error tracking (only when VITE_SENTRY_DSN is set)
+startSentry();
 // errors buzz the phone and scroll into view
 startErrorBuzz();
 // cards come into place one after another

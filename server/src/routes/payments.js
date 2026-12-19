@@ -2,9 +2,8 @@ import { Router } from 'express';
 import express from 'express';
 import { query } from '../db.js';
 import { requireUser } from '../lib/session.js';
-import { otpLeft, payoutDone, refresh, settle, signedByProvider, submitOtp, transferReason } from '../lib/payments.js';
+import { otpLeft, paidInFull, payoutDone, refresh, settle, signedByProvider, submitOtp, transferReason } from '../lib/payments.js';
 import { planFor, smsLeft } from '../lib/plan.js';
-import { creditLeft } from '../lib/credit.js';
 
 const router = Router();
 const OLD = 3 * 60 * 1000; // a prompt nobody answers in 3 minutes: we keep checking with the network
@@ -16,8 +15,8 @@ router.post('/webhook', express.raw({ type: '*/*', limit: '1mb' }), async (req, 
   const event = JSON.parse(req.body.toString('utf8'));
   if (event.event === 'charge.success' && event.data?.reference) {
     const { rows } = await query('select * from payments where ref = $1', [event.data.reference]);
-    // only settle when the amount matches what we asked for
-    if (rows[0] && Math.round(Number(rows[0].total) * 100) === Number(event.data.amount)) await settle(rows[0].ref);
+    // only settle when it is in cedis and the amount matches what we asked for
+    if (paidInFull(rows[0], event.data)) await settle(rows[0].ref);
   }
   // a marketer or staff payout went through or failed
   if (/^transfer\.(success|failed|reversed)$/.test(event.event) && event.data?.reference) {
@@ -44,7 +43,6 @@ router.get('/:ref', requireUser(), async (req, res) => {
   const status = p.status !== 'pending' ? p.status : otpLeft(p.ref) ? 'otp' : late ? 'checking' : 'pending';
   const out = { ref: p.ref, purpose: p.purpose, qty: p.qty, total: Number(p.total), status, reason: p.fail_reason };
   if (p.purpose === 'rent') out.receipt = p.rent_ref; // the receipt in My rent, once paid
-  if (p.purpose === 'credit' && p.status === 'success') out.credit = await creditLeft(req.user.id); // minutes left after buying
   if (p.status === 'success' && !['rent', 'credit', 'hbill', 'hpro', 'hsms'].includes(p.purpose)) {
     Object.assign(out, { plan: await planFor(req.user.id), sms: await smsLeft(req.user.id) });
     if (p.room_id) out.boostedUntil = (await query('select boosted_until from rooms where id = $1', [p.room_id])).rows[0]?.boosted_until;

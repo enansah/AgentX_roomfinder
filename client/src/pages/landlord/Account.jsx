@@ -17,7 +17,6 @@ import { uploadFile } from '../../lib/upload.js';
 import { typePhone } from '../../lib/phone.js';
 import { networkFor, payoutLine } from '../../lib/payout.js';
 import PayoutFields, { payoutBody, payoutStart } from '../../components/PayoutFields.jsx';
-import PaySheet from '../../components/PaySheet.jsx';
 import { toHostels } from '../../lib/sides.js';
 import { useLiveOpen } from '../../lib/liveHours.js';
 
@@ -51,7 +50,6 @@ export default function Account() {
   const [legal, setLegal] = useState('');
   const [askOut, setAskOut] = useState(false);
   const [push, setPush] = useState(null);
-  const [credit, setCredit] = useState(null); // call credit minutes (renters)
   const pushTimer = useRef(null);
 
   // load the account once
@@ -60,9 +58,6 @@ export default function Account() {
     api('/account')
       .then(setData)
       .catch((e) => setLoadErr(e.message));
-    api('/credit')
-      .then((d) => d.on && setCredit(d.minutes))
-      .catch(() => {});
     // the plan page's Change button opens "Where rent is paid to" straight away
     if (loc.state?.sheet === 'payout') setSheet('payout');
   }, []);
@@ -228,26 +223,11 @@ export default function Account() {
         </div>
       </div>
 
-      {/* call credit, for ringing a landlord's normal phone (renters; only while phone calls are switched on) */}
-      {hasRole(u, 'tenant') && credit !== null && (
-        <button className="card hm-crrow" onClick={() => setSheet('credit')}>
-          <span className="hm-crrow-ic">
-            <Icon name="phone" size={18} />
-          </span>
-          <span className="hm-grow">
-            <b>Call credit</b>
-            <small>{credit ? credit + ' minutes left' : 'For phone calls when a landlord is offline'}</small>
-          </span>
-          <Icon name="next" size={18} />
-        </button>
-      )}
-
       <button className="btn ghost red acc-out" onClick={() => setAskOut(true)}>
         <Icon name="logout" /> Sign out
       </button>
 
       {/* settings pop-ups */}
-      {sheet === 'credit' && <PaySheet kind="credit" credit={credit} onClose={() => setSheet('')} onPaid={(p) => setCredit(p.credit)} />}
       {sheet === 'profile' && <ProfileSheet u={u} onClose={() => setSheet('')} onSaved={saved} onPhone={() => setSheet('phone')} />}
       {sheet === 'phone' && <PhoneSheet u={u} onClose={() => setSheet('profile')} onSaved={saved} />}
       {sheet === 'payout' && <PayoutSheet u={u} payout={data.payout} onClose={() => setSheet('')} onSaved={saved} />}
