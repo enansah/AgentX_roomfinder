@@ -424,28 +424,12 @@ html:has(.sx-out) body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.sx-duty {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  height: 26px;
-  padding: 0 9px;
-  border: 0;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-}
-.sx-duty i,
 .spf-duty i {
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: #b6c2c9;
 }
-.sx-duty i.on,
 .spf-duty i.on {
   background: #2fb36d;
 }
@@ -713,11 +697,6 @@ html:has(.sx-out) body {
   .sx-tic .icon {
     width: 14px;
     height: 14px;
-  }
-  .sx-duty {
-    height: 20px;
-    padding: 0 7px;
-    font-size: 11px;
   }
   .sp-card .sp-av {
     width: 24px;
@@ -2551,8 +2530,8 @@ html:has(.sx-out) body {
   padding: 0;
   background: none;
 }
-/* the Online dot in the header blinks gently while you're online (Away stays still) */
-.sx-duty i.on {
+/* the Online dot on the profile blinks gently while you're online (Away stays still) */
+.spf-duty i.on {
   animation: sxBlink 1.6s ease-in-out infinite;
 }
 @keyframes sxBlink {
@@ -2567,7 +2546,7 @@ html:has(.sx-out) body {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sx-duty i.on {
+  .spf-duty i.on {
     animation: none;
   }
 }

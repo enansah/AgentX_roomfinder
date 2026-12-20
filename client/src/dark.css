@@ -6797,16 +6797,9 @@
   background: rgba(255, 255, 255, 0.16);
   color: #fff;
 }
-:root[data-theme='dark'] .sx-duty {
-  border: 0;
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
-}
-:root[data-theme='dark'] .sx-duty i,
 :root[data-theme='dark'] .spf-duty i {
   background: #414b51;
 }
-:root[data-theme='dark'] .sx-duty i.on,
 :root[data-theme='dark'] .spf-duty i.on {
   background: #2fb36d;
 }
@@ -8154,16 +8147,12 @@
   stroke: #f5a623;
 }
 /* staff top bar in dark mode, like the prototype: the page icon, "AGENTX MANAGER", the page title, the Online pill's
-   text and the sign-out icon read black, and their light see-through fills turn dark (the Online dot stays green) */
+   text and the sign-out icon read black, and their light see-through fills turn dark */
 :root[data-theme='dark'] .sx-tic {
   background: rgba(0, 0, 0, 0.16);
   color: #000;
 }
 :root[data-theme='dark'] .sx-tt {
-  color: #000;
-}
-:root[data-theme='dark'] .sx-duty {
-  background: rgba(0, 0, 0, 0.14);
   color: #000;
 }
 :root[data-theme='dark'] .sp-out-m {
