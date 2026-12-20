@@ -390,7 +390,7 @@ html:has(.sx-out) body {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px; /* the buttons on the right sit closer together */
   padding: 10px 16px;
   color: #fff;
 }
@@ -408,6 +408,7 @@ html:has(.sx-out) body {
 .sx-tt {
   flex: 1;
   min-width: 0;
+  margin-left: 4px; /* the page icon keeps its 10px from the title */
   line-height: 1.15;
 }
 .sx-tt small {
@@ -427,14 +428,14 @@ html:has(.sx-out) body {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 10px;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
   border: 0;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
   color: #fff;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
 }
 .sx-duty i,
@@ -714,9 +715,9 @@ html:has(.sx-out) body {
     height: 14px;
   }
   .sx-duty {
-    height: 22px;
-    padding: 0 8px;
-    font-size: 12px;
+    height: 20px;
+    padding: 0 7px;
+    font-size: 11px;
   }
   .sp-card .sp-av {
     width: 24px;
@@ -4233,9 +4234,8 @@ html:has(.sx-out) body {
 /* Reports: Rooms, Reviews or Photos, a switch above the filters */
 .sx-rtabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, 1fr); /* the three tabs share the full width, on laptops too */
   gap: 0;
-  max-width: 480px;
   margin-bottom: 12px;
   padding: 4px;
   border-radius: 12px;
