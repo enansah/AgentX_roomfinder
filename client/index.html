@@ -52,40 +52,23 @@
           m.setAttribute('content', c);
           m.removeAttribute('media');
         });
-        // first visit on the front page: it opens on the teal "What are you looking for?" page, so start teal (no white
-        // edges or flash in the installed app); the loading dots turn white on it; cleared once that page has drawn
+        // the welcome page ("What are you looking for?") keeps its own teal, as before: no white or dark bars or page
         if (location.pathname === '/' && !localStorage.getItem('agx-side')) {
-          var h = document.documentElement;
-          h.setAttribute('data-first', '');
+          document.documentElement.setAttribute('data-welcome', '');
           document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
-            m.setAttribute('content', '#083f52');
+            m.setAttribute('content', '#0e6e8c');
           });
-          var iv = setInterval(function () {
-            if (document.querySelector('.wchoose') || location.pathname !== '/') h.removeAttribute('data-first'), clearInterval(iv);
-          }, 100);
-          setTimeout(function () {
-            h.removeAttribute('data-first');
-            clearInterval(iv);
-          }, 15000);
         }
       } catch (e) {}
     </script>
     <!-- the opening screen: the logo and a small line, white or dark, until the app draws over it -->
     <style>
       /* the page itself is white or dark before the app's styles load, so no white edges show (:where lets them win after) */
-      :where(html, body) {
+      :where(html:not([data-welcome]), html:not([data-welcome]) body) {
         background: #fff;
       }
-      :where([data-theme='dark'], [data-theme='dark'] body) {
+      :where(html[data-theme='dark']:not([data-welcome]), html[data-theme='dark']:not([data-welcome]) body) {
         background: #141414;
-      }
-      /* only until the teal page draws, so it wins over the app's own page colour */
-      html[data-first],
-      html[data-first] body {
-        background: #083f52 !important;
-      }
-      html[data-first] .pg-dots circle {
-        fill: #fff;
       }
       .boot {
         position: fixed;

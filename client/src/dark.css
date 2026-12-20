@@ -2728,10 +2728,6 @@
     background: #172327;
   }
 }
-:root[data-theme='dark']:has(.wchoose),
-:root[data-theme='dark']:has(.wchoose) body {
-  background: #083f52;
-}
 :root[data-theme='dark'] .wchoose {
   color: #fff;
   background: linear-gradient(135deg, #083f52 0%, #0e6e8c 30%, #1592b8 50%, #0e6e8c 70%, #0b5870 85%, #083f52 100%);

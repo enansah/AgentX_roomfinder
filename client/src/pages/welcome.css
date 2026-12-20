@@ -679,11 +679,6 @@
 }
 
 /* First visit: "What are you looking for?" Homes or Hostels (from the prototype) */
-/* while it shows, the page behind it is teal too, so no white shows at the edges in the installed app */
-html:has(.wchoose),
-html:has(.wchoose) body {
-  background: #083f52;
-}
 .wchoose {
   position: fixed;
   inset: 0;
