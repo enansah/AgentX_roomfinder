@@ -1304,7 +1304,7 @@
 /* Ask AI on the Homes map: the round purple-to-teal button, in the same spots as the Hostels map and the size of the chat button */
 .fx-ai-fab {
   position: absolute;
-  right: 36px;
+  right: 56px; /* left of the map's + and - buttons */
   bottom: 37px;
   z-index: 6;
   display: grid;

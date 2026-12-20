@@ -52,6 +52,22 @@
           m.setAttribute('content', c);
           m.removeAttribute('media');
         });
+        // first visit on the front page: it opens on the teal "What are you looking for?" page, so start teal (no white
+        // edges or flash in the installed app); the loading dots turn white on it; cleared once that page has drawn
+        if (location.pathname === '/' && !localStorage.getItem('agx-side')) {
+          var h = document.documentElement;
+          h.setAttribute('data-first', '');
+          document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+            m.setAttribute('content', '#083f52');
+          });
+          var iv = setInterval(function () {
+            if (document.querySelector('.wchoose') || location.pathname !== '/') h.removeAttribute('data-first'), clearInterval(iv);
+          }, 100);
+          setTimeout(function () {
+            h.removeAttribute('data-first');
+            clearInterval(iv);
+          }, 15000);
+        }
       } catch (e) {}
     </script>
     <!-- the opening screen: the logo and a small line, white or dark, until the app draws over it -->
@@ -62,6 +78,14 @@
       }
       :where([data-theme='dark'], [data-theme='dark'] body) {
         background: #141414;
+      }
+      /* only until the teal page draws, so it wins over the app's own page colour */
+      html[data-first],
+      html[data-first] body {
+        background: #083f52 !important;
+      }
+      html[data-first] .pg-dots circle {
+        fill: #fff;
       }
       .boot {
         position: fixed;

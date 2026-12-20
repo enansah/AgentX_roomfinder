@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Icon from '../../components/Icon.jsx';
 import Sheet from '../../components/Sheet.jsx';
 import { AI_EXAMPLES, FILTER_GROUPS, countText, parseAi, visibleRooms } from '../../lib/find.js';
