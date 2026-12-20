@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import AuthCard from '../../components/AuthCard.jsx';
 import PhoneField from '../../components/PhoneField.jsx';
 import CodeField from '../../components/CodeField.jsx';
 import { api } from '../../lib/api.js';
 import { phoneOk, typePhone } from '../../lib/phone.js';
 import { useAuth, homeFor, hasSide, rememberTenant } from '../../lib/auth.jsx';
+import Icon from '../../components/Icon.jsx';
+import { useBack } from '../../lib/back.js';
 
 // Sign in with a phone number and an SMS code. No password.
 export default function SignIn() {
@@ -20,6 +23,7 @@ export default function SignIn() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [devCode, setDevCode] = useState('');
+  const [pick, setPick] = useState(false); // "Create an account": find a room or rent one out
 
   // ask the server to text a code to the phone
   const sendCode = async () => {
@@ -76,7 +80,10 @@ export default function SignIn() {
       footer={
         step === 0 && (
           <p className="auth-switch">
-            New to AGENTX? <Link to="/landlord/join">Create an account</Link>
+            New to AGENTX?{' '}
+            <button type="button" className="auth-link" onClick={() => setPick(true)}>
+              Create an account
+            </button>
           </p>
         )
       }
@@ -90,7 +97,68 @@ export default function SignIn() {
           <PhoneField value={phone} onChange={setPhone} autoFocus />
         </>
       )}
+      {pick && <JoinPick onClose={() => setPick(false)} go={(to) => nav(to)} />}
       {step === 1 && <CodeField phone={phone} value={code} onChange={setCode} onResend={() => sendCode().catch((e) => setError(e.message))} devCode={devCode} />}
     </AuthCard>
+  );
+}
+
+// "Create an account": renters make theirs on the map (name, phone, code); landlords go to their sign-up.
+// Drawn on the page body so the sign-in card's buttons never sit on top of it.
+function JoinPick({ onClose, go }) {
+  useBack(onClose);
+  // centre it on the white sign-in card (from its icon to its button), or on the screen when it doesn't fit there
+  const box = useRef(null);
+  const [pad, setPad] = useState(null);
+  useLayoutEffect(() => {
+    const fit = () => {
+      const body = document.querySelector('.auth-body')?.getBoundingClientRect();
+      const foot = document.querySelector('.auth-foot')?.getBoundingClientRect();
+      const h = box.current?.offsetHeight || 0;
+      if (!body || !foot) return setPad(null);
+      const card = { left: body.left, right: body.right };
+      const top = Math.max(0, body.top);
+      const bottom = Math.min(foot.bottom, innerHeight);
+      if (bottom - top < h + 24) return setPad(null);
+      setPad({ paddingTop: Math.max(12, top), paddingBottom: Math.max(12, innerHeight - bottom), paddingLeft: Math.max(16, card.left), paddingRight: Math.max(16, innerWidth - card.right) });
+    };
+    fit();
+    addEventListener('resize', fit);
+    return () => removeEventListener('resize', fit);
+  }, []);
+  useEffect(() => {
+    const onKey = (e) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return createPortal(
+    <div className="dlg-bg" style={pad || undefined} onClick={onClose}>
+      <div ref={box} className="dlg join-pick" role="dialog" aria-modal="true" aria-label="Create an account" onClick={(e) => e.stopPropagation()}>
+        <h2>Create an account</h2>
+        <div className="dlg-msg">What would you like to do?</div>
+        <button className="jp-opt" onClick={() => go('/rooms?join=1')} autoFocus>
+          <span className="jp-ic">
+            <Icon name="search" />
+          </span>
+          <span className="jp-t">
+            <b>Find a room</b>
+            <small>Call and chat with landlords, get alerts for new rooms</small>
+          </span>
+        </button>
+        <button className="jp-opt" onClick={() => go('/landlord/join')}>
+          <span className="jp-ic land">
+            <Icon name="plus" />
+          </span>
+          <span className="jp-t">
+            <b>Rent out a room</b>
+            <small>List your rooms and collect rent</small>
+          </span>
+        </button>
+        <button className="btn sec" onClick={onClose}>
+          Cancel
+        </button>
+      </div>
+    </div>,
+    document.body,
   );
 }

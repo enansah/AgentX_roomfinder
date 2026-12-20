@@ -357,7 +357,7 @@ function SetRow({ icon, title, sub, onClick, red }) {
 }
 
 // Cancel and Save buttons, with the error above them
-function Foot({ error, busy, label = 'Save', danger, onCancel, onSave }) {
+function Foot({ error, busy, off, label = 'Save', danger, onCancel, onSave }) {
   return (
     <div className="ac-foot">
       {error && (
@@ -369,7 +369,7 @@ function Foot({ error, busy, label = 'Save', danger, onCancel, onSave }) {
         <button className="btn ghost" onClick={onCancel}>
           Cancel
         </button>
-        <button className={'btn grow' + (danger ? ' danger' : '')} onClick={onSave} disabled={busy}>
+        <button className={'btn grow' + (danger ? ' danger' : '')} onClick={onSave} disabled={busy || off}>
           {busy ? 'Please wait…' : label}
         </button>
       </div>
@@ -666,8 +666,16 @@ function DeleteSheet({ onClose }) {
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [block, setBlock] = useState(null); // why it can't be deleted yet (a hostel with no other manager)
+
+  useEffect(() => {
+    api('/account/delete-check')
+      .then((r) => setBlock(r.block || null))
+      .catch(() => {});
+  }, []);
 
   const del = async () => {
+    if (block) return;
     if (confirm.trim().toUpperCase() !== 'DELETE') return setError('Type DELETE to confirm.');
     setBusy(true);
     setError('');
@@ -683,14 +691,22 @@ function DeleteSheet({ onClose }) {
   };
 
   return (
-    <Sheet title={TITLES.delete} onClose={onClose} foot={<Foot error={error} busy={busy} label="Delete my account" danger onCancel={onClose} onSave={del} />}>
-      <div className="acc-warn">
-        This removes your account, your listed rooms and your saved rooms. It cannot be undone. Payment receipts are kept for 6 years, as the law asks.
-      </div>
-      <label className="field">
-        <span className="field-label">Type DELETE to confirm</span>
-        <input className="in" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="DELETE" autoCapitalize="characters" />
-      </label>
+    <Sheet title={TITLES.delete} onClose={onClose} foot={<Foot error={error} busy={busy} off={!!block} label="Delete my account" danger onCancel={onClose} onSave={del} />}>
+      {block ? (
+        <div className="acc-warn" role="alert">
+          {block}
+        </div>
+      ) : (
+        <>
+          <div className="acc-warn">
+            This removes your account, your listed rooms and your saved rooms. It cannot be undone. Payment receipts are kept for 6 years, as the law asks.
+          </div>
+          <label className="field">
+            <span className="field-label">Type DELETE to confirm</span>
+            <input className="in" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="DELETE" autoCapitalize="characters" />
+          </label>
+        </>
+      )}
     </Sheet>
   );
 }

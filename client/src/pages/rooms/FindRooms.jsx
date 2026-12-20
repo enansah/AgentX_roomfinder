@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, Outlet, useNavigate, useParams } from 'react-router-dom';
+import { Link, Outlet, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import ClearX from '../../components/ClearX.jsx';
 import { rank, didYouMean } from '../../lib/guess.js';
@@ -16,8 +16,9 @@ import { useAuth, hasRole } from '../../lib/auth.jsx';
 import { TYPE_COLOR, money, roomFacts } from '../../lib/rooms.js';
 import { months } from '../../lib/roomForm.js';
 import { CAPITALS, F0, REGION_MID, REGION_NAMES, TYPES, countText, filterCount, googleDir, isShut, savedIds, toggleSaved, tripTime, visibleRooms } from '../../lib/find.js';
-import { AiSheet, FilterSheet, ListSheet, RegionSheet } from './FindSheets.jsx';
+import { AiBox, FilterSheet, ListSheet, RegionSheet } from './FindSheets.jsx';
 import { useFabDrag } from '../../lib/fabDrag.js';
+import WhoSheet from './WhoSheet.jsx';
 
 // "6 months advance · Landlord lives elsewhere"
 const advLine = (r) => months(r.advance_months) + ' advance · ' + (r.landlord_on_site ? 'Landlord lives here' : 'Landlord lives elsewhere');
@@ -81,8 +82,11 @@ export default function FindRooms() {
         .catch(() => {});
   }, [user]);
   const areaSaved = myAreas.some((a) => a.region === place.region && (a.area || '').toLowerCase() === (place.area || '').toLowerCase());
+  // a renter with no account makes one here (the same pop-up as calling a landlord), then the alert turns on
+  const [who, setWho] = useState(false);
+  const [notifyNext, setNotifyNext] = useState(false);
   const notifyHere = async () => {
-    if (!user) return (say('Sign in to get alerts for new rooms here.'), nav('/sign-in?next=/rooms'));
+    if (!user) return (setNotifyNext(true), setWho(true));
     const inArea = rooms.filter((r) => r.region === place.region && (!place.area || r.area === place.area));
     const at = found?.at || (inArea.length ? midOf(inArea) : null);
     setSaving(true);
@@ -106,7 +110,22 @@ export default function FindRooms() {
       setSaving(false);
     }
   };
-  const look = { ...place, f };
+  // "Create an account > Find a room" on the Sign in page lands here (?join=1): open the renter pop-up
+  const [jsp, setJsp] = useSearchParams();
+  useEffect(() => {
+    if (jsp.get('join') !== '1') return;
+    setJsp({}, { replace: true });
+    if (!user) setWho(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jsp]);
+  // signed in from the pop-up: finish turning the alert on for the same area and filters
+  useEffect(() => {
+    if (user && notifyNext) {
+      setNotifyNext(false);
+      notifyHere();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, notifyNext]);
   const shown = useMemo(() => visibleRooms(rooms, { ...place, f }), [rooms, place, f]);
   const count = countText(shown.length);
   const placeText = place.area || (place.region ? place.region + ' Region' : 'All of Ghana');
@@ -190,7 +209,6 @@ export default function FindRooms() {
     setPlace({ region: ai.region, area: ai.area });
     setSelId(null);
     setRoute(null);
-    setSheet('');
   };
 
   const row = (r) => <RoomRow key={r.id} r={r} saved={saved.includes(String(r.id))} onOpen={() => openRoom(r.id)} onSave={() => save(r.id)} />;
@@ -396,12 +414,13 @@ export default function FindRooms() {
           <Icon name="list" size={16} />
           Rooms list<span>{count}</span>
         </button>
-        {/* Ask AI: describe the room in your own words (same round button as the Hostels map) */}
-        {!sel && !route && (
+        {/* Ask AI: describe the room in your own words (same round button and chat pop-up as the Hostels map) */}
+        {!sel && !route && sheet !== 'ai' && (
           <button className="fx-ai-fab" {...aiFab} onClick={() => setSheet('ai')} aria-label="Ask AI: describe your room" title="Ask AI">
             <Icon name="ai" size={22} />
           </button>
         )}
+        {sheet === 'ai' && !sel && !route && <AiBox rooms={rooms} onApply={applyAi} onClose={() => setSheet('')} />}
 
         {/* the room picked on the map */}
         {sel && !route && (
@@ -422,12 +441,19 @@ export default function FindRooms() {
       </div>
 
       {/* pop-ups */}
+      {who && (
+        <WhoSheet
+          title={notifyNext ? 'Get alerts for new rooms' : 'Create your renter account'}
+          perk={notifyNext ? 'Alerts when new rooms are listed in ' + (place.area || place.region + ' Region') : 'Free in-app call and chat with landlords'}
+          onClose={() => (setWho(false), setNotifyNext(false))}
+          onDone={() => setWho(false)}
+        />
+      )}
       {sheet === 'region' && <RegionSheet rooms={rooms} place={place} count={count} onPick={zoomTo} onClose={() => setSheet('')} />}
       {(sheet === 'budget' || sheet === 'filters') && (
         <FilterSheet budget={sheet === 'budget'} f={f} setFilter={setFilter} count={count} onClear={() => setF(F0)} onClose={() => setSheet('')} />
       )}
       {sheet === 'list' && <ListSheet shown={shown} all={all} count={count} placeText={placeText} row={row} onClear={() => setF(F0)} onClose={() => setSheet('')} />}
-      {sheet === 'ai' && <AiSheet rooms={rooms} look={look} onApply={applyAi} onClose={() => setSheet('')} />}
       {sheet === 'share' && sel && (
         <ShareBox
           title="Share this room"

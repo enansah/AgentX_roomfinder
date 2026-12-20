@@ -75,6 +75,11 @@ export async function dropPush(endpoint) {
   await query('delete from push_subscriptions where endpoint = $1', [String(endpoint || '')]).catch((e) => noTable(e) || Promise.reject(e));
 }
 
+// stop alerts on every phone of this owner (their account was deleted)
+export async function dropPushOf(kind, ownerId) {
+  await query('delete from push_subscriptions where kind = $1 and owner_id = $2', [kind, ownerId]).catch((e) => noTable(e) || Promise.reject(e));
+}
+
 // is alerts on for this phone, for this owner?
 export async function hasPush(kind, ownerId, endpoint) {
   try {

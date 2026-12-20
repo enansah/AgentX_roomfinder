@@ -6,6 +6,7 @@ import { sendCode, checkCode } from '../lib/codes.js';
 import { requireUser, endSession } from '../lib/session.js';
 import { removeFile } from '../lib/storage.js';
 import { dropVoice } from '../lib/voice.js';
+import { dropPushOf } from '../lib/push.js';
 import { readPayout } from '../lib/payout.js';
 import { REGIONS, TYPES } from '../lib/roomRules.js';
 import { MAX_AREAS } from '../lib/roomAlerts.js';
@@ -175,6 +176,24 @@ router.delete('/areas/:id', async (req, res) => {
   res.json({ areas: await areasOf(req.user.id), max: MAX_AREAS, ready: true });
 });
 
+// a hostel manager can't leave while a live hostel has no other manager: students, fees and porters depend on it
+const LEAVE_HOSTEL = (names) =>
+  `You manage ${names}. Students and porters depend on it, so it can't be left without a manager. Contact AGENTX support (Chat with us) to hand it to another manager or close it, then delete your account.`;
+async function hostelsOnlyMine(userId) {
+  const { rows } = await query(
+    `select h.name from hostel_staff s join hostels h on h.id = s.hostel_id
+      where s.user_id = $1 and s.role = 'manager' and not h.pending
+        and not exists (select 1 from hostel_staff o where o.hostel_id = s.hostel_id and o.role = 'manager' and o.user_id <> $1)
+      order by h.name`,
+    [userId],
+  );
+  return rows.map((r) => r.name);
+}
+const blockMsg = (names) => (names.length ? LEAVE_HOSTEL(names.join(' and ')) : null);
+
+// GET /api/account/delete-check: { block } says why the account can't be deleted yet (null when it can)
+router.get('/delete-check', async (req, res) => res.json({ block: blockMsg(await hostelsOnlyMine(req.user.id)) }));
+
 router.delete('/', async (req, res) => {
   if (
     String(req.body?.confirm || '')
@@ -182,6 +201,8 @@ router.delete('/', async (req, res) => {
       .toUpperCase() !== 'DELETE'
   )
     return res.status(400).json({ error: 'Type DELETE to confirm.' });
+  const block = blockMsg(await hostelsOnlyMine(req.user.id));
+  if (block) return res.status(409).json({ error: block });
   const { rows: files } = await query('select url from uploads where user_id = $1', [req.user.id]);
   // voice notes in their chats (both sides) and help chats go with the account
   const { rows: voice } = await query(
@@ -191,6 +212,7 @@ router.delete('/', async (req, res) => {
   );
   await endSession(req, res);
   await query('delete from users where id = $1', [req.user.id]);
+  await dropPushOf('user', req.user.id); // their phones stop getting alerts
   // payment receipts are kept for 6 years once payments exist; for now nothing else needs keeping
   await Promise.all(files.map((f) => removeFile(f.url)));
   if (voice.length) await dropVoice(voice.map((v) => v.voice_id));

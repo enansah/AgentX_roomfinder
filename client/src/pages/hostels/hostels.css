@@ -2687,12 +2687,15 @@ button.hs-srow:hover {
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: linear-gradient(135deg, #6c3ce0, #0e6e8c);
+  /* its purple-to-teal with the same moving light sheen as the chat button */
+  background: linear-gradient(135deg, #4b28a8 0%, #6c3ce0 35%, #9a78f4 50%, #1592b8 65%, #0b5870 100%) 0% 50% / 300% 300%;
   color: #fff;
   font-size: 14px;
   font-weight: 800;
   box-shadow: 0 6px 18px rgba(60, 30, 140, 0.35);
-  animation: hsaiglow 2.8s ease-in-out infinite;
+  animation:
+    hsaiglow 2.8s ease-in-out infinite,
+    bgflow 10s ease-in-out infinite;
 }
 .hs-ai-fab.up {
   bottom: 104px;
@@ -2746,7 +2749,7 @@ button.hs-srow:hover {
     left: auto;
     right: 20px;
     bottom: 20px;
-    width: 400px;
+    width: 340px;
   }
 }
 .hs-ai-h {
@@ -7606,15 +7609,15 @@ button.hs-navme:hover {
 .hs-ai-fab.hs-ai-fab {
   right: 40px;
   bottom: 87px;
-  width: 54px;
-  height: 54px;
+  width: 40px; /* the chat button's size */
+  height: 40px;
 }
 .hs-ai-fab.hs-ai-fab.up {
   bottom: 176px;
 }
 .hs-ai-fab.hs-ai-fab .icon {
-  width: 24px;
-  height: 24px;
+  width: 19px;
+  height: 19px;
 }
 .hs-mspage {
   z-index: 40;
@@ -8445,35 +8448,35 @@ button.hs-navme:hover {
     display: none;
   }
 }
-/* the Ask AI button is bigger on tablets and PCs; the PC search box is wider (Tablet.html, PC.html) */
+/* the Ask AI button is the chat button's size on tablets and PCs; the PC search box is wider (Tablet.html, PC.html) */
 @media (min-width: 768px) and (max-width: 1099px) {
   .hs-ai-fab.hs-ai-fab {
     right: 36px;
     bottom: 86px;
-    width: 68px;
-    height: 68px;
+    width: 48px;
+    height: 48px;
   }
   .hs-ai-fab.hs-ai-fab.up {
     bottom: 185px;
   }
   .hs-ai-fab.hs-ai-fab .icon {
-    width: 28px;
-    height: 28px;
+    width: 22px;
+    height: 22px;
   }
 }
 @media (min-width: 1100px) {
   .hs-ai-fab.hs-ai-fab {
     right: 36px;
     bottom: 37px;
-    width: 68px;
-    height: 68px;
+    width: 48px;
+    height: 48px;
   }
   .hs-ai-fab.hs-ai-fab.up {
     bottom: 136px;
   }
   .hs-ai-fab.hs-ai-fab .icon {
-    width: 28px;
-    height: 28px;
+    width: 22px;
+    height: 22px;
   }
   .hs-fx-top .hs-fx-q {
     width: 630px;

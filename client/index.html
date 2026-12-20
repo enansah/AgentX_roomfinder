@@ -6,6 +6,7 @@
     <!-- the phone's top bar takes the page's colour (lib/topColour.js keeps it matched to each page's top) -->
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
     <!-- installable app (Add to Home screen) and its icons in public/app-icons (made by scripts/make-icons.py) -->
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/png" sizes="32x32" href="/app-icons/favicon-32.png?v=5" />
@@ -45,18 +46,31 @@
         var t = localStorage.getItem('agx-theme');
         if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         document.documentElement.dataset.theme = t;
+        // the phone's top bar matches the app's own light or dark from the first moment (not white on a dark app)
+        var c = t === 'dark' ? '#141414' : '#ffffff';
+        document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+          m.setAttribute('content', c);
+          m.removeAttribute('media');
+        });
       } catch (e) {}
     </script>
     <!-- the opening screen: the logo and a small line, white or dark, until the app draws over it -->
     <style>
+      /* the page itself is white or dark before the app's styles load, so no white edges show (:where lets them win after) */
+      :where(html, body) {
+        background: #fff;
+      }
+      :where([data-theme='dark'], [data-theme='dark'] body) {
+        background: #141414;
+      }
       .boot {
         position: fixed;
         inset: 0;
+        z-index: 2147483000;
+        transition: opacity 0.3s ease;
         display: flex;
-        flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 14px;
         background: #fff;
         color: #14212a;
         font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
@@ -65,40 +79,131 @@
         background: #141414;
         color: #c8d2da;
       }
+      /* like the phone's own start screen: the app icon in the middle, the name line at the bottom */
+      .boot-ic {
+        width: 112px;
+        height: 112px;
+      }
+      /* the loading dots under the icon (the same as between pages); the icon itself stays where the phone put it */
+      .boot-dots {
+        position: absolute;
+        left: 50%;
+        top: calc(50% + 88px);
+        width: 40px;
+        height: 40px;
+        margin-left: -20px;
+        animation: boot-spin 3.2s linear infinite;
+      }
+      .boot-dots circle {
+        fill: #0e6e8c;
+        opacity: 0.25;
+        scale: 0.7;
+        transform-origin: center;
+        transform-box: fill-box;
+        animation: boot-dot 1.6s ease-in-out infinite;
+      }
+      [data-theme='dark'] .boot-dots circle {
+        fill: #5cadc6;
+      }
+      @keyframes boot-spin {
+        to {
+          rotate: 360deg;
+        }
+      }
+      @keyframes boot-dot {
+        0%,
+        100% {
+          opacity: 0.25;
+          scale: 0.7;
+        }
+        20% {
+          opacity: 1;
+          scale: 1.15;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-dots,
+        .boot-dots circle {
+          animation: none;
+          opacity: 1;
+          scale: 1;
+        }
+      }
+      .boot-line {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+      }
       .boot-logo {
         display: flex;
         align-items: center;
-        gap: 2px;
-        font: 400 34px/1 'Josefin Slab', serif;
-        letter-spacing: 0.16em;
+        gap: 1px;
+        font: 400 18px/1 'Josefin Slab', serif;
+        letter-spacing: 0.14em;
       }
       .boot-logo span {
         opacity: 0.6;
       }
       .boot-logo svg {
-        width: 37px;
-        height: 42px;
+        width: 18px;
+        height: 21px;
         fill: none;
         stroke: #f08a24;
-        stroke-width: 2.4;
+        stroke-width: 2.6;
         stroke-linecap: square;
       }
       [data-theme='dark'] .boot-logo svg {
         stroke: #b45f14;
       }
-      .boot small {
-        font-size: 12px;
-        font-weight: 600;
-        letter-spacing: 0.04em;
-        opacity: 0.55;
+      [data-theme='dark'] .boot b {
+        color: #fff;
+      }
+      .boot.out {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .boot b {
+        font-size: 15px;
+        font-weight: 700;
       }
     </style>
-    <div id="root">
-      <div class="boot" aria-label="AGENTX">
+    <div class="boot" id="boot" aria-label="AGENTX">
+      <img class="boot-ic" src="/app-icons/icon-192.png" alt="" />
+      <svg class="boot-dots" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20.00" cy="5.00" r="2.6" style="animation-delay:0.0s" /><circle cx="30.61" cy="9.39" r="2.6" style="animation-delay:0.2s" /><circle cx="35.00" cy="20.00" r="2.6" style="animation-delay:0.4s" /><circle cx="30.61" cy="30.61" r="2.6" style="animation-delay:0.6s" /><circle cx="20.00" cy="35.00" r="2.6" style="animation-delay:0.8s" /><circle cx="9.39" cy="30.61" r="2.6" style="animation-delay:1.0s" /><circle cx="5.00" cy="20.00" r="2.6" style="animation-delay:1.2s" /><circle cx="9.39" cy="9.39" r="2.6" style="animation-delay:1.4s" /></svg>
+      <span class="boot-line">
         <span class="boot-logo"><span>AGENT</span><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M5 1L21 25M21 1L5 25" /></svg></span>
-        <small>Your Tailored Rent</small>
-      </div>
+        <b>Your Tailored Rent</b>
+      </span>
     </div>
+    <div id="root"></div>
+    <!-- the opening screen (Staff and Partners apps only) stays 3 seconds when the app opens, then fades once the first
+         page has drawn (at most 8 seconds). The user side keeps its own welcome: the loading dots, then AGENTX flying into place -->
+    <script>
+      (function () {
+        var b = document.getElementById('boot'), t0 = Date.now();
+        var team = /^(staff|partners)\./.test(location.hostname) || /^\/(staff|partners)(\/|$)/.test(location.pathname);
+        if (!team) return b.remove();
+        var ready = function () {
+          var r = document.getElementById('root');
+          return r && r.firstElementChild && !r.querySelector('.pg-wait');
+        };
+        var tick = setInterval(function () {
+          var age = Date.now() - t0;
+          if ((age > 3000 && ready()) || age > 8000) {
+            clearInterval(tick);
+            b.className += ' out';
+            setTimeout(function () {
+              b.remove();
+            }, 350);
+          }
+        }, 100);
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

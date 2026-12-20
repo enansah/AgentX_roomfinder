@@ -232,83 +232,68 @@ export function ListSheet({ shown, all, count, placeText, row, onClear, onClose 
   );
 }
 
-// Describe your room: words in, filters out. The word rules show what they understood as you type; Show asks the free AI
-// models (one taking over when another fails) to read it too, and uses whichever understood more. No AI: the rules alone.
-export function AiSheet({ rooms, look, onApply, onClose }) {
-  const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [miss, setMiss] = useState(false); // neither the AI nor the rules found a filter in it
-  const ai = useMemo(() => parseAi(text, rooms), [text, rooms]);
-  const has = ai.chips.length > 0;
-  const go = async () => {
-    setBusy(true);
-    const phrase = await api('/ai/find', { method: 'POST', body: { text, kind: 'rooms' } })
+// Ask AGENTX on the Homes map (like the Hostels map): a small chat pop-up. Words in, filters out. The free AI models
+// (one taking over when another fails) read it first; with no AI, or when the AI finds less, the word rules read it.
+export function AiBox({ rooms, onApply, onClose }) {
+  const [q, setQ] = useState('');
+  const [msgs, setMsgs] = useState([{ who: 'ai', t: 'Hi! Tell me the room you want: the area, type, budget and anything you need.' }]);
+  const ask = async (text) => {
+    const raw = String(text || '').trim();
+    if (!raw) return;
+    setQ('');
+    setMsgs((m) => [...m, { who: 'me', t: raw }, { who: 'ai', t: 'Looking…', wait: true }].slice(-8));
+    const answer = (t) => setMsgs((m) => m.map((x) => (x.wait ? { who: 'ai', t } : x)));
+    const phrase = await api('/ai/find', { method: 'POST', body: { text: raw, kind: 'rooms' } })
       .then((d) => d.phrase)
       .catch(() => null);
-    setBusy(false);
+    const rules = parseAi(raw, rooms);
     const smart = phrase ? parseAi(phrase, rooms) : null;
-    const best = smart && smart.chips.length >= ai.chips.length ? smart : ai;
-    if (!best.chips.length) return setMiss(true); // nothing understood: stay so they can say it differently
+    const best = smart && smart.chips.length >= rules.chips.length ? smart : rules;
+    if (!best.chips.length) return answer('I can narrow the map by area, room type, budget and things like water or own meter. Try "single room in Madina under 400".');
+    const n = visibleRooms(rooms, { region: best.region, area: best.area, f: best.f }).length;
     onApply(best);
+    answer(
+      n
+        ? 'Found ' + countText(n) + ': ' + best.chips.join(', ') + '. They are on the map now.'
+        : 'No room matches ' + best.chips.join(', ') + ' yet. Try a higher budget or a nearby area.',
+    );
   };
-  const n = useMemo(() => visibleRooms(rooms, { region: ai.region, area: ai.area, f: ai.f }).length, [ai, rooms]);
   return (
-    <Sheet
-      title="Describe your room"
-      onClose={onClose}
-      foot={
-        <>
-          <button className="btn ghost" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn pri grow" onClick={go} disabled={!text.trim() || busy}>
-            {busy ? (
-              'Reading…'
-            ) : (
-              <>
-                <Icon name="search" size={16} /> {has ? 'Show ' + countText(n) : 'Search'}
-              </>
-            )}
-          </button>
-        </>
-      }
-    >
-      <span className="ai-sub">Say what you need in your own words. AGENTX picks the filters for you.</span>
-      <textarea
-        className="in ai-in"
-        rows={3}
-        value={text}
-        onChange={(e) => (setText(e.target.value), setMiss(false))}
-        placeholder="e.g. Single room in Madina under GHC 400 with water"
-        aria-label="Describe the room you want"
-      />
-      {miss && <span className="err">I couldn&apos;t pick filters from that. Add the area, the room type or your budget.</span>}
-      {has ? (
-        <div className="ai-grp">
-          <small className="ai-h">I UNDERSTOOD</small>
-          <div className="segs">
-            {ai.chips.map((c) => (
-              <span key={c} className="chip on">
-                <Icon name="check" size={16} /> {c}
-              </span>
-            ))}
-          </div>
-        </div>
-      ) : (
-        <div className="ai-grp">
-          <small className="ai-h">TRY ONE OF THESE</small>
-          {AI_EXAMPLES.map((e) => (
-            <button key={e} className="ai-ex" onClick={() => setText(e)}>
-              <Icon name="sparkle" size={16} />
-              {e}
+    <div className="fx-ai" role="dialog" aria-label="Ask AGENTX" onClick={(e) => e.stopPropagation()}>
+      <div className="fx-ai-h">
+        <span className="fx-ai-ic">
+          <Icon name="ai" size={16} />
+        </span>
+        <span className="fx-ai-ht">
+          <b>Ask AGENTX</b>
+          <small>Say what you need. I narrow the map.</small>
+        </span>
+        <button className="ib gh" onClick={onClose} aria-label="Close">
+          <Icon name="close" />
+        </button>
+      </div>
+      <div className="fx-ai-msgs">
+        {msgs.map((m, i) => (
+          <p key={i} className={'fx-ai-m ' + m.who}>
+            {m.t}
+          </p>
+        ))}
+      </div>
+      {msgs.length <= 1 && (
+        <div className="fx-ai-tips">
+          {AI_EXAMPLES.map((t) => (
+            <button key={t} className="seg" onClick={() => ask(t)}>
+              {t}
             </button>
           ))}
         </div>
       )}
-      <div className="note">
-        <Icon name="info" size={16} />
-        <span>Type it the way you talk. AGENTX AI reads it and picks the filters for you.</span>
+      <div className="fx-ai-in">
+        <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && ask(q)} placeholder="e.g. Single room in Madina under 400" aria-label="Describe the room you want" />
+        <button className="fx-ai-send" onClick={() => ask(q)} aria-label="Send">
+          <Icon name="send" size={16} />
+        </button>
       </div>
-    </Sheet>
+    </div>
   );
 }

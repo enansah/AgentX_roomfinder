@@ -6,7 +6,7 @@ import { cleanPhone } from '../lib/phone.js';
 import { sendCode, checkCode } from '../lib/codes.js';
 import { currentUser, requireUser, startSession } from '../lib/session.js';
 import { sendSms } from '../lib/sms.js';
-import { fromHostel, pushHostelStaff, sendPush } from '../lib/push.js';
+import { dropPushOf, fromHostel, pushHostelStaff, sendPush } from '../lib/push.js';
 import { readPayout } from '../lib/payout.js';
 import { startPayment, momoOf, SMS_PRICE } from '../lib/payments.js';
 import { HS_NAME, billFor, semKey, planState } from '../lib/hostelPlan.js';
@@ -854,6 +854,7 @@ router.delete('/:id/students/:sid', requireUser(), idOk, staffOnly, managerOnly(
   const s = await studentOf(req, res);
   if (!s) return;
   await query('delete from hostel_students where id = $1', [s.id]);
+  await dropPushOf('student', s.id); // their phone stops getting this hostel's alerts
   res.json({ hostel: await load(req.params.id, req) });
 });
 

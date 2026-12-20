@@ -9,6 +9,7 @@ import { sendEmail } from '../lib/email.js';
 import { onlineSql, releaseChats, sayTeam, staffPages } from '../lib/helpLive.js';
 import { shareOf } from '../lib/staffPay.js';
 import { scanDupes } from '../lib/photoDupes.js';
+import { dropPushOf } from '../lib/push.js';
 import { AREAS, MAIN_SQL, canDo, canList, hashPw, checkPw, pwProblem, startStaff, endStaff, logStaff, requireStaff } from '../lib/staffSession.js';
 
 const router = checkIds(Router());
@@ -558,6 +559,7 @@ router.post('/members/:id/delete', requireStaff('team'), async (req, res) => {
   } finally {
     db.release();
   }
+  await dropPushOf('staff', id); // their phones stop getting alerts
   res.json({ ok: true });
 });
 

@@ -1301,39 +1301,31 @@
   align-items: flex-end;
 }
 
-/* Ask AI on the Homes map: the round purple-to-teal button at the bottom right, like the Hostels map */
+/* Ask AI on the Homes map: the round purple-to-teal button, in the same spots as the Hostels map and the size of the chat button */
 .fx-ai-fab {
   position: absolute;
-  right: 10px;
-  bottom: 100px; /* above the map's + and - buttons */
+  right: 36px;
+  bottom: 37px;
   z-index: 6;
   display: grid;
   place-items: center;
-  width: 54px;
-  height: 54px;
+  width: 48px;
+  height: 48px;
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: linear-gradient(135deg, #6c3ce0, #0e6e8c);
+  /* its purple-to-teal with the same moving light sheen as the chat button */
+  background: linear-gradient(135deg, #4b28a8 0%, #6c3ce0 35%, #9a78f4 50%, #1592b8 65%, #0b5870 100%) 0% 50% / 300% 300%;
   color: #fff;
   box-shadow: 0 6px 18px rgba(60, 30, 140, 0.35);
   cursor: pointer;
-  animation: fxaiglow 2.8s ease-in-out infinite;
+  animation:
+    fxaiglow 2.8s ease-in-out infinite,
+    bgflow 10s ease-in-out infinite;
 }
 .fx-ai-fab .icon {
-  width: 24px;
-  height: 24px;
-}
-/* tablets and PCs: the same size as the round Chat button */
-@media (min-width: 768px) {
-  .fx-ai-fab {
-    width: 68px;
-    height: 68px;
-  }
-  .fx-ai-fab .icon {
-    width: 28px;
-    height: 28px;
-  }
+  width: 22px;
+  height: 22px;
 }
 @keyframes fxaiglow {
   0%,
@@ -1353,21 +1345,159 @@
     animation: none;
   }
 }
-
-/* tablets: Ask AI sits lower, beside the map's + and - buttons */
+/* tablets: a little higher, like the Hostels map */
 @media (min-width: 768px) and (max-width: 1099px) {
   .fx-ai-fab {
-    right: 56px;
-    bottom: 26px;
+    bottom: 86px;
   }
 }
-/* phones: Ask AI starts at the bottom left, clear of the List button and the map's + and - */
+/* phones: the chat button's size, starting at the bottom left, clear of the List button */
 @media (max-width: 767px) {
   .fx-ai-fab {
-    left: 12px;
+    left: 16px;
     right: auto;
     bottom: 24px;
+    width: 40px;
+    height: 40px;
   }
+  .fx-ai-fab .icon {
+    width: 19px;
+    height: 19px;
+  }
+}
+
+/* Ask AGENTX: the small chat pop-up over the map (same as the Hostels map) */
+.fx-ai {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 64%;
+  padding: 12px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+  animation: fxaiup 0.2s ease-out;
+}
+@media (min-width: 768px) {
+  .fx-ai {
+    left: auto;
+    right: 20px;
+    bottom: 20px;
+    width: 340px;
+  }
+}
+@keyframes fxaiup {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-ai {
+    animation: none;
+  }
+}
+.fx-ai-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fx-ai-ht {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.fx-ai-ht b {
+  display: block;
+  font-size: 14px;
+}
+.fx-ai-ht small {
+  display: block;
+  color: #6d7b83;
+  font-size: 12px;
+  font-weight: 600;
+}
+.fx-ai-ic {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #6c3ce0, #0e6e8c);
+  color: #fff;
+}
+.fx-ai-msgs {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fx-ai-m {
+  margin: 0;
+  max-width: 86%;
+  padding: 8px 12px;
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.fx-ai-m.ai {
+  align-self: flex-start;
+  background: #f1edf9;
+  color: #2a1f45;
+  border-bottom-left-radius: 4px;
+}
+.fx-ai-m.me {
+  align-self: flex-end;
+  background: #0e6e8c;
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+.fx-ai-tips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fx-ai-tips .seg {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.fx-ai-in {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 14px;
+  border: 1px solid #c4d0d6;
+  border-radius: 999px;
+}
+.fx-ai-in input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  color: #14212a;
+}
+.fx-ai-send {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #6c3ce0;
+  color: #fff;
+  cursor: pointer;
 }
 /* Ask AI can be dragged anywhere on the map at every screen size (lib/fabDrag.js) */
 .fx-ai-fab,

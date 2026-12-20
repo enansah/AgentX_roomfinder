@@ -344,7 +344,18 @@ function StaffShell({ me, setMe, shut, toggleRail, peek, setPeek }) {
           <small>{isMgr ? 'AGENTX MANAGER' : 'AGENTX STAFF'}</small>
           <b>{title}</b>
         </div>
-        {/* Online / Away is set on the profile page */}
+        {/* Online or Away: only managers can set themselves to Away; for Support it just shows (an Away one can come back) */}
+        {isMgr || me.away ? (
+          <button className="sx-duty" onClick={toggleAway} title={me.away ? 'Set yourself to Online' : 'Set yourself to Away'}>
+            <i className={me.away ? '' : 'on'} />
+            {me.away ? 'Away' : 'Online'}
+          </button>
+        ) : (
+          <span className="sx-duty ro" title="You are Online">
+            <i className="on" />
+            Online
+          </span>
+        )}
         <button className="sp-card" onClick={() => go('profile')} title={me.name + ' · Your profile'} aria-label={'Open your profile, ' + me.name}>
           {av}
           <span className="sp-card-t">

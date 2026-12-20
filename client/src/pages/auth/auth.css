@@ -1011,3 +1011,77 @@
   display: block;
   font-size: 14px;
 }
+
+/* "Create an account" on the Sign in page: a link-styled button that opens the choice below */
+.auth-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--teal);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.auth-link:hover {
+  text-decoration: underline;
+}
+
+/* the choice: Find a room (renter) or Rent out a room (landlord) */
+.join-pick {
+  gap: 10px;
+  max-width: 400px;
+}
+.join-pick h2 {
+  margin: 0;
+}
+.join-pick .dlg-msg {
+  margin-bottom: 4px;
+}
+.jp-opt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.jp-opt:hover,
+.jp-opt:focus-visible {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+}
+.jp-ic {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+.jp-ic.land {
+  background: #fdeedd;
+  color: #c96a0c;
+}
+.jp-t {
+  display: grid;
+  gap: 2px;
+}
+.jp-t b {
+  font-size: 15px;
+}
+.jp-t small {
+  font-size: 13px;
+  color: #52626c;
+}
+.join-pick > .btn.sec {
+  margin-top: 4px;
+}

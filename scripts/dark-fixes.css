@@ -92,12 +92,16 @@
   stroke: #f5a623;
 }
 /* staff top bar in dark mode, like the prototype: the page icon, "AGENTX MANAGER", the page title, the Online pill's
-   text and the sign-out icon read black, and their light see-through fills turn dark */
+   text and the sign-out icon read black, and their light see-through fills turn dark (the Online dot stays green) */
 :root[data-theme='dark'] .sx-tic {
   background: rgba(0, 0, 0, 0.16);
   color: #000;
 }
 :root[data-theme='dark'] .sx-tt {
+  color: #000;
+}
+:root[data-theme='dark'] .sx-duty {
+  background: rgba(0, 0, 0, 0.14);
   color: #000;
 }
 :root[data-theme='dark'] .sp-out-m {

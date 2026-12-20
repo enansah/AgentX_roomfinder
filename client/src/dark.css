@@ -1008,6 +1008,32 @@
   border: 1px solid #5d3535;
   color: #ebaaaa;
 }
+:root[data-theme='dark'] .auth-link {
+  border: 0;
+  background: none;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .jp-opt {
+  border: 1px solid #21292c;
+  background: #141414;
+  color: inherit;
+}
+:root[data-theme='dark'] .jp-opt:hover,
+:root[data-theme='dark'] .jp-opt:focus-visible {
+  border-color: #5cadc6;
+  background: #172327;
+}
+:root[data-theme='dark'] .jp-ic {
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .jp-ic.land {
+  background: #2c1f14;
+  color: #cb7b2c;
+}
+:root[data-theme='dark'] .jp-t small {
+  color: #8f9da5;
+}
 /* ---------- layouts/landlord.css ---------- */
 :root[data-theme='dark'] .ll {
   background: #1a1d1f;
@@ -3259,7 +3285,39 @@
 }
 :root[data-theme='dark'] .fx-ai-fab {
   border: 0;
+  background: linear-gradient(135deg, #4b28a8 0%, #6c3ce0 35%, #9a78f4 50%, #1592b8 65%, #0b5870 100%) 0% 50% / 300% 300%;
+  color: #fff;
+}
+:root[data-theme='dark'] .fx-ai {
+  background: #141414;
+}
+:root[data-theme='dark'] .fx-ai-ht small {
+  color: #7c878e;
+}
+:root[data-theme='dark'] .fx-ai-ic {
   background: linear-gradient(135deg, #6c3ce0, #0e6e8c);
+  color: #fff;
+}
+:root[data-theme='dark'] .fx-ai-m.ai {
+  background: #24212b;
+  color: #d1c8e8;
+}
+:root[data-theme='dark'] .fx-ai-m.me {
+  background: #0e6e8c;
+  color: #fff;
+}
+:root[data-theme='dark'] .fx-ai-in {
+  border: 1px solid #353f44;
+}
+:root[data-theme='dark'] .fx-ai-in input {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .fx-ai-send {
+  border: 0;
+  background: #6c3ce0;
   color: #fff;
 }
 :root[data-theme='dark'] .fx-notify .icon {
@@ -3787,6 +3845,14 @@
 :root[data-theme='dark'] .ij-bar.ij-segs i {
   background-color: rgba(255, 255, 255, 0.22) !important;
   background-image: linear-gradient(#f08a24, #f08a24) !important;
+}
+:root[data-theme='dark'] .who-switch {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .who-switch .agree-link {
+  border: 0;
+  background: none;
+  color: #5cadc6;
 }
 /* ---------- pages/chat/chat.css ---------- */
 :root[data-theme='dark'] .lc-page {
@@ -4793,7 +4859,7 @@
 }
 :root[data-theme='dark'] .hs-ai-fab {
   border: 0;
-  background: linear-gradient(135deg, #6c3ce0, #0e6e8c);
+  background: linear-gradient(135deg, #4b28a8 0%, #6c3ce0 35%, #9a78f4 50%, #1592b8 65%, #0b5870 100%) 0% 50% / 300% 300%;
   color: #fff;
 }
 :root[data-theme='dark'] .hs-ai {
@@ -6797,9 +6863,16 @@
   background: rgba(255, 255, 255, 0.16);
   color: #fff;
 }
+:root[data-theme='dark'] .sx-duty {
+  border: 0;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+:root[data-theme='dark'] .sx-duty i,
 :root[data-theme='dark'] .spf-duty i {
   background: #414b51;
 }
+:root[data-theme='dark'] .sx-duty i.on,
 :root[data-theme='dark'] .spf-duty i.on {
   background: #2fb36d;
 }
@@ -8147,12 +8220,16 @@
   stroke: #f5a623;
 }
 /* staff top bar in dark mode, like the prototype: the page icon, "AGENTX MANAGER", the page title, the Online pill's
-   text and the sign-out icon read black, and their light see-through fills turn dark */
+   text and the sign-out icon read black, and their light see-through fills turn dark (the Online dot stays green) */
 :root[data-theme='dark'] .sx-tic {
   background: rgba(0, 0, 0, 0.16);
   color: #000;
 }
 :root[data-theme='dark'] .sx-tt {
+  color: #000;
+}
+:root[data-theme='dark'] .sx-duty {
+  background: rgba(0, 0, 0, 0.14);
   color: #000;
 }
 :root[data-theme='dark'] .sp-out-m {
