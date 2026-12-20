@@ -916,7 +916,7 @@
 }
 .mr-acts {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
 .mr-act {
@@ -946,6 +946,10 @@
 .mr-act-ic.orange {
   background: #fff1e3;
   color: #a3520b;
+}
+.mr-act-ic.green {
+  background: #e3f5ee;
+  color: #13785f;
 }
 .mr-hist {
   overflow: hidden;

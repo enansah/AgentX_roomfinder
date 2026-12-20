@@ -6,11 +6,12 @@ import { currentStudent } from '../lib/studentSession.js';
 import { currentStaff } from '../lib/staffSession.js';
 import { saveFile } from '../lib/storage.js';
 import { fileLink } from './files.js';
+import { validHash } from '../lib/photoDupes.js';
 
 const router = Router();
 // where files are kept (Cloudinary on the live site, the disk while developing): see lib/storage.js
 export { UPLOAD_DIR, PRIVATE_DIR, fileOnDisk } from '../lib/storage.js';
-const KINDS = ['photo', 'agreement', 'idcard', 'face', 'slip'];
+const KINDS = ['photo', 'agreement', 'idcard', 'face', 'slip', 'repair'];
 
 const MAX_BYTES = 8 * 1024 * 1024;
 
@@ -23,13 +24,17 @@ function sniff(buf) {
   return null;
 }
 
-// POST /api/uploads?kind=photo|agreement|idcard|face|slip: the file is the request body. Only agreements can be PDFs.
+// POST /api/uploads?kind=photo|agreement|idcard|face|slip|repair: the file is the request body. Only agreements can be PDFs.
 // who is uploading: a signed-in account, a signed-in student or staff member (students and staff only upload their own photo)
 const uploader = async (req, res, next) => {
   try {
     // ?staff=1 comes from the staff site, so the staff cookie is used even when an app account is signed in too
+    // ?as=student comes from the student's pages, so their own sign-in is used even when an app account is signed in too
     if (req.query.staff) req.staff = await currentStaff(req);
-    else {
+    else if (req.query.as === 'student') {
+      req.student = await currentStudent(req);
+      if (!req.student) req.user = await currentUser(req);
+    } else {
       req.user = await currentUser(req);
       if (!req.user) req.student = await currentStudent(req);
     }
@@ -54,11 +59,14 @@ router.post('/', uploader, express.raw({ type: () => true, limit: MAX_BYTES }), 
   }
 
   // random file name, so nobody can guess other people's files
-  // Ghana Card and face photos, payment slips and tenancy agreements are kept apart: never a public link
+  // Ghana Card and face photos, payment slips, tenancy agreements and repair photos are kept apart: never a public link
   const name = crypto.randomBytes(16).toString('hex');
+  const isPrivate = ['idcard', 'face', 'slip', 'agreement', 'repair'].includes(kind);
+  // listing photos get a fingerprint for the duplicate check: Cloudinary's when it gives one, else the phone's (?dh=)
+  const out = kind === 'photo' && req.user ? {} : null;
   let url;
   try {
-    url = await saveFile(buf, { name, ext: type.ext, mime: type.mime, isPrivate: ['idcard', 'face', 'slip', 'agreement'].includes(kind) });
+    url = await saveFile(buf, { name, ext: type.ext, mime: type.mime, isPrivate, out });
   } catch (e) {
     console.warn('[uploads] could not store the file:', e?.message || e?.error?.message || 'unknown');
     return res.status(502).json({ error: 'The file could not be saved. Try again.' });
@@ -73,6 +81,9 @@ router.post('/', uploader, express.raw({ type: () => true, limit: MAX_BYTES }), 
     type.mime,
     buf.length,
   ]);
+  const fp = validHash(out?.phash) ? [out.phash, 'cld'] : out && validHash(req.query.dh) ? [req.query.dh, 'web'] : null;
+  // (before migration 048 there are no such columns: the photo is kept without a fingerprint)
+  if (fp) await query('update uploads set phash = $2, phash_src = $3 where id = $1', [rows[0].id, ...fp]).catch(() => {});
   // ID photos: no address at all; slips and agreements: the checked address (routes/files.js)
   res.json({ id: rows[0].id, url: kind === 'idcard' || kind === 'face' ? (url.startsWith('/private/') ? null : url) : fileLink(rows[0].id, url) });
 });

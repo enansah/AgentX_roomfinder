@@ -4227,3 +4227,99 @@ html:has(.sx-out) body {
 :root[data-theme='dark'] .sx-terms {
   color: #a9b6bd;
 }
+
+/* Reports: Rooms, Reviews or Photos, a switch above the filters */
+.sx-rtabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  max-width: 480px;
+  margin-bottom: 12px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #e1e9ee;
+}
+.sx-rtabs .seg {
+  justify-content: center;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+}
+.sx-rtabs .seg.on {
+  background: #fff;
+  color: #083f52;
+  box-shadow: 0 1px 3px rgba(14, 30, 40, 0.16);
+}
+.sx-rtabs + .sx-rfilt {
+  margin-bottom: 12px;
+}
+/* a reported review: its words, and the reasons to hide it */
+.sx-rv-text {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #33434c;
+  overflow-wrap: anywhere;
+}
+.sx-rv-hide {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* Reports → Photos: the two matching photos side by side */
+.sx-dp {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.sx-dp-side {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+}
+.sx-dp-side b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sx-dp-side small {
+  font-size: 11.5px;
+  color: #52626c;
+}
+.sx-dp-tag {
+  align-self: flex-start;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e4f3f7;
+  color: #083f52;
+  font-size: 11px;
+  font-weight: 800;
+}
+.sx-dp-img {
+  display: block;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #e1e9ee;
+}
+.sx-dp-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.sx-dp-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #0e6e8c;
+  text-decoration: none;
+}
+.sx-dp-note {
+  align-self: center;
+  font-size: 12.5px;
+  color: #52626c;
+}

@@ -3,6 +3,7 @@ import { query, pool } from '../db.js';
 import { sendSms } from '../lib/sms.js';
 import { logStaff, requireStaff } from '../lib/staffSession.js';
 import { countsChanged } from '../lib/helpLive.js';
+import { scanDupes } from '../lib/photoDupes.js';
 
 // Staff site: Reports (check reported rooms, hide them or mark them fine) and Ratings (Rate AGENTX)
 const router = Router();
@@ -167,6 +168,150 @@ router.get('/ratings', requireStaff(), async (req, res) => {
       side: r.student_name || r.role === 'hostel' ? 'hostels' : 'homes',
     })),
   });
+});
+
+// ---- duplicate photos: the same picture on listings of two different accounts (migration 048) ----
+
+// where an uploaded photo is used: a live room (with its landlord) or a hostel
+const PHOTO_PLACE = (u) => `
+  (select json_build_object('roomId', r.id, 'type', r.type, 'area', r.area, 'hidden', r.hidden_at is not null, 'owner', l.name)
+     from room_photos p join rooms r on r.id = p.room_id and r.removed_at is null join users l on l.id = r.landlord_id
+    where p.url = ${u}.url order by r.id limit 1) as room_${u},
+  (select json_build_object('hostelId', h.id, 'name', h.name, 'slug', h.slug)
+     from hostel_photos p join hostels h on h.id = p.hostel_id where p.url = ${u}.url order by h.id limit 1) as hostel_${u}`;
+
+// GET /api/staff/photos: matching photo pairs, open ones first
+router.get('/photos', requireStaff(), async (req, res, next) => {
+  try {
+    if (await scanDupes()) countsChanged();
+    const { rows } = await query(
+      `select d.id, d.dist, d.status, d.created_at, d.done_at, st.name as done_by, a.url as a_url, a.created_at as a_at, b.url as b_url, b.created_at as b_at,
+              ${PHOTO_PLACE('a')}, ${PHOTO_PLACE('b')}
+         from photo_dupes d join uploads a on a.id = d.a_upload join uploads b on b.id = d.b_upload left join staff st on st.id = d.done_by
+        order by d.status = 'open' desc, d.created_at desc limit 200`,
+    );
+    const side = (r, u) => ({ url: r[u + '_url'], at: r[u + '_at'], room: r['room_' + u], hostel: r['hostel_' + u] });
+    res.json({
+      pairs: rows
+        .map((r) => ({ id: r.id, dist: r.dist, status: r.status, at: r.created_at, doneAt: r.done_at, doneBy: r.done_by, a: side(r, 'a'), b: side(r, 'b') }))
+        // a pair whose listing is gone needs nothing more
+        .filter((p) => (p.a.room || p.a.hostel) && (p.b.room || p.b.hostel)),
+    });
+  } catch (e) {
+    if (e.code === '42P01' || e.code === '42703') return res.json({ pairs: [] });
+    next(e);
+  }
+});
+
+const pairNum = (req, res, next) => (/^\d+$/.test(req.params.pid) ? next() : res.status(404).json({ error: 'Not found.' }));
+
+// POST /api/staff/photos/:pid/fine: the photos match but it's fine (the same owner, or allowed to use them)
+router.post('/photos/:pid/fine', pairNum, requireStaff(), async (req, res) => {
+  const { rows } = await query("update photo_dupes set status = 'fine', done_by = $2, done_at = now() where id = $1 and status = 'open' returning id", [
+    req.params.pid,
+    req.staff.id,
+  ]);
+  if (!rows.length) return res.status(400).json({ error: 'This was already checked.' });
+  await logStaff(req.staff.id, `Marked matching photos #${rows[0].id} as fine.`);
+  countsChanged();
+  res.json({ ok: true });
+});
+
+// POST /api/staff/photos/:pid/hide: hide the room with the newer copy of the photo; its landlord is told by SMS
+router.post('/photos/:pid/hide', pairNum, requireStaff(), async (req, res) => {
+  const { rows } = await query(
+    `select d.id, r.id as room_id, r.type, r.area, r.hidden_at, l.phone
+       from photo_dupes d join uploads a on a.id = d.a_upload
+       join room_photos p on p.url = a.url join rooms r on r.id = p.room_id and r.removed_at is null join users l on l.id = r.landlord_id
+      where d.id = $1 and d.status = 'open' order by r.id limit 1`,
+    [req.params.pid],
+  );
+  const d = rows[0];
+  if (!d) return res.status(400).json({ error: 'There is no room to hide here. It may be a hostel picture, or already checked.' });
+  const reason = 'Uses photos from another listing';
+  if (!d.hidden_at) await query('update rooms set hidden_at = now(), hidden_by = $2, hidden_reason = $3 where id = $1', [d.room_id, req.staff.id, reason]);
+  await query("update photo_dupes set status = 'hidden', done_by = $2, done_at = now() where id = $1", [d.id, req.staff.id]);
+  if (!d.hidden_at) await sendSms(d.phone, `Your ${roomName(d)} on AGENTX was hidden: its photos match another listing. Chat with us and send your own photos to get it back.`);
+  await logStaff(req.staff.id, `Hid a ${roomName(d)}: its photos match another listing. Landlord told.`);
+  countsChanged();
+  res.json({ ok: true, roomId: d.room_id });
+});
+
+// ---- reviews of landlords and hostels (migration 047) ----
+const REVIEW_REASON = { abusive: 'Rude or abusive', false: 'Not true', personal: 'Shares personal details' };
+const noReviews = (e) => e.code === '42P01' || e.code === '42703';
+
+// GET /api/staff/reviews: reviews a landlord or manager reported, and ones hidden (by the staff or for a phone number)
+router.get('/reviews', requireStaff(), async (req, res, next) => {
+  try {
+    const { rows } = await query(
+      `select v.*, coalesce(l.name, h.name) as about, h.slug, st.name as hidden_by_name
+         from reviews v left join users l on l.id = v.landlord_id left join hostels h on h.id = v.hostel_id left join staff st on st.id = v.hidden_by
+        where v.reported_at is not null or v.hidden_at is not null
+        order by (v.reported_at is not null and v.report_done_at is null) desc, coalesce(v.reported_at, v.hidden_at) desc limit 300`,
+    );
+    res.json({
+      reviews: rows.map((v) => ({
+        id: v.id,
+        kind: v.kind,
+        about: v.about || 'Gone from AGENTX',
+        stars: v.stars,
+        body: v.body,
+        name: v.author_name,
+        stay: v.stay,
+        at: v.created_at,
+        reply: v.reply,
+        reason: v.report_reason ? REVIEW_REASON[v.report_reason] : null,
+        note: v.report_note,
+        reportedAt: v.reported_at,
+        open: !!v.reported_at && !v.report_done_at,
+        hidden: !!v.hidden_at,
+        hiddenReason: v.hidden_reason,
+        hiddenBy: v.hidden_by_name || (v.hidden_at ? 'AGENTX (phone number or email)' : null),
+      })),
+    });
+  } catch (e) {
+    if (noReviews(e)) return res.json({ reviews: [] });
+    next(e);
+  }
+});
+
+const reviewNum = (req, res, next) => (/^\d+$/.test(req.params.rid) ? next() : res.status(404).json({ error: 'Review not found.' }));
+const reviewLabel = (v) => `${v.author_name}'s review (${v.stars} stars)`;
+
+// POST /api/staff/reviews/:rid/hide: hide a review from everyone but its author, with a reason
+router.post('/reviews/:rid/hide', reviewNum, requireStaff(), async (req, res) => {
+  const reason = String(req.body?.reason || '').trim().slice(0, 200);
+  if (!reason) return res.status(400).json({ error: 'Say why it is hidden.' });
+  const { rows } = await query(
+    'update reviews set hidden_at = now(), hidden_by = $2, hidden_reason = $3, report_done_at = case when reported_at is not null then now() end where id = $1 returning *',
+    [req.params.rid, req.staff.id, reason],
+  );
+  if (!rows.length) return res.status(404).json({ error: 'Review not found.' });
+  await logStaff(req.staff.id, `Hid ${reviewLabel(rows[0])}: ${reason}`);
+  countsChanged();
+  res.json({ ok: true });
+});
+
+// POST /api/staff/reviews/:rid/restore: show a hidden review again
+router.post('/reviews/:rid/restore', reviewNum, requireStaff(), async (req, res) => {
+  const { rows } = await query(
+    'update reviews set hidden_at = null, hidden_by = null, hidden_reason = null, report_done_at = case when reported_at is not null then now() end where id = $1 returning *',
+    [req.params.rid],
+  );
+  if (!rows.length) return res.status(404).json({ error: 'Review not found.' });
+  await logStaff(req.staff.id, `Showed ${reviewLabel(rows[0])} again`);
+  countsChanged();
+  res.json({ ok: true });
+});
+
+// POST /api/staff/reviews/:rid/fine: the report was checked and the review stays
+router.post('/reviews/:rid/fine', reviewNum, requireStaff(), async (req, res) => {
+  const { rows } = await query('update reviews set report_done_at = now() where id = $1 and reported_at is not null returning *', [req.params.rid]);
+  if (!rows.length) return res.status(404).json({ error: 'Review not found.' });
+  await logStaff(req.staff.id, `Kept ${reviewLabel(rows[0])} after a report`);
+  countsChanged();
+  res.json({ ok: true });
 });
 
 export default router;

@@ -21,8 +21,14 @@ export default function LandlordHome() {
   const [remind, setRemind] = useState(null);
 
   const load = () =>
-    Promise.all([api('/landlord/tenants'), api('/landlord/rooms'), api('/landlord/plan'), api('/landlord/requests')])
-      .then(([t, r, p, q]) => (setD({ ...t, rooms: r.rooms, plan: p.plan, requests: q.requests }), setError('')))
+    Promise.all([
+      api('/landlord/tenants'),
+      api('/landlord/rooms'),
+      api('/landlord/plan'),
+      api('/landlord/requests'),
+      api('/repairs/landlord').catch(() => ({ fresh: 0, open: 0 })), // repairs never stop Home loading
+    ])
+      .then(([t, r, p, q, fix]) => (setD({ ...t, rooms: r.rooms, plan: p.plan, requests: q.requests, fix }), setError('')))
       .catch((e) => setError(e.message));
   useEffect(() => {
     load();
@@ -111,6 +117,17 @@ export default function LandlordHome() {
               </div>
             </div>
           </div>
+
+          {/* repair requests from tenants, with how many are new */}
+          <Link to="/landlord/repairs" className="card lh-rooms lh-fix">
+            <Icon name="tool" />
+            <span className="lh-grow">
+              Repairs
+              <small>{d.fix.open ? d.fix.open + (d.fix.open === 1 ? ' repair open' : ' repairs open') : 'No repairs waiting'}</small>
+            </span>
+            {d.fix.fresh > 0 && <span className="rq-badge">{d.fix.fresh} new</span>}
+            <Icon name="next" size={18} />
+          </Link>
         </div>
 
         <div className="lh-col">

@@ -50,7 +50,8 @@ const cloudRe = () => {
 export const isOurFile = (u) => typeof u === 'string' && (/^\/uploads\/[\w.-]+$/.test(u) || cloudRe().test(u));
 
 // save a new file; name is random hex, ext and mime come from the file's own bytes. Returns the address to keep.
-export async function saveFile(buf, { name, ext, mime, isPrivate }) {
+// out: an object that gets Cloudinary's fingerprint of a public photo (out.phash), for the duplicate photo check
+export async function saveFile(buf, { name, ext, mime, isPrivate, out = null }) {
   if (!cloudOn()) {
     const url = (isPrivate ? '/private/' : '/uploads/') + name + '.' + ext;
     await fs.mkdir(path.dirname(fileOnDisk(url)), { recursive: true });
@@ -63,7 +64,9 @@ export async function saveFile(buf, { name, ext, mime, isPrivate }) {
     resource_type: raw ? 'raw' : 'image',
     type: isPrivate ? 'authenticated' : 'upload',
     overwrite: false,
+    ...(out && !raw && !isPrivate ? { phash: true } : {}),
   });
+  if (out && typeof r.phash === 'string') out.phash = r.phash.toLowerCase();
   return isPrivate ? CLOUD_PRIVATE + name + '.' + ext : r.secure_url;
 }
 
@@ -111,4 +114,13 @@ export async function sendPrivate(res, url, what = 'photo', mime = null) {
   const r = await fetch(link, { signal: AbortSignal.timeout(15000) }).catch(() => null);
   if (!r?.ok) return gone();
   res.type(audio || mime || r.headers.get('content-type') || 'image/jpeg').send(Buffer.from(await r.arrayBuffer()));
+}
+
+// Cloudinary's fingerprint (pHash) of a public photo we already stored, for the duplicate photo check
+// (db/fill-photo-hashes.js). null when it isn't on Cloudinary or Cloudinary gives none.
+export async function cloudPhash(url) {
+  const id = cloudId(url || '');
+  if (!id || id.resource_type !== 'image' || id.type !== 'upload' || !process.env.CLOUDINARY_URL) return null;
+  const r = await cld().api.resource(id.public_id, { phash: true });
+  return typeof r.phash === 'string' ? r.phash.toLowerCase() : null;
 }

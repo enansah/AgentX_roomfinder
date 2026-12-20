@@ -3,6 +3,8 @@ import { useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import Sheet from '../../components/Sheet.jsx';
 import Icon from '../../components/Icon.jsx';
 import ReceiptCard, { SRC, shareReceipt } from '../../components/Receipt.jsx';
+import { ReceiptPdfButton, StatementCard } from '../../components/RentPapers.jsx';
+import { RepairRow } from '../../components/Repairs.jsx';
 import RemindSheet from './RemindSheet.jsx';
 import { api } from '../../lib/api.js';
 import { money } from '../../lib/rooms.js';
@@ -41,6 +43,13 @@ export default function TenantView() {
   useEffect(() => {
     load();
   }, [load]);
+  // this tenant's repair requests (none before the repairs feature is switched on)
+  const [fixes, setFixes] = useState([]);
+  useEffect(() => {
+    api('/repairs/landlord?tenant=' + id)
+      .then((x) => setFixes(x.repairs))
+      .catch(() => setFixes([]));
+  }, [id]);
 
   const close = () => nav('/landlord/tenants');
   const back = () => (setView('tenant'), setError(''));
@@ -193,6 +202,7 @@ export default function TenantView() {
             <button className="btn sec grow" onClick={share}>
               <Icon name="copy" size={18} /> Send to tenant
             </button>
+            <ReceiptPdfButton refNo={p.ref} say={say} />
             <button className="btn grow" onClick={back}>
               Done
             </button>
@@ -322,6 +332,19 @@ export default function TenantView() {
           </button>
         ))}
       </div>
+      {/* the yearly statement, as a PDF */}
+      <StatementCard tenantId={t.id} start={t.start} say={say} />
+
+      {/* repairs this tenant asked for; each opens on the Repairs page */}
+      <b className="tv-h">Repairs</b>
+      {!fixes.length && <span className="tv-sub">No repair requests from {first}.</span>}
+      {fixes.length > 0 && (
+        <div className="card rq-list tv-fix">
+          {fixes.slice(0, 5).map((r) => (
+            <RepairRow key={r.id} r={r} onOpen={() => nav(`/landlord/repairs?tenant=${t.id}&open=${r.id}`)} />
+          ))}
+        </div>
+      )}
 
       <button className="btn ghost block tv-rm" onClick={() => leave('remove')} disabled={busy}>
         <Icon name="trash" size={18} /> Remove tenant

@@ -912,3 +912,11 @@
     animation: none;
   }
 }
+/* the tenancy agreement button: its long label wraps on a phone instead of running off the screen */
+.btn.lr-agr {
+  white-space: normal;
+  text-align: center;
+  line-height: 1.3;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}

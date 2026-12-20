@@ -9,6 +9,7 @@ import RoomArt from '../../components/RoomArt.jsx';
 import RoomsMap from '../../components/RoomsMap.jsx';
 import { useMapDark } from '../../lib/mapTheme.js';
 import ShareBox from '../../components/ShareBox.jsx';
+import { RatingBadge } from '../../components/Reviews.jsx';
 import { api } from '../../lib/api.js';
 import { useToast } from '../../lib/toast.jsx';
 import { useAuth, hasRole } from '../../lib/auth.jsx';
@@ -470,6 +471,7 @@ export function RoomRow({ r, saved, onOpen, onSave, plain = false }) {
                 Top
               </span>
             )}
+            <RatingBadge rating={r.rating} className="row-rt" />
           </span>
           <span className="row-ty">
             <span className="dot" style={{ background: TYPE_COLOR[r.type] }} />
@@ -505,6 +507,7 @@ function SelCard({ r, saved, busy, onClose, onOpen, onDir, onSave, onShare }) {
           <div>
             <b className="sc-p">{money(r.price)}</b>
             <span className="row-m">/month</span>
+            <RatingBadge rating={r.rating} className="row-rt" />
           </div>
           <div className="row-ty">
             <span className="dot" style={{ background: TYPE_COLOR[r.type] }} />

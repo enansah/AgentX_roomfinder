@@ -27,6 +27,11 @@ export async function mayView(f, user, student, q = query) {
     );
     return rows.length > 0;
   }
+  if (f.kind === 'repair' && user) {
+    // a tenant's repair photo: the landlord the repair was sent to
+    const r = await q('select 1 from repair_requests where $1 = any(photos) and landlord_id = $2 limit 1', [f.id, user.id]).catch(() => ({ rows: [] }));
+    return r.rows.length > 0;
+  }
   if (f.kind === 'slip' && user) {
     // a tenant's rent slip: their landlord
     const rent = await q('select 1 from bank_claims c join tenants t on t.id = c.tenant_id where c.slip_id = $1 and t.landlord_id = $2 limit 1', [f.id, user.id]);
@@ -45,7 +50,7 @@ export async function mayView(f, user, student, q = query) {
 // GET /api/files/:id: a private slip or agreement, to the people allowed to see it
 router.get('/:id', async (req, res) => {
   if (!/^\d+$/.test(req.params.id)) return res.status(404).json({ error: 'File not found.' });
-  const { rows } = await query("select id, kind, url, mime, user_id, student_id from uploads where id = $1 and kind in ('slip', 'agreement')", [req.params.id]);
+  const { rows } = await query("select id, kind, url, mime, user_id, student_id from uploads where id = $1 and kind in ('slip', 'agreement', 'repair')", [req.params.id]);
   const f = rows[0];
   if (!f) return res.status(404).json({ error: 'File not found.' });
   const user = await currentUser(req);
@@ -55,7 +60,7 @@ router.get('/:id', async (req, res) => {
   if (!f.url.startsWith('/private/')) return res.redirect(f.url);
   res.set('Cache-Control', 'private, max-age=300');
   res.set('Content-Disposition', 'inline');
-  await sendPrivate(res, f.url, f.kind === 'slip' ? 'slip' : 'agreement', f.mime);
+  await sendPrivate(res, f.url, f.kind === 'agreement' ? 'agreement' : f.kind === 'slip' ? 'slip' : 'photo', f.mime);
 });
 
 export default router;

@@ -25,6 +25,7 @@ import { HsBuySheet, PlanTab } from './HsPlan.jsx';
 import { SemesterSheet } from './SemesterFields.jsx';
 import { HostelHelpSheet } from '../help/HelpSheets.jsx';
 import { useFabDrag } from '../../lib/fabDrag.js';
+import { AboutMeReviews } from '../../components/Reviews.jsx';
 import '../../layouts/landlord.css';
 import './hostels.css';
 import { phoneOk, typePhone } from '../../lib/phone.js';
@@ -87,6 +88,10 @@ function Dash() {
   const [tab, setTab] = useBackTab('home'); // phone Back goes to the tab before
   const popRef = useIconPop(tab, tab === 'home');
   const [modal, setModal] = useState(''); // 'switch', 'out', 'me' or a room id to rename
+  // a "New review" alert opens the reviews
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('reviews')) setModal('reviews');
+  }, []);
   const fab = useFabDrag('hs');
   useEffect(enterSound, []); // the manager's dashboard opened: the entry sound
   useNoIndex(); // search engines leave the manager's dashboard out
@@ -484,6 +489,19 @@ function Dash() {
                       See plan
                     </button>
                   </div>
+                )}
+                {/* reviews from students: read them, reply once, report one */}
+                {isMgr && (
+                  <button className="hs-card hs-rvcard" onClick={() => setModal('reviews')}>
+                    <span className="rv-ask-ic" aria-hidden="true">
+                      <Icon name="star" size={18} />
+                    </span>
+                    <span className="hs-grow">
+                      <b>Reviews from students</b>
+                      <small>See what students say on your page and reply</small>
+                    </span>
+                    <Icon name="next" />
+                  </button>
                 )}
                 {!isMgr && h.plan_info.paused && (
                   <div className="hs-card hs-billcard">
@@ -891,6 +909,7 @@ function Dash() {
       {modal === 'help' && <HostelHelpSheet onClose={() => (agxSound('exit'), setModal(''))} corner="up" />}
 
       {/* ask before signing out */}
+      {modal === 'reviews' && <AboutMeReviews only="hostel" onClose={() => setModal('')} />}
       {modal === 'out' && <SignOutAsk all onCancel={() => setModal('')} onOk={out} />}
     </div>
   );

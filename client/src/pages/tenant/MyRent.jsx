@@ -5,6 +5,7 @@ import Sheet from '../../components/Sheet.jsx';
 import Dropdown from '../../components/Dropdown.jsx';
 import RoomArt from '../../components/RoomArt.jsx';
 import ReceiptCard, { shareReceipt } from '../../components/Receipt.jsx';
+import { ReceiptPdfButton, StatementCard } from '../../components/RentPapers.jsx';
 import { AgreementSheet } from '../../components/RoomDetail.jsx';
 import { api } from '../../lib/api.js';
 import { money } from '../../lib/rooms.js';
@@ -15,6 +16,7 @@ import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../lib/toast.jsx';
 import { useLive } from '../../lib/realtime.jsx';
 import RentPaySheet from './RentPaySheet.jsx';
+import { StayReviews } from '../../components/Reviews.jsx';
 import { money2 } from '../../lib/plan.js';
 
 const DAY = 864e5;
@@ -106,6 +108,8 @@ export default function MyRent() {
             <Icon name="search" /> Find a room
           </button>
         </div>
+        {/* past stays can still be reviewed */}
+        <StayReviews />
       </div>
     );
 
@@ -222,6 +226,9 @@ export default function MyRent() {
         </span>
       </button>
 
+      {/* "How was your stay?", or the review you wrote */}
+      <StayReviews />
+
       {/* the landlord's last reminder, until that month is paid (or after 14 days) */}
       {t.reminded_at &&
         String(t.reminded_due).slice(0, 10) === ymdOf(s.due) &&
@@ -266,7 +273,7 @@ export default function MyRent() {
         </span>
       </div>
 
-      {/* call, agreement, rent help */}
+      {/* call, agreement, repairs, rent help */}
       <div className="mr-acts">
         <button className="card mr-act" onClick={callLandlord}>
           <span className="mr-act-ic">
@@ -279,6 +286,12 @@ export default function MyRent() {
             <Icon name="file" />
           </span>
           Agreement
+        </button>
+        <button className="card mr-act" onClick={() => nav('/repairs')}>
+          <span className="mr-act-ic green">
+            <Icon name="tool" />
+          </span>
+          Repairs
         </button>
         <button className="card mr-act" onClick={() => nav('/help')}>
           <span className="mr-act-ic orange">
@@ -372,6 +385,8 @@ export default function MyRent() {
           </button>
         ))}
       </div>
+      {/* the yearly statement, as a PDF */}
+      <StatementCard tenantId={t.id} start={t.start} say={say} />
 
       {/* your tenancy */}
       <h3 className="h3">Your tenancy</h3>
@@ -406,8 +421,9 @@ export default function MyRent() {
           foot={
             <>
               <button className="btn sec grow" onClick={async () => (await shareReceipt(p, rows)) && say('Receipt copied.')}>
-                <Icon name="copy" size={18} /> Share receipt
+                <Icon name="copy" size={18} /> Share
               </button>
+              <ReceiptPdfButton refNo={p.ref} say={say} />
               <button className="btn pri grow" onClick={closeReceipt}>
                 Done
               </button>

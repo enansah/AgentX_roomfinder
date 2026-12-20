@@ -125,7 +125,7 @@ function tone(decls) {
 }
 
 // ---------- pass 1: variables and kept (dark/brand) panels ----------
-const sheets = FILES.filter((f) => fs.existsSync(path.join(SRC, f))).map((f) => ({ f, tree: parse(fs.readFileSync(path.join(SRC, f), 'utf8')) }));
+const sheets = FILES.filter((f) => fs.existsSync(path.join(SRC, f))).map((f) => ({ f, tree: parse(fs.readFileSync(path.join(SRC, f), 'utf8').replace(/\r\n/g, '\n')) })); // CRLF sources: LF out
 const walk = (nodes, fn, ctx = '') => nodes.forEach((n) => (n.kids ? walk(n.kids, fn, ctx + n.at) : n.sel ? fn(n, ctx) : 0));
 sheets.forEach(({ tree }) => walk(tree, (r) => { if (/^(:root|html)$/.test(r.sel)) r.decls.forEach((d) => { if (d.prop.startsWith('--')) VARS[d.prop] = d.val; }); }));
 

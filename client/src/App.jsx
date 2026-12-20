@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Outlet, useLocation } from 'react-router-dom';
 import { AuthProvider, RequireUser, useAuth, hasRole } from './lib/auth.jsx';
 import { ToastProvider } from './lib/toast.jsx';
+import InstallCard from './components/InstallCard.jsx';
 import { ThemeProvider } from './lib/theme.jsx';
 import { LiveProvider } from './lib/realtime.jsx';
 import { lazyPage, prefetch, whenIdle } from './lib/lazyPage.js';
@@ -28,6 +29,8 @@ const LOAD = {
   TenantView: () => import('./pages/landlord/TenantView.jsx'),
   RentHelp: () => import('./pages/help/RentHelp.jsx'),
   MyRent: () => import('./pages/tenant/MyRent.jsx'),
+  Repairs: () => import('./pages/tenant/Repairs.jsx'),
+  LandlordRepairs: () => import('./pages/landlord/LandlordRepairs.jsx'),
   Saved: () => import('./pages/tenant/Saved.jsx'),
   ChatsPage: () => import('./pages/chat/ChatsPage.jsx'),
   HostelWelcome: () => import('./pages/hostels/HostelWelcome.jsx'),
@@ -43,6 +46,7 @@ const LOAD = {
   Partners: () => import('./pages/partners/Partners.jsx'),
   JoinCode: () => import('./pages/partners/JoinCode.jsx'),
   InfoPage: () => import('./pages/InfoPage.jsx'),
+  ReceiptCheck: () => import('./pages/ReceiptCheck.jsx'),
 };
 function PageWait() {
   return <div className="pg-wait" aria-hidden="true" />;
@@ -77,6 +81,8 @@ const AddTenant = page(LOAD.AddTenant);
 const TenantView = page(LOAD.TenantView);
 const RentHelp = page(LOAD.RentHelp);
 const MyRent = page(LOAD.MyRent);
+const Repairs = page(LOAD.Repairs);
+const LandlordRepairs = page(LOAD.LandlordRepairs);
 const Saved = page(LOAD.Saved);
 const ChatsPage = page(LOAD.ChatsPage);
 const HostelWelcome = page(LOAD.HostelWelcome);
@@ -92,6 +98,7 @@ const StaffSite = page(LOAD.StaffSite);
 const Partners = page(LOAD.Partners);
 const JoinCode = page(LOAD.JoinCode);
 const InfoPage = page(LOAD.InfoPage);
+const ReceiptCheck = page(LOAD.ReceiptCheck);
 
 // fetch a page's part as soon as a link to it is pointed at or touched, so it opens at once
 const AHEAD = [
@@ -226,6 +233,8 @@ export default function App() {
                     {['about', 'faq', 'terms', 'privacy', 'refunds', 'contact'].map((p) => (
                       <Route key={p} path={'/' + p} element={<InfoPage page={p} />} />
                     ))}
+                    {/* the receipt check a rent receipt's QR code opens: open to everyone */}
+                    <Route path="/check/:ref/:code" element={<ReceiptCheck />} />
 
                     {/* a marketer's join link (always on the main site) */}
                     <Route path="/join/:code" element={<JoinCode />} />
@@ -247,6 +256,7 @@ export default function App() {
                       }
                     >
                       <Route path="/rent" element={<MyRent />} />
+                      <Route path="/repairs" element={<Repairs />} />
                       <Route path="/account" element={<Account />} />
                       <Route path="/help" element={<RentHelp />} />
                     </Route>
@@ -300,12 +310,14 @@ export default function App() {
                       </Route>
                       <Route path="account" element={<Account />} />
                       <Route path="plan" element={<Plan />} />
+                      <Route path="repairs" element={<LandlordRepairs />} />
                       <Route path="help" element={<RentHelp />} />
                     </Route>
                   </>
                 )}
               </Pages>
               <HostelPop />
+              <InstallCard />
             </LiveProvider>
           </BrowserRouter>
         </ToastProvider>

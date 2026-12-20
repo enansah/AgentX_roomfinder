@@ -11,6 +11,8 @@ import { useToast } from '../../lib/toast.jsx';
 import { typePhone } from '../../lib/phone.js';
 import { money } from '../../lib/rooms.js';
 import { uploadFile } from '../../lib/upload.js';
+import { checkPhoto, isBlocked } from '../../lib/photoCheck.js';
+import PhotoWarn, { PhotoWarnDot } from '../../components/PhotoWarn.jsx';
 import { STEP_NAMES, STEP_HERO, REGIONS, OPTIONS, SIZE_LONG, FORM0, months, labelOf, typeGps, gpsOk, photoCount, stepProblems } from '../../lib/roomForm.js';
 import { goToError } from '../../lib/goToError.js';
 import { useBack } from '../../lib/back.js';
@@ -64,6 +66,7 @@ export default function AddRoom() {
   const [openDd, setOpenDd] = useState(''); // which drop-down is open
   const [loc, setLoc] = useState({ busy: false, err: '' });
   const [uploading, setUploading] = useState({}); // slot → true while its photo uploads
+  const [photoWarn, setPhotoWarn] = useState(null); // a dark or blurry photo: { slot, kind, url }
   const [serverErr, setServerErr] = useState([]);
   const [busy, setBusy] = useState(false);
   const picker = useRef(null);
@@ -173,14 +176,20 @@ export default function AddRoom() {
     picker.current.click();
   };
 
-  // upload the chosen file and put it in its slot
+  // upload the chosen file and put it in its slot; a dark or blurry photo gets a note (it is still kept)
   const onPicked = async (e) => {
     const file = e.target.files[0];
     const slot = pickFor.current;
     if (!file) return;
     setUploading((u) => ({ ...u, [slot]: true }));
+    const look = slot === 'agreement' || file.type === 'application/pdf' ? Promise.resolve({ warn: null }) : checkPhoto(file).catch(() => ({ warn: null }));
     try {
+      // too dark or blurry to use: not uploaded or added, it has to be retaken
+      const first = await look;
+      if (isBlocked(first.warn)) return setPhotoWarn({ slot, kind: first.warn, url: URL.createObjectURL(file), blocked: true });
       const up = await uploadFile(file, slot === 'agreement' ? 'agreement' : 'photo');
+      const { warn } = first;
+      setPhotoWarn(warn ? { slot, kind: warn, url: up.url } : null);
       setF((old) => {
         if (slot === 'agreement') return { ...old, agreement: up };
         if (slot === 'room') return { ...old, photos: { ...old.photos, room: [...old.photos.room, up].slice(0, MAX_ROOM_PHOTOS) } };
@@ -201,6 +210,18 @@ export default function AddRoom() {
     pick(k);
   };
   const dropRoomPhoto = () => set({ photos: { ...f.photos, room: f.photos.room.slice(0, -1) } });
+
+  // the dark or blurry photo note: Retake takes that photo off and opens the camera again; Keep anyway hides the note.
+  // A blocked photo was never added: Retake opens the camera again, Remove hides the note.
+  const retake = () => {
+    const w = photoWarn;
+    setPhotoWarn(null);
+    if (w.blocked) return pick(w.slot);
+    if (w.slot === 'room') set({ photos: { ...f.photos, room: f.photos.room.filter((p) => p.url !== w.url) } });
+    else set({ photos: { ...f.photos, [w.slot]: null } });
+    pick(w.slot);
+  };
+  const warnShown = photoWarn && (photoWarn.blocked || (photoWarn.slot === 'room' ? f.photos.room.some((p) => p.url === photoWarn.url) : f.photos[photoWarn.slot]?.url === photoWarn.url));
 
   // send the room to the server; a new room goes live on the map straight away, an edited one is updated
   const publish = async () => {
@@ -473,10 +494,12 @@ export default function AddRoom() {
                       </>
                     )}
                     {has && uploading[k] && <span className="slot-up">Uploading…</span>}
+                    {warnShown && !photoWarn.blocked && photoWarn.slot === k && <PhotoWarnDot />}
                   </button>
                 );
               })}
             </div>
+            {warnShown && <PhotoWarn kind={photoWarn.kind} src={photoWarn.url} onRetake={retake} onKeep={() => setPhotoWarn(null)} onRemove={() => setPhotoWarn(null)} />}
             <div className="ph-row">
               <span>
                 <b>
@@ -494,7 +517,7 @@ export default function AddRoom() {
                 </button>
               )}
             </div>
-            <button className="btn sec block" onClick={() => (f.agreement ? set({ agreement: null }) : pick('agreement'))} disabled={uploading.agreement}>
+            <button className="btn sec block lr-agr" onClick={() => (f.agreement ? set({ agreement: null }) : pick('agreement'))} disabled={uploading.agreement}>
               <Icon name="file" />
               {uploading.agreement ? 'Uploading…' : f.agreement ? 'Tenancy agreement added · tap to remove' : 'Add your tenancy agreement (optional, photo or PDF)'}
             </button>

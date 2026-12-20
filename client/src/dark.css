@@ -342,6 +342,385 @@
   border: 3px solid rgba(92, 173, 198, 0.18);
   border-top-color: #2f98b8;
 }
+:root[data-theme='dark'] .rv-stars {
+  color: #d5dde2;
+}
+:root[data-theme='dark'] .rv-stars i.on {
+  color: #f59e0b;
+}
+:root[data-theme='dark'] .rv-stars .icon {
+  fill: currentColor;
+}
+:root[data-theme='dark'] .rv-badge {
+  background: #261d14;
+  color: #d29d64;
+}
+:root[data-theme='dark'] .rv-badge .icon {
+  fill: #a25914;
+}
+:root[data-theme='dark'] .rv-badge small {
+  color: #b08856;
+}
+:root[data-theme='dark'] .rv-head > b {
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .rv-avg,
+:root[data-theme='dark'] .rv-new {
+  color: #aab7bf;
+}
+:root[data-theme='dark'] .rv-none {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .rv-score {
+  color: #aab7bf;
+}
+:root[data-theme='dark'] .rv-score i {
+  background: #1f2427;
+}
+:root[data-theme='dark'] .rv-score i b {
+  background: #f59e0b;
+}
+:root[data-theme='dark'] .rv-it,
+:root[data-theme='dark'] .rv-mine {
+  border: 1px solid #242a2d;
+  background: #141414;
+}
+:root[data-theme='dark'] .rv-it p,
+:root[data-theme='dark'] .rv-mine p {
+  color: #aab7bf;
+}
+:root[data-theme='dark'] .rv-av {
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .rv-who b {
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .rv-who small {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .rv-reply {
+  border-left: 3px solid #2f98b8;
+  background: #171c1e;
+}
+:root[data-theme='dark'] .rv-reply b {
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .rv-hid {
+  color: #dd8b4d;
+}
+:root[data-theme='dark'] .rv-rep {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .rv-gname {
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .rv-q {
+  color: #aab7bf;
+}
+:root[data-theme='dark'] .rv-pstar {
+  border: 0;
+  background: transparent;
+  color: #2c3337;
+}
+:root[data-theme='dark'] .rv-pstar .icon {
+  fill: currentColor;
+}
+:root[data-theme='dark'] .rv-pstar.on {
+  color: #f59e0b;
+}
+:root[data-theme='dark'] .rv-ask-ic {
+  background: #261d14;
+  color: #a25914;
+}
+:root[data-theme='dark'] .rv-ask-ic .icon {
+  fill: currentColor;
+}
+:root[data-theme='dark'] .rv-ask-t b {
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .rv-ask-t small {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .hs-pubband .rv-badge small {
+  color: #9a6a2f;
+}
+:root[data-theme='dark'] .rv-ask-sm {
+  border: 0;
+  color: inherit;
+}
+:root[data-theme='dark'] .hs-card.hs-rvcard {
+  color: inherit;
+}
+:root[data-theme='dark'] .hs-rvcard small {
+  color: #7e8b92;
+}
+:root[data-theme='dark'] .pw-card {
+  border: 1px solid #473114;
+  background: #1f1914;
+}
+:root[data-theme='dark'] .pw-t b {
+  color: #cca36a;
+}
+:root[data-theme='dark'] .pw-t small {
+  color: #ab9c85;
+}
+:root[data-theme='dark'] .pw-dot {
+  background: #f59e0b;
+  color: #fff;
+}
+:root[data-theme='dark'] .pw-card.block {
+  border-color: #723d3d;
+  background: #271b1b;
+}
+:root[data-theme='dark'] .pw-card.block .pw-t b {
+  color: #eba1a1;
+}
+:root[data-theme='dark'] .rp-st {
+  border: 1px solid #21292c;
+  background: #141414;
+}
+:root[data-theme='dark'] .rp-st-ic {
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .rp-st-t small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .rp-st-b select {
+  border: 1px solid #21292c;
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .rk-page {
+  background: #1a1f22;
+}
+:root[data-theme='dark'] .rk-card {
+  background: #141414;
+}
+:root[data-theme='dark'] .rk-kicker {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .rk-badge {
+  color: #fff;
+}
+:root[data-theme='dark'] .rk-badge.ok {
+  background: #13917a;
+}
+:root[data-theme='dark'] .rk-badge.no {
+  background: #b42318;
+}
+:root[data-theme='dark'] .rk-rows {
+  border-top: 1px solid #21292c;
+}
+:root[data-theme='dark'] .rk-rows div {
+  border-bottom: 1px solid #21292c;
+}
+:root[data-theme='dark'] .rk-rows span {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .rk-note {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .rq-top small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .rq-top-ic {
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .rq-badge {
+  background: #f08a24;
+  color: #fff;
+}
+:root[data-theme='dark'] .rq-ask {
+  border: 1px solid #21292c;
+  color: inherit;
+}
+:root[data-theme='dark'] .rq-ask-ic {
+  background: #0e6e8c;
+  color: #fff;
+}
+:root[data-theme='dark'] .rq-empty {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .rq-empty b {
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .rq-row {
+  border: 0;
+  border-bottom: 1px solid #21292c;
+  background: none;
+  color: inherit;
+}
+:root[data-theme='dark'] .rq-row:last-child {
+  border-bottom: 0;
+}
+:root[data-theme='dark'] .rq-row.new {
+  background: #1f1914;
+}
+:root[data-theme='dark'] .rq-ic {
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .rq-ic.water {
+  background: #19242e;
+  color: #699dd8;
+}
+:root[data-theme='dark'] .rq-ic.power {
+  background: #271d14;
+  color: #b68d34;
+}
+:root[data-theme='dark'] .rq-ic.pests,
+:root[data-theme='dark'] .rq-ic.roof {
+  background: #25212d;
+  color: #b596e7;
+}
+:root[data-theme='dark'] .rq-t small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .rq-urgent {
+  background: #33211f;
+  color: #eb9b91;
+}
+:root[data-theme='dark'] .rq-end small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .rq-chip {
+  background: #1d2122;
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .rq-chip.sent {
+  background: #291d14;
+  color: #d59156;
+}
+:root[data-theme='dark'] .rq-chip.seen {
+  background: #1c232b;
+  color: #699dd8;
+}
+:root[data-theme='dark'] .rq-chip.doing {
+  background: #25212d;
+  color: #b596e7;
+}
+:root[data-theme='dark'] .rq-chip.fixed,
+:root[data-theme='dark'] .rq-chip.closed {
+  background: #15241e;
+  color: #58ad98;
+}
+:root[data-theme='dark'] .rq-tabs button {
+  border: 1px solid #21292c;
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .rq-tabs button.on {
+  border-color: #5cadc6;
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .rq-steps li {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .rq-steps li::before {
+  background: #21292c;
+}
+:root[data-theme='dark'] .rq-steps i {
+  border: 2px solid #21292c;
+  background: #141414;
+  color: #141414;
+}
+:root[data-theme='dark'] .rq-steps li.done i,
+:root[data-theme='dark'] .rq-steps li.now i {
+  border-color: #13917a;
+  background: #13917a;
+}
+:root[data-theme='dark'] .rq-steps li.done::before,
+:root[data-theme='dark'] .rq-steps li.now::before {
+  background: #13917a;
+}
+:root[data-theme='dark'] .rq-steps li.now {
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .rq-cancelled {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .rq-story {
+  border-left: 2px solid #21292c;
+}
+:root[data-theme='dark'] .rq-story small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .rq-story p {
+  background: #172327;
+}
+:root[data-theme='dark'] .rq-story li.rq-by-tn p {
+  background: #261c14;
+}
+:root[data-theme='dark'] .rq-cancel {
+  color: #eb9b91;
+}
+:root[data-theme='dark'] .rq-move textarea,
+:root[data-theme='dark'] .rq-text {
+  border: 1px solid #21292c;
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .rq-seg {
+  background: #1c2022;
+}
+:root[data-theme='dark'] .rq-seg button {
+  border: 0;
+  background: none;
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .rq-seg button.on {
+  background: #141414;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .rq-seg button.on.urgent {
+  color: #eb9b91;
+}
+:root[data-theme='dark'] .rq-cat {
+  border: 1px solid #21292c;
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .rq-cat svg {
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .rq-cat.on {
+  border-color: #5cadc6;
+  background: #172327;
+}
+:root[data-theme='dark'] .rq-count,
+:root[data-theme='dark'] .rq-hint {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .rq-pic button {
+  border: 0;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+}
+:root[data-theme='dark'] .rq-pic.add {
+  border: 1.5px dashed #36464c;
+  background: none;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .ic-card {
+  border: 1px solid #21292c;
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .ic-t small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .ic-t small .icon {
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .ic-card .ic-x {
+  border: 0;
+  background: none;
+  color: #8f9da5;
+}
 /* ---------- pages/status.css ---------- */
 :root[data-theme='dark'] .st-card {
   color: #99c7d7;
@@ -3213,6 +3592,10 @@
 :root[data-theme='dark'] .mr-act-ic.orange {
   background: #291d14;
   color: #d59156;
+}
+:root[data-theme='dark'] .mr-act-ic.green {
+  background: #15241e;
+  color: #58ad98;
 }
 :root[data-theme='dark'] .mr-hrow {
   border: 0;
@@ -7478,6 +7861,36 @@
 :root[data-theme='dark'][data-theme='dark'] .sx-terms {
   color: #a9b6bd;
 }
+:root[data-theme='dark'] .sx-rtabs {
+  background: #22292d;
+}
+:root[data-theme='dark'] .sx-rtabs .seg {
+  border: 0;
+  background: transparent;
+}
+:root[data-theme='dark'] .sx-rtabs .seg.on {
+  background: #141414;
+  color: #99c7d7;
+}
+:root[data-theme='dark'] .sx-rv-text {
+  color: #aab7bf;
+}
+:root[data-theme='dark'] .sx-dp-side small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .sx-dp-tag {
+  background: #172327;
+  color: #99c7d7;
+}
+:root[data-theme='dark'] .sx-dp-img {
+  background: #22292d;
+}
+:root[data-theme='dark'] .sx-dp-open {
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .sx-dp-note {
+  color: #8f9da5;
+}
 /* ---------- pages/partners/partners.css ---------- */
 :root[data-theme='dark'] .mp2-page {
   background: linear-gradient(160deg, #083f52 0%, #0e6e8c 55%, #13917a 100%) fixed;
@@ -7908,4 +8321,30 @@ html:root[data-theme='dark'] .hs-root .hs-stu .hs-compose .hs-ret.hs-ret-no.on {
 :root[data-theme='dark'] .pin-page > .pin-fill,
 :root[data-theme='dark'] .pin-page > .pin-cols > * {
   scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}
+/* review stars: empty ones stay dim, the badge's star stays bright */
+:root[data-theme='dark'] .rv-stars {
+  color: #3a4449;
+}
+:root[data-theme='dark'] .rv-badge .icon {
+  fill: #f59e0b;
+}
+/* photo checks: the dark or blurry note sits softly on dark pages */
+:root[data-theme='dark'] .pw-card {
+  background: #2e2615;
+  border-color: #5c4718;
+}
+:root[data-theme='dark'] .pw-t b {
+  color: #fbc96b;
+}
+:root[data-theme='dark'] .pw-t small {
+  color: #cdbf9f;
+}
+/* a blocked photo: a soft red note on dark pages */
+:root[data-theme='dark'] .pw-card.block {
+  background: #331b1b;
+  border-color: #6b2c2c;
+}
+:root[data-theme='dark'] .pw-card.block .pw-t b {
+  color: #ff9b9b;
 }

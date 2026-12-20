@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import ShareBox from '../../components/ShareBox.jsx';
+import { RatingBadge, ReviewList } from '../../components/Reviews.jsx';
 import { api } from '../../lib/api.js';
 import { phoneOk, typePhone } from '../../lib/phone.js';
 import { money } from '../../lib/rooms.js';
@@ -94,6 +95,7 @@ export default function HostelPage({ pop }) {
             <span>
               <b>{h.name}</b>
               <small>{h.campus}</small>
+              <RatingBadge rating={h.rating} />
             </span>
             <button className="ib gh" onClick={() => setShare(true)} aria-label="Share hostel">
               <Icon name="share" />
@@ -199,6 +201,9 @@ export default function HostelPage({ pop }) {
               <small className="hs-note">The hostel texts you to confirm. Pay only in the app or at the hostel office.</small>
             </>
           )}
+
+          {/* what students who stayed here say */}
+          <ReviewList kind="hostel" src={'/reviews/hostel/' + h.slug} />
         </div>
       </div>
       {share && (

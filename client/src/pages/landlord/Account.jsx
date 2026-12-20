@@ -9,6 +9,7 @@ import PhoneField from '../../components/PhoneField.jsx';
 import CodeField from '../../components/CodeField.jsx';
 import LegalBox from '../../components/LegalBox.jsx';
 import AppearanceCard from '../../components/AppearanceCard.jsx';
+import { AboutMeReviews } from '../../components/Reviews.jsx';
 import { api } from '../../lib/api.js';
 import { useAuth, hasRole } from '../../lib/auth.jsx';
 import { savedIds } from '../../lib/find.js';
@@ -60,6 +61,8 @@ export default function Account() {
       .catch((e) => setLoadErr(e.message));
     // the plan page's Change button opens "Where rent is paid to" straight away
     if (loc.state?.sheet === 'payout') setSheet('payout');
+    // a "New review" alert opens the reviews
+    if (new URLSearchParams(loc.search).get('reviews')) setSheet('reviews');
   }, []);
   useEffect(() => () => clearTimeout(pushTimer.current), []);
 
@@ -208,8 +211,10 @@ export default function Account() {
           <div className="card acc-set">
             <SetRow icon="user" title="Edit profile" sub="Name, photo and phone number" onClick={() => setSheet('profile')} />
             {isLandlord && <SetRow icon="cash" title="Where rent is paid to" sub={payoutLine(data.payout)} onClick={() => setSheet('payout')} />}
+            {isLandlord && <SetRow icon="star" title="Reviews of you" sub="What tenants say, and your replies" onClick={() => setSheet('reviews')} />}
             <AppearanceCard row />
             <SetRow icon="bell" title="Notifications" sub={notifText} onClick={() => setSheet('notifs')} />
+            <SetRow icon="scale" title="Rent help" sub="Rent Control, the Rent Fund and staying safe" onClick={() => nav(helpPath)} />
             <SetRow
               icon="flag"
               title="My reports"
@@ -229,6 +234,7 @@ export default function Account() {
 
       {/* settings pop-ups */}
       {sheet === 'profile' && <ProfileSheet u={u} onClose={() => setSheet('')} onSaved={saved} onPhone={() => setSheet('phone')} />}
+      {sheet === 'reviews' && <AboutMeReviews only="landlord" onClose={() => setSheet('')} />}
       {sheet === 'phone' && <PhoneSheet u={u} onClose={() => setSheet('profile')} onSaved={saved} />}
       {sheet === 'payout' && <PayoutSheet u={u} payout={data.payout} onClose={() => setSheet('')} onSaved={saved} />}
       {sheet === 'notifs' && <NotifsSheet notifs={data.notifs} onClose={() => setSheet('')} onSaved={(d) => setData(d)} onTest={testAlert} />}

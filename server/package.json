@@ -8,6 +8,7 @@
     "start": "node --env-file-if-exists=.env src/index.js",
     "migrate": "node --env-file-if-exists=.env db/migrate.js",
     "fill-near": "node --env-file-if-exists=.env db/fill-near.js",
+    "fill-photo-hashes": "node --env-file-if-exists=.env db/fill-photo-hashes.js",
     "load-places": "node --env-file-if-exists=.env db/load-places.js",
     "staff:manager": "node --env-file-if-exists=.env db/staff-manager.js"
   },
@@ -21,6 +22,7 @@
     "nodemailer": "^10.6.7",
     "pg": "^8.16.0",
     "pg-boss": "^12.41.0",
+    "qrcode-generator": "^2.0.4",
     "socket.io": "^4.8.4",
     "web-push": "^4.0.0"
   }

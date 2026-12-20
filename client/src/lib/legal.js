@@ -22,6 +22,11 @@ const P_AI = [
   'Ask AI',
   "When you use Ask AI to search, what you type is sent to an AI service so it can understand what you're looking for. Please don't type personal details there.",
 ];
+const P_REVIEWS = [
+  'star',
+  'Reviews',
+  'A review you write shows your first name, the first letter of your last name and when you stayed, never your number. It stays up while the place is on AGENTX. The AGENTX team can hide a review that breaks the rules, and keeps a note of who hid it and why.',
+];
 const P_AREAS = ['pin', 'Saved areas', 'If you save an area for New rooms alerts, we keep it, with the budget and room type you chose, until you remove it.'];
 export const P_SERVICES = [
   'globe',
@@ -49,12 +54,18 @@ export const LANDLORD_TERMS = [
   ],
   ['users', 'Your tenants', "Only add tenants who agree to it. Treat them fairly and follow Ghana's rent laws."],
   ['flag', 'No viewing fees', "Don't charge viewing fees or let anyone charge them for you. Listings that do may be taken down."],
+  [
+    'star',
+    'Reviews',
+    "Tenants who rented from you through AGENTX can review you after a month, or when they move out. You can reply once to each review, in public. You can't delete reviews, but you can report one that is rude, untrue or shares personal details, and the AGENTX team will check it. Never pressure or pay anyone for a review.",
+  ],
 ];
 
 export const LANDLORD_PRIVACY = [
   ['file', 'What we keep', 'Your name, phone number, Ghana Card number, payout details and your listings.'],
   ['users', 'Who sees it', "Renters see your first name, that you're verified, and your listings. Your number is shared only when someone calls you."],
   ['users', "Your tenants' details", "You'll see the details of tenants you add. Keep them private and use them only for the tenancy."],
+  ['star', 'Reviews of you', 'Reviews from your tenants, and your replies, show on your rooms for everyone to read, with the average stars once there are three.'],
   P_ID_CHECK,
   P_MESSAGES,
   P_ALERTS,
@@ -83,6 +94,11 @@ export const RENTER_TERMS = [
     'Paying rent',
     'Rent paid in the app goes through our payment provider to your landlord. The provider charges 1.95%, which you pay on top of your rent. Rent paid in cash is between you and your landlord.',
   ],
+  [
+    'star',
+    'Reviews',
+    "If you rented through AGENTX, you can review your landlord after a month, or when you move out: one review per stay, which you can change for 30 days. Write about your own stay, keep it honest and polite, and leave out phone numbers, emails and other people's private details. A review with a number or email in it stays hidden until you take it out.",
+  ],
   ['heart', 'Be fair', 'Only send honest reports and reviews, and treat landlords with respect.'],
 ];
 
@@ -91,6 +107,7 @@ export const RENTER_PRIVACY = [
   ['users', 'Who sees it', "Landlords see your first name and that you're verified. Your phone number is shared only when you call someone."],
   ['search', 'Your searches', "We remember the rooms you save and the areas you search so the app can help you. We don't share them with anyone."],
   P_AREAS,
+  P_REVIEWS,
   P_MESSAGES,
   P_ALERTS,
   P_AI,
@@ -123,6 +140,11 @@ export const MANAGER_TERMS = [
     "You choose who becomes a porter and what they can do. You're responsible for what your staff do on AGENTX, and every payment they record shows their name.",
   ],
   ['heart', 'Treating students fairly', "Use students' details only to run the hostel. Don't share them, sell them or use them to pressure anyone."],
+  [
+    'star',
+    'Reviews',
+    "Students who stayed in your hostel can review it a month in, or at the end of the semester. You can reply once to each review, in public. You can't delete reviews, but you can report one that is rude, untrue or shares personal details, and the AGENTX team will check it. Never pressure students over a review.",
+  ],
 ];
 
 export const MANAGER_PRIVACY = [
@@ -134,6 +156,7 @@ export const MANAGER_PRIVACY = [
   ],
   ['bank', 'Payout details', 'Your bank or mobile money details go to the payment provider so it can pay you. On screen we only show the last few digits.'],
   ['edit', 'Change records', 'When you, a porter or a student changes a name or number, we keep a short record so you can see who changed what, and when.'],
+  ['star', 'Reviews of your hostel', "Students' reviews and your replies show on your hostel's page for everyone to read, with the average stars once there are three."],
   P_MESSAGES,
   P_ALERTS,
   P_SERVICES,
@@ -163,6 +186,11 @@ export const STUDENT_TERMS = [
     'Fees you pay in the app go through our payment provider straight to your hostel. The provider charges 1.95%, which you pay on top of your fee. AGENTX takes nothing from your fees. Cash paid at the office is recorded by staff and has no fee.',
   ],
   ['chat', 'Complaints and messages', "Be honest and kind. Report real problems, and don't post anything rude, false or about other students' private lives."],
+  [
+    'star',
+    'Reviews',
+    "You can review your hostel a month after you move in, or near the end of the semester: one review each semester, which you can change for 30 days. Keep it honest and polite, and leave out phone numbers, emails and other people's private details.",
+  ],
   ['logout', 'Leaving', 'When you move out or the semester ends, your hostel can take you off its list. Your AGENTX account stays yours.'],
 ];
 
@@ -183,6 +211,7 @@ export const STUDENT_PRIVACY = [
     'Texts from us',
     'Notices from your hostel may come by SMS as well as in the app. We only text you about your hostel, your fees and your account. Never adverts.',
   ],
+  P_REVIEWS,
   P_MESSAGES,
   P_ALERTS,
   P_SERVICES,

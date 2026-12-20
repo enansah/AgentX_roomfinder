@@ -10,6 +10,7 @@ import { firstName } from '../lib/rent.js';
 import { isOnline } from '../lib/realtime.js';
 import { pushAllStaff, pushToPhone } from '../lib/push.js';
 import { countsChanged } from '../lib/helpLive.js';
+import { ratingCol } from '../lib/reviews.js';
 
 // Find a room: the public map and room pages. No sign-in needed.
 const router = checkIds(Router());
@@ -28,7 +29,8 @@ router.get('/', async (req, res) => {
             r.water, r.meter, r.washroom, r.kitchen, r.landlord_on_site, r.near, r.created_at,
             (r.boosted_until is not null and r.boosted_until > now()) as boosted,
             array(select p.url from room_photos p where p.room_id = r.id and p.kind = 'room' order by p.position limit 3) as pics,
-            (select count(*)::int from tenants t where t.room_id = r.id and t.left_at is null) as rented
+            (select count(*)::int from tenants t where t.room_id = r.id and t.left_at is null) as rented,
+            ${await ratingCol('landlord_id', 'r.landlord_id')}
        from rooms r join users u on u.id = r.landlord_id
       where ${LIVE}
       order by r.created_at desc`,
@@ -43,7 +45,8 @@ router.get('/:id', async (req, res) => {
     `select r.id, r.region, r.area, r.lat, r.lng, r.gps_address, r.type, r.size, r.price, r.advance_months, r.agreement_months, r.rooms_count,
             r.water, r.meter, r.washroom, r.kitchen, r.landlord_on_site, r.road, r.agreement_url, r.near,
             (r.boosted_until is not null and r.boosted_until > now()) as boosted,
-            u.name as landlord, u.verified as landlord_verified, u.last_seen as landlord_seen, r.landlord_id
+            u.name as landlord, u.verified as landlord_verified, u.last_seen as landlord_seen, r.landlord_id,
+            ${await ratingCol('landlord_id', 'r.landlord_id')}
        from rooms r join users u on u.id = r.landlord_id
       where r.id = $1 and ${LIVE}`,
     [req.params.id],

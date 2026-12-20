@@ -6,6 +6,7 @@ import RoomArt from './RoomArt.jsx';
 import { TYPE_COLOR, money, roomAvail } from '../lib/rooms.js';
 import { SIZE_LONG, labelOf, months } from '../lib/roomForm.js';
 import { useBack } from '../lib/back.js';
+import { RatingBadge, ReviewList } from './Reviews.jsx';
 
 // photo labels, in the order the slider shows them
 const PHOTO_LABEL = { room: 'Room', kitchen: 'Kitchen', washroom: 'Washroom', compound: 'Compound' };
@@ -115,6 +116,7 @@ export function RoomBody({ r, mine = false, copied, copyGps, openAgreement, help
               <span className="rp-llver">
                 <Icon name="shield" size={13} /> {mine ? 'Verified landlord (you)' : 'Verified landlord'}
               </span>
+              <RatingBadge rating={r.rating} />
             </span>
           </span>
           {tenant && (
@@ -187,6 +189,9 @@ export function RoomBody({ r, mine = false, copied, copyGps, openAgreement, help
           <Icon name="shield" />
           <span>AGENTX has no agents. Never pay anyone to "show" you this room. Pay only the landlord, after you've seen the room and read the agreement.</span>
         </div>
+
+        {/* what past tenants say about this landlord */}
+        {r.id && <ReviewList kind="landlord" src={'/reviews/room/' + r.id} title={mine ? 'Reviews of you' : undefined} />}
 
         {/* tenants: report a bad listing, or say you live here */}
         {tenant && (

@@ -8,6 +8,7 @@ import { hash } from '../lib/session.js';
 import { sendEmail } from '../lib/email.js';
 import { onlineSql, releaseChats, sayTeam, staffPages } from '../lib/helpLive.js';
 import { shareOf } from '../lib/staffPay.js';
+import { scanDupes } from '../lib/photoDupes.js';
 import { AREAS, MAIN_SQL, canDo, canList, hashPw, checkPw, pwProblem, startStaff, endStaff, logStaff, requireStaff } from '../lib/staffSession.js';
 
 const router = checkIds(Router());
@@ -361,6 +362,15 @@ router.get('/overview', requireStaff(), async (req, res) => {
               where first_reply_at is not null and created_at > now() - interval '7 days') as reply_min
        from reports`,
   );
+  // matching photos waiting for the staff (0 until migration 048 has run)
+  await scanDupes();
+  k[0].photos = await query("select count(*)::int as n from photo_dupes where status = 'open'")
+    .then((r) => r.rows[0].n)
+    .catch(() => 0);
+  // reported reviews waiting for the staff (0 until migration 047 has run)
+  k[0].reviews = await query('select count(*)::int as n from reviews where reported_at is not null and report_done_at is null')
+    .then((r) => r.rows[0].n)
+    .catch(() => 0);
   const { rows: reps } = await query(
     `select r.id, r.reason, r.created_at, rm.type, rm.area, u.name
        from reports r left join rooms rm on rm.id = r.room_id left join users u on u.id = r.user_id
@@ -396,7 +406,7 @@ router.get('/overview', requireStaff(), async (req, res) => {
   ].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 20);
   const out = {
     // fresh = reports nobody has opened yet (the Reports button count); chats = chats waiting for the team
-    kpis: { reports: k[0].n, fresh: k[0].fresh, chats: k[0].waiting, hidden: k[0].hidden, reply: replyText(k[0].reply_min) },
+    kpis: { reports: k[0].n, fresh: k[0].fresh, reviews: k[0].reviews, photos: k[0].photos, chats: k[0].waiting, hidden: k[0].hidden, reply: replyText(k[0].reply_min) },
     porters: k[0].porters, // porters asking to become marketers
     attention,
   };

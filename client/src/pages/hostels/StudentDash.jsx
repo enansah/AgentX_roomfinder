@@ -7,6 +7,7 @@ import SignOutAsk from '../../components/SignOutAsk.jsx';
 import PhoneAlerts from '../../components/PhoneAlerts.jsx';
 import AppearanceCard from '../../components/AppearanceCard.jsx';
 import LegalCard from '../../components/LegalCard.jsx';
+import { StayReviews } from '../../components/Reviews.jsx';
 import { api } from '../../lib/api.js';
 import { shortName } from '../../lib/names.js';
 import { useToast } from '../../lib/toast.jsx';
@@ -357,7 +358,7 @@ function Dash({ d, reload }) {
     e.target.value = '';
     if (!f) return;
     act(async () => {
-      const up = await uploadFile(f, 'slip'); // kept private: only the hostel's fee staff see it
+      const up = await uploadFile(f, 'slip&as=student'); // kept private: only the hostel's fee staff see it
       setBk((b) => ({ ...b, slip: up.id, err: '' }));
     });
   };
@@ -421,7 +422,7 @@ function Dash({ d, reload }) {
     e.target.value = '';
     if (!f) return;
     act(async () => {
-      const up = await uploadFile(f, 'photo');
+      const up = await uploadFile(f, 'photo&as=student');
       await run('/me', 'PUT', { photo: up.id });
       say('Photo saved. The hostel sees it on your card.');
     });
@@ -513,6 +514,10 @@ function Dash({ d, reload }) {
                       </span>
                     )}
                   </div>
+                </div>
+                {/* "How was your stay?" a month in or near the end of the semester */}
+                <div className="hs-rv">
+                  <StayReviews kind="hostel" />
                 </div>
                 <div className="hs-sgrid">
                   <div className="hs-card hs-myroom">

@@ -112,25 +112,37 @@ function StaffShell({ me, setMe, shut, toggleRail, peek, setPeek }) {
   // taps, typing and scrolling count as activity; an hour without any signs this device out
   useEffect(() => {
     let last = Date.now();
+    let out = false;
     localStorage.setItem(ACT, String(last));
+    const idle = () => Date.now() - Math.max(last, Number(localStorage.getItem(ACT)) || 0) >= IDLE_MS; // another tab counts too
+    const signOut = async (tellServer) => {
+      if (out) return;
+      out = true;
+      if (tellServer) await api('/staff/sign-out', { method: 'POST' }).catch(() => {});
+      localStorage.removeItem(ACT);
+      sessionStorage.setItem(IDLE_NOTE, '1');
+      setMe(null);
+    };
+    // a phone back from its lock screen: the hour is checked before the first tap counts, or the page would look
+    // signed in while the server has already ended the sign-in (then every save said "Please sign in first")
     const mark = () => {
+      if (idle()) return signOut(true);
       const now = Date.now();
       if (now - last > 15000) localStorage.setItem(ACT, String(now)); // (written at most every 15 seconds)
       last = now;
     };
+    const back = () => document.visibilityState === 'visible' && idle() && signOut(true);
+    // the server refused a staff call: its sign-in has ended, so show the sign-in page
+    const refused = (e) => /\/staff\b|[?&]staff=1/.test(e.detail?.path || '') && signOut(false);
     const evs = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
-    evs.forEach((e) => window.addEventListener(e, mark, { passive: true }));
-    const check = setInterval(async () => {
-      const at = Math.max(last, Number(localStorage.getItem(ACT)) || 0); // another tab counts too
-      if (Date.now() - at < IDLE_MS) return;
-      clearInterval(check);
-      await api('/staff/sign-out', { method: 'POST' }).catch(() => {});
-      localStorage.removeItem(ACT);
-      sessionStorage.setItem(IDLE_NOTE, '1');
-      setMe(null);
-    }, 30000);
+    evs.forEach((e) => window.addEventListener(e, mark, { capture: true, passive: true }));
+    document.addEventListener('visibilitychange', back);
+    window.addEventListener('agx-401', refused);
+    const check = setInterval(() => idle() && signOut(true), 30000);
     return () => {
-      evs.forEach((e) => window.removeEventListener(e, mark));
+      evs.forEach((e) => window.removeEventListener(e, mark, { capture: true }));
+      document.removeEventListener('visibilitychange', back);
+      window.removeEventListener('agx-401', refused);
       clearInterval(check);
     };
   }, [setMe]);
@@ -170,7 +182,7 @@ function StaffShell({ me, setMe, shut, toggleRail, peek, setPeek }) {
   // the new reports count on the Reports button (reports nobody has opened yet)
   const countReps = useCallback(() => {
     api('/staff/overview')
-      .then((d) => setOpenReps(d.kpis.fresh))
+      .then((d) => setOpenReps(d.kpis.fresh + (d.kpis.reviews || 0) + (d.kpis.photos || 0)))
       .catch(() => {});
   }, []);
   useEffect(() => {

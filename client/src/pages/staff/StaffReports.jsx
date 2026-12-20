@@ -6,6 +6,8 @@ import { api } from '../../lib/api.js';
 import { money } from '../../lib/rooms.js';
 import { useToast } from '../../lib/toast.jsx';
 import { staffWhen } from './staffUtil.js';
+import StaffReviews from './StaffReviews.jsx';
+import StaffPhotos from './StaffPhotos.jsx';
 
 const FILTERS = [
   ['open', 'Open', 'flag'],
@@ -37,8 +39,32 @@ const told = (g) => {
   };
 };
 
-// Reports: reported rooms grouped by room; hide them, mark them fine, or put them back
+// Reports: reported rooms, reported reviews (Reviews tab) and matching photos on two accounts' listings (Photos tab)
+const TABS = [
+  ['', 'Rooms', 'home'],
+  ['reviews', 'Reviews', 'star'],
+  ['photos', 'Photos', 'camera'],
+];
 export default function StaffReports({ onChange, go }) {
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.some(([k]) => k && k === params.get('tab')) ? params.get('tab') : '';
+  return (
+    <>
+      <div className="segs sx-rtabs" role="tablist" aria-label="Reports about">
+        {TABS.map(([k, label, ic]) => (
+          <button key={label} role="tab" aria-selected={tab === k} className={'seg' + (tab === k ? ' on' : '')} onClick={() => setParams(k ? { tab: k } : {}, { replace: true })}>
+            <Icon name={ic} size={15} />
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === 'reviews' ? <StaffReviews onChange={onChange} /> : tab === 'photos' ? <StaffPhotos onChange={onChange} /> : <RoomReports onChange={onChange} go={go} />}
+    </>
+  );
+}
+
+// reported rooms grouped by room; hide them, mark them fine, or put them back
+function RoomReports({ onChange, go }) {
   const say = useToast();
   const [params, setParams] = useSearchParams();
   const f = FILTERS.some(([k]) => k === params.get('f')) ? params.get('f') : 'open';

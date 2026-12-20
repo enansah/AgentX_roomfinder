@@ -25,12 +25,15 @@ const ROOMS = { to: '/landlord/rooms', label: 'My rooms', icon: 'door', on: (p) 
 const EXPLORE = { to: '/rooms', label: 'Explore', icon: 'search', on: (p) => p.startsWith('/rooms') };
 const SAVED = { to: '/saved', label: 'Saved', icon: 'heart', on: (p) => p === '/saved' };
 const RENT = { to: '/rent', label: 'My rent', icon: 'cash', on: (p) => p === '/rent' };
-const HELP = { to: '/help', label: 'Help', icon: 'info', on: (p) => p === '/help' };
+// Repairs took the Help tab's place; Rent help is in My rent, Account and the chat pop-up
+const REPAIRS = { to: '/repairs', label: 'Repairs', icon: 'tool', on: (p) => p === '/repairs' };
+// tenants' repair requests, in the side menu on tablets and PCs (Home has a card on phones)
+const LL_REPAIRS = { to: '/landlord/repairs', label: 'Tenant repairs', icon: 'tool', on: (p) => p === '/landlord/repairs', rail: true };
 const ACCOUNT = (to) => ({ to, label: 'Account', icon: 'user', on: (p) => p === to });
 const ITEMS = {
-  landlord: [HOME, TENANTS, ADD, ROOMS, ACCOUNT('/landlord/account')],
-  tenant: [EXPLORE, SAVED, RENT, HELP, ACCOUNT('/account')],
-  both: [HOME, EXPLORE, { ...SAVED, rail: true }, ADD, RENT, { ...TENANTS, rail: true }, { ...ROOMS, rail: true }, ACCOUNT('/landlord/account')],
+  landlord: [HOME, TENANTS, ADD, ROOMS, LL_REPAIRS, ACCOUNT('/landlord/account')],
+  tenant: [EXPLORE, SAVED, RENT, REPAIRS, ACCOUNT('/account')],
+  both: [HOME, EXPLORE, { ...SAVED, rail: true }, ADD, RENT, { ...REPAIRS, rail: true }, { ...TENANTS, rail: true }, { ...ROOMS, rail: true }, LL_REPAIRS, ACCOUNT('/landlord/account')],
 };
 const ROLE_TEXT = { landlord: 'Landlord', tenant: 'Tenant', both: 'Tenant & landlord' };
 

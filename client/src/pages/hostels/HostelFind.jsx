@@ -15,6 +15,7 @@ import { tripTime } from '../../lib/find.js';
 import '../welcome.css';
 import './hostels.css';
 import { useFabDrag } from '../../lib/fabDrag.js';
+import { RatingBadge } from '../../components/Reviews.jsx';
 
 const TYPE_IC = { '': 'list', uni: 'school', tech: 'bolt', priv: 'shield', coe: 'users', nmtc: 'hospital', other: 'pin' };
 const GREY = '#9aa6ad';
@@ -718,6 +719,7 @@ export default function HostelFind() {
                 {logo(selH, true)}
                 <span className="hs-find-t">
                   <b>{selH.name}</b>
+                  <RatingBadge rating={selH.rating} />
                   <small>{selH.campus}</small>
                   <small>{rowOf(selH).fromText}</small>
                 </span>
@@ -746,6 +748,7 @@ export default function HostelFind() {
                     {logo(x)}
                     <span className="hs-find-t">
                       <b>{x.name}</b>
+                      <RatingBadge rating={x.rating} />
                       <small>
                         {x.campus} · {hsTypeName(typeOf(x.campus))}
                       </small>

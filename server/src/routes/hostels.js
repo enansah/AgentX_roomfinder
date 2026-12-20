@@ -14,6 +14,7 @@ import { BAD_CODE, marketerFor, networkOf, porterState } from '../lib/marketers.
 import { APP_URL } from '../lib/rent.js';
 import { randomBytes } from 'node:crypto';
 import { isOurFile } from '../lib/storage.js';
+import { ratingCol, reviewsReady, summaryOf } from '../lib/reviews.js';
 
 const router = checkIds(Router());
 
@@ -340,7 +341,8 @@ router.get('/find', async (req, res) => {
   // hostels with a page and rooms: one row per room size with its lowest fee and the beds still free
   const { rows } = await query(
     `select h.id, h.slug, h.name, h.campus, h.lat, h.lng, h.color, h.grad, h.logo_url,
-            coalesce(json_agg(json_build_object('beds', t.beds, 'fee', t.fee, 'free', t.free) order by t.beds), '[]') as types
+            coalesce(json_agg(json_build_object('beds', t.beds, 'fee', t.fee, 'free', t.free) order by t.beds), '[]') as types,
+            ${await ratingCol('hostel_id', 'h.id')}
        from hostels h
        join (select r.hostel_id, r.beds, min(r.fee) as fee, sum(r.beds - (select count(*) from hostel_students s where s.room_id = r.id and s.left_at is null)) as free
                from hostel_rooms r group by r.hostel_id, r.beds) t on t.hostel_id = h.id
@@ -1777,6 +1779,7 @@ router.get('/public/:slug', async (req, res) => {
       rules: rules.map((r) => r.text),
       types,
       pending: h.pending,
+      rating: (await reviewsReady()) ? await summaryOf('hostel', h.id) : null,
     },
   });
 });

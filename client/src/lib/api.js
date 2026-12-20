@@ -2,6 +2,9 @@ import { noteError } from './errorBuzz.js';
 
 const OFFLINE = 'Could not reach AGENTX. Check your internet and try again.';
 
+// the server no longer knows this device (its sign-in ended): pages that keep their own signed-in state listen for this
+export const signedOut = (res, path) => res.status === 401 && window.dispatchEvent(new CustomEvent('agx-401', { detail: { path } }));
+
 // Small helper for calling the AGENTX server. Throws an Error with the server's message (and code, if any) when a call fails.
 export async function api(path, { method = 'GET', body } = {}) {
   const fail = (msg, code) => (noteError(msg), Object.assign(new Error(msg), { code }));
@@ -12,6 +15,7 @@ export async function api(path, { method = 'GET', body } = {}) {
     credentials: 'include',
   }).catch(() => null);
   if (!res) throw fail(OFFLINE);
+  signedOut(res, path);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw fail(data.error || OFFLINE, data.code);
   return data;

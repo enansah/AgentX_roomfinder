@@ -259,3 +259,29 @@ html:root[data-theme='dark'] .hs-root .hs-stu .hs-compose .hs-ret.hs-ret-no.on {
 :root[data-theme='dark'] .pin-page > .pin-cols > * {
   scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
 }
+/* review stars: empty ones stay dim, the badge's star stays bright */
+:root[data-theme='dark'] .rv-stars {
+  color: #3a4449;
+}
+:root[data-theme='dark'] .rv-badge .icon {
+  fill: #f59e0b;
+}
+/* photo checks: the dark or blurry note sits softly on dark pages */
+:root[data-theme='dark'] .pw-card {
+  background: #2e2615;
+  border-color: #5c4718;
+}
+:root[data-theme='dark'] .pw-t b {
+  color: #fbc96b;
+}
+:root[data-theme='dark'] .pw-t small {
+  color: #cdbf9f;
+}
+/* a blocked photo: a soft red note on dark pages */
+:root[data-theme='dark'] .pw-card.block {
+  background: #331b1b;
+  border-color: #6b2c2c;
+}
+:root[data-theme='dark'] .pw-card.block .pw-t b {
+  color: #ff9b9b;
+}
