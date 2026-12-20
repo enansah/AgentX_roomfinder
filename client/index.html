@@ -3,10 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0e6e8c" />
+    <!-- the phone's top bar takes the page's colour (lib/topColour.js keeps it matched to each page's top) -->
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)" />
     <!-- installable app (Add to Home screen) and its icons in public/app-icons (made by scripts/make-icons.py) -->
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/app-icons/favicon-32.png?v=4" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/app-icons/favicon-32.png?v=5" />
     <link rel="apple-touch-icon" href="/app-icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -45,7 +47,58 @@
         document.documentElement.dataset.theme = t;
       } catch (e) {}
     </script>
-    <div id="root"></div>
+    <!-- the opening screen: the logo and a small line, white or dark, until the app draws over it -->
+    <style>
+      .boot {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: #fff;
+        color: #14212a;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      }
+      [data-theme='dark'] .boot {
+        background: #141414;
+        color: #c8d2da;
+      }
+      .boot-logo {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        font: 400 34px/1 'Josefin Slab', serif;
+        letter-spacing: 0.16em;
+      }
+      .boot-logo span {
+        opacity: 0.6;
+      }
+      .boot-logo svg {
+        width: 37px;
+        height: 42px;
+        fill: none;
+        stroke: #f08a24;
+        stroke-width: 2.4;
+        stroke-linecap: square;
+      }
+      [data-theme='dark'] .boot-logo svg {
+        stroke: #b45f14;
+      }
+      .boot small {
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        opacity: 0.55;
+      }
+    </style>
+    <div id="root">
+      <div class="boot" aria-label="AGENTX">
+        <span class="boot-logo"><span>AGENT</span><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M5 1L21 25M21 1L5 25" /></svg></span>
+        <small>Your Tailored Rent</small>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -41,7 +41,7 @@
   // the 3D depth is the same arms drawn many times, stepping down-left (away from the light)
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.getElementById('x');
-  const C = 512, L = 258, R = 92, E = 89, M = 60, D = 34, A = 38; // centre, half length, knob radius, neck at the knob, waist, depth, angle
+  const C = 512, L = 258, R = 78, E = 75, M = 49, D = 34, A = 38; // (v3: arms and knobs about 15% thinner) // centre, half length, knob radius, neck at the knob, waist, depth, angle
   const el = (tag, attrs) => {
     const e = document.createElementNS(ns, tag);
     for (const k in attrs) e.setAttribute(k, attrs[k]);
@@ -74,7 +74,7 @@
   const rad = (d) => (d * Math.PI) / 180;
   for (const a of [-A, A]) for (const s of [-1, 1]) {
     const cx = C + s * -Math.sin(rad(a)) * L * -1, cy = C + s * -Math.cos(rad(a)) * L;
-    g([el('ellipse', { cx: cx + 30, cy: cy - 30, rx: 26, ry: 16, transform: `rotate(-45 ${cx + 30} ${cy - 30})`, fill: '#fff', opacity: 0.55 })], { filter: 'url(#soft)' });
+    g([el('ellipse', { cx: cx + 25, cy: cy - 25, rx: 22, ry: 14, transform: `rotate(-45 ${cx + 25} ${cy - 25})`, fill: '#fff', opacity: 0.55 })], { filter: 'url(#soft)' });
   }
 </script>
 </body>

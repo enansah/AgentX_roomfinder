@@ -1,5 +1,7 @@
 /* AGENTX design tokens, taken from the prototype. Change a colour here to change it everywhere. */
 :root {
+  /* the iPhone's home bar strip: bottom bars grow by it so their colour runs to the edge (0 elsewhere) */
+  --sab: env(safe-area-inset-bottom, 0px);
   --teal: #0e6e8c;
   --teal-dark: #083f52;
   --teal-soft: #e4f3f7;
@@ -1680,15 +1682,33 @@ input[type='search']::-webkit-search-cancel-button {
   place-items: center;
   pointer-events: none;
 }
-.pg-wait::after {
-  content: '';
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  border: 3px solid rgba(14, 110, 140, 0.18);
-  border-top-color: #1592b8;
+.pg-wait svg {
+  width: 40px;
+  height: 40px;
   opacity: 0;
-  animation: pg-wait-in 0.2s 0.25s forwards, pg-wait-spin 0.8s linear infinite;
+  animation: pg-wait-in 0.2s 0.25s forwards; /* quick pages never show it */
+}
+/* the pull-to-refresh dots: each glows in turn while the ring slowly turns */
+.pg-dots {
+  transform-origin: 20px 20px;
+  animation: pg-wait-spin 3.2s linear infinite;
+}
+.pg-dots circle {
+  fill: var(--hc, #0e6e8c);
+  opacity: 0.25;
+  scale: 0.7;
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: ptrDot 1.6s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.2s);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-dots,
+  .pg-dots circle {
+    animation: none;
+    opacity: 1;
+    scale: 1;
+  }
 }
 @keyframes pg-wait-in {
   to {

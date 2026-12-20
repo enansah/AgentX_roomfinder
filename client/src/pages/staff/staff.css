@@ -522,7 +522,7 @@ html:has(.sx-out) body {
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
-  padding: 14px 14px 84px;
+  padding: 14px 14px calc(84px + var(--sab));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
@@ -563,7 +563,9 @@ html:has(.sx-out) body {
   right: 0;
   bottom: 0;
   z-index: 30;
-  height: 68px;
+  box-sizing: border-box;
+  height: calc(68px + var(--sab));
+  padding-bottom: var(--sab); /* the bar's colour runs under the iPhone's home bar */
   display: grid;
   background: #fff;
   border-top: 1px solid #e1e8ec;
@@ -618,7 +620,7 @@ html:has(.sx-out) body {
   position: absolute;
   left: 8px;
   right: 8px;
-  bottom: 76px;
+  bottom: calc(76px + var(--sab));
   z-index: 32;
   display: flex;
   flex-direction: column;

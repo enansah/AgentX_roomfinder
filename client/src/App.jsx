@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Outlet, useLocation } from 'react-router-
 import { AuthProvider, RequireUser, useAuth, hasRole } from './lib/auth.jsx';
 import { ToastProvider } from './lib/toast.jsx';
 import InstallCard from './components/InstallCard.jsx';
+import { useTopColour } from './lib/topColour.js';
 import { ThemeProvider } from './lib/theme.jsx';
 import { LiveProvider } from './lib/realtime.jsx';
 import { lazyPage, prefetch, whenIdle } from './lib/lazyPage.js';
@@ -48,8 +49,19 @@ const LOAD = {
   InfoPage: () => import('./pages/InfoPage.jsx'),
   ReceiptCheck: () => import('./pages/ReceiptCheck.jsx'),
 };
+// between pages: the pull-to-refresh dots going round (without the X), the same in every area
 function PageWait() {
-  return <div className="pg-wait" aria-hidden="true" />;
+  return (
+    <div className="pg-wait" aria-hidden="true">
+      <svg viewBox="0 0 40 40">
+        <g className="pg-dots">
+          {DOTS.map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r="2.6" style={{ '--i': i }} />
+          ))}
+        </g>
+      </svg>
+    </div>
+  );
 }
 const page = (load) => {
   const Lazy = lazy(lazyPage(load));
@@ -139,7 +151,7 @@ if (typeof window !== 'undefined') {
   });
 }
 
-import { usePullRefresh } from './lib/pullRefresh.jsx';
+import { usePullRefresh, DOTS } from './lib/pullRefresh.jsx';
 import { onStaffHost, STAFF_URL, onPartnersHost, PARTNERS_URL, mainUrl } from './lib/site.js';
 
 // the map and Saved: inside the menu for signed-in tenants, full screen for everyone else
@@ -150,6 +162,12 @@ function MenuIfTenant() {
 }
 
 // A hostel's page opened from Find a hostel comes up as a pop-up over it: the page behind stays as it was
+// the phone's top bar matches the top of each page (lib/topColour.js)
+function TopColour() {
+  useTopColour();
+  return null;
+}
+
 function HostelPop() {
   const bg = useLocation().state?.bg;
   return bg ? (
@@ -318,6 +336,7 @@ export default function App() {
               </Pages>
               <HostelPop />
               <InstallCard />
+              <TopColour />
             </LiveProvider>
           </BrowserRouter>
         </ToastProvider>

@@ -9,7 +9,7 @@ export const canPull = (path) => onStaffHost || onPartnersHost || (OK.test(path)
 
 const PULL_MAX = 110; // how far the icon can come down (px)
 const PULL_GO = 70; // let go past this to refresh
-const DOTS = [...Array(8)].map((_, i) => [20 + 15 * Math.sin((i * Math.PI) / 4), 20 - 15 * Math.cos((i * Math.PI) / 4)]); // round the badge, from the top
+export const DOTS = [...Array(8)].map((_, i) => [20 + 15 * Math.sin((i * Math.PI) / 4), 20 - 15 * Math.cos((i * Math.PI) / 4)]); // round the badge, from the top
 // a pop-up is open: pulling scrolls it instead
 const POPUP = '[aria-modal="true"], .sheet-bg, .shr-bg, .lg-bg, .dlg-bg, .hs-modal-bg, .hs-rscrim, .nscrim, .wsm-bg, .rg-bg, .hs-dd-bg, .hs-na-bg';
 

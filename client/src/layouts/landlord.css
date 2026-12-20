@@ -14,7 +14,7 @@
 .ll {
   min-height: 100%;
   background: #f2f6f8;
-  padding-bottom: 68px;
+  padding-bottom: calc(68px + var(--sab));
 }
 .ll-page {
   min-width: 0;
@@ -27,7 +27,9 @@
   right: 0;
   bottom: 0;
   z-index: 30;
-  height: 68px;
+  box-sizing: border-box;
+  height: calc(68px + var(--sab));
+  padding-bottom: var(--sab); /* the bar's colour runs under the iPhone's home bar */
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   background: #fff;
@@ -83,7 +85,7 @@
 }
 /* the map inside the menu frame stops at the bar */
 .ll .fx {
-  bottom: 68px;
+  bottom: calc(68px + var(--sab));
 }
 
 /* tablet and PC: the bar becomes a teal side menu */
@@ -363,7 +365,7 @@
 .ll-fab {
   position: fixed;
   right: 16px;
-  bottom: 84px;
+  bottom: calc(84px + var(--sab));
   z-index: 29;
   display: grid;
   place-items: center;

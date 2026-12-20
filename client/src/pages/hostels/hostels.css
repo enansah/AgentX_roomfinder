@@ -1829,7 +1829,7 @@ button.hs-srow:hover {
   flex: 0 0 auto;
   background: #fff;
   border-top: 1px solid #e6e1ee;
-  padding: 4px 6px 8px;
+  padding: 4px 6px calc(8px + var(--sab));
   position: relative;
   z-index: 3;
 }
