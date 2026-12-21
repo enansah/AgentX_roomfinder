@@ -3,8 +3,9 @@ import StepSheet, { OtpBoxes } from '../../components/StepSheet.jsx';
 import PhoneField from '../../components/PhoneField.jsx';
 import LegalBox from '../../components/LegalBox.jsx';
 import Icon from '../../components/Icon.jsx';
+import GoogleBtn from '../../components/GoogleBtn.jsx';
 import { api } from '../../lib/api.js';
-import { phoneOk } from '../../lib/phone.js';
+import { anyPhoneOk, loginOk } from '../../lib/phone.js';
 import { useAuth, rememberTenant } from '../../lib/auth.jsx';
 
 // "Tell landlords who you are": a guest's name and phone, then a code. It makes their renter identity once,
@@ -18,20 +19,57 @@ export default function WhoSheet({ onDone, onClose, title = 'Tell landlords who 
   const [agreed, setAgreed] = useState(false);
   const [code, setCode] = useState('');
   const [devCode, setDevCode] = useState('');
+  const [via, setVia] = useState(''); // signing in: where the code went, 'email' or 'phone' (the email first when the account has both)
+  const [sent, setSent] = useState({ via: '', to: '', other: null }); // how the code went, where, and the other way to try
   const [back, setBack] = useState(false); // the number already has an AGENTX account
   const [signIn, setSignIn] = useState(false); // "Already have an account?": just the number, then the code
   const [legal, setLegal] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // a code went out: keep how, where and the other way, for step 2
+  const gotCode = (d) => (setDevCode(d.devCode || ''), setSent({ via: d.via || '', to: d.to || phone, other: d.other || null }), setVia(d.way || ''));
+
+  // "Try a different way": the code goes to the account's other number or email
+  const tryOther = async () => {
+    setError('');
+    setCode('');
+    setBusy(true);
+    try {
+      gotCode(await api('/auth/code', { method: 'POST', body: { login: phone, purpose: 'signin', via: sent.other } }));
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Continue with Google: signs in, or makes the renter account (name and terms as with a number)
+  const google = async (credential) => {
+    setError('');
+    if (!signIn && !agreed) return setError('Tick the box to agree to the terms.');
+    setBusy(true);
+    try {
+      const body = signIn ? { credential, side: 'homes' } : { credential, purpose: 'signup', role: 'tenant', name, agreed: true };
+      const d = await api('/auth/google', { method: 'POST', body });
+      rememberTenant(d.user);
+      setUser(d.user);
+      onDone();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   // step 1: send the code (a number with an account gets a sign-in code instead); step 2: check it
   const next = async () => {
     setError('');
     if (step === 0 && signIn) {
-      if (!phoneOk(phone)) return setError('Enter a 10-digit phone number starting with 0.');
+      if (!loginOk(phone)) return setError('Enter your phone number or email.');
     } else if (step === 0) {
       if (name.trim().length < 3) return setError('Enter your full name as it is on your Ghana Card.');
-      if (!phoneOk(phone)) return setError('Enter a 10-digit phone number starting with 0.');
+      if (!anyPhoneOk(phone)) return setError('Enter your phone number. A Ghana number has 10 digits starting with 0.');
       if (!agreed) return setError('Tick the box to agree to the terms.');
     }
     if (step === 1 && code.length < 6) return setError('Enter the 6-digit code.');
@@ -40,9 +78,9 @@ export default function WhoSheet({ onDone, onClose, title = 'Tell landlords who 
       if (step === 0) {
         let d;
         if (signIn) {
-          d = await api('/auth/code', { method: 'POST', body: { phone, purpose: 'signin' } });
+          d = await api('/auth/code', { method: 'POST', body: { login: phone, purpose: 'signin' } });
           setBack(true);
-          setDevCode(d.devCode || '');
+          gotCode(d);
           setStep(1);
           return;
         }
@@ -51,13 +89,15 @@ export default function WhoSheet({ onDone, onClose, title = 'Tell landlords who 
           setBack(false);
         } catch (e) {
           if (!/already has an AGENTX account/.test(e.message)) throw e;
-          d = await api('/auth/code', { method: 'POST', body: { phone, purpose: 'signin' } });
+          d = await api('/auth/code', { method: 'POST', body: { phone, purpose: 'signin', via: 'phone' } });
           setBack(true);
         }
-        setDevCode(d.devCode || '');
+        gotCode(d);
         setStep(1);
       } else {
-        const body = back ? { phone, code, purpose: 'signin' } : { phone, code, purpose: 'signup', role: 'tenant', name, agreed: true };
+        const body = back
+          ? { login: phone, via: via || undefined, code, purpose: 'signin' }
+          : { phone, code, purpose: 'signup', role: 'tenant', name, agreed: true };
         const d = await api('/auth/verify', { method: 'POST', body });
         rememberTenant(d.user);
         setUser(d.user);
@@ -80,7 +120,7 @@ export default function WhoSheet({ onDone, onClose, title = 'Tell landlords who 
       onClose={onClose}
       error={error}
       canBack={step === 1}
-      onBack={() => (setStep(0), setCode(''), setError(''))}
+      onBack={() => (setStep(0), setCode(''), setVia(''), setError(''))}
       nextLabel={step ? (back ? 'Sign in and continue' : 'Continue') : 'Send me a code'}
       onNext={next}
       busy={busy}
@@ -91,8 +131,9 @@ export default function WhoSheet({ onDone, onClose, title = 'Tell landlords who 
             <Icon name="user" />
           </span>
           <h2 className="ij-h">Welcome back</h2>
-          <p className="ij-p">Sign in with the phone number on your AGENTX account. No password needed.</p>
-          <PhoneField label="Your phone number" value={phone} onChange={setPhone} hint="" />
+          <p className="ij-p">Sign in with the phone number or email on your AGENTX account. No password needed.</p>
+          <PhoneField label="Phone number or email" value={phone} onChange={setPhone} hint="" world email />
+          <GoogleBtn onToken={google} busy={busy} />
           <p className="who-switch">
             New to AGENTX?{' '}
             <button type="button" className="agree-link" onClick={() => (setSignIn(false), setError(''))}>
@@ -112,7 +153,7 @@ export default function WhoSheet({ onDone, onClose, title = 'Tell landlords who 
             <span className="lbl">Your full name</span>
             <input className="in" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ama Mensah" autoComplete="name" />
           </label>
-          <PhoneField label="Your phone number" value={phone} onChange={setPhone} hint="" />
+          <PhoneField label="Your phone number" value={phone} onChange={setPhone} hint="" world />
           <label className="agree">
             <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
             <span>
@@ -126,6 +167,7 @@ export default function WhoSheet({ onDone, onClose, title = 'Tell landlords who 
               </button>
             </span>
           </label>
+          <GoogleBtn onToken={google} busy={busy} text="signup_with" />
           <ul className="ij-perks">
             <li>
               <Icon name="check" size={16} />
@@ -149,9 +191,15 @@ export default function WhoSheet({ onDone, onClose, title = 'Tell landlords who 
           </span>
           <h2 className="ij-h">{back ? 'Welcome back' : 'Check your number'}</h2>
           <p className="ij-p">
-            {back ? 'This number already has an AGENTX account. ' : ''}We sent a 6-digit code to <b>{phone}</b>.
+            {back && !signIn ? 'This number already has an AGENTX account. ' : ''}We sent a 6-digit code{' '}
+            {sent.via === 'email' ? 'by email' : sent.via === 'whatsapp' ? 'by WhatsApp' : ''} to <b>{sent.to || phone}</b>.
           </p>
           <OtpBoxes value={code} onChange={setCode} devCode={devCode} />
+          {back && sent.other && (
+            <button type="button" className="link-btn code-other" onClick={tryOther} disabled={busy}>
+              Try a different way
+            </button>
+          )}
         </div>
       )}
     </StepSheet>

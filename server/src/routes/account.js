@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import { checkIds } from '../lib/ids.js';
 import { query } from '../db.js';
-import { cleanPhone } from '../lib/phone.js';
+import { cleanAnyPhone, cleanEmail } from '../lib/phone.js';
+import { checkGoogle } from '../lib/google.js';
+import { sendSms } from '../lib/sms.js';
 import { sendCode, checkCode } from '../lib/codes.js';
 import { requireUser, endSession } from '../lib/session.js';
 import { removeFile } from '../lib/storage.js';
@@ -17,7 +19,7 @@ router.use(requireUser());
 // everything the Account page shows
 async function accountFor(id) {
   const { rows } = await query(
-    `select id, phone, name, role, photo_url, verified, payout_kind, payout_network, payout_bank, payout_number, payout_name, notif_rent, notif_rooms, (to_jsonb(u) ->> 'notice_sms') is distinct from 'false' as notice_sms, card_number,
+    `select id, phone, email, google_id is not null as google, name, role, photo_url, verified, payout_kind, payout_network, payout_bank, payout_number, payout_name, notif_rent, notif_rooms, (to_jsonb(u) ->> 'notice_sms') is distinct from 'false' as notice_sms, card_number,
             to_jsonb(u) ->> 'id_status' as id_status, to_jsonb(u) ->> 'id_reason' as id_reason,
             (select count(*)::int from rooms r where r.landlord_id = u.id and r.removed_at is null) as rooms,
             (select count(*)::int from reports p where p.user_id = u.id) as reports,
@@ -27,7 +29,7 @@ async function accountFor(id) {
   );
   const u = rows[0];
   return {
-    user: { id: u.id, phone: u.phone, name: u.name, role: u.role, photo_url: u.photo_url, verified: u.verified },
+    user: { id: u.id, phone: u.phone, email: u.email, google: u.google, name: u.name, role: u.role, photo_url: u.photo_url, verified: u.verified },
     // the Ghana Card number with most digits hidden, like GHA-•••••6789-0
     card: u.card_number ? u.card_number.replace(/\d(?=\d{4})/g, '•') : null,
     // saved rooms stay on the phone, so the page counts those itself
@@ -74,10 +76,10 @@ router.put('/profile', async (req, res) => {
   res.json(await accountFor(req.user.id));
 });
 
-// POST /api/account/phone/code: send a code to the new number
+// POST /api/account/phone/code: send a code to the new number (Ghana by SMS, another country by WhatsApp)
 router.post('/phone/code', async (req, res) => {
-  const phone = cleanPhone(req.body.phone);
-  if (!phone) return res.status(400).json({ error: 'Enter a 10-digit phone number starting with 0.' });
+  const phone = cleanAnyPhone(req.body.phone);
+  if (!phone) return res.status(400).json({ error: 'Enter your phone number. A Ghana number has 10 digits starting with 0.' });
   if (phone === req.user.phone) return res.status(400).json({ error: 'That is already your number.' });
   const { rows } = await query('select 1 from users where phone = $1', [phone]);
   if (rows.length) return res.status(409).json({ error: 'Another AGENTX account uses this number.' });
@@ -87,15 +89,71 @@ router.post('/phone/code', async (req, res) => {
   res.json(out);
 });
 
-// POST /api/account/phone: check the code, then switch the account to the new number
+// POST /api/account/phone: check the code, then add the number or switch the account to it
 router.post('/phone', async (req, res) => {
-  const phone = cleanPhone(req.body.phone);
-  if (!phone) return res.status(400).json({ error: 'Enter a 10-digit phone number starting with 0.' });
+  const phone = cleanAnyPhone(req.body.phone);
+  if (!phone) return res.status(400).json({ error: 'Enter your phone number. A Ghana number has 10 digits starting with 0.' });
   const bad = await checkCode(phone, 'phone', String(req.body.code || '').trim());
   if (bad) return res.status(400).json({ error: bad });
 
   const { rowCount } = await query('update users set phone = $1 where id = $2 and not exists (select 1 from users where phone = $1)', [phone, req.user.id]);
   if (!rowCount) return res.status(409).json({ error: 'Another AGENTX account uses this number.' });
+  res.json(await accountFor(req.user.id));
+});
+
+// DELETE /api/account/phone: remove the number; only while an email (or Google) is left to sign in with
+router.delete('/phone', async (req, res) => {
+  const { rowCount } = await query('update users set phone = null where id = $1 and email is not null', [req.user.id]);
+  if (!rowCount) return res.status(400).json({ error: 'Add Google or an email first, so you can still sign in.' });
+  if (req.user.email) await sendSms(req.user.email, 'The phone number was removed from your AGENTX account. If this was not you, chat with us in Help.');
+  res.json(await accountFor(req.user.id));
+});
+
+// POST /api/account/email/code: send a code to the email being added
+router.post('/email/code', async (req, res) => {
+  const email = cleanEmail(req.body.email);
+  if (!email) return res.status(400).json({ error: 'Enter a real email address.' });
+  if (email === req.user.email) return res.status(400).json({ error: 'That is already your email.' });
+  if ((await query('select 1 from users where lower(email) = $1', [email])).rows.length)
+    return res.status(409).json({ error: 'Another AGENTX account uses this email.' });
+  const out = await sendCode(email, 'email');
+  if (out.error) return res.status(out.status).json({ error: out.error });
+  res.json(out);
+});
+
+// POST /api/account/email: check the code, then add the email or switch to it (a linked Google account stays linked)
+router.post('/email', async (req, res) => {
+  const email = cleanEmail(req.body.email);
+  if (!email) return res.status(400).json({ error: 'Enter a real email address.' });
+  const bad = await checkCode(email, 'email', String(req.body.code || '').trim());
+  if (bad) return res.status(400).json({ error: bad });
+  const { rowCount } = await query('update users set email = $1 where id = $2 and not exists (select 1 from users where lower(email) = $1)', [email, req.user.id]);
+  if (!rowCount) return res.status(409).json({ error: 'Another AGENTX account uses this email.' });
+  if (req.user.phone) await sendSms(req.user.phone, 'An email was added to your AGENTX account for sign-in codes. If this was not you, chat with us in Help.');
+  res.json(await accountFor(req.user.id));
+});
+
+// DELETE /api/account/email: remove the email and Google; only while a phone number is left to sign in with
+router.delete('/email', async (req, res) => {
+  const { rowCount } = await query('update users set email = null, google_id = null where id = $1 and phone is not null', [req.user.id]);
+  if (!rowCount) return res.status(400).json({ error: 'Add a phone number first, so you can still sign in.' });
+  res.json(await accountFor(req.user.id));
+});
+
+// POST /api/account/google: link a Google account; its email becomes the account's email when there is none yet
+router.post('/google', async (req, res) => {
+  const g = await checkGoogle(req.body.credential);
+  if (!g) return res.status(401).json({ error: 'Google sign-in did not work. Try again.' });
+  const { rows: taken } = await query('select 1 from users where id <> $1 and (google_id = $2 or lower(email) = $3)', [req.user.id, g.id, g.email]);
+  if (taken.length) return res.status(409).json({ error: 'Another AGENTX account uses this Google account.' });
+  await query('update users set google_id = $1, email = coalesce(email, $2) where id = $3', [g.id, g.email, req.user.id]);
+  if (req.user.phone) await sendSms(req.user.phone, 'Google was linked to your AGENTX account. If this was not you, chat with us in Help.');
+  res.json(await accountFor(req.user.id));
+});
+
+// DELETE /api/account/google: unlink Google; the email stays for codes
+router.delete('/google', async (req, res) => {
+  await query('update users set google_id = null where id = $1', [req.user.id]);
   res.json(await accountFor(req.user.id));
 });
 

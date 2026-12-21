@@ -146,7 +146,9 @@ export default function HostelWelcome() {
     try {
       const d = await api('/student/code', { method: 'POST', body: { mode: 'signin', phone: stu.phone } });
       say('We sent a 6-digit code to ' + typePhone(stu.phone) + '.');
-      nav('/hostels/join', { state: { mode: 'signin', step: 2, cont: true, phone: stu.phone, devCode: d.devCode, terms: d.terms } });
+      nav('/hostels/join', {
+        state: { mode: 'signin', step: 2, cont: true, phone: stu.phone, devCode: d.devCode, terms: d.terms, sent: { to: d.to, via: d.via, way: d.way, other: d.other } },
+      });
     } catch (e) {
       say(e.message);
     }

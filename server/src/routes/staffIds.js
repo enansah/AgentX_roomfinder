@@ -54,7 +54,7 @@ router.get('/ids/:id/:which', requireStaff(), mayCheck, async (req, res) => {
 router.post('/ids/:id/approve', requireStaff(), mayCheck, async (req, res) => {
   const { rows } = await query(
     `update users set verified = true, verified_at = now(), id_status = 'approved', id_reason = null, id_reviewed_at = now(), id_reviewed_by = $2
-      where id = $1 and id_status = 'pending' returning id, name, phone`,
+      where id = $1 and id_status = 'pending' returning id, name, coalesce(phone, email) as phone`,
     [String(req.params.id).replace(/\D/g, '') || 0, req.staff.id],
   ).catch((e) => (e.code === '42703' ? { rows: null } : Promise.reject(e)));
   if (rows === null) return noColumns(res);
@@ -75,7 +75,7 @@ router.post('/ids/:id/reject', requireStaff(), mayCheck, async (req, res) => {
   if (reason.length < 4) return res.status(400).json({ error: 'Pick or type a reason, so they know what to fix.' });
   const { rows } = await query(
     `update users set id_status = 'rejected', id_reason = $3, id_reviewed_at = now(), id_reviewed_by = $2
-      where id = $1 and id_status = 'pending' returning id, name, phone`,
+      where id = $1 and id_status = 'pending' returning id, name, coalesce(phone, email) as phone`,
     [String(req.params.id).replace(/\D/g, '') || 0, req.staff.id, reason],
   ).catch((e) => (e.code === '42703' ? { rows: null } : Promise.reject(e)));
   if (rows === null) return noColumns(res);

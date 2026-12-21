@@ -12,7 +12,8 @@ import { api } from '../../lib/api.js';
 import { shortName } from '../../lib/names.js';
 import { useToast } from '../../lib/toast.jsx';
 import { uploadFile } from '../../lib/upload.js';
-import { typePhone } from '../../lib/phone.js';
+import { showPhone as typePhone } from '../../lib/phone.js';
+import { StudentSignIn } from '../landlord/Account.jsx';
 import { money } from '../../lib/rooms.js';
 import { money2, chargeOf } from '../../lib/plan.js';
 import { hsAgo, hsHowName, hsInitials, hsLook, hsToText, savedStudent, saveStudent, clearSide } from '../../lib/hostels.js';
@@ -949,6 +950,10 @@ function Dash({ d, reload }) {
                     <span>House rules</span>
                     <b>{rulesDay ? 'Accepted on ' + rulesDay : 'Not accepted yet'}</b>
                   </div>
+                </div>
+                {/* how you sign in: the number (changed in Edit my details), an email and Google */}
+                <div className="hs-card hs-signin">
+                  <StudentSignIn me={me} onPhone={() => setModal('me')} onDone={(msg) => (reload(), msg && say(msg))} />
                 </div>
                 <AppearanceCard className="hs-card" />
                 <LegalCard who="student" className="hs-card" />

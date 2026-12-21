@@ -242,7 +242,7 @@ async function feeReceipt(p) {
 
 // SMS the landlord that rent came in (inline for now; goes on the pg-boss queue later)
 async function tellLandlord(p) {
-  const { rows } = await query('select t.name, u.phone, u.id as landlord_id, u.notif_rent from tenants t join users u on u.id = t.landlord_id where t.id = $1', [
+  const { rows } = await query('select t.name, coalesce(u.phone, u.email) as phone, u.id as landlord_id, u.notif_rent from tenants t join users u on u.id = t.landlord_id where t.id = $1', [
     p.tenant_id,
   ]);
   if (rows.length && rows[0].notif_rent !== false)

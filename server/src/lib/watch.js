@@ -15,7 +15,7 @@ export async function tellWatchers(roomId) {
   const r = rows[0];
   if (!r || r.rented >= r.rooms_count) return;
   const { rows: who } = await query(
-    'delete from room_watches w using users u where w.room_id = $1 and u.id = w.user_id returning u.phone',
+    'delete from room_watches w using users u where w.room_id = $1 and u.id = w.user_id returning coalesce(u.phone, u.email) as phone',
     [roomId],
   );
   for (const w of who) {

@@ -814,6 +814,89 @@
 :root[data-theme='dark'] .gh-flag::after {
   color: #000;
 }
+:root[data-theme='dark'] .phone-flag.pick {
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .phone-flag.pick:hover,
+:root[data-theme='dark'] .phone-flag.pick:focus-visible,
+:root[data-theme='dark'] .phone-flag.pick.open {
+  border-color: #5cadc6;
+  outline: none;
+}
+:root[data-theme='dark'] .phone-flag.pick svg {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .phone-flag small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .cc-code {
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .cc-list {
+  border: 1px solid #21292c;
+  background: #141414;
+}
+:root[data-theme='dark'] .cc-search {
+  border: 1.5px solid #21292c;
+  background: #1a1f22;
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .cc-search:focus-within {
+  border-color: #5cadc6;
+}
+:root[data-theme='dark'] .cc-search input {
+  border: 0;
+  outline: none;
+  background: none;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .cc-opt {
+  border: 0;
+  background: none;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .cc-opt:hover,
+:root[data-theme='dark'] .cc-opt:focus-visible {
+  background: #1a1f22;
+  outline: none;
+}
+:root[data-theme='dark'] .cc-opt.on {
+  background: #172327;
+}
+:root[data-theme='dark'] .cc-opt small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .cc-opt svg {
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .cc-none {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .g-wait {
+  background: rgba(8, 40, 52, 0.45);
+}
+:root[data-theme='dark'] .g-wait-card {
+  background: #141414;
+}
+:root[data-theme='dark'] .g-wait-card span:last-child {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .g-wait-ring::before {
+  border: 3px solid #21292c;
+  border-top-color: #5cadc6;
+}
+:root[data-theme='dark'] .or-line {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .or-line::before,
+:root[data-theme='dark'] .or-line::after {
+  background: #21292c;
+}
+:root[data-theme='dark'] .g-devbox input {
+  border: 1.5px solid #21292c;
+}
 :root[data-theme='dark'] .code-sent {
   color: #8f9da5;
 }
@@ -1812,6 +1895,9 @@
 }
 :root[data-theme='dark'] .pf-grow small {
   color: #8f9da5;
+}
+:root[data-theme='dark'] .sw-rm {
+  color: #eb8c80;
 }
 :root[data-theme='dark'] .po-pick {
   border: 1.5px solid #2c3438;
@@ -4419,6 +4505,10 @@
 }
 :root[data-theme='dark'] .hs-pay small {
   color: #7c878e;
+}
+:root[data-theme='dark'] .hs-signin .sw-card {
+  border: 0;
+  background: none;
 }
 :root[data-theme='dark'] .hs-grow small {
   color: #88959d;
@@ -8178,6 +8268,10 @@
 }
 :root[data-theme='dark'] .mp2-step.on {
   background: #0e6e8c;
+}
+:root[data-theme='dark'] .mp2-signin .sw-card {
+  border: 0;
+  background: none;
 }
 
 /* ---------- hand fixes ---------- */

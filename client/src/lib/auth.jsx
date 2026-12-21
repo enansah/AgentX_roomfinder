@@ -37,7 +37,7 @@ export function RequireUser({ role, children }) {
   if (!user) return <Navigate to={'/sign-in?next=' + encodeURIComponent(here.pathname)} replace />;
   if (!hasRole(user, role)) return <Navigate to="/" replace />;
   // signed in on the Hostels side only: enter the code sent to this number first
-  if (!hasSide(user, 'homes')) return <Navigate to="/sign-in" state={{ phone: user.phone, next: here.pathname }} replace />;
+  if (!hasSide(user, 'homes')) return <Navigate to="/sign-in" state={{ phone: user.phone || user.email, next: here.pathname }} replace />;
   return children;
 }
 

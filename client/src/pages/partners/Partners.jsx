@@ -10,6 +10,8 @@ import LegalCard from '../../components/LegalCard.jsx';
 import SignOutAsk from '../../components/SignOutAsk.jsx';
 import PhoneAlerts from '../../components/PhoneAlerts.jsx';
 import { OtpBoxes } from '../staff/StaffSignIn.jsx';
+import GoogleBtn from '../../components/GoogleBtn.jsx';
+import { StudentSignIn } from '../landlord/Account.jsx';
 import { api } from '../../lib/api.js';
 import { useToast } from '../../lib/toast.jsx';
 import { useTheme } from '../../lib/theme.jsx';
@@ -124,13 +126,13 @@ export default function Partners() {
         </div>
         {/* the sign-in shows at once; its button waits while we check who is signed in */}
         {!d && <Gate wait={d === null} onIn={() => load().then(() => say('Signed in.'))} />}
-        {d && <Pages d={d} tab={tab} go={(t) => nav(partnersPath(t))} />}
+        {d && <Pages d={d} tab={tab} go={(t) => nav(partnersPath(t))} reload={load} />}
       </div>
       {look && d && <AppearanceBox at={look} onClose={() => setLook(false)} />}
       {askOut && (
         <SignOutAsk
           all
-          text="You will need your MoMo number and a code to sign back in. Your code and earnings stay safe."
+          text="You will need your MoMo number, email or Google to sign back in. Your code and earnings stay safe."
           onCancel={() => setAskOut(false)}
           onOk={signOut}
         />
@@ -139,27 +141,37 @@ export default function Partners() {
   );
 }
 
-// sign in: the MoMo number the team added, then the SMS code (and the terms the first time)
+// sign in: Continue with Google, or the MoMo number the team added (or an email they added), then the code (and the terms the first time).
+// The code goes to the email first; "Try a different way" sends it by SMS.
 function Gate({ onIn, wait }) {
-  const [g, setG] = useState({ step: 'phone', phone: '', code: '', terms: false, needTerms: false, devCode: '', err: '' });
+  const [g, setG] = useState({ step: 'phone', phone: '', code: '', terms: false, needTerms: false, devCode: '', err: '', via: '', to: '', other: null });
   const popRef = useIconPop(g.step, false); // each step's pieces come in one after another
   const [legal, setLegal] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (x) => setG((o) => ({ ...o, ...x }));
   const isCode = g.step === 'code';
 
-  const send = async () => {
-    const r = await api('/partners/code', { method: 'POST', body: { phone: g.phone } });
-    set({ step: 'code', code: '', needTerms: r.needTerms, devCode: r.devCode || '', err: '' });
+  const send = async (via = g.via) => {
+    const r = await api('/partners/code', { method: 'POST', body: { login: g.phone, via } });
+    set({ step: 'code', code: '', needTerms: r.needTerms, devCode: r.devCode || '', err: '', via: r.way, to: r.to, other: r.other });
+  };
+  // Google answered: signed in with no code (the Please wait screen shows meanwhile)
+  const google = async (credential) => {
+    try {
+      await api('/partners/google', { method: 'POST', body: { credential } });
+      await onIn();
+    } catch (x) {
+      set({ err: x.message });
+    }
   };
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true);
     try {
-      if (!isCode) await send();
+      if (!isCode) await send('');
       else {
         if (g.needTerms && !g.terms) return set({ err: 'Tick the box to agree to the AGENTX terms' });
-        await api('/partners/verify', { method: 'POST', body: { phone: g.phone, code: g.code, terms: g.terms } });
+        await api('/partners/verify', { method: 'POST', body: { login: g.phone, via: g.via, code: g.code, terms: g.terms } });
         await onIn();
       }
     } catch (x) {
@@ -193,8 +205,10 @@ function Gate({ onIn, wait }) {
       </div>
       <form className="card mp2-gate" onSubmit={submit} ref={popRef}>
         <div>
-          <b className="mp2-gt">{isCode ? 'Check your phone' : 'Marketer sign in'}</b>
-          <div className="mp2-gs">{isCode ? 'Enter the 6-digit code sent to ' + g.phone + '.' : 'Use the MoMo number the AGENTX team added you with.'}</div>
+          <b className="mp2-gt">{isCode ? (g.via === 'email' ? 'Check your email' : 'Check your phone') : 'Marketer sign in'}</b>
+          <div className="mp2-gs">
+            {isCode ? 'Enter the 6-digit code sent to ' + g.to + '.' : 'Use the MoMo number the AGENTX team added you with, or the email you added.'}
+          </div>
         </div>
         {/* two steps, like the staff sign-in: the number, then the code; each part turns teal once it's reached */}
         <div className="mp2-dots" role="progressbar" aria-label="Sign-in steps" aria-valuemin={1} aria-valuemax={2} aria-valuenow={isCode ? 2 : 1}>
@@ -202,22 +216,31 @@ function Gate({ onIn, wait }) {
             <i key={i} className={'mp2-step' + (i <= (isCode ? 1 : 0) ? ' on' : '')} />
           ))}
         </div>
+        {/* Google first, then the number or email box */}
+        {!isCode && <GoogleBtn onToken={google} busy={busy} or="after" />}
         {!isCode && (
           <label className="sx-f">
-            <span className="lbl">MoMo number</span>
+            <span className="lbl">MoMo number or email</span>
             <input
               className="in"
-              type="tel"
-              inputMode="tel"
+              type="text"
+              inputMode="email"
+              autoCapitalize="none"
+              spellCheck={false}
               value={g.phone}
-              onChange={(e) => set({ phone: typePhone(e.target.value), err: '' })}
-              placeholder="024 123 4567"
-              autoComplete="tel"
-              autoFocus
+              onChange={(e) => set({ phone: /[a-z@]/i.test(e.target.value) ? e.target.value.trimStart() : typePhone(e.target.value), err: '' })}
+              placeholder="024 123 4567 or you@gmail.com"
+              autoComplete="username"
             />
           </label>
         )}
         {isCode && <OtpBoxes value={g.code} onChange={(code) => set({ code, err: '' })} devCode={g.devCode} onResend={() => send().catch((x) => set({ err: x.message }))} />}
+        {/* the code went to the email: send it by SMS instead (or back) */}
+        {isCode && g.other && (
+          <button type="button" className="sx-forgot" onClick={() => send(g.other).catch((x) => set({ err: x.message }))}>
+            Try a different way
+          </button>
+        )}
         {isCode && g.needTerms && (
           <label className="agree">
             <input type="checkbox" checked={g.terms} onChange={(e) => set({ terms: e.target.checked, err: '' })} />
@@ -238,8 +261,8 @@ function Gate({ onIn, wait }) {
           {busy || wait ? 'Please wait…' : isCode ? 'Sign in' : 'Send code'}
         </button>
         {isCode && (
-          <button type="button" className="sx-forgot" onClick={() => set({ step: 'phone', code: '', err: '' })}>
-            Use a different number
+          <button type="button" className="sx-forgot" onClick={() => set({ step: 'phone', code: '', err: '', via: '' })}>
+            Use a different number or email
           </button>
         )}
       </form>
@@ -265,7 +288,7 @@ function Kpi({ label, value, sub, icon, tone }) {
 }
 
 // the signed-in pages: Home, Landlords and hostels, Money, Tips
-function Pages({ d, tab, go }) {
+function Pages({ d, tab, go, reload }) {
   const say = useToast();
   const [flt, setFlt] = useState('all');
   const popRef = useIconPop(tab, tab === 'home'); // page entry: every icon on Home, cards slide in on every page
@@ -352,6 +375,10 @@ function Pages({ d, tab, go }) {
               </div>
             </section>
           </div>
+          {/* MoMo number, email and Google: the ways this marketer signs in */}
+          <section className="card mp2-card mp2-signin" aria-label="How you sign in">
+            <StudentSignIn me={d.ways} base="/partners/me" phoneLabel="MoMo number" onDone={(msg) => (say(msg), reload())} />
+          </section>
           {/* theme and text size on this device: drops down from its heading */}
           <AppearanceCard className="card mp2-card" />
           {/* the marketers' terms of use and privacy policy */}

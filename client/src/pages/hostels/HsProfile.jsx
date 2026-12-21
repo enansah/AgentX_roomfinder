@@ -5,7 +5,9 @@ import CodeBoxes from '../../components/CodeBoxes.jsx';
 import AppearanceCard from '../../components/AppearanceCard.jsx';
 import LegalCard from '../../components/LegalCard.jsx';
 import { uploadFile } from '../../lib/upload.js';
-import { phoneOk, typePhone } from '../../lib/phone.js';
+import { anyPhoneOk, showPhone } from '../../lib/phone.js';
+import PhoneField from '../../components/PhoneField.jsx';
+import { SignInCard } from '../landlord/Account.jsx';
 import { hsFreeBeds, hsInitials } from '../../lib/hostels.js';
 import { useBack } from '../../lib/back.js';
 import { useIconPop } from '../../lib/iconPop.js';
@@ -123,7 +125,7 @@ export function MeTab({ h, run, say, onEdit }) {
               <div className="hs-youp-i">
                 <small>Porter</small>
                 <b>{me.name}</b>
-                <span>{typePhone(me.phone)}</span>
+                <span>{showPhone(me.phone)}</span>
                 <span>{me.joined ? 'Active on AGENTX' : 'Invite not accepted yet'}</span>
               </div>
             </div>
@@ -139,6 +141,11 @@ export function MeTab({ h, run, say, onEdit }) {
           </div>
         </div>
       )}
+
+      {/* how staff sign in: phone number (in Edit my details), email and Google */}
+      <div className="hs-card hs-signin">
+        <SignInCard onPhone={onEdit} say={say} />
+      </div>
 
       {/* phone alerts: new bed requests, fees paid in the app, plan reminders */}
       <div className="hs-card np-hs">
@@ -163,14 +170,14 @@ export function EditMe({ h, run, say, onClose }) {
   const [step, setStep] = useState(0);
   const popRef = useIconPop(step, false); // each step's rows slide in one after another and the photo bounces
   const [name, setName] = useState(me.name);
-  const [phone, setPhone] = useState(typePhone(me.phone));
+  const [phone, setPhone] = useState(showPhone(me.phone)); // from Ghana or abroad (codes abroad go by WhatsApp)
   const [code, setCode] = useState('');
   const [devCode, setDevCode] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const n = name.trim().replace(/\s+/g, ' ');
   const p = phone.replace(/\s/g, '');
-  const phCh = p !== me.phone;
+  const phCh = p !== (me.phone || ''); // signed up with Google: no number yet
 
   const act = async (fn) => {
     setBusy(true);
@@ -185,14 +192,14 @@ export function EditMe({ h, run, say, onClose }) {
   const save = () => {
     if (step === 0) {
       if (n.split(' ').length < 2 || n.length < 4) return setErr('Type your first and last name');
-      if (phCh && !phoneOk(p)) return setErr('Type a 10-digit phone number, like 024 123 4567');
+      if (phCh && !anyPhoneOk(p)) return setErr('Enter your phone number. A Ghana number has 10 digits starting with 0.');
       if (!phCh && n === me.name) return onClose();
       // a new number: send its code first
       if (phCh)
         return act(async () => {
           const d = await run('/me/phone/code', 'POST', { phone: p });
           setDevCode(d.devCode || '');
-          say('Code sent to ' + typePhone(p) + '.');
+          say('Code sent to ' + showPhone(p) + (d.via === 'whatsapp' ? ' by WhatsApp.' : '.'));
           setCode('');
           setStep(1);
         });
@@ -205,7 +212,7 @@ export function EditMe({ h, run, say, onClose }) {
     if (code.length !== 6) return setErr('Type the 6-digit code');
     act(async () => {
       const d = await run('/me/phone', 'POST', { phone: p, code, name: n });
-      say(d?.nameReq ? 'Saved. Your new name shows once the manager approves it.' : 'Your details are saved. Sign in with ' + typePhone(p) + ' from now on.');
+      say(d?.nameReq ? 'Saved. Your new name shows once the manager approves it.' : 'Your details are saved. Sign in with ' + showPhone(p) + ' from now on.');
       onClose();
     });
   };
@@ -238,28 +245,28 @@ export function EditMe({ h, run, say, onClose }) {
                 {h.role === 'student' ? 'Your manager checks a new name before it shows on your card.' : 'Students and staff see this name.'}
               </small>
             </label>
-            <label className="hs-f">
-              <span className="lbl">Phone number</span>
-              <input
-                className="in"
-                type="tel"
-                inputMode="tel"
+            <div className="hs-f">
+              <PhoneField
+                className="hs-ed-ph"
+                labelClass="lbl"
+                label={'Phone number' + (me.phone ? '' : ' (optional)')}
                 value={phone}
-                onChange={(e) => (setPhone(typePhone(e.target.value)), setErr(''))}
+                onChange={(v) => (setPhone(v), setErr(''))}
                 placeholder="024 123 4567"
-                autoComplete="tel"
+                hint=""
+                world
               />
               <small className="hs-ed-hint">You sign in with this number. If you change it, we send a code to the new number first.</small>
-            </label>
+            </div>
           </>
         )}
         {step === 1 && (
           <>
             <div className="hs-f">
-              <span className="lbl">6-digit code sent to {typePhone(p)}</span>
+              <span className="lbl">6-digit code sent to {showPhone(p)}</span>
               <CodeBoxes value={code} onChange={(c) => (setCode(c), setErr(''))} onKeyDown={(e) => e.key === 'Enter' && save()} />
             </div>
-            <small className="hs-ed-hint">{devCode ? 'Test code: ' + devCode + ' (no real SMS while developing).' : 'It takes a few seconds to arrive.'}</small>
+            <small className="hs-ed-hint">{devCode ? 'Test code: ' + devCode + ' (no real SMS or WhatsApp while developing).' : 'It takes a few seconds to arrive.'}</small>
           </>
         )}
         {err && <p className="hs-ed-err">{err}</p>}

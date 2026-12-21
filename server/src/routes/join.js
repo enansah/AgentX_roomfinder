@@ -17,7 +17,7 @@ async function inviteFor(phoneIn) {
     `select t.id, t.name, t.phone, t.room, t.rent, to_char(t.start_month, 'YYYY-MM-DD') as start, t.paid_months, t.user_id, t.link_until,
             t.link_until is not null and t.link_until < now() as expired,
             (select q.accepted_at from room_requests q where q.tenant_id = t.id limit 1) as accepted_at,
-            u.name as landlord, u.phone as landlord_phone, u.verified as landlord_verified
+            u.name as landlord, coalesce(u.phone, u.email) as landlord_phone, u.verified as landlord_verified
        from tenants t join users u on u.id = t.landlord_id
       where t.phone = $1 and t.left_at is null and (t.invited_at is not null or t.link_until is not null)
       order by (t.user_id is null) desc, t.created_at desc`,

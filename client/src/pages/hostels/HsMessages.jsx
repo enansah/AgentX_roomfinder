@@ -103,7 +103,7 @@ export default function HsMessages() {
   if (loading) return null;
   if (!user) return <Navigate to="/hostels/sign-in" replace />;
   // signed in on Homes only: type the code sent to this number first, then back to this chat
-  if (!hasSide(user, 'hostels')) return <Navigate to="/hostels/sign-in" state={{ phone: user.phone, next: pathname }} replace />;
+  if (!hasSide(user, 'hostels')) return <Navigate to="/hostels/sign-in" state={{ phone: user.phone || user.email, next: pathname }} replace />;
   if (!hid) return null;
   return <Messages hid={hid} />;
 }

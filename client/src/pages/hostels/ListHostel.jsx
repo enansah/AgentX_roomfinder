@@ -4,11 +4,13 @@ import Icon from '../../components/Icon.jsx';
 import GpsBox from '../../components/GpsBox.jsx';
 import LocationMap from '../../components/LocationMap.jsx';
 import CodeField from '../../components/CodeField.jsx';
+import PhoneField from '../../components/PhoneField.jsx';
+import GoogleBtn from '../../components/GoogleBtn.jsx';
 import LegalBox from '../../components/LegalBox.jsx';
 import { api } from '../../lib/api.js';
 import { hasSide, useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../lib/toast.jsx';
-import { phoneOk, typePhone } from '../../lib/phone.js';
+import { anyPhoneOk, phoneOk, showPhone, typePhone } from '../../lib/phone.js';
 import { money } from '../../lib/rooms.js';
 import { typeGps, gpsOk } from '../../lib/roomForm.js';
 import { uploadFile } from '../../lib/upload.js';
@@ -76,7 +78,7 @@ export default function ListHostel() {
     ownName: '',
     ownPhone: '',
     mgr: user?.name || '',
-    phone: user ? typePhone(user.phone) : '',
+    phone: user ? showPhone(user.phone) : '',
     mk: mkLink,
     color: HS_LOOKS[0].c,
     grad: HS_LOOKS[0].g, // AGENTX teal gradient
@@ -169,6 +171,22 @@ export default function ListHostel() {
 
   // listed by staff: the owner approves it from an SMS link and picks the plan
   const staff = f.by === 'staff';
+  // signed in on Hostels on this phone (with Google, say)
+  const here = !!user && hasSide(user, 'hostels');
+  // Continue with Google: signs in or makes the manager's account now; the name comes from Google when it's empty
+  const google = async (credential) => {
+    setErr('');
+    setBusy(true);
+    try {
+      const d = await api('/auth/google', { method: 'POST', body: { credential, purpose: 'signup', role: 'hostel', side: 'hostels', name: f.mgr.trim(), marketerCode: f.mk } });
+      setUser(d.user);
+      set({ mgr: f.mgr.trim() || d.user.name, phone: f.phone.trim() ? f.phone : showPhone(d.user.phone) });
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
   const ownFirst = f.ownName.trim().split(/\s+/)[0] || 'The owner';
 
   // ---- what's missing on each step, in the order it is asked ----
@@ -179,7 +197,8 @@ export default function ListHostel() {
       if (!f.pin) return ['Stand at the hostel and tap Use my current location', 'pin'];
       if (!gpsOk(f.gps)) return ['Enter the GPS address like AK-039-5028', 'gps'];
       if (!f.mgr.trim()) return [staff ? 'Enter your name' : "Enter the manager's name", 'mgr'];
-      if (!phoneOk(f.phone)) return ['Enter a 10-digit phone number starting with 0', 'phone'];
+      // signed in here (with Google, say): the number can stay empty
+      if (!(here && !f.phone.trim()) && !anyPhoneOk(f.phone)) return ['Enter your phone number. A Ghana number has 10 digits starting with 0', 'phone'];
       if (staff && !f.ownName.trim()) return ["Enter the owner's name", 'ownName'];
       if (staff && !phoneOk(f.ownPhone)) return ["Enter the owner's phone number", 'ownPhone'];
       if (staff && f.ownPhone.replace(/\s/g, '') === f.phone.replace(/\s/g, '')) return ["The owner's number must be different from yours", 'ownPhone'];
@@ -216,10 +235,10 @@ export default function ListHostel() {
       method: 'POST',
       body: { phone, for: 'list' },
     });
-    setCodeBox((b) => ({ code: b?.code || '', devCode: d.devCode || '' }));
+    setCodeBox((b) => ({ code: b?.code || '', devCode: d.devCode || '', via: d.via || '', to: d.to || f.phone }));
   };
-  // already signed in on Hostels with this number on this phone: no code needed
-  const ready = user?.phone === phone && hasSide(user, 'hostels');
+  // already signed in on Hostels on this phone, with this number or none typed: no code needed
+  const ready = here && (!phone || user.phone === phone);
   const create = async (code) => {
     setErr('');
     setBusy(true);
@@ -421,23 +440,29 @@ export default function ListHostel() {
                     <span className="lbl">{staff ? 'Your full name' : <>Manager&apos;s full name</>}</span>
                     <input className="in" value={f.mgr} onChange={(e) => set({ mgr: e.target.value })} placeholder="Grace Asante" />
                   </label>
-                  <label className="hs-f" data-err="phone">
-                    <span className="lbl">{staff ? 'Your phone number' : <>Manager&apos;s phone number</>}</span>
-                    <span className="phone-in">
-                      <span className="phone-flag" aria-hidden="true">
-                        <i className="gh-flag" />
-                        GH
-                      </span>
-                      <input
-                        type="tel"
-                        inputMode="tel"
-                        value={f.phone}
-                        onChange={(e) => set({ phone: typePhone(e.target.value) })}
-                        placeholder="027 700 0000"
-                      />
-                    </span>
-                  </label>
-                  <small className="hs-note">You sign in with this number. If you already use AGENTX, use the same number.</small>
+                  <PhoneField
+                    className="hs-f"
+                    labelClass="lbl"
+                    data-err="phone"
+                    label={(staff ? 'Your phone number' : "Manager's phone number") + (here && user.email ? ' (optional)' : '')}
+                    value={f.phone}
+                    onChange={(phone) => set({ phone })}
+                    placeholder="027 700 0000"
+                    hint=""
+                    world
+                  />
+                  {here && user.email ? (
+                    <small className="hs-note">
+                      Signed in as {user.email}. You can sign in with Google{f.phone.trim() ? ' or this number' : ''}.
+                    </small>
+                  ) : (
+                    <>
+                      <small className="hs-note">
+                        You sign in with this number. If you already use AGENTX, use the same number. Numbers outside Ghana get the code by WhatsApp.
+                      </small>
+                      <GoogleBtn onToken={google} busy={busy} />
+                    </>
+                  )}
                   <label className="hs-f" data-err="mk">
                     <span className="lbl">Marketer code (optional)</span>
                     <input
@@ -935,7 +960,8 @@ export default function ListHostel() {
               </button>
             </div>
             <CodeField
-              phone={f.phone}
+              phone={codeBox.to || f.phone}
+              via={codeBox.via}
               value={codeBox.code}
               onChange={(code) => setCodeBox((b) => ({ ...b, code }))}
               onResend={() => sendCode().catch((e) => setErr(e.message))}

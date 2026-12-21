@@ -624,3 +624,12 @@
     background-attachment: scroll !important; /* (the dark look sets the background again) */
   }
 }
+
+/* How you sign in on Home: the shared card's rows, sitting straight in this card */
+.mp2-signin .sw-card {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}

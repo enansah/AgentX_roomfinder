@@ -63,7 +63,7 @@ export async function currentUser(req, res = null) {
   const token = readCookie(req, COOKIE);
   if (!token) return null;
   const { rows } = await query(
-    `select u.id, u.phone, u.name, u.role, u.photo_url, u.verified, s.sides,
+    `select u.id, u.phone, u.email, u.google_id is not null as google, u.name, u.role, u.photo_url, u.verified, s.sides,
             s.expires_at < ${ROLL} - interval '1 day' as stale
        from sessions s join users u on u.id = s.user_id
       where s.token_hash = $1 and s.expires_at > now()`,

@@ -72,7 +72,7 @@ router.get('/reports', requireStaff(), async (req, res) => {
 // the room's open reports, for the actions below
 async function roomOf(roomId) {
   const { rows } = await query(
-    `select r.id, r.type, r.area, r.hidden_at, u.phone as landlord_phone,
+    `select r.id, r.type, r.area, r.hidden_at, coalesce(u.phone, u.email) as landlord_phone,
             (select p.reason from reports p where p.room_id = r.id and p.status <> 'done' order by p.created_at limit 1) as reason
        from rooms r join users u on u.id = r.landlord_id where r.id = $1 and r.removed_at is null`,
     [roomId],
@@ -220,7 +220,7 @@ router.post('/photos/:pid/fine', pairNum, requireStaff(), async (req, res) => {
 // POST /api/staff/photos/:pid/hide: hide the room with the newer copy of the photo; its landlord is told by SMS
 router.post('/photos/:pid/hide', pairNum, requireStaff(), async (req, res) => {
   const { rows } = await query(
-    `select d.id, r.id as room_id, r.type, r.area, r.hidden_at, l.phone
+    `select d.id, r.id as room_id, r.type, r.area, r.hidden_at, coalesce(l.phone, l.email) as phone
        from photo_dupes d join uploads a on a.id = d.a_upload
        join room_photos p on p.url = a.url join rooms r on r.id = p.room_id and r.removed_at is null join users l on l.id = r.landlord_id
       where d.id = $1 and d.status = 'open' order by r.id limit 1`,

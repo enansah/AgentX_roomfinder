@@ -16,7 +16,7 @@ const MONTHS = [1, 2, 3, 6];
 async function tenancyOf(userId) {
   const { rows } = await query(
     `select t.id, t.landlord_id, t.payout_asked_at, t.name, t.room, t.rent, to_char(t.start_month, 'YYYY-MM-DD') as start, t.paid_months, t.room_id,
-            u.name as landlord, u.phone as landlord_phone, u.verified as landlord_verified,
+            u.name as landlord, coalesce(u.phone, u.email) as landlord_phone, u.verified as landlord_verified,
             (to_jsonb(t) ->> 'reminded_at') as reminded_at, (to_jsonb(t) ->> 'reminded_due') as reminded_due,
             r.type, r.area, r.region, r.gps_address, r.agreement_months,
             (select p.url from room_photos p where p.room_id = r.id and p.kind = 'room' order by p.position limit 1) as cover

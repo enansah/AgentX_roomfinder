@@ -65,7 +65,7 @@ export function planState(h, beds) {
 export async function sendPlanReminders() {
   const { rows } = await query(
     `select h.*, (select coalesce(sum(beds), 0)::int from hostel_rooms r where r.hostel_id = h.id) as beds,
-            (select u.phone from hostel_staff s join users u on u.id = s.user_id where s.hostel_id = h.id and s.role = 'manager' limit 1) as mphone
+            (select coalesce(u.phone, u.email) from hostel_staff s join users u on u.id = s.user_id where s.hostel_id = h.id and s.role = 'manager' limit 1) as mphone
        from hostels h`,
   );
   let n = 0;

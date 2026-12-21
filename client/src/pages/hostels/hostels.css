@@ -700,6 +700,18 @@
   flex-direction: column;
   gap: 6px;
 }
+/* the phone box in Edit my details, and How you sign in on the profile (no second card frame inside the hostel card) */
+.hs-ed-ph {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.hs-signin .sw-card {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
 .hs-row {
   display: flex;
   align-items: center;
@@ -721,6 +733,11 @@
 }
 .hs-row > .in {
   flex: 1 1 140px;
+  min-width: 0;
+}
+/* Add a student: the phone box with its flag sits beside the name box */
+.hs-add-ph {
+  flex: 1 1 200px;
   min-width: 0;
 }
 .hs-between {

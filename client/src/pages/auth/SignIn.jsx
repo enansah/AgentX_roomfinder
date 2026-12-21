@@ -4,13 +4,14 @@ import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-route
 import AuthCard from '../../components/AuthCard.jsx';
 import PhoneField from '../../components/PhoneField.jsx';
 import CodeField from '../../components/CodeField.jsx';
+import GoogleBtn from '../../components/GoogleBtn.jsx';
 import { api } from '../../lib/api.js';
-import { phoneOk, typePhone } from '../../lib/phone.js';
+import { loginOk, showPhone } from '../../lib/phone.js';
 import { useAuth, homeFor, hasSide, rememberTenant } from '../../lib/auth.jsx';
 import Icon from '../../components/Icon.jsx';
 import { useBack } from '../../lib/back.js';
 
-// Sign in with a phone number and an SMS code. No password.
+// Sign in with a phone number or email and a 6-digit code, or with Google. No password.
 export default function SignIn() {
   const nav = useNavigate();
   const [params] = useSearchParams();
@@ -18,24 +19,48 @@ export default function SignIn() {
   // coming from the Hostels side with the same number: start at the code, sent straight away
   const from = useLocation().state;
   const [step, setStep] = useState(from?.phone ? 1 : 0);
-  const [phone, setPhone] = useState(from?.phone ? typePhone(from.phone) : '');
+  const [phone, setPhone] = useState(from?.phone ? showPhone(from.phone) : ''); // the number or email typed
+  const [via, setVia] = useState(''); // where the code went: 'email' or 'phone' (the email first when the account has both)
+  const [sent, setSent] = useState({ via: '', to: '', other: null }); // how it went (sms, whatsapp, email), where, and the other way to try
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [devCode, setDevCode] = useState('');
   const [pick, setPick] = useState(false); // "Create an account": find a room or rent one out
 
-  // ask the server to text a code to the phone
-  const sendCode = async () => {
-    const d = await api('/auth/code', { method: 'POST', body: { phone, purpose: 'signin' } });
+  // ask the server to send a code (pick 'phone' or 'email' for "Try a different way")
+  const sendCode = async (pick = via) => {
+    const d = await api('/auth/code', { method: 'POST', body: { login: phone, purpose: 'signin', via: pick || undefined } });
     setDevCode(d.devCode || '');
+    setSent({ via: d.via || '', to: d.to || phone, other: d.other || null });
+    setVia(d.way || '');
   };
-  const sent = useRef(false);
+  const asked = useRef(false);
   useEffect(() => {
-    if (!from?.phone || sent.current) return;
-    sent.current = true;
+    if (!from?.phone || asked.current) return;
+    asked.current = true;
     sendCode().catch((e) => setError(e.message));
   }, []);
+
+  // signed in (code or Google): go to their pages
+  const done = (d) => {
+    setUser(d.user);
+    rememberTenant(d.user);
+    nav(from?.next || params.get('next') || homeFor(d.user), { replace: true });
+  };
+
+  // Continue with Google: signs in the account linked to it, with no code
+  const google = async (credential) => {
+    setError('');
+    setBusy(true);
+    try {
+      done(await api('/auth/google', { method: 'POST', body: { credential, side: 'homes' } }));
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   // already signed in on this side: go straight to their pages
   if (user && hasSide(user, 'homes') && (step === 0 || from?.phone)) return <Navigate to={from?.next || homeFor(user)} replace />;
@@ -46,15 +71,12 @@ export default function SignIn() {
     setBusy(true);
     try {
       if (step === 0) {
-        if (!phoneOk(phone)) throw new Error('Enter a 10-digit phone number starting with 0.');
+        if (!loginOk(phone)) throw new Error('Enter your phone number or email.');
         await sendCode();
         setStep(1);
       } else {
         if (code.length !== 6) throw new Error('Enter the 6-digit code.');
-        const d = await api('/auth/verify', { method: 'POST', body: { phone, code, purpose: 'signin', side: 'homes' } });
-        setUser(d.user);
-        rememberTenant(d.user);
-        nav(from?.next || params.get('next') || homeFor(d.user), { replace: true });
+        done(await api('/auth/verify', { method: 'POST', body: { login: phone, via: via || undefined, code, purpose: 'signin', side: 'homes' } }));
       }
     } catch (e) {
       setError(e.message);
@@ -74,7 +96,7 @@ export default function SignIn() {
       icon={step === 0 ? 'phone' : 'lock'}
       error={error}
       busy={busy}
-      onBack={step === 1 ? () => (from?.phone ? nav('/', { replace: true }) : (setError(''), setCode(''), setStep(0))) : null}
+      onBack={step === 1 ? () => (from?.phone ? nav('/', { replace: true }) : (setError(''), setCode(''), setVia(''), setStep(0))) : null}
       nextLabel={step === 0 ? 'Send code' : 'Sign in'}
       onNext={next}
       footer={
@@ -92,13 +114,24 @@ export default function SignIn() {
         <>
           <div className="auth-hello">
             <b>Welcome back</b>
-            <span>Sign in with the phone number on your AGENTX account. No password needed.</span>
+            <span>Sign in with the phone number or email on your AGENTX account. No password needed.</span>
           </div>
-          <PhoneField value={phone} onChange={setPhone} autoFocus />
+          <PhoneField label="Phone number or email" value={phone} onChange={setPhone} autoFocus world email hint="We send you a sign-in code." />
+          <GoogleBtn onToken={google} busy={busy} />
         </>
       )}
       {pick && <JoinPick onClose={() => setPick(false)} go={(to) => nav(to)} />}
-      {step === 1 && <CodeField phone={phone} value={code} onChange={setCode} onResend={() => sendCode().catch((e) => setError(e.message))} devCode={devCode} />}
+      {step === 1 && (
+        <CodeField
+          phone={sent.to}
+          via={sent.via}
+          value={code}
+          onChange={setCode}
+          onResend={() => sendCode().catch((e) => setError(e.message))}
+          onOther={sent.other ? () => (setCode(''), setError(''), sendCode(sent.other).catch((e) => setError(e.message))) : null}
+          devCode={devCode}
+        />
+      )}
     </AuthCard>
   );
 }

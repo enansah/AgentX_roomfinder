@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import Icon from '../../components/Icon.jsx';
 import ClearX from '../../components/ClearX.jsx';
-import { phoneOk, typePhone } from '../../lib/phone.js';
+import PhoneField from '../../components/PhoneField.jsx';
+import { anyPhoneOk, showPhone } from '../../lib/phone.js';
 import { money } from '../../lib/rooms.js';
 import { HS_HOW, hsAgo, hsFloorName, hsFreeBeds, hsHowName, hsInBed, hsInitials, hsOwed, hsRoomOf, hsWhere } from '../../lib/hostels.js';
 import { useBack } from '../../lib/back.js';
 
 const clean = (p) => String(p || '').replace(/\s/g, '');
 const first = (n) => n.split(' ')[0];
+const typePhone = showPhone; // a Ghana number as 024 123 4567, one from abroad as +44 7700 9001 23
+const BAD_NUM = 'Enter their phone number. A Ghana number has 10 digits starting with 0.';
 // the join SMS went to the number they have now
 const linkSent = (s) => s.sent_to === s.phone;
 
@@ -266,14 +269,20 @@ export function AddStudent({ h, run, say, bed0, mover, onClose }) {
       return;
     }
     if (!f.name.trim()) return setErr("Enter the student's full name");
-    if (!phoneOk(f.phone)) return setErr('Enter a 10-digit phone number starting with 0');
+    if (!anyPhoneOk(f.phone)) return setErr(BAD_NUM);
     if (h.students.some((s) => s.phone === clean(f.phone))) return setErr('This number is already in the hostel');
     if (!f.bed) return setErr('Pick a free bed');
     setBusy(true);
     setErr('');
     try {
-      await run('/students', 'POST', { name: f.name, phone: clean(f.phone), roomId: f.bed.roomId, bed: f.bed.bed, invite: f.invite });
-      say(f.invite ? 'Student added. SMS sent with the hostel code ' + h.code + '.' : 'Student added.');
+      const d = await run('/students', 'POST', { name: f.name, phone: clean(f.phone), roomId: f.bed.roomId, bed: f.bed.bed, invite: f.invite });
+      say(
+        d.noSms
+          ? 'Student added. The SMS goes to Ghana numbers only, so give them the hostel code ' + h.code + '.'
+          : f.invite
+            ? 'Student added. SMS sent with the hostel code ' + h.code + '.'
+            : 'Student added.',
+      );
       onClose();
     } catch (e) {
       setErr(e.message);
@@ -307,15 +316,8 @@ export function AddStudent({ h, run, say, bed0, mover, onClose }) {
                   placeholder="Student's full name"
                   aria-label="Student's full name"
                 />
-                <input
-                  className="in"
-                  type="tel"
-                  inputMode="tel"
-                  value={f.phone}
-                  onChange={(e) => set({ phone: typePhone(e.target.value) })}
-                  placeholder="Phone number"
-                  aria-label="Phone number"
-                />
+                {/* a Ghana number by default; the flag picks another country */}
+                <PhoneField className="hs-add-ph" label="" hint="" value={f.phone} onChange={(phone) => set({ phone })} placeholder="Phone number" world />
               </div>
             )}
             <div className="hs-f">
@@ -333,7 +335,8 @@ export function AddStudent({ h, run, say, bed0, mover, onClose }) {
                 <span className="hs-bp-chg">{room ? 'Change' : 'Choose'}</span>
               </button>
             </div>
-            {!mover && (
+            {/* the join SMS goes to Ghana numbers only; a student from abroad gets the hostel code from the manager */}
+            {!mover && !f.phone.startsWith('+') && (
               <button className={'pm' + (f.invite ? ' on' : '')} onClick={() => set({ invite: !f.invite })} aria-pressed={f.invite}>
                 <span style={{ flex: 1 }}>Send them the hostel code by SMS</span>
                 <span className="hs-tick">
@@ -520,7 +523,7 @@ export function StudentCard({ h, run, say, sid, onClose, onBed }) {
     const n = ed.name.trim().replace(/\s+/g, ' ');
     const p = clean(ed.phone);
     if (n.split(' ').length < 2 || n.length < 5) return setErr('Type their first and last name');
-    if (!phoneOk(ed.phone)) return setErr('Enter a 10-digit phone number starting with 0');
+    if (!anyPhoneOk(ed.phone)) return setErr(BAD_NUM);
     if (n === s.name && p === s.phone) return setEd(null);
     act(async () => {
       await run(base, 'PATCH', { name: n, phone: p });
@@ -723,17 +726,8 @@ export function StudentCard({ h, run, say, sid, onClose, onBed }) {
               <span className="lbl">Full name</span>
               <input className="in" value={ed.name} onChange={(e) => setEd({ ...ed, name: e.target.value })} autoComplete="off" />
             </label>
-            <label className="hs-f">
-              <span className="lbl">Phone number</span>
-              <input
-                className="in"
-                type="tel"
-                inputMode="tel"
-                value={ed.phone}
-                onChange={(e) => setEd({ ...ed, phone: typePhone(e.target.value) })}
-                placeholder="024 123 4567"
-                autoComplete="off"
-              />
+            <div className="hs-f">
+              <PhoneField className="hs-ed-ph" labelClass="lbl" hint="" value={ed.phone} onChange={(phone) => setEd({ ...ed, phone })} placeholder="024 123 4567" world />
               <small className="hs-ed-hint">
                 {s.joined
                   ? 'They sign in with this number, so tell them before you change it.'
@@ -741,7 +735,7 @@ export function StudentCard({ h, run, say, sid, onClose, onBed }) {
                     ? 'The join SMS will go to the number saved here.'
                     : 'They can join with the new number straight away. No new SMS is needed.'}
               </small>
-            </label>
+            </div>
             {err && <span className="err">{err}</span>}
             <div className="hs-row hs-end">
               <button className="btn ghost sm" onClick={() => setEd(null)}>

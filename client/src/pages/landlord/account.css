@@ -396,6 +396,23 @@ button.srow:hover {
   color: var(--muted);
 }
 
+/* How you sign in: phone number, email and Google */
+.sw-card {
+  margin-top: 14px;
+}
+.sw-h {
+  font-size: 15px;
+}
+.sw-card .pf-grow b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sw-rm {
+  align-self: flex-start;
+  color: #c0392b;
+}
+
 /* Where rent is paid to */
 .po {
   display: flex;

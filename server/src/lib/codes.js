@@ -1,6 +1,9 @@
 import crypto from 'node:crypto';
 import { query } from '../db.js';
 import { sendSms } from './sms.js';
+import { sendEmail } from './email.js';
+import { sendWhatsAppCode } from './whatsapp.js';
+import { isGhana } from './phone.js';
 import { hash } from './session.js';
 
 const CODE_MINUTES = 10;
@@ -11,7 +14,8 @@ const MAX_TRIES = 5;
 const MAX_CODES_PER_IP_HOUR = 20; // one phone or computer asking for codes to many numbers
 const isDev = process.env.NODE_ENV !== 'production';
 
-// send a 6-digit code by SMS; returns { error, status } or { sent, devCode? }
+// send a 6-digit code: SMS to a Ghana number, WhatsApp to another country's, or email.
+// returns { error, status } or { sent, via, devCode? }
 export async function sendCode(phone, purpose) {
   // limits per number: one code every 30 seconds (unless the last one was used), 5 an hour, 10 a day
   const { rows: recent } = await query(
@@ -31,10 +35,14 @@ export async function sendCode(phone, purpose) {
     hash(phone + ':' + code),
     CODE_MINUTES,
   ]);
-  await sendSms(phone, `Your AGENTX code is ${code}. It works for ${CODE_MINUTES} minutes. Never share it.`);
+  const text = `Your AGENTX code is ${code}. It works for ${CODE_MINUTES} minutes. Never share it.`;
+  const via = phone.includes('@') ? 'email' : isGhana(phone) ? 'sms' : 'whatsapp';
+  if (via === 'email') await sendEmail(phone, `${code} is your AGENTX code`, text);
+  else if (via === 'whatsapp') await sendWhatsAppCode(phone, code);
+  else await sendSms(phone, text);
 
-  // while developing there is no real SMS, so the code comes back to show on screen
-  return { sent: true, ...(isDev ? { devCode: code } : {}) };
+  // while developing nothing real is sent, so the code comes back to show on screen
+  return { sent: true, via, ...(isDev ? { devCode: code } : {}) };
 }
 
 // check a code and use it up; returns an error message, or '' when it's right
@@ -51,7 +59,7 @@ export async function checkCode(phone, purpose, code) {
   const given = Buffer.from(hash(phone + ':' + code));
   if (!crypto.timingSafeEqual(given, Buffer.from(row.code_hash))) {
     await query('update login_codes set attempts = attempts + 1 where id = $1', [row.id]);
-    return 'That code is not right. Check the SMS and try again.';
+    return 'That code is not right. Check it and try again.';
   }
   await query('update login_codes set used_at = now() where id = $1', [row.id]);
   return '';

@@ -74,7 +74,7 @@ export default function HostelDash() {
   // signed out: the manager sign-in
   if (!user) return <Navigate to="/hostels/sign-in" replace />;
   // signed in on the Homes side only: enter the code sent to this number first
-  if (!hasSide(user, 'hostels')) return <Navigate to="/hostels/sign-in" state={{ phone: user.phone }} replace />;
+  if (!hasSide(user, 'hostels')) return <Navigate to="/hostels/sign-in" state={{ phone: user.phone || user.email }} replace />;
   return <Dash />;
 }
 

@@ -51,7 +51,7 @@ const WARN_DAYS = 3;
 // Their rooms are not removed; the warning is that they may be. Needs users.plan_warned_at (migration 038).
 export async function sendPlanWarnings() {
   const { rows } = await query(
-    `select u.id, u.phone from users u
+    `select u.id, coalesce(u.phone, u.email) as phone from users u
       where ${PAUSED_AT} <= now()
         and exists (select 1 from rooms r where r.landlord_id = u.id and r.removed_at is null)
         and (u.plan_warned_at is null or u.plan_warned_at < ${PAUSED_AT} or u.plan_warned_at < now() - make_interval(days => $1))`,

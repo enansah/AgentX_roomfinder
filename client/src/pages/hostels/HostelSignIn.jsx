@@ -4,14 +4,15 @@ import AuthCard from '../../components/AuthCard.jsx';
 import Icon from '../../components/Icon.jsx';
 import PhoneField from '../../components/PhoneField.jsx';
 import CodeField from '../../components/CodeField.jsx';
+import GoogleBtn from '../../components/GoogleBtn.jsx';
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../lib/toast.jsx';
-import { phoneOk, typePhone } from '../../lib/phone.js';
+import { loginOk, showPhone } from '../../lib/phone.js';
 import { hsInitials, rememberManager, setCurHostel } from '../../lib/hostels.js';
 import './hostels.css';
 
-// Manager sign-in: phone, then the SMS code, then which hostel when the number runs more than one
+// Manager sign-in: phone or email, then the code (or Google), then which hostel when the account runs more than one
 export default function HostelSignIn() {
   const { setUser } = useAuth();
   const nav = useNavigate();
@@ -20,25 +21,56 @@ export default function HostelSignIn() {
   // next: the hostel page they were opening (e.g. a student's chat from a phone alert), else the dashboard
   const from = useLocation().state;
   const [step, setStep] = useState(from?.phone ? 2 : 1);
-  const [phone, setPhone] = useState(from?.phone ? typePhone(from.phone) : '');
+  const [phone, setPhone] = useState(from?.phone ? showPhone(from.phone) : ''); // the number or email typed
+  const [via, setVia] = useState(''); // where the code went: 'email' or 'phone' (the email first when the account has both)
+  const [sent, setSent] = useState({ via: '', to: '', other: null }); // how the code went, where, and the other way to try
   const [code, setCode] = useState('');
   const [devCode, setDevCode] = useState('');
   const [mine, setMine] = useState([]);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
 
-  // send the code; "Hostel not found" when no hostel uses the number
-  const sendCode = async () => {
-    const d = await api('/hostels/code', { method: 'POST', body: { phone, for: 'signin' } });
+  // send the code ("Hostel not found" when no hostel uses the number or email); pick 'phone' or 'email' for "Try a different way"
+  const sendCode = async (pick = via) => {
+    const d = await api('/hostels/code', { method: 'POST', body: { login: phone, for: 'signin', via: pick || undefined } });
     setDevCode(d.devCode || '');
+    setSent({ via: d.via || '', to: d.to || phone, other: d.other || null });
+    setVia(d.way || '');
   };
 
-  const sent = useRef(false);
+  const asked = useRef(false);
   useEffect(() => {
-    if (!from?.phone || sent.current) return;
-    sent.current = true;
+    if (!from?.phone || asked.current) return;
+    asked.current = true;
     sendCode().catch((e) => setErr(e.message));
   }, []);
+
+  // signed in (code or Google): open the hostel, or ask which one
+  const signedIn = async (d) => {
+    setUser(d.user);
+    const { hostels, approve = [] } = await api('/hostels/mine');
+    // an owner whose only hostel is waiting for them: its approve page
+    if (!hostels.length && approve.length) return nav('/hostels/approve/' + approve[0].token, { replace: true });
+    if (hostels.length > 1) {
+      setMine(hostels);
+      setStep(3);
+    } else if (hostels.length) enter(hostels[0]);
+    else setErr('Hostel not found');
+  };
+
+  // picked SMS/WhatsApp or email, or Google: same busy and error handling
+  const run = async (job) => {
+    setErr('');
+    setBusy(true);
+    try {
+      await job();
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const google = (credential) => run(async () => signedIn(await api('/auth/google', { method: 'POST', body: { credential, side: 'hostels' } })));
 
   // open one hostel's dashboard
   const enter = (h) => {
@@ -50,23 +82,14 @@ export default function HostelSignIn() {
 
   const next = async () => {
     setErr('');
-    if (step === 1 && !phoneOk(phone)) return setErr('Enter a 10-digit phone number starting with 0');
+    if (step === 1 && !loginOk(phone)) return setErr('Enter your phone number or email');
     setBusy(true);
     try {
       if (step === 1) {
         await sendCode();
         setStep(2);
       } else {
-        const d = await api('/auth/verify', { method: 'POST', body: { phone, code, purpose: 'signin', side: 'hostels' } });
-        setUser(d.user);
-        const { hostels, approve = [] } = await api('/hostels/mine');
-        // an owner whose only hostel is waiting for them: its approve page
-        if (!hostels.length && approve.length) return nav('/hostels/approve/' + approve[0].token, { replace: true });
-        if (hostels.length > 1) {
-          setMine(hostels);
-          setStep(3);
-        } else if (hostels.length) enter(hostels[0]);
-        else setErr('Hostel not found');
+        await signedIn(await api('/auth/verify', { method: 'POST', body: { login: phone, via: via || undefined, code, purpose: 'signin', side: 'hostels' } }));
       }
     } catch (e) {
       if (step === 2) setCode('');
@@ -87,7 +110,9 @@ export default function HostelSignIn() {
       icon={step === 2 ? 'lock' : 'users'}
       error={err}
       busy={busy}
-      onBack={step === 2 ? () => (from?.phone ? nav('/hostels', { replace: true }) : (setStep(1), setCode(''), setErr(''))) : null}
+      onBack={
+        step === 2 ? () => (from?.phone ? nav('/hostels', { replace: true }) : (setStep(1), setCode(''), setVia(''), setErr(''))) : null
+      }
       nextLabel={step === 2 ? 'Sign in' : 'Send code'}
       onNext={next}
       noNext={step === 3}
@@ -104,17 +129,28 @@ export default function HostelSignIn() {
         <>
           <div className="auth-hello">
             <b>Manage my hostel</b>
-            <span>Use the phone number of the hostel manager or a staff member. Porters sign in here with their own number.</span>
+            <span>Use the phone number or email of the hostel manager or a staff member. Porters sign in here with their own.</span>
           </div>
-          <PhoneField value={phone} onChange={setPhone} autoFocus label="Manager or staff phone number" />
+          <PhoneField value={phone} onChange={setPhone} autoFocus label="Phone number or email" world email hint="We send you a sign-in code." />
+          <GoogleBtn onToken={google} busy={busy} />
         </>
       )}
-      {step === 2 && <CodeField phone={phone} value={code} onChange={setCode} onResend={() => sendCode().catch((e) => setErr(e.message))} devCode={devCode} />}
+      {step === 2 && (
+        <CodeField
+          phone={sent.to}
+          via={sent.via}
+          value={code}
+          onChange={setCode}
+          onResend={() => sendCode().catch((e) => setErr(e.message))}
+          onOther={sent.other ? () => (setCode(''), setErr(''), sendCode(sent.other).catch((e) => setErr(e.message))) : null}
+          devCode={devCode}
+        />
+      )}
 
       {/* this number runs more than one hostel */}
       {step === 3 && (
         <>
-          <p className="auth-lead">This number runs more than one hostel. Which one do you want to open?</p>
+          <p className="auth-lead">This account runs more than one hostel. Which one do you want to open?</p>
           <div className="hs-cplist" style={{ '--hc': '#0e6e8c' }}>
             {mine.map((h) => (
               <button type="button" key={h.id} className="hs-cprow" onClick={() => enter(h)}>

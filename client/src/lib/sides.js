@@ -10,7 +10,7 @@ export async function toHostels(user, nav) {
   setSide('hostels');
   if (user && !hasSide(user, 'hostels')) {
     const d = await api('/hostels/mine').catch(() => ({ hostels: [] }));
-    if (d.hostels.length) return nav('/hostels/sign-in', { replace: true, state: { phone: user.phone } });
+    if (d.hostels.length) return nav('/hostels/sign-in', { replace: true, state: { phone: user.phone || user.email } });
   }
   nav('/hostels', { replace: true });
 }
@@ -18,6 +18,6 @@ export async function toHostels(user, nav) {
 // to Homes: the same number's landlord or tenant account goes to the sign-in at the code step; anyone else sees the Homes cover
 export function toHomes(user, nav) {
   setSide('homes');
-  if (hasHomes(user) && !hasSide(user, 'homes')) nav('/sign-in', { replace: true, state: { phone: user.phone } });
+  if (hasHomes(user) && !hasSide(user, 'homes')) nav('/sign-in', { replace: true, state: { phone: user.phone || user.email } });
   else nav('/', { replace: true });
 }

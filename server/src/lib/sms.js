@@ -1,3 +1,6 @@
+import { query } from '../db.js';
+import { sendEmail } from './email.js';
+
 // Sends a text message through the SMS provider named in SMS_PROVIDER (Arkesel for now).
 // With no provider settings the message is printed in the server terminal instead, like email.
 // A failed send is logged (number and reason only, never the text or the key) and never breaks the request.
@@ -37,8 +40,20 @@ const LIVE = process.env.NODE_ENV === 'production' || process.env.SMS_LIVE === '
 const send = LIVE && KEY && PROVIDERS[PROVIDER];
 if (LIVE && PROVIDER && !send) console.warn(`[sms] ${KEY ? `Unknown SMS_PROVIDER "${PROVIDER}"` : 'SMS_API_KEY is missing'}, so texts print here instead.`);
 
+// an account with no Ghana number (Google or email only, or a number abroad) gets the text by email instead
+async function emailInstead(to, text) {
+  let email = String(to || '').includes('@') ? to : null;
+  if (!email && to) email = (await query('select email from users where phone = $1 and email is not null', [to])).rows[0]?.email;
+  // a hostel student's email, from the ways they sign in
+  if (!email && to) email = (await query('select email from student_logins where phone = $1 and email is not null', [to])).rows[0]?.email;
+  if (!email) return false;
+  return sendEmail(email, 'AGENTX', text);
+}
+
 // returns true when sent (or printed), false when the provider refused or did not answer
 export async function sendSms(phone, text) {
+  if (!phone) return false;
+  if (!/^(0|\+?233)\d{9}$/.test(String(phone).replace(/[\s-]/g, ''))) return emailInstead(phone, text);
   if (!send) {
     console.log(`[sms to ${phone}] ${text}`);
     return true;

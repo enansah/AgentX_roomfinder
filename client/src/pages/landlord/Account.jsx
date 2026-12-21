@@ -7,6 +7,7 @@ import SignOutAsk from '../../components/SignOutAsk.jsx';
 import PhoneAlerts from '../../components/PhoneAlerts.jsx';
 import PhoneField from '../../components/PhoneField.jsx';
 import CodeField from '../../components/CodeField.jsx';
+import GoogleBtn from '../../components/GoogleBtn.jsx';
 import LegalBox from '../../components/LegalBox.jsx';
 import AppearanceCard from '../../components/AppearanceCard.jsx';
 import { AboutMeReviews } from '../../components/Reviews.jsx';
@@ -15,7 +16,7 @@ import { useAuth, hasRole } from '../../lib/auth.jsx';
 import { savedIds } from '../../lib/find.js';
 import { useToast } from '../../lib/toast.jsx';
 import { uploadFile } from '../../lib/upload.js';
-import { typePhone } from '../../lib/phone.js';
+import { showPhone } from '../../lib/phone.js';
 import { networkFor, payoutLine } from '../../lib/payout.js';
 import PayoutFields, { payoutBody, payoutStart } from '../../components/PayoutFields.jsx';
 import { toHostels } from '../../lib/sides.js';
@@ -31,7 +32,8 @@ const initialsOf = (name) =>
 
 const TITLES = {
   profile: 'Edit profile',
-  phone: 'Change phone number',
+  phone: 'Phone number',
+  email: 'Email',
   payout: 'Where rent is paid to',
   notifs: 'Notifications',
   reports: 'My reports',
@@ -123,7 +125,7 @@ export default function Account() {
             <div className="acc-me-t">
               <b>{u.name}</b>
               <small>
-                {typePhone(u.phone)} · {roleText}
+                {u.phone ? showPhone(u.phone) : u.email} · {roleText}
               </small>
             </div>
             {u.verified ? (
@@ -174,8 +176,8 @@ export default function Account() {
               </b>
             </div>
             <div className="acc-idrow">
-              <Icon name="phone" />
-              <span className="grow">Phone number</span>
+              <Icon name={u.phone ? 'phone' : 'mail'} />
+              <span className="grow">{u.phone ? 'Phone number' : 'Email'}</span>
               <b className="acc-ok">Checked</b>
             </div>
             {/* waiting for AGENTX staff: nothing to do but wait for the SMS */}
@@ -209,7 +211,7 @@ export default function Account() {
         <div className="acc-col">
           <h3 className="h3 acc-sh">Settings</h3>
           <div className="card acc-set">
-            <SetRow icon="user" title="Edit profile" sub="Name, photo and phone number" onClick={() => setSheet('profile')} />
+            <SetRow icon="user" title="Edit profile" sub="Name, photo and how you sign in" onClick={() => setSheet('profile')} />
             {isLandlord && <SetRow icon="cash" title="Where rent is paid to" sub={payoutLine(data.payout)} onClick={() => setSheet('payout')} />}
             {isLandlord && <SetRow icon="star" title="Reviews of you" sub="What tenants say, and your replies" onClick={() => setSheet('reviews')} />}
             <AppearanceCard row />
@@ -233,9 +235,12 @@ export default function Account() {
       </button>
 
       {/* settings pop-ups */}
-      {sheet === 'profile' && <ProfileSheet u={u} onClose={() => setSheet('')} onSaved={saved} onPhone={() => setSheet('phone')} />}
+      {sheet === 'profile' && (
+        <ProfileSheet u={u} onClose={() => setSheet('')} onSaved={saved} onPhone={() => setSheet('phone')} onEmail={() => setSheet('email')} />
+      )}
       {sheet === 'reviews' && <AboutMeReviews only="landlord" onClose={() => setSheet('')} />}
       {sheet === 'phone' && <PhoneSheet u={u} onClose={() => setSheet('profile')} onSaved={saved} />}
+      {sheet === 'email' && <PhoneSheet u={u} email onClose={() => setSheet('profile')} onSaved={saved} />}
       {sheet === 'payout' && <PayoutSheet u={u} payout={data.payout} onClose={() => setSheet('')} onSaved={saved} />}
       {sheet === 'notifs' && <NotifsSheet notifs={data.notifs} onClose={() => setSheet('')} onSaved={(d) => setData(d)} onTest={testAlert} />}
       {sheet === 'reports' && (
@@ -377,8 +382,8 @@ function Foot({ error, busy, off, label = 'Save', danger, onCancel, onSave }) {
   );
 }
 
-// Edit profile: photo, full name, and the phone number (changed in its own pop-up)
-function ProfileSheet({ u, onClose, onSaved, onPhone }) {
+// Edit profile: photo, full name, and how you sign in: phone number, email and Google (each changed in its own pop-up)
+function ProfileSheet({ u, onClose, onSaved, onPhone, onEmail }) {
   const [name, setName] = useState(u.name);
   const [photo, setPhoto] = useState(undefined); // undefined = keep, null = remove, {id,url} = new
   const [busy, setBusy] = useState(false);
@@ -452,26 +457,120 @@ function ProfileSheet({ u, onClose, onSaved, onPhone }) {
           <input className="in" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} />
           <small className="field-hint">Keep it the same as on your Ghana Card. Big changes are checked again.</small>
         </label>
-        <div className="pf-row">
-          <span className="pf-ic">
-            <Icon name="phone" size={18} />
-          </span>
-          <span className="pf-grow">
-            <small>Phone number</small>
-            <b>{typePhone(u.phone)}</b>
-          </span>
-          <button className="btn ghost sm" onClick={onPhone}>
-            Change
-          </button>
-        </div>
       </div>
+      <SignInWays u={u} onSaved={onSaved} onPhone={onPhone} onEmail={onEmail} />
     </Sheet>
   );
 }
 
-// Change phone number: new number, then the code sent to it
-function PhoneSheet({ u, onClose, onSaved }) {
+// "How you sign in" on its own, for the hostel profile: the email pop-up opens here; onPhone opens the page's own number editor
+export function SignInCard({ onPhone, say }) {
+  const { user, setUser } = useAuth();
+  const [mail, setMail] = useState(false);
+  const saved = (d, msg) => {
+    setUser({ ...user, ...d.user });
+    setMail(false);
+    if (msg) say(msg);
+  };
+  return (
+    <>
+      <SignInWays u={user} onSaved={saved} onPhone={onPhone} onEmail={() => setMail(true)} />
+      {mail && <PhoneSheet u={user} email onClose={() => setMail(false)} onSaved={saved} />}
+    </>
+  );
+}
+
+// "How you sign in" for a hostel student: the number is changed in Edit my details (onPhone) and always stays;
+// email and Google use the student's own routes. onDone(message) reloads their dashboard.
+// Also the marketers' card on the Partners site (base '/partners/me', phoneLabel 'MoMo number', no onPhone: the team changes it).
+export function StudentSignIn({ me, onPhone, onDone, base = '/student/me', phoneLabel }) {
+  const [mail, setMail] = useState(false);
+  const u = { phone: me.phone, email: me.email, google: me.google };
+  const saved = (d, msg) => (setMail(false), onDone(msg));
+  return (
+    <>
+      <SignInWays u={u} base={base} phoneLabel={phoneLabel} onSaved={saved} onPhone={onPhone} onEmail={() => setMail(true)} />
+      {mail && <PhoneSheet u={u} base={base} email onClose={() => setMail(false)} onSaved={saved} />}
+    </>
+  );
+}
+
+// How you sign in: phone number, email and Google. Number and email are changed or removed in their own pop-up.
+// base: where the routes are (an account's, a student's or a marketer's); with no onPhone the number has no Change button
+function SignInWays({ u, onSaved, onPhone, onEmail, base = '/account', phoneLabel = 'Phone number' }) {
+  const say = useToast();
+  const [busy, setBusy] = useState('');
+  // remove one way, or link or unlink Google
+  const call = async (what, method, body, msg) => {
+    setBusy(what);
+    try {
+      onSaved(await api(base + '/' + what, { method, body }), msg);
+    } catch (e) {
+      say(e.message);
+    } finally {
+      setBusy('');
+    }
+  };
+  const rows = [
+    { k: 'phone', icon: 'phone', label: phoneLabel, value: u.phone && showPhone(u.phone), open: onPhone },
+    { k: 'email', icon: 'mail', label: 'Email', value: u.email, open: onEmail },
+  ];
+  return (
+    <div className="pf-card sw-card">
+      <b className="sw-h">How you sign in</b>
+      {rows.map((r) => (
+        <div className="pf-row" key={r.k}>
+          <span className="pf-ic">
+            <Icon name={r.icon} size={18} />
+          </span>
+          <span className="pf-grow">
+            <small>{r.label}</small>
+            <b>{r.value || 'Not added'}</b>
+          </span>
+          {r.open && (
+            <button className="btn ghost sm" onClick={r.open}>
+              {r.value ? 'Change' : 'Add'}
+            </button>
+          )}
+        </div>
+      ))}
+      <div className="pf-row">
+        <span className="pf-ic">
+          <Icon name="user" size={18} />
+        </span>
+        <span className="pf-grow">
+          <small>Google</small>
+          <b>{u.google ? 'Linked' : 'Not linked'}</b>
+        </span>
+        {u.google && (
+          <button className="btn ghost sm" disabled={!!busy} onClick={() => call('google', 'DELETE', undefined, 'Google unlinked.')}>
+            Unlink
+          </button>
+        )}
+      </div>
+      {!u.google && <GoogleBtn or={false} text="continue_with" waitText="Linking your Google account" busy={!!busy} onToken={(credential) => call('google', 'POST', { credential }, 'Google linked.')} />}
+    </div>
+  );
+}
+
+// Add or change the phone number (or, with email, the email): the new one, then the code sent to it
+function PhoneSheet({ u, onClose, onSaved, email = false, base = '/account' }) {
   const [phone, setPhone] = useState('');
+  const [sent, setSent] = useState({ via: '', to: '' });
+  const what = email ? 'email' : 'phone';
+  const now = email ? u.email : u.phone && showPhone(u.phone);
+  const last = email ? !u.phone : !u.email; // the only way left to sign in can't be removed
+  // remove the number or the email (the server checks the other one stays)
+  const remove = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      onSaved(await api(base + '/' + what, { method: 'DELETE' }), (email ? 'Email' : 'Phone number') + ' removed.');
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  };
   const [step, setStep] = useState(0);
   const [code, setCode] = useState('');
   const [devCode, setDevCode] = useState('');
@@ -479,8 +578,9 @@ function PhoneSheet({ u, onClose, onSaved }) {
   const [error, setError] = useState('');
 
   const send = async () => {
-    const d = await api('/account/phone/code', { method: 'POST', body: { phone } });
+    const d = await api(base + '/' + what + '/code', { method: 'POST', body: { [what]: phone.trim() } });
     setDevCode(d.devCode || '');
+    setSent({ via: d.via || '', to: phone.trim() });
   };
   const next = async () => {
     setBusy(true);
@@ -490,7 +590,7 @@ function PhoneSheet({ u, onClose, onSaved }) {
         await send();
         setStep(1);
       } else {
-        onSaved(await api('/account/phone', { method: 'POST', body: { phone, code } }), 'Phone number changed.');
+        onSaved(await api(base + '/' + what, { method: 'POST', body: { [what]: phone.trim(), code } }), (email ? 'Email' : 'Phone number') + (now ? ' changed.' : ' added.'));
         return;
       }
     } catch (err) {
@@ -501,24 +601,46 @@ function PhoneSheet({ u, onClose, onSaved }) {
 
   return (
     <Sheet
-      title={TITLES.phone}
+      title={TITLES[what]}
       onClose={onClose}
       foot={
-        <Foot error={error} busy={busy} label={step === 1 ? 'Change number' : 'Send code'} onCancel={step === 1 ? () => setStep(0) : onClose} onSave={next} />
+        <Foot error={error} busy={busy} label={step === 1 ? (now ? 'Change' : 'Add') : 'Send code'} onCancel={step === 1 ? () => setStep(0) : onClose} onSave={next} />
       }
     >
       {step === 0 ? (
         <>
           <div className="trust">
-            <Icon name="phone" />
+            <Icon name={email ? 'mail' : 'phone'} />
             <span>
-              Your number now is <b>{typePhone(u.phone)}</b>. We send a code to the new number to check it's yours.
+              {now ? (
+                <>
+                  Your {email ? 'email' : 'number'} now is <b>{now}</b>.{' '}
+                </>
+              ) : null}
+              We send a code to the new {email ? 'email' : 'number'} to check it's yours. You can sign in with it after.
             </span>
           </div>
-          <PhoneField value={phone} onChange={setPhone} autoFocus label="New phone number" hint={null} />
+          {email ? (
+            <label className="field">
+              <span className="field-label">{now ? 'New email' : 'Email'}</span>
+              <input type="email" value={phone} onChange={(e) => setPhone(e.target.value)} autoFocus autoComplete="email" placeholder="you@gmail.com" />
+            </label>
+          ) : (
+            <PhoneField value={phone} onChange={setPhone} autoFocus label={now ? 'New phone number' : 'Phone number'} hint={null} world />
+          )}
+          {now &&
+            (last ? (
+              <small className="field-hint sw-keep">
+                To remove this {email ? 'email' : 'number'}, first add {email ? 'a phone number' : 'Google or an email'}, so you can still sign in.
+              </small>
+            ) : (
+              <button type="button" className="link-btn sw-rm" onClick={remove} disabled={busy}>
+                Remove this {email ? 'email' : 'number'}
+              </button>
+            ))}
         </>
       ) : (
-        <CodeField phone={phone} value={code} onChange={setCode} onResend={() => send().catch((e) => setError(e.message))} devCode={devCode} />
+        <CodeField phone={sent.to} via={sent.via} value={code} onChange={setCode} onResend={() => send().catch((e) => setError(e.message))} devCode={devCode} />
       )}
     </Sheet>
   );

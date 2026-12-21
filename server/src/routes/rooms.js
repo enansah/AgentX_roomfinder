@@ -8,7 +8,7 @@ import { currentUser } from '../lib/session.js';
 import { sendSms } from '../lib/sms.js';
 import { firstName } from '../lib/rent.js';
 import { isOnline } from '../lib/realtime.js';
-import { pushAllStaff, pushToPhone } from '../lib/push.js';
+import { pushAllStaff, sendPush } from '../lib/push.js';
 import { countsChanged } from '../lib/helpLive.js';
 import { ratingCol } from '../lib/reviews.js';
 
@@ -87,7 +87,7 @@ export const REASONS = ['The price is different', 'The photos are not of this ro
 // a live room with what booking needs, or null
 async function bookable(id) {
   const { rows } = await query(
-    `select r.id, r.type, r.area, r.price, r.rooms_count, r.landlord_id, u.name as landlord, u.phone as landlord_phone,
+    `select r.id, r.type, r.area, r.price, r.rooms_count, r.landlord_id, u.name as landlord, u.phone as landlord_phone, u.email as landlord_email,
             (select count(*)::int from tenants t where t.room_id = r.id and t.left_at is null) as rented
        from rooms r join users u on u.id = r.landlord_id where r.id = $1 and ${LIVE}`,
     [id],
@@ -103,6 +103,7 @@ async function checkRequest(req) {
   // signed in: we already know who they are
   const name = me ? me.name : String(b.name || '').trim().replace(/\s+/g, ' ');
   const phone = me ? me.phone : cleanPhone(b.phone);
+  if (me && !phone) return { status: 400, error: 'Add your phone number in Account first, so the landlord can reach you.' };
   const room = await bookable(req.params.id);
   if (!room) return { status: 404, error: 'This room is no longer on AGENTX.' };
   if (me && String(me.id) === String(room.landlord_id)) return { status: 400, error: 'This is your own room.' };
@@ -146,8 +147,8 @@ router.post('/:id/request', async (req, res) => {
   ]);
   // tell the landlord (inline for now; goes on the pg-boss queue later)
   const what = c.kind === 'movein' ? 'says they moved into' : 'wants to book';
-  await sendSms(c.room.landlord_phone, `${c.name} ${what} your ${c.room.type} in ${c.room.area}. Open AGENTX to accept or decline.`);
-  pushToPhone(c.room.landlord_phone, { title: c.kind === 'movein' ? 'Someone moved in' : 'New booking request', body: `${c.name} ${what} your ${c.room.type} in ${c.room.area}.`, url: '/landlord', tag: 'request' }, { students: false });
+  await sendSms(c.room.landlord_phone || c.room.landlord_email, `${c.name} ${what} your ${c.room.type} in ${c.room.area}. Open AGENTX to accept or decline.`);
+  sendPush('user', c.room.landlord_id, { title: c.kind === 'movein' ? 'Someone moved in' : 'New booking request', body: `${c.name} ${what} your ${c.room.type} in ${c.room.area}.`, url: '/landlord', tag: 'request' });
   res.status(201).json({ ok: true, first: firstName(c.name), landlord: c.room.landlord, phone: c.phone });
 });
 

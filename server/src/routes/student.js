@@ -1,8 +1,12 @@
 import { Router } from 'express';
 import { query } from '../db.js';
-import { cleanPhone } from '../lib/phone.js';
+import { cleanAnyPhone, cleanEmail, isGhana, maskTo } from '../lib/phone.js';
 import { sendCode, checkCode } from '../lib/codes.js';
+import { loginOf, codeTarget, codeReply } from '../lib/login.js';
+import { checkGoogle } from '../lib/google.js';
+import { sendSms } from '../lib/sms.js';
 import { currentStudent, endStudent, requireStudent, startStudent } from '../lib/studentSession.js';
+import { moveStudentLogin } from '../lib/studentLogins.js';
 import { hostelSubaccount, momoOf, otpLeft, refresh, startPayment, submitOtp } from '../lib/payments.js';
 
 // The student side of a hostel: join with the hostel code, sign in with a number, and the student's own dashboard.
@@ -19,17 +23,29 @@ const codeKey = (c) =>
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '');
 const firstName = (n) => String(n || '').split(' ')[0];
-// 0244111099 → 024 411 1099
-const typed = (p) => p.slice(0, 3) + ' ' + p.slice(3, 6) + ' ' + p.slice(6);
+// 0244111099 → 024 411 1099 (a number from abroad as it was saved)
+const typed = (p) => (isGhana(p) ? p.slice(0, 3) + ' ' + p.slice(3, 6) + ' ' + p.slice(6) : p);
+const BAD_NUM = 'Enter your phone number. A Ghana number has 10 digits starting with 0.';
+
+// a student's other ways in (email, Google), kept by their phone number
+const loginsOf = async (phone) => (await query('select email, google_id from student_logins where phone = $1', [phone])).rows[0] || {};
 
 // the student a join or sign-in is for: { s, h } with s.left_at set for a student who left, or { error, status }
+// Joining is by number; signing in takes a number or an email the student added.
 async function findStudent(b) {
-  const phone = cleanPhone(b.phone);
+  let phone = cleanAnyPhone(b.phone);
+  if (b.mode !== 'join' && !phone) {
+    const l = loginOf(b);
+    if (l?.email) {
+      phone = (await query('select phone from student_logins where lower(email) = $1', [l.email])).rows[0]?.phone;
+      if (!phone) return { status: 404, error: 'No student account uses this email. Sign in with your number.' };
+    }
+  }
   if (b.mode === 'join') {
     const key = codeKey(b.code);
     const { rows: hs } = key ? await query("select id, name from hostels where regexp_replace(upper(code), '[^A-Z0-9]', '', 'g') = $1", [key]) : { rows: [] };
     if (!hs.length) return { status: 404, error: "Hostel not found. Check the code on your hostel's notice or QR." };
-    if (!phone) return { status: 400, error: 'Enter a 10-digit phone number starting with 0' };
+    if (!phone) return { status: 400, error: BAD_NUM };
     const { rows } = await query(
       'select * from hostel_students where hostel_id = $1 and phone = $2 order by left_at is not null, left_at desc nulls first limit 1',
       [hs[0].id, phone],
@@ -38,7 +54,7 @@ async function findStudent(b) {
       return { status: 404, error: 'This number is not on ' + hs[0].name + "'s list yet. Ask the manager to add you, or request a bed from Find a hostel." };
     return { s: rows[0], h: hs[0], phone };
   }
-  if (!phone) return { status: 400, error: 'Enter a 10-digit phone number starting with 0' };
+  if (!phone) return { status: 400, error: 'Enter your phone number or email.' };
   // signing in: the hostel they are in now, else the one they left last
   const { rows } = await query(
     `select s.*, h.name as hostel_name from hostel_students s join hostels h on h.id = s.hostel_id
@@ -53,13 +69,20 @@ const needTerms = (s) => !s.left_at && !s.terms_at;
 // what the phone keeps to show "Continue as" next time
 const known = (s, h) => ({ sid: String(s.id), name: s.name, hostel: h.name, phone: s.phone });
 
-// POST /api/student/code { mode: join|signin, code, phone }: check the number is on a hostel's list, then send a 6-digit code
+// where a student's code goes: joining, to the number; signing in, the email first when they added one
+// (via 'phone' is "Try a different way")
+const studentTarget = async (f, b) =>
+  b.mode === 'join' ? { to: f.phone, way: 'phone', other: null } : codeTarget({ phone: f.phone, email: (await loginsOf(f.phone)).email }, {}, b.via);
+
+// POST /api/student/code { mode: join|signin, code, phone|login, via }: check the student is on a hostel's list, then send a 6-digit code
 router.post('/code', async (req, res) => {
-  const f = await findStudent(req.body || {});
+  const b = req.body || {};
+  const f = await findStudent(b);
   if (f.error) return res.status(f.status).json({ error: f.error });
-  const out = await sendCode(f.phone, 'student');
+  const t = await studentTarget(f, b);
+  const out = await sendCode(t.to, 'student');
   if (out.error) return res.status(out.status).json({ error: out.error });
-  res.json({ ...out, terms: needTerms(f.s), left: !!f.s.left_at, hostel: f.h.name });
+  res.json({ ...codeReply(out, t), terms: needTerms(f.s), left: !!f.s.left_at, hostel: f.h.name });
 });
 
 // POST /api/student/verify { mode, code, phone, otp, keep, terms }: check the code and sign in.
@@ -71,9 +94,14 @@ router.post('/verify', async (req, res) => {
   const otp = String(b.otp || '').trim();
   if (!/^\d{6}$/.test(otp)) return res.status(400).json({ error: 'Enter the 6-digit code.' });
   if (needTerms(f.s) && b.terms !== true) return res.status(400).json({ error: 'Tick the box to agree to the AGENTX terms' });
-  const bad = await checkCode(f.phone, 'student', otp);
+  const bad = await checkCode((await studentTarget(f, b)).to, 'student', otp);
   if (bad) return res.status(400).json({ error: bad, wrong: true });
+  await signedIn(res, f, b);
+});
 
+// after the code or Google: start the session; joining with the code for the first time shows the house rules next,
+// with "Other ways to sign in" before them when the student has not added an email or Google yet
+async function signedIn(res, f, b) {
   const s = f.s;
   const keep = b.keep === true;
   await startStudent(res, s.id, keep);
@@ -83,10 +111,23 @@ router.post('/verify', async (req, res) => {
   // the house rules come only when joining with the code
   if (b.mode === 'join' && !s.rules_at) {
     const { rows: rules } = await query('select text from hostel_rules where hostel_id = $1 order by position, id', [s.hostel_id]);
-    return res.json({ rules: rules.map((r) => r.text), first: isFirst, me: known(s, f.h) });
+    const lg = await loginsOf(s.phone);
+    return res.json({ rules: rules.map((r) => r.text), first: isFirst, me: known(s, f.h), linked: !!(lg.email || lg.google_id) });
   }
   await query('update hostel_students set joined = true where id = $1', [s.id]);
   res.json({ done: true, first: isFirst, me: known(s, f.h) });
+}
+
+// POST /api/student/google { credential, keep }: "Continue with Google" for a student who linked it (or added its email)
+router.post('/google', async (req, res) => {
+  const g = await checkGoogle(req.body?.credential);
+  if (!g) return res.status(401).json({ error: 'Google sign-in did not work. Try again.' });
+  const { rows } = await query('select phone, google_id from student_logins where google_id = $1 or lower(email) = $2 order by google_id = $1 desc limit 1', [g.id, g.email]);
+  if (!rows.length) return res.status(404).json({ error: 'No student account is linked to this Google account. Sign in with your number, then link Google in your profile.' });
+  if (!rows[0].google_id) await query('update student_logins set google_id = $1 where phone = $2', [g.id, rows[0].phone]);
+  const f = await findStudent({ mode: 'signin', phone: rows[0].phone });
+  if (f.error) return res.status(f.status).json({ error: f.error });
+  await signedIn(res, f, { keep: req.body?.keep === true });
 });
 
 // POST /api/student/rules { agree }: accept the house rules; now the student is in the hostel
@@ -175,6 +216,7 @@ router.get('/me', requireStudent(true), async (req, res) => {
       id: s.id,
       name: s.name,
       phone: s.phone,
+      ...(await (async (lg) => ({ email: lg.email || '', google: !!lg.google_id }))(await loginsOf(s.phone))),
       photo_url: s.photo_url,
       name_req: s.name_req,
       room: room[0]?.name || '',
@@ -243,6 +285,14 @@ router.put('/me', requireStudent(), async (req, res) => {
   res.json({ ok: true, nameReq });
 });
 
+// the student's ways in, as the profile shows them
+const waysOf = async (phone) => {
+  const lg = await loginsOf(phone);
+  return { email: lg.email || '', google: !!lg.google_id };
+};
+// another student's account uses this email
+const emailTaken = async (phone, email) => (await query('select 1 from student_logins where phone <> $1 and lower(email) = $2', [phone, email])).rows.length > 0;
+
 // someone at this hostel (staff or another student) already uses this number
 const phoneTaken = async (s, phone) => {
   const { rows } = await query(
@@ -255,8 +305,8 @@ const phoneTaken = async (s, phone) => {
 
 // POST /api/student/me/phone/code { phone }: a code to the new number before it is saved
 router.post('/me/phone/code', requireStudent(), async (req, res) => {
-  const phone = cleanPhone(req.body?.phone);
-  if (!phone) return res.status(400).json({ error: 'Type a 10-digit phone number, like 024 123 4567' });
+  const phone = cleanAnyPhone(req.body?.phone);
+  if (!phone) return res.status(400).json({ error: BAD_NUM });
   if (await phoneTaken(req.student, phone)) return res.status(409).json({ error: 'Someone at this hostel already uses that number' });
   const out = await sendCode(phone, 'phone');
   if (out.error) return res.status(out.status).json({ error: out.error });
@@ -266,8 +316,8 @@ router.post('/me/phone/code', requireStudent(), async (req, res) => {
 // POST /api/student/me/phone { phone, code, name }: save the new number (and ask for the new name, if it changed)
 router.post('/me/phone', requireStudent(), async (req, res) => {
   const s = req.student;
-  const phone = cleanPhone(req.body?.phone);
-  if (!phone) return res.status(400).json({ error: 'Type a 10-digit phone number, like 024 123 4567' });
+  const phone = cleanAnyPhone(req.body?.phone);
+  if (!phone) return res.status(400).json({ error: BAD_NUM });
   if (await phoneTaken(s, phone)) return res.status(409).json({ error: 'Someone at this hostel already uses that number' });
   const bad = await checkCode(phone, 'phone', String(req.body?.code || '').trim());
   if (bad) return res.status(400).json({ error: bad });
@@ -279,6 +329,7 @@ router.post('/me/phone', requireStudent(), async (req, res) => {
     s.phone,
     nameReq ? n : s.name_req,
   ]);
+  await moveStudentLogin(s.phone, phone);
   await logChange(
     s.hostel_id,
     s.name +
@@ -286,6 +337,59 @@ router.post('/me/phone', requireStudent(), async (req, res) => {
       [nameReq ? 'asked to change their name to ' + n : '', 'changed their phone number to ' + typed(phone)].filter(Boolean).join(' and '),
   );
   res.json({ ok: true, nameReq });
+});
+
+// POST /api/student/me/email/code { email }: a code to the email before it is added (or changed)
+router.post('/me/email/code', requireStudent(true), async (req, res) => {
+  const email = cleanEmail(req.body?.email);
+  if (!email) return res.status(400).json({ error: 'Enter a valid email address' });
+  if (await emailTaken(req.student.phone, email)) return res.status(409).json({ error: 'Another student account uses this email.' });
+  const out = await sendCode(email, 'email');
+  if (out.error) return res.status(out.status).json({ error: out.error });
+  res.json({ ...out, to: maskTo(email) });
+});
+
+// POST /api/student/me/email { email, code }: add or change the email
+router.post('/me/email', requireStudent(true), async (req, res) => {
+  const s = req.student;
+  const email = cleanEmail(req.body?.email);
+  if (!email) return res.status(400).json({ error: 'Enter a valid email address' });
+  if (await emailTaken(s.phone, email)) return res.status(409).json({ error: 'Another student account uses this email.' });
+  const bad = await checkCode(email, 'email', String(req.body?.code || '').trim());
+  if (bad) return res.status(400).json({ error: bad });
+  await query(
+    'insert into student_logins (phone, email) values ($1, $2) on conflict (phone) do update set email = $2, google_id = case when lower(student_logins.email) = $2 then student_logins.google_id else null end',
+    [s.phone, email],
+  );
+  await sendSms(s.phone, 'An email was added to your AGENTX student account. If this was not you, tell your hostel manager.');
+  res.json(await waysOf(s.phone));
+});
+
+// DELETE /api/student/me/email: remove the email (and the Google account linked with it); the number stays
+router.delete('/me/email', requireStudent(true), async (req, res) => {
+  await query('update student_logins set email = null, google_id = null where phone = $1', [req.student.phone]);
+  res.json(await waysOf(req.student.phone));
+});
+
+// POST /api/student/me/google { credential }: link Google; its email becomes the student's email when they have none
+router.post('/me/google', requireStudent(true), async (req, res) => {
+  const s = req.student;
+  const g = await checkGoogle(req.body?.credential);
+  if (!g) return res.status(401).json({ error: 'Google sign-in did not work. Try again.' });
+  const { rows: taken } = await query('select 1 from student_logins where phone <> $1 and (google_id = $2 or lower(email) = $3)', [s.phone, g.id, g.email]);
+  if (taken.length) return res.status(409).json({ error: 'Another student account uses this Google account.' });
+  await query(
+    'insert into student_logins (phone, email, google_id) values ($1, $2, $3) on conflict (phone) do update set google_id = $3, email = coalesce(student_logins.email, $2)',
+    [s.phone, g.email, g.id],
+  );
+  await sendSms(s.phone, 'Google was linked to your AGENTX student account. If this was not you, tell your hostel manager.');
+  res.json(await waysOf(s.phone));
+});
+
+// DELETE /api/student/me/google: unlink Google; the email stays for codes
+router.delete('/me/google', requireStudent(true), async (req, res) => {
+  await query('update student_logins set google_id = null where phone = $1', [req.student.phone]);
+  res.json(await waysOf(req.student.phone));
 });
 
 // PUT /api/student/alerts { notices, fees, issues }: which phone alerts the student wants

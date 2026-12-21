@@ -35,13 +35,13 @@ export function cspDirectives(indexHtml) {
   const S = SOURCES;
   return {
     'default-src': ["'self'"],
-    'script-src': ["'self'", ...inlineHashes(indexHtml), 'https://js.paystack.co'],
-    'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'], // the map and React set styles on elements
+    'script-src': ["'self'", ...inlineHashes(indexHtml), 'https://js.paystack.co', 'https://accounts.google.com/gsi/client'], // Paystack, Continue with Google
+    'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://accounts.google.com/gsi/style'], // the map and React set styles on elements
     'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
     'img-src': ["'self'", 'data:', 'blob:', ...S.tiles, ...S.files],
     'media-src': ["'self'", 'data:', 'blob:', ...S.files], // voice notes, ringtones
-    'connect-src': ["'self'", 'wss:', 'ws:', ...S.files, ...S.tiles, 'https://api.paystack.co', 'https://*.ingest.sentry.io', 'https://*.ingest.de.sentry.io', 'https://*.ingest.us.sentry.io'], // the API, live chat and calls, error reports (Sentry)
-    'frame-src': ["'self'", 'https://checkout.paystack.com'],
+    'connect-src': ["'self'", 'wss:', 'ws:', ...S.files, ...S.tiles, 'https://api.paystack.co', 'https://accounts.google.com/gsi/', 'https://*.ingest.sentry.io', 'https://*.ingest.de.sentry.io', 'https://*.ingest.us.sentry.io'], // the API, live chat and calls, error reports (Sentry)
+    'frame-src': ["'self'", 'https://checkout.paystack.com', 'https://accounts.google.com/gsi/'],
     'worker-src': ["'self'", 'blob:'], // the phone alerts worker
     'manifest-src': ["'self'"],
     'object-src': ["'none'"],

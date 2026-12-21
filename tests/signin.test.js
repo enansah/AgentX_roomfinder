@@ -24,8 +24,8 @@ function codeRow(code, extra = {}) {
 
 beforeEach(() => {
   db.reset();
-  db.on(/select id from users where phone/, () => [{ id: 7 }]);
-  db.on(/select id, phone, name, role, photo_url, verified from users/, () => [{ id: 7, phone: PHONE, name: 'Ama Mensah', role: 'tenant', verified: true }]);
+  db.on(/select id, phone, email from users where phone/, () => [{ id: 7, phone: PHONE, email: null }]);
+  db.on(/name, role, photo_url, verified from users where id/, () => [{ id: 7, phone: PHONE, name: 'Ama Mensah', role: 'tenant', verified: true }]);
 });
 
 describe('sign in', () => {
@@ -72,7 +72,7 @@ describe('sign in', () => {
   });
 
   it("won't send a sign-in code to a number with no account", async () => {
-    db.on(/select id from users where phone/, () => []);
+    db.on(/select id, phone, email from users where phone/, () => []);
     const res = await request(app).post('/api/auth/code').send({ phone: PHONE, purpose: 'signin' });
     expect(res.status).toBe(404);
   });
