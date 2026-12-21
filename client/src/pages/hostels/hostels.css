@@ -1824,6 +1824,12 @@ button.hs-srow:hover {
     position: absolute;
   }
 }
+/* phones: anything Chrome shows past the screen's edge (under the bar) takes the bar's colour, so no strip shows */
+@media (max-width: 767px) {
+  html:has(.hs-bnav) {
+    background: #fff;
+  }
+}
 .hs-bnav {
   display: flex;
   flex: 0 0 auto;

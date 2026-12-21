@@ -59,6 +59,11 @@
             m.setAttribute('content', '#0e6e8c');
           });
         }
+        // Staff and Partners are fixed app screens: no pinch zoom, so the screen can't get stuck half-zoomed
+        // (header cut at the top, a strip under the bottom bar). The phone's own "force zoom" setting still works
+        if (/^(staff|partners)\./.test(location.hostname) || /^\/(staff|partners)(\/|$)/.test(location.pathname)) {
+          document.querySelector('meta[name="viewport"]').setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover');
+        }
       } catch (e) {}
     </script>
     <!-- the opening screen: the logo and a small line, white or dark, until the app draws over it -->

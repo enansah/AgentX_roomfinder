@@ -577,6 +577,12 @@ html:has(.sx-out) body {
   background: #fff;
   border-top: 1px solid #e1e8ec;
 }
+/* phones: anything Chrome shows past the screen's edge (under the bar) takes the bar's colour, so no strip shows */
+@media (max-width: 767px) {
+  html:has(.snav) {
+    background: #fff;
+  }
+}
 .snav-it {
   display: contents;
 }

@@ -1,7 +1,9 @@
 /* AGENTX design tokens, taken from the prototype. Change a colour here to change it everywhere. */
 :root {
-  /* the iPhone's home bar strip: bottom bars grow by it so their colour runs to the edge (0 elsewhere) */
-  --sab: env(safe-area-inset-bottom, 0px);
+  /* the phone's home or gesture bar strip: bottom bars grow by it so their colour runs to the edge (0 elsewhere).
+     Android Chrome changes the plain inset while you scroll (0, then the gesture bar's height at the page's end), which
+     made the bottom bar jump up and down; the "max" inset stays the same, so the bar holds still */
+  --sab: env(safe-area-max-inset-bottom, env(safe-area-inset-bottom, 0px));
   --teal: #0e6e8c;
   --teal-dark: #083f52;
   --teal-soft: #e4f3f7;

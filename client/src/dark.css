@@ -4757,6 +4757,11 @@
     border-color: transparent;
   }
 }
+@media (max-width: 767px) {
+  :root[data-theme='dark']:has(.hs-bnav) {
+    background: #141414;
+  }
+}
 :root[data-theme='dark'] .hs-bnav {
   background: #141414;
   border-top: 1px solid #2e2a35;
@@ -6913,6 +6918,11 @@
 :root[data-theme='dark'] .snav {
   background: #141414;
   border-top: 1px solid #242a2d;
+}
+@media (max-width: 767px) {
+  :root[data-theme='dark']:has(.snav) {
+    background: #141414;
+  }
 }
 :root[data-theme='dark'] .snav-n {
   background: #f08a24;
