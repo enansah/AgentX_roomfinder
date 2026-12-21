@@ -95,6 +95,16 @@
       .boot-ic {
         width: 112px;
         height: 112px;
+        animation: boot-pulse 1.8s ease-in-out infinite; /* a slow, soft pulse while it loads; starts at full size, where the phone left it */
+      }
+      @keyframes boot-pulse {
+        0%,
+        100% {
+          scale: 1;
+        }
+        50% {
+          scale: 1.07;
+        }
       }
       /* the loading dots under the icon (the same as between pages); the icon itself stays where the phone put it */
       .boot-dots {
@@ -134,6 +144,7 @@
         }
       }
       @media (prefers-reduced-motion: reduce) {
+        .boot-ic,
         .boot-dots,
         .boot-dots circle {
           animation: none;
@@ -149,21 +160,23 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 10px;
+        gap: 8px;
       }
       .boot-logo {
         display: flex;
         align-items: center;
         gap: 1px;
-        font: 400 18px/1 'Josefin Slab', serif;
+        font: 400 14px/1 'Josefin Slab', serif;
         letter-spacing: 0.14em;
       }
       .boot-logo span {
         opacity: 0.6;
+        position: relative;
+        top: 1px; /* AGENT's letters sit level with the middle of the X */
       }
       .boot-logo svg {
-        width: 18px;
-        height: 21px;
+        width: 14px;
+        height: 16px;
         fill: none;
         stroke: #f08a24;
         stroke-width: 2.6;
@@ -180,7 +193,7 @@
         pointer-events: none;
       }
       .boot b {
-        font-size: 15px;
+        font-size: 12px;
         font-weight: 700;
       }
     </style>
