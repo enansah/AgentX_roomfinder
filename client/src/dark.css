@@ -1042,6 +1042,14 @@
   background: #141414;
   border-top: 1px solid #242a2d;
 }
+@media (max-width: 767px) {
+  :root[data-theme='dark'] .ll-nav::after {
+    background: inherit;
+  }
+  :root[data-theme='dark']:has(.ll-nav) {
+    background: #141414;
+  }
+}
 :root[data-theme='dark'] .nb {
   border: 0;
   background: none;
