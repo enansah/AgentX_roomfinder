@@ -11,8 +11,9 @@ import { curHostel } from '../../lib/hostels.js';
 import HsChat, { hsCallText, hsInitialsOf } from './HsChat.jsx';
 import './hostels.css';
 
-// the last line of a chat as the list shows it
-const lastText = (c) => (c.last_kind === 'call' ? hsCallText(c.last_secs) : (c.last_mine ? 'You: ' : '') + c.last_body);
+// the last line: "You: …" for my reply, "Amos: …" for someone else's at the hostel
+const lastText = (c) =>
+  c.last_kind === 'call' ? hsCallText(c.last_secs) : (c.last_mine ? 'You: ' : c.last_by ? c.last_by + ': ' : '') + c.last_body;
 
 // Students' chats with the hostel (guests, no account), newest first; updates live. Used in Messages & help and
 // beside the open chat on tablets and computers. active: the chat open beside the list
@@ -248,6 +249,7 @@ function StaffChat({ hid, cid, onBack }) {
         onSend={send}
         msgUrl={base + '/messages'}
         meId={user?.id}
+        staff={chat.staff}
         onPut={putMsg}
         onDraft={onDraft}
         tools={

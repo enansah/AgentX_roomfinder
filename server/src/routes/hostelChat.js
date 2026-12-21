@@ -191,12 +191,14 @@ async function markRead(c) {
 // GET /api/hostel-chat/h/:hid/chats: the hostel's chats with students, newest first
 router.get('/h/:hid/chats', ...staff, async (req, res) => {
   const { rows } = await query(
-    `select c.id, c.name, c.last_at, c.blocked_at, c.guest_id, lm.body as last_body, lm.kind as last_kind, lm.call_secs as last_secs, (not lm.from_guest) as last_mine,
+    `select c.id, c.name, c.last_at, c.blocked_at, c.guest_id, lm.body as last_body, lm.kind as last_kind, lm.call_secs as last_secs,
+            (not lm.from_guest and lm.staff_id = $2) as last_mine, case when not lm.from_guest then split_part(lu.name, ' ', 1) end as last_by,
             (select count(*)::int from hostel_chat_msgs m where m.chat_id = c.id and m.from_guest and m.read_at is null) as unread
        from hostel_chats c
-       join lateral (select case when m.deleted_at is not null then '${DELETED}' else m.body end as body, kind, call_secs, from_guest from hostel_chat_msgs m where m.chat_id = c.id order by m.id desc limit 1) lm on true
+       join lateral (select case when m.deleted_at is not null then '${DELETED}' else m.body end as body, kind, call_secs, from_guest, staff_id from hostel_chat_msgs m where m.chat_id = c.id order by m.id desc limit 1) lm on true
+       left join users lu on lu.id = lm.staff_id
       where c.hostel_id = $1 order by c.last_at desc limit 100`,
-    [req.hostel.id],
+    [req.hostel.id, req.user.id],
   );
   res.json({ canReply: req.hostel.canReply, chats: rows.map(({ guest_id, ...c }) => ({ ...c, id: String(c.id), online: isGuestOnline(guest_id) })) });
 });
@@ -216,8 +218,15 @@ router.get('/h/:hid/chats/:cid', ...staff, async (req, res) => {
   if (!c) return;
   if (req.hostel.canReply) await markRead(c); // the manager reading doesn't show the student blue ticks
   const { rows } = await query(`select ${HMSG} from hostel_chat_msgs where chat_id = $1 order by id desc limit 200`, [c.id]);
+  // who replied: the hostel's staff now, and anyone who replied in this chat and has since left
+  const { rows: who } = await query(
+    `select u.id, u.name, s.role from users u left join hostel_staff s on s.user_id = u.id and s.hostel_id = $1
+      where u.id in (select user_id from hostel_staff where hostel_id = $1 union select staff_id from hostel_chat_msgs where chat_id = $2 and staff_id is not null)`,
+    [req.hostel.id, c.id],
+  );
+  const staffNames = Object.fromEntries(who.map((u) => [String(u.id), { name: u.name, role: u.role || 'left' }]));
   res.json({
-    chat: { id: String(c.id), name: c.name, blocked: !!c.blocked_at, online: isGuestOnline(c.guest_id), hostel: req.hostel.name, canReply: req.hostel.canReply },
+    chat: { id: String(c.id), name: c.name, blocked: !!c.blocked_at, online: isGuestOnline(c.guest_id), hostel: req.hostel.name, canReply: req.hostel.canReply, staff: staffNames },
     messages: rows.reverse(),
   });
 });

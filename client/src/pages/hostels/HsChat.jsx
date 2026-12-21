@@ -22,11 +22,16 @@ export const hsInitialsOf = (name) =>
     .join('')
     .toUpperCase();
 
+// "Kwame · Porter" over a reply someone else at the hostel sent
+const ROLE = { manager: 'Manager', porter: 'Porter', left: 'No longer at the hostel' };
+const byLine = (p) => (p ? String(p.name || 'Someone').split(' ')[0] + ' · ' + (ROLE[p.role] || 'Staff') : 'Someone at the hostel');
+
 // A chat between a student (a guest, no account) and a hostel, drawn like the room chats.
 // side: 'guest' (the student) or 'staff' (the hostel); head: { name, sub, online, logo }; foot: shown in place of the
 // typing bar (e.g. blocked); onDraft: told when typing (for "typing…"); tools: extra header buttons;
 // msgUrl: where my messages are edited and deleted (…/messages); onPut: a changed message goes back into the list;
-// meId: the signed-in hostel member (staff side: only their own replies can be changed)
+// meId: the signed-in hostel member (staff side: only their own replies can be changed);
+// staff: { id: { name, role } } of the hostel's people, so the hostel side sees who sent each reply
 export default function HsChat({
   side,
   head,
@@ -43,6 +48,7 @@ export default function HsChat({
   msgUrl,
   onPut,
   meId,
+  staff,
 }) {
   const say = useToast();
   const [draft, setDraft] = useState('');
@@ -125,6 +131,8 @@ export default function HsChat({
                   {!m.deleted_at && (
                     <MsgMenu text={m.body} mine={own && !foot} sentAt={m.created_at} onEdit={() => startEdit(m)} onDelete={() => delMsg(m)} />
                   )}
+                  {/* hostel side: who at the hostel sent a reply that isn't mine */}
+                  {side === 'staff' && mine && !own && staff && <b className="lc-by">{byLine(staff[String(m.staff_id)])}</b>}
                   {m.deleted_at ? <Deleted /> : <span>{m.body}</span>}
                   <small>
                     {time(m.created_at)}
