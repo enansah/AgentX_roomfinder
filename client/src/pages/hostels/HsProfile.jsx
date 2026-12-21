@@ -5,7 +5,7 @@ import CodeBoxes from '../../components/CodeBoxes.jsx';
 import AppearanceCard from '../../components/AppearanceCard.jsx';
 import LegalCard from '../../components/LegalCard.jsx';
 import { uploadFile } from '../../lib/upload.js';
-import { anyPhoneOk, showPhone } from '../../lib/phone.js';
+import { anyPhoneOk, phoneOk, showPhone } from '../../lib/phone.js';
 import PhoneField from '../../components/PhoneField.jsx';
 import { SignInCard } from '../landlord/Account.jsx';
 import { hsFreeBeds, hsInitials } from '../../lib/hostels.js';
@@ -167,6 +167,7 @@ export function MeTab({ h, run, say, onEdit }) {
 // Edit my details (staff and students): name and phone; a new number gets a code first. A student's new name waits for the manager.
 export function EditMe({ h, run, say, onClose }) {
   const me = h.me;
+  const porter = h.role !== 'manager' && h.role !== 'student'; // porters keep a Ghana number; no country list
   const [step, setStep] = useState(0);
   const popRef = useIconPop(step, false); // each step's rows slide in one after another and the photo bounces
   const [name, setName] = useState(me.name);
@@ -192,7 +193,7 @@ export function EditMe({ h, run, say, onClose }) {
   const save = () => {
     if (step === 0) {
       if (n.split(' ').length < 2 || n.length < 4) return setErr('Type your first and last name');
-      if (phCh && !anyPhoneOk(p)) return setErr('Enter your phone number. A Ghana number has 10 digits starting with 0.');
+      if (phCh && !(porter ? phoneOk(p) : anyPhoneOk(p))) return setErr('Enter your phone number. A Ghana number has 10 digits starting with 0.');
       if (!phCh && n === me.name) return onClose();
       // a new number: send its code first
       if (phCh)
@@ -254,7 +255,7 @@ export function EditMe({ h, run, say, onClose }) {
                 onChange={(v) => (setPhone(v), setErr(''))}
                 placeholder="024 123 4567"
                 hint=""
-                world
+                world={!porter}
               />
               <small className="hs-ed-hint">You sign in with this number. If you change it, we send a code to the new number first.</small>
             </div>

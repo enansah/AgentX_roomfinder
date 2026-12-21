@@ -1375,6 +1375,8 @@ router.put('/:id/me', requireUser(), idOk, staffOnly, async (req, res) => {
 const newPhoneProblem = async (req, phone) => {
   if (!phone) return 'Type a 10-digit phone number, like 024 123 4567';
   if (phone === req.user.phone) return 'That is already your number';
+  // porters keep a Ghana number (only the manager can be from abroad)
+  if (req.staff !== 'manager' && !isGhana(phone)) return 'Porters use a Ghana number: 10 digits starting with 0';
   if (await phoneTaken(req.params.id, phone)) return 'Someone at this hostel already uses that number';
   if ((await query('select 1 from users where phone = $1', [phone])).rows.length) return 'Another AGENTX account uses this number';
   return '';
