@@ -9,6 +9,7 @@ import { sendPlanWarnings } from './plan.js';
 import { dropOldIdFiles } from './idcheck.js';
 import { VOICE_DAYS, dropVoice } from './voice.js';
 import { sendDue as sendRoomAlerts } from './roomAlerts.js';
+import { dropOldGuestChats } from './hostelChat.js';
 
 // Hostel plans: a price per bed each semester. The semester a hostel joins in is free.
 export const HS_PRICE = { basic: 4, pro: 8 };
@@ -130,6 +131,13 @@ export async function startJobs() {
     let n = 0;
     for (let got = 1; got; n += got) got = await dropVoice(); // 500 at a time
     if (n) console.log(`voice notes deleted after ${VOICE_DAYS} days: ${n}`);
+  });
+  // every day at 3:45: students' guest chats with hostels go after 90 days with no new message
+  await boss.createQueue('guest-chat-cleanup');
+  await boss.schedule('guest-chat-cleanup', '45 3 * * *', null, { tz: 'UTC' });
+  await boss.work('guest-chat-cleanup', async () => {
+    const n = await dropOldGuestChats();
+    if (n) console.log(`old hostel guest chats deleted: ${n}`);
   });
   // every 15 minutes: ask the provider about payouts still pending, in case its webhook never came
   await boss.createQueue('payout-check');

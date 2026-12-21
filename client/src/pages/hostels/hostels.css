@@ -10768,3 +10768,62 @@ html:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-ucard.hs-stucard .hs
     min-height: 0;
   }
 }
+/* ---------- students' chat and calls with a hostel, no account (HsGuestChat.jsx, HsMessages.jsx) ---------- */
+/* Chat and Call under Request a bed */
+.hs-talk {
+  display: flex;
+  gap: 8px;
+}
+.hs-talk .btn {
+  flex: 1;
+  gap: 6px;
+  color: var(--hc);
+  border-color: color-mix(in srgb, var(--hc) 40%, transparent);
+}
+/* the guest chat sits above the hostel's page (it opens over the map too) */
+.lc-page.hs-gchat {
+  --rail: 0px; /* no side menu on the hostel's page */
+  z-index: 60;
+}
+/* first time: "What should the hostel call you?" */
+.hs-gname {
+  justify-content: center;
+}
+.hs-gname-c {
+  align-self: center;
+  width: min(100%, 400px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 22px 18px;
+  text-align: center;
+}
+.hs-gname-c small {
+  color: #6d7b83;
+}
+.hs-gname-c .in,
+.hs-gname-c .err {
+  align-self: stretch;
+}
+.hs-gname-ic {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: #fdf0e4;
+  color: #f08a24;
+}
+/* the dot on the orange chat button: red, so it shows */
+.ll-fab.hs-fab .dot {
+  background: #e5484d;
+}
+/* the students' chats page fills the screen beside no menu */
+.hs-msgs {
+  --rail: 0px;
+}
+/* the page's own heading already says "Students' chats" */
+.hs-msgs .ms-h {
+  display: none;
+}

@@ -33,6 +33,7 @@ import { useBack, useBackTab } from '../../lib/back.js';
 import { useIconPop } from '../../lib/iconPop.js';
 import { agxSound, enterSound } from '../../lib/sound.js';
 import { useNoIndex } from '../../lib/site.js';
+import { HsChatList, useHsUnread } from './HsMessages.jsx';
 
 // the 12 hostel tools; the first four sit in the phone's bottom bar, the rest under More
 const NAV = [
@@ -113,6 +114,8 @@ function Dash() {
       .catch(() => setMine([]));
   }, []);
   const id = mine && (mine.find((x) => String(x.id) === curHostel()) || mine[0])?.id;
+  // students' chats (no account): a dot on the chat button for messages nobody here has read
+  const hsUnread = useHsUnread(id, !!h?.can?.chat);
   useEffect(() => {
     if (!id) return;
     setH(null);
@@ -903,10 +906,24 @@ function Dash() {
       {modal === 'me' && <EditMe h={h} run={run} say={say} onClose={() => setModal('')} />}
 
       {/* help button (drag it anywhere): live chat with the AGENTX team, Rate AGENTX, email (same round button as the rest of the app) */}
-      <button className="ll-fab hs-fab" {...fab} onClick={() => (agxSound('msg'), setModal('help'))} aria-label="Help" title="Help">
+      <button
+        className="ll-fab hs-fab"
+        {...fab}
+        onClick={() => (agxSound('msg'), setModal('help'))}
+        aria-label={can.chat ? 'Messages and help' : 'Help'}
+        title={can.chat ? 'Messages and help' : 'Help'}
+      >
         <Icon name="chatPen" size={22} />
+        {hsUnread > 0 && <i className="dot" />}
       </button>
-      {modal === 'help' && <HostelHelpSheet onClose={() => (agxSound('exit'), setModal(''))} corner="up" />}
+      {modal === 'help' && (
+        <HostelHelpSheet
+          onClose={() => (agxSound('exit'), setModal(''))}
+          corner="up"
+          title={can.chat ? 'Messages & help' : 'Help'}
+          top={can.chat && <HsChatList hid={h.id} onOpen={(c) => (setModal(''), nav('/hostel/messages/' + c.id))} />}
+        />
+      )}
 
       {/* ask before signing out */}
       {modal === 'reviews' && <AboutMeReviews only="hostel" onClose={() => setModal('')} />}

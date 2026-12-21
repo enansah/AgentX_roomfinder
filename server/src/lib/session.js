@@ -10,7 +10,7 @@ const isProd = process.env.NODE_ENV === 'production';
 export const hash = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 
 // read one cookie from the request header (saves adding a cookie library)
-function readCookie(req, name) {
+export function readCookie(req, name) {
   const found = (req.headers.cookie || '').split(';').map((c) => c.trim().split('=')).find(([k]) => k === name);
   return found ? decodeURIComponent(found[1] || '') : null;
 }

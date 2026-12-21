@@ -20,7 +20,7 @@ if (PUB && PRIV) {
 }
 export const pushKey = () => (pushOn ? PUB : null);
 
-export const KINDS = ['user', 'student', 'staff', 'marketer'];
+export const KINDS = ['user', 'student', 'staff', 'marketer', 'guest'];
 
 // A hostel as the sender of an alert: its name goes before AGENTX in the title, and its logo is the picture,
 // or (no logo) a card with its initials in its colour, drawn by the worker. h: a hostels row.

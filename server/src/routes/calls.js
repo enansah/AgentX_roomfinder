@@ -1,11 +1,13 @@
 import { Router } from 'express';
-import { requireUser } from '../lib/session.js';
+import { currentUser } from '../lib/session.js';
+import { currentGuest } from '../lib/hostelChat.js';
 
 // Network help for the free internet calls. STUN lets two phones find each other; when a mobile network blocks
 // the direct path, the call's voice goes through a TURN relay instead (Cloudflare's, when its key is set).
 // The relay key's secret stays on the server: phones only get short-lived passwords from Cloudflare.
 const router = Router();
-router.use(requireUser());
+// signed-in people, and students chatting with a hostel as guests
+router.use(async (req, res, next) => ((await currentUser(req)) || (await currentGuest(req)) ? next() : res.status(401).json({ error: 'Please sign in first.' })));
 
 const { CLOUDFLARE_TURN_KEY_ID: KEY_ID, CLOUDFLARE_TURN_API_TOKEN: KEY_TOKEN } = process.env;
 const STUN = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];

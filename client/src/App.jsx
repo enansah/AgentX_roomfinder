@@ -43,6 +43,7 @@ const LOAD = {
   HostelApprove: () => import('./pages/hostels/HostelApprove.jsx'),
   HostelFind: () => import('./pages/hostels/HostelFind.jsx'),
   HostelDash: () => import('./pages/hostels/HostelDash.jsx'),
+  HsMessages: () => import('./pages/hostels/HsMessages.jsx'),
   StaffSite: () => import('./pages/staff/StaffSite.jsx'),
   Partners: () => import('./pages/partners/Partners.jsx'),
   JoinCode: () => import('./pages/partners/JoinCode.jsx'),
@@ -106,6 +107,7 @@ const HostelPage = page(LOAD.HostelPage);
 const HostelApprove = page(LOAD.HostelApprove);
 const HostelFind = page(LOAD.HostelFind);
 const HostelDash = page(LOAD.HostelDash);
+const HsMessages = page(LOAD.HsMessages);
 const StaffSite = page(LOAD.StaffSite);
 const Partners = page(LOAD.Partners);
 const JoinCode = page(LOAD.JoinCode);
@@ -241,6 +243,7 @@ export default function App() {
                     <Route path="/hostels/approve/:token" element={<HostelApprove />} />
                     <Route path="/hostels/student" element={<StudentDash />} />
                     <Route path="/hostel" element={<HostelDash />} />
+                    <Route path="/hostel/messages/:cid?" element={<HsMessages />} />
                     <Route path="/h/:slug" element={<HostelPage />} />
 
                     {/* AGENTX staff site: here until it has its own address (VITE_STAFF_URL), then this sends people there */}

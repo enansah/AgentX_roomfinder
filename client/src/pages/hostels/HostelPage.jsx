@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import ShareBox from '../../components/ShareBox.jsx';
 import { RatingBadge, ReviewList } from '../../components/Reviews.jsx';
@@ -11,7 +11,10 @@ import { useIconPop } from '../../lib/iconPop.js';
 import { hsInitials, hsLook, sizeName } from '../../lib/hostels.js';
 import '../welcome.css';
 import '../landlord/room.css';
+import { lazyPage } from '../../lib/lazyPage.js';
 import './hostels.css';
+// the chat with the hostel loads only when a student opens it
+const HsGuestChat = lazy(lazyPage(() => import('./HsGuestChat.jsx')));
 
 // the three pictures inside a room type, and how kitchens and bathrooms are described
 const SLOTS = [
@@ -36,6 +39,13 @@ export default function HostelPage({ pop }) {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [share, setShare] = useState(false);
+  // chat or call the hostel, with no account ('chat' or 'call'); a phone alert opens the chat (?chat=1)
+  const [qs, setQs] = useSearchParams();
+  const [talk, setTalk] = useState(() => (qs.get('chat') === '1' ? 'chat' : ''));
+  useEffect(() => {
+    if (qs.get('chat')) setQs({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // load the page
   useEffect(() => {
@@ -199,6 +209,17 @@ export default function HostelPage({ pop }) {
                 Request a bed
               </button>
               <small className="hs-note">The hostel texts you to confirm. Pay only in the app or at the hostel office.</small>
+              {/* questions first? chat or call the hostel for free, no account needed */}
+              <div className="hs-talk">
+                <button className="btn sec" onClick={() => setTalk('chat')}>
+                  <Icon name="chat" size={18} />
+                  Chat
+                </button>
+                <button className="btn sec" onClick={() => setTalk('call')}>
+                  <Icon name="phone" size={18} />
+                  Call
+                </button>
+              </div>
             </>
           )}
 
@@ -213,6 +234,11 @@ export default function HostelPage({ pop }) {
           url={window.location.origin + '/h/' + h.slug}
           onClose={() => setShare(false)}
         />
+      )}
+      {talk && h && !h.pending && (
+        <Suspense fallback={null}>
+          <HsGuestChat slug={h.slug} start={talk} onClose={() => setTalk('')} />
+        </Suspense>
       )}
     </div>
   );

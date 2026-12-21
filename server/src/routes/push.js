@@ -3,10 +3,11 @@ import { currentUser } from '../lib/session.js';
 import { currentStudent } from '../lib/studentSession.js';
 import { currentStaff } from '../lib/staffSession.js';
 import { currentMarketer } from '../lib/marketerSession.js';
+import { currentGuest } from '../lib/hostelChat.js';
 import { dropPush, hasPush, hostelSender, pushKey, savePush, sendPush } from '../lib/push.js';
 
 // Phone alerts: the switch in the "Phone alerts" cards turns them on or off for this phone.
-// as: whose page it is ('user' for app accounts and hostel managers, 'student', 'staff', 'marketer')
+// as: whose page it is ('user' for app accounts and hostel managers, 'student', 'staff', 'marketer', 'guest' for a student chatting with a hostel)
 const router = Router();
 
 const FIND = {
@@ -14,6 +15,7 @@ const FIND = {
   student: (req) => currentStudent(req),
   staff: (req) => currentStaff(req),
   marketer: (req) => currentMarketer(req),
+  guest: (req) => currentGuest(req),
 };
 // the signed-in owner for "as", or an answer already sent
 async function ownerOf(req, res) {

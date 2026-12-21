@@ -38,6 +38,7 @@ import staffIds from './routes/staffIds.js';
 import help from './routes/help.js';
 import push from './routes/push.js';
 import files from './routes/files.js';
+import hostelChat from './routes/hostelChat.js';
 import { startRealtime } from './lib/realtime.js';
 import { codeIpLimit } from './lib/codes.js';
 import { startJobs } from './lib/hostelPlan.js';
@@ -103,6 +104,7 @@ app.use('/api/staff', staffIds);
 app.use('/api/help', help);
 app.use('/api/push', push);
 app.use('/api/files', files);
+app.use('/api/hostel-chat', hostelChat);
 
 // uploaded photos and agreements (moves to cloud storage before going live)
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '30d', immutable: true }));

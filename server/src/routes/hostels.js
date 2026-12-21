@@ -480,7 +480,7 @@ router.post('/approve/:token/reject', async (req, res) => {
 // only people who run the hostel get past this; puts their role on req.staff and what they may do on req.can
 const staffOnly = async (req, res, next) => {
   const { rows } = await query(
-    'select role, joined_at, can_fees, can_totals, can_notices, can_add, can_rooms from hostel_staff where hostel_id = $1 and user_id = $2',
+    'select role, joined_at, can_fees, can_totals, can_notices, can_add, can_rooms, can_chat from hostel_staff where hostel_id = $1 and user_id = $2',
     [req.params.id, req.user.id],
   );
   if (!rows.length) return res.status(404).json({ error: 'Hostel not found' });
@@ -494,6 +494,7 @@ const staffOnly = async (req, res, next) => {
     notices: all || r.can_notices,
     add: all || r.can_add,
     rooms: all || r.can_rooms,
+    chat: all || r.can_chat,
   };
   next();
 };
@@ -584,7 +585,7 @@ async function load(id, req) {
     ),
     // everyone who runs the hostel; the manager sees the porters, everyone sees themself
     query(
-      `select u.id, u.name, u.phone, u.photo_url, s.role, s.joined_at, s.can_fees, s.can_totals, s.can_notices, s.can_add, s.can_rooms
+      `select u.id, u.name, u.phone, u.photo_url, s.role, s.joined_at, s.can_fees, s.can_totals, s.can_notices, s.can_add, s.can_rooms, s.can_chat
          from hostel_staff s join users u on u.id = s.user_id where s.hostel_id = $1 order by s.created_at, u.id`,
       [id],
     ),
@@ -749,6 +750,7 @@ const staffRow = (u) =>
       notices: u.can_notices,
       add: u.can_add,
       rooms: u.can_rooms,
+      chat: u.can_chat,
     },
   };
 
@@ -1177,6 +1179,7 @@ const DUTY_COL = {
   notices: 'can_notices',
   add: 'can_add',
   rooms: 'can_rooms',
+  chat: 'can_chat',
 };
 // the porter this request is about, or a 404
 const porterOf = async (req, res) => {

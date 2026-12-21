@@ -6754,6 +6754,20 @@
 :root[data-theme='dark']:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-ucard.hs-stucard small {
   color: #f2f5f7 !important;
 }
+:root[data-theme='dark'] .hs-talk .btn {
+  color: var(--hc);
+  border-color: color-mix(in srgb, var(--hc) 40%, transparent);
+}
+:root[data-theme='dark'] .hs-gname-c small {
+  color: #7c878e;
+}
+:root[data-theme='dark'] .hs-gname-ic {
+  background: #291e14;
+  color: #b45f14;
+}
+:root[data-theme='dark'] .ll-fab.hs-fab .dot {
+  background: #e5484d;
+}
 /* ---------- pages/staff/staff.css ---------- */
 :root[data-theme='dark'] .sx-root {
   background: #1a1f22;

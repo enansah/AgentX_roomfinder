@@ -4,13 +4,14 @@ import Dialog from '../../components/Dialog.jsx';
 import { phoneOk, typePhone } from '../../lib/phone.js';
 import { hsAgo } from '../../lib/hostels.js';
 
-// what the manager can let each porter do; all on to start
+// what the manager can let each porter do; all on to start, except messages and calls
 export const HS_DUTIES = [
   ['fees', 'Record payments', 'Record fee payments and send fee reminders.'],
   ['totals', 'See the money collected', 'See how much has been collected in all.'],
   ['notices', 'Post notices', 'Write notices to students.'],
   ['add', 'Add students', 'Add new students and give beds to bed requests.'],
   ['rooms', 'Edit room names', 'Change the name of a room, like A101 to A-101.'],
+  ['chat', 'Messages and calls', "Answer students' chats and calls from your hostel's page. Off to start."],
 ];
 const first = (n) => String(n || '').split(' ')[0];
 const low = (t) => t.charAt(0).toLowerCase() + t.slice(1);

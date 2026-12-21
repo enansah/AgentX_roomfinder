@@ -51,13 +51,15 @@ export function HelpSheet({ onClose, onBack, onLeave = onClose, helpPath, corner
 // Help for hostel staff: live chat with the AGENTX team, Rate AGENTX, email
 // as/ratePath: students chat and rate as themselves (as="student", ratePath="/student/feedback")
 // Live chat and Rate AGENTX: ✕ closes everything (just the chat button is left), ‹ comes back to this list.
-export function HostelHelpSheet({ onClose, corner = '', as, ratePath }) {
+// top: shown above the help rows (the hostel's chats with students)
+export function HostelHelpSheet({ onClose, corner = '', as, ratePath, title = 'Help', top }) {
   const [sub, setSub] = useState('');
   const liveOn = useLiveOpen(); // Live chat shows only in its hours
   if (sub === 'chat') return <HelpChat as={as} onClose={onClose} onBack={() => setSub('')} corner={corner && 'next'} />;
   if (sub === 'rate') return <RateSheet path={ratePath} onClose={onClose} onBack={() => setSub('')} corner={corner && 'next'} />;
   return (
-    <Sheet title="Help" onClose={onClose} corner={corner}>
+    <Sheet title={title} onClose={onClose} corner={corner} className={top ? 'ms-sheet' : undefined}>
+      {top}
       <div className="card" style={{ overflow: 'hidden' }}>
         {liveOn && (
           <button className="srow" onClick={() => setSub('chat')}>

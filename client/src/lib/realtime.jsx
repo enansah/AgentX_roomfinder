@@ -13,7 +13,9 @@ const ICE = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:1
 const CONNECT_SECS = 25; // a call that hasn't connected by then shows "Could not connect"
 
 // The live connection for signed-in users: new messages, unread count, typing, who is online, and calls.
-export function LiveProvider({ children }) {
+// ns: a second connection in its own socket space instead ("/hg": a student chatting with a hostel as a guest);
+// nobody: the heading when a call isn't answered; nobodyNote: the line under it (else the usual one)
+export function LiveProvider({ children, ns, nobody = 'Landlord unavailable', nobodyNote }) {
   const { user } = useAuth();
   const [socket, setSocket] = useState(null);
   const [unread, setUnread] = useState(0);
@@ -30,6 +32,7 @@ export function LiveProvider({ children }) {
 
   // count unread messages across my chats
   const refreshUnread = useCallback(() => {
+    if (ns) return;
     if (!user) return setUnread(0);
     api('/chats')
       .then((d) => setUnread(d.chats.reduce((n, c) => n + c.unread, 0)))
@@ -38,13 +41,13 @@ export function LiveProvider({ children }) {
 
   // connect while signed in; reconnects on its own after a network drop
   useEffect(() => {
-    if (!user) return setSocket(null);
+    if (!user && !ns) return setSocket(null);
     // the socket code loads only once someone is signed in
     let s = null;
     let gone = false;
     import('socket.io-client').then(({ io }) => {
       if (gone) return;
-      s = io({ withCredentials: true });
+      s = ns ? io(ns, { withCredentials: true }) : io({ withCredentials: true });
       setSocket(s);
     });
     refreshUnread();
@@ -52,15 +55,15 @@ export function LiveProvider({ children }) {
       gone = true;
       s?.disconnect();
     };
-  }, [user, refreshUnread]);
+  }, [user, ns, refreshUnread]);
 
   // new messages from others bump the unread count (the chat page marks them read)
   useEffect(() => {
-    if (!socket) return;
+    if (!socket || ns) return;
     const onMsg = (m) => String(m.sender_id) !== String(user?.id) && setUnread((n) => n + 1);
     socket.on('msg', onMsg);
     return () => socket.off('msg', onMsg);
-  }, [socket, user]);
+  }, [socket, user, ns]);
 
   // stop the microphone, the voice link and the timers
   const hangUp = useCallback(() => {
@@ -152,7 +155,8 @@ export function LiveProvider({ children }) {
       if (!(await getMic())) return patch({ off: true, offWhy: 'mic', phase: 'Could not connect' });
       await loadIce();
       socket.emit('call:start', { chatId }, (r) => {
-        if (r?.error) return offWith('error');
+        // the server said why (e.g. too many calls): show its words, and free the microphone
+        if (r?.error) return (hangUp(), patch({ off: true, offWhy: 'error', phase: 'Could not connect', note: r.error }));
         if (r?.off) {
           hangUp();
           return offWith('offline');
@@ -165,8 +169,11 @@ export function LiveProvider({ children }) {
 
   // the free call could not connect: say why, with Try again
   const offWith = useCallback(
-    (why) => patch({ off: true, offWhy: why, phase: /offline|declined|noanswer/.test(why) ? 'Landlord unavailable' : 'Could not connect' }),
-    [],
+    (why) => {
+      const none = /offline|declined|noanswer/.test(why);
+      patch({ off: true, offWhy: why, phase: none ? nobody : 'Could not connect', note: none ? nobodyNote : undefined });
+    },
+    [nobody, nobodyNote],
   );
 
   // call events from the server
