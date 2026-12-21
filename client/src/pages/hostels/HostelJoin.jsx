@@ -17,7 +17,7 @@ import { useBack } from '../../lib/back.js';
 // Student join and sign-in.
 // Join here: hostel code + phone → 6-digit code, the AGENTX terms and "Keep me signed in" → other ways to sign in (Google or an
 // email, optional) → the house rules → the dashboard.
-// Log in here: Google, or a number or email → code with "Keep me signed in" → the dashboard. Continue as: the code only.
+// Log in here: "Keep me signed in", then Google, or a number or email → code → the dashboard. Continue as: the code only.
 // Neither shows the rules. A student with an email gets the code there first, with "Try a different way" to their number.
 export default function HostelJoin() {
   const nav = useNavigate();
@@ -52,6 +52,18 @@ export default function HostelJoin() {
   const body = () => ({ mode, code, phone, via: via || undefined });
   // a kept student stays kept when they come back with Continue as
   const keepNow = cont ? !!savedStudent()?.keep : keep;
+  // "Keep me signed in": on the code step when joining, on the first step for Log in here
+  const keepBox = (
+    <button className={'hs-agree hs-keep' + (keep ? ' on' : '')} onClick={() => setKeep(!keep)} role="checkbox" aria-checked={keep}>
+      <span className="hs-tick">
+        <Icon name="check" size={14} />
+      </span>
+      <span className="hs-keep-t">
+        Keep me signed in on this phone
+        <small>Leave it off on a shared phone.</small>
+      </span>
+    </button>
+  );
 
   // send the 6-digit code (also "Send a new code"; pick 'phone' or 'email' for "Try a different way")
   const send = async (pick = via) => {
@@ -88,8 +100,8 @@ export default function HostelJoin() {
       setBusy(false);
     }
   };
-  // Log in here with Google: the student linked it before (not kept signed in: the box is on the code page)
-  const google = (credential) => run(async () => after(await api('/student/google', { method: 'POST', body: { credential, keep: false } })));
+  // Log in here with Google: the student linked it before (kept signed in when they ticked the box)
+  const google = (credential) => run(async () => after(await api('/student/google', { method: 'POST', body: { credential, keep } })));
   // step 3: link Google, then the rules
   const linkGoogle = (credential) =>
     run(async () => {
@@ -242,10 +254,12 @@ export default function HostelJoin() {
                   world
                   email={signin}
                 />
+                {/* Log in here: asked on this step, so it also covers Continue with Google (which skips the code) */}
+                {signin && !cont && keepBox}
               </>
             )}
 
-            {/* step 2: the code, then "Keep me signed in" (not for Continue as) and the terms the first time */}
+            {/* step 2: the code, then "Keep me signed in" (joining only) and the terms the first time */}
             {step === 2 && (
               <>
                 <h2 className="hs-h2 hs-jn-mid">Enter the code we sent</h2>
@@ -258,17 +272,7 @@ export default function HostelJoin() {
                   onOther={sent.other ? () => (setOtp(''), setErr(''), send(sent.other).catch((e) => setErr(e.message))) : null}
                   devCode={devCode}
                 />
-                {!cont && (
-                  <button className={'hs-agree hs-keep' + (keep ? ' on' : '')} onClick={() => setKeep(!keep)} role="checkbox" aria-checked={keep}>
-                    <span className="hs-tick">
-                      <Icon name="check" size={14} />
-                    </span>
-                    <span className="hs-keep-t">
-                      Keep me signed in on this phone
-                      <small>Leave it off on a shared phone.</small>
-                    </span>
-                  </button>
-                )}
+                {!cont && !signin && keepBox}
                 {needTerms && (
                   <>
                     <button className={'hs-agree' + (terms ? ' on' : '')} onClick={() => (setTerms(!terms), setErr(''))} role="checkbox" aria-checked={terms}>
