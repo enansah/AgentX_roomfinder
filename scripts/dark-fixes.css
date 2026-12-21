@@ -285,3 +285,15 @@ html:root[data-theme='dark'] .hs-root .hs-stu .hs-compose .hs-ret.hs-ret-no.on {
 :root[data-theme='dark'] .pw-card.block .pw-t b {
   color: #ff9b9b;
 }
+/* staff name card: the Online/Away dot keeps its white ring and grey Away on the teal top bar */
+:root[data-theme='dark'] .sp-st {
+  border-color: #fff;
+  background: #b6c2c9;
+}
+:root[data-theme='dark'] .sp-st.on {
+  background: #2fb36d;
+}
+/* welcome: the loading dots under the logo stay white on the teal page */
+:root[data-theme='dark'] .wc-wait .pg-dots circle {
+  fill: #fff;
+}

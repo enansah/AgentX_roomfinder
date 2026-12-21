@@ -2738,6 +2738,9 @@
 :root[data-theme='dark'] .wc-dots {
   background-image: radial-gradient(rgba(255, 255, 255, 0.18) 1px, transparent 1px);
 }
+:root[data-theme='dark'] .wc-wait .pg-dots circle {
+  fill: #141414;
+}
 :root[data-theme='dark'] .wc-head h1 {
   color: #fff;
 }
@@ -7956,6 +7959,13 @@
 :root[data-theme='dark'] .sx-dp-note {
   color: #8f9da5;
 }
+:root[data-theme='dark'] .sp-st {
+  border: 2px solid #141414;
+  background: #414b51;
+}
+:root[data-theme='dark'] .sp-st.on {
+  background: #2fb36d;
+}
 /* ---------- pages/partners/partners.css ---------- */
 :root[data-theme='dark'] .mp2-page {
   background: linear-gradient(160deg, #083f52 0%, #0e6e8c 55%, #13917a 100%) fixed;
@@ -8412,4 +8422,16 @@ html:root[data-theme='dark'] .hs-root .hs-stu .hs-compose .hs-ret.hs-ret-no.on {
 }
 :root[data-theme='dark'] .pw-card.block .pw-t b {
   color: #ff9b9b;
+}
+/* staff name card: the Online/Away dot keeps its white ring and grey Away on the teal top bar */
+:root[data-theme='dark'] .sp-st {
+  border-color: #fff;
+  background: #b6c2c9;
+}
+:root[data-theme='dark'] .sp-st.on {
+  background: #2fb36d;
+}
+/* welcome: the loading dots under the logo stay white on the teal page */
+:root[data-theme='dark'] .wc-wait .pg-dots circle {
+  fill: #fff;
 }

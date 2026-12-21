@@ -4331,3 +4331,23 @@ html:has(.sx-out) body {
   font-size: 12.5px;
   color: #52626c;
 }
+
+/* the name card's photo at the top: a small dot on it shows Online (green) or Away (grey) */
+.sp-avw {
+  position: relative;
+  flex: 0 0 auto;
+  display: grid;
+}
+.sp-st {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #b6c2c9;
+}
+.sp-st.on {
+  background: #2fb36d;
+}

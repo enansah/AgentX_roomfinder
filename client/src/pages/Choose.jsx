@@ -1,11 +1,25 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import Logo from '../components/Logo.jsx';
+import { DOTS } from '../lib/pullRefresh.jsx';
+
+// a fresh open shows the logo in the middle with the loading dots under it for about 3 seconds first (once per visit)
+const SEEN = 'agx-wc-seen';
+const freshOpen = () => {
+  try {
+    if (sessionStorage.getItem(SEEN)) return false;
+    sessionStorage.setItem(SEEN, '1');
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 // First visit: "What are you looking for?" Homes or Hostels. The logo starts big in the middle and flies to the top.
 export default function Choose({ onPick }) {
   const host = useRef(null);
   const logo = useRef(null);
+  const [hold] = useState(freshOpen);
 
   // measure how far the logo is from the middle of the screen, then let it fly back to its place
   useLayoutEffect(() => {
@@ -21,8 +35,17 @@ export default function Choose({ onPick }) {
   }, []);
 
   return (
-    <div className="wchoose" ref={host}>
+    <div className={'wchoose' + (hold ? ' hold' : '')} ref={host}>
       <div className="wc-dots" />
+      {hold && (
+        <svg className="wc-wait" viewBox="0 0 40 40" aria-hidden="true">
+          <g className="pg-dots">
+            {DOTS.map(([x, y], i) => (
+              <circle key={i} cx={x} cy={y} r="2.6" style={{ '--i': i }} />
+            ))}
+          </g>
+        </svg>
+      )}
       <div className="wc-in">
         <span className="wc-logo" ref={logo}>
           <Logo />

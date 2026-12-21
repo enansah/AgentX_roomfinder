@@ -356,8 +356,12 @@ function StaffShell({ me, setMe, shut, toggleRail, peek, setPeek }) {
             Online
           </span>
         )}
-        <button className="sp-card" onClick={() => go('profile')} title={me.name + ' · Your profile'} aria-label={'Open your profile, ' + me.name}>
-          {av}
+        <button className="sp-card" onClick={() => go('profile')} title={me.name + (me.away ? ' · Away' : ' · Online') + ' · Your profile'} aria-label={'Open your profile, ' + me.name + (me.away ? ', Away' : ', Online')}>
+          {/* the photo with a small dot: green Online, grey Away */}
+          <span className="sp-avw">
+            {av}
+            <i className={'sp-st' + (me.away ? '' : ' on')} />
+          </span>
           <span className="sp-card-t">
             <b>{short}</b>
             <small>{roleText}</small>
