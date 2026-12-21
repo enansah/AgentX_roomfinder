@@ -9,7 +9,7 @@ const freshOpen = () => {
   try {
     if (sessionStorage.getItem(SEEN)) return false;
     sessionStorage.setItem(SEEN, '1');
-    return true;
+    return !window.agxBooted; // the installed app's opening screen just showed: no second wait, the logo goes straight up
   } catch {
     return false;
   }
@@ -30,7 +30,7 @@ export default function Choose({ onPick }) {
     const fs = parseFloat(getComputedStyle(el).fontSize) || 26;
     el.style.setProperty('--lx', (h.left + h.width / 2 - (r.left + r.width / 2)).toFixed(1) + 'px');
     el.style.setProperty('--ly', (h.top + h.height / 2 - (r.top + r.height / 2)).toFixed(1) + 'px');
-    el.style.setProperty('--ls', ((window.innerWidth >= 768 ? 84 : 60) / fs).toFixed(3));
+    el.style.setProperty('--ls', ((window.innerWidth >= 768 ? 66 : 47) / fs).toFixed(3));
     el.classList.add('go');
   }, []);
 

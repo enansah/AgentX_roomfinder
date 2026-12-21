@@ -73,14 +73,22 @@ const keyBytes = (b64) => {
 
 // turn alerts on for this phone: asks the phone's permission first
 export async function alertsOn(as) {
+  // ask the phone first, straight from the tap: Chrome quietly blocks a question that comes after a wait
+  const ok = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
   const key = await serverKey();
   if (!key) throw new Error('Alerts are not set up on AGENTX yet.');
-  const ok = await Notification.requestPermission();
   if (ok !== 'granted') throw new Error(ok === 'denied' ? 'Alerts are blocked. Allow notifications for AGENTX in your browser or phone settings.' : 'Alerts were not allowed.');
   const reg = await swReady();
-  let s = await reg.pushManager.getSubscription();
-  if (!s) s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
-  await api('/push/on', { method: 'POST', body: { as, sub: s.toJSON() } });
+  // the phone's own alert service can refuse (no Google services, data saver, a browser that blocks it): say so plainly
+  let s = await reg.pushManager.getSubscription().catch(() => null);
+  if (!s)
+    s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) }).catch((e) => {
+      console.warn('[alerts] subscribe failed:', e?.name, e?.message);
+      throw new Error("This phone's browser couldn't turn on alerts. Try again in Chrome, or from the AGENTX icon on your home screen.");
+    });
+  await api('/push/on', { method: 'POST', body: { as, sub: s.toJSON() } }).catch(() => {
+    throw new Error("Alerts couldn't be saved just now. Check your internet and try again.");
+  });
   tell(); // switches on the page turn on (e.g. after Allow on the "Turn on alerts?" card)
 }
 
@@ -97,13 +105,13 @@ export const testAlert = (as, url) => api('/push/test', { method: 'POST', body: 
 // ---- on by default, as far as browsers allow ----
 // A browser only lets a site show alerts after the person taps "Allow" once. So:
 // already allowed -> we turn alerts on by ourselves; never asked -> a small "Turn on alerts?" card after sign-in
-// (again at most once a week after "Not now"); someone who turns alerts off stays off (remembered on this device).
+// (again at most once in 14 days after "Not now"); someone who turns alerts off stays off (remembered on this device).
 const OFF = (as) => 'agx-alerts-off-' + as;
 const LATER = (as) => 'agx-alerts-later-' + as;
 export const turnedOff = (as) => localStorage.getItem(OFF(as)) === '1';
 export const markOff = (as, off) => (off ? localStorage.setItem(OFF(as), '1') : localStorage.removeItem(OFF(as)));
 export const notNow = (as) => localStorage.setItem(LATER(as), String(Date.now()));
-const askedLately = (as) => Date.now() - (Number(localStorage.getItem(LATER(as))) || 0) < 7 * 24 * 3600e3;
+const askedLately = (as) => Date.now() - (Number(localStorage.getItem(LATER(as))) || 0) < 14 * 24 * 3600e3;
 
 // after sign-in: 'on' (already on, or just turned on by itself), 'ask' (show the card), or 'skip'
 export async function autoAlerts(as) {

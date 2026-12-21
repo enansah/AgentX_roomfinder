@@ -5,7 +5,7 @@ import { alertsOn, autoAlerts, markOff, notNow } from '../lib/push.js';
 import './phonealerts.css';
 
 // After sign-in: turns alerts on by itself where this browser already allows them, or shows a small
-// "Turn on alerts?" card once (again at most once a week after "Not now"). as: 'user', 'student', 'staff' or 'marketer'
+// "Turn on alerts?" card once (again at most once in 14 days after "Not now"). as: 'user', 'student', 'staff' or 'marketer'
 export default function AlertsAsk({ as }) {
   const say = useToast();
   const [ask, setAsk] = useState(false);

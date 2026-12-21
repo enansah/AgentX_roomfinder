@@ -188,13 +188,16 @@
       </span>
     </div>
     <div id="root"></div>
-    <!-- the opening screen (Staff and Partners apps only) stays 3 seconds when the app opens, then fades once the first
-         page has drawn (at most 8 seconds). The user side keeps its own welcome: the loading dots, then AGENTX flying into place -->
+    <!-- the opening screen stays 3 seconds when an installed app opens (user, Partners and Staff), then fades once the first
+         page has drawn (at most 8 seconds). Staff and Partners also show it in the browser; the user website keeps its own
+         welcome: the loading dots, then AGENTX flying into place -->
     <script>
       (function () {
         var b = document.getElementById('boot'), t0 = Date.now();
         var team = /^(staff|partners)\./.test(location.hostname) || /^\/(staff|partners)(\/|$)/.test(location.pathname);
-        if (!team) return b.remove();
+        var app = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+        if (!team && !app) return b.remove();
+        window.agxBooted = 1; // the welcome page then skips its own 3-second dots
         var ready = function () {
           var r = document.getElementById('root');
           return r && r.firstElementChild && !r.querySelector('.pg-wait');

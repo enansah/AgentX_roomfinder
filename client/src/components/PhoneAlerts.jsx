@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
 import { useToast } from '../lib/toast.jsx';
 import { agxSound, setSoundOff, soundOff } from '../lib/sound.js';
-import { alertState, alertsOff, alertsOn, canInstall, install, isIos, markOff, onAppChange, testAlert } from '../lib/push.js';
+import { alertState, alertsOff, alertsOn, canInstall, install, isInstalled, isIos, markOff, onAppChange, testAlert } from '../lib/push.js';
 import './phonealerts.css';
 
 // The "Alerts on this device" switch (phones and computers), with help to add AGENTX to the home screen.
@@ -24,9 +24,13 @@ export default function PhoneAlerts({ as, url = '/', onState }) {
       redraw((n) => n + 1);
       alertState(as).then((s) => live && setState(s));
     });
+    // coming back from the phone's settings (after allowing notifications there): look again
+    const back = () => document.visibilityState === 'visible' && alertState(as).then((s) => live && setState(s));
+    document.addEventListener('visibilitychange', back);
     return () => {
       live = false;
       off();
+      document.removeEventListener('visibilitychange', back);
     };
   }, [as]);
 
@@ -107,6 +111,21 @@ export default function PhoneAlerts({ as, url = '/', onState }) {
               <i />
             </button>
           </div>
+          {/* blocked: only the phone or browser settings can undo it, so say where */}
+          {state === 'blocked' && (
+            <div className="pa-note pa-unblock">
+              <Icon name="info" size={18} />
+              <span>
+                <b>How to allow alerts</b>
+                <small>
+                  {isInstalled()
+                    ? 'Press and hold the AGENTX icon on your home screen, tap App info, then Notifications, and turn them on. Also check that notifications for Chrome are on in your phone settings.'
+                    : 'Tap the icon at the left of the address bar, then Permissions (or Site settings), then Notifications, and choose Allow. Also check that notifications for your browser are on in your phone settings.'}{' '}
+                  Then come back here.
+                </small>
+              </span>
+            </div>
+          )}
           {state === 'on' && (
             <button className="btn sec sm pa-test" onClick={test} disabled={busy}>
               <Icon name="bell" size={16} /> Test on this device
