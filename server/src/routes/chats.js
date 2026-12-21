@@ -7,6 +7,7 @@ import { isPaused, READ_ONLY } from '../lib/plan.js';
 import { sendPush } from '../lib/push.js';
 import { VOICE_COLS, readVoice, sendVoice, storeVoice } from '../lib/voice.js';
 import { EDIT_COLS, PREVIEW, changeMsg, newText } from '../lib/msgEdit.js';
+import { maskText } from '../lib/hostelChat.js';
 import { lastEmail, notifyCancel, notifyGet, notifyReply, notifySet } from '../lib/replyNotify.js';
 
 // Chats between renters and landlords about a room (signed-in users only).
@@ -111,7 +112,8 @@ async function post(req, res, chat, text, voice) {
 
 // POST /api/chats/:id/messages { text }: send a message
 router.post('/:id/messages', async (req, res) => {
-  const text = String(req.body?.text || '').trim().slice(0, 2000);
+  // phone and account numbers are hidden, as in hostel chats: renters keep to AGENTX, where scams can be stopped
+  const text = maskText(String(req.body?.text || '').trim().slice(0, 2000));
   if (!text) return res.status(400).json({ error: 'Type a message first.' });
   const chat = await writable(req, res);
   if (chat) await post(req, res, chat, text);
@@ -149,7 +151,7 @@ async function change(req, res, text) {
 // PATCH /api/chats/:id/messages/:mid { text }: change my words (within 15 minutes)
 router.patch('/:id/messages/:mid', async (req, res) => {
   const text = newText(req, res);
-  if (text) await change(req, res, text);
+  if (text) await change(req, res, maskText(text)); // an edit can't slip a number in either
 });
 // DELETE /api/chats/:id/messages/:mid: delete my message for everyone
 router.delete('/:id/messages/:mid', (req, res) => change(req, res, null));

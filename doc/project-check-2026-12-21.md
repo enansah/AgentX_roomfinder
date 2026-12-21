@@ -46,3 +46,28 @@ A full check of the app on the local copy: code, server, and every page.
 - Short test sign-ins were made in the local database for one account of each kind, then deleted.
 - Only read-only requests were used signed in, so no data was changed.
 - The test browser was reset afterwards.
+
+---
+
+# Second check — 21 Dec 2026 (after the hostel chat work)
+
+| Check | Result |
+|---|---|
+| Lint, tests, build | Pass (3 old warnings; 78 of 78 tests) |
+| Every server route signed out (574 calls) | No server errors; same open routes as before |
+| Every read-only route as landlord, tenant, manager, porter, student, staff, marketer | No server errors |
+| 170 page opens (each account, phone and PC) | All load; none crash; wrong addresses show "This page isn't on AGENTX" |
+| Live site and staff site | Up; database OK; deploys run database updates on start |
+
+## Fixed since the first check
+- Page-not-found and crash screens.
+- Students' chats page and the server now ask for the Hostels code.
+
+## Still open
+1. **Security rules only report.** Content-Security-Policy is still "Report-Only" on the live site.
+2. **Package warning.** `ws` inside the socket client, unchanged. Fix: `npm audit fix` in `client`.
+3. ~~62 linked columns without an index~~ — fixed: migration 055 adds them (pg-boss's own 3 left to pg-boss).
+4. **Bundle sizes unchanged.** Hostel dashboard 120 KB, staff site 105 KB.
+5. ~~Room chats don't hide phone numbers~~ — fixed: room chats hide them in messages and edits, like hostel chats.
+6. **Backups and uptime alerts** not yet checked or set up.
+7. ~~Real phone-to-phone call~~ — tested by the owner.

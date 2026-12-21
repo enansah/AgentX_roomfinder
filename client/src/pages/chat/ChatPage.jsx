@@ -191,7 +191,7 @@ export default function ChatPage({ chatId, onBack }) {
           <div className="lc-body" ref={body}>
             <div className="lc-note">
               <Icon name="shield" size={16} />
-              <span>Chat uses the internet, not SMS. Never send money before you see the room and read the agreement.</span>
+              <span>Chat uses the internet, not SMS. Phone numbers typed in chat are hidden. Never send money before you see the room and read the agreement.</span>
             </div>
             {msgs.length === 0 && (
               <>

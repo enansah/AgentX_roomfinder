@@ -1,6 +1,6 @@
 {
-  "name": "AGENTX",
-  "short_name": "AGENTX",
+  "name": "AgentX",
+  "short_name": "AgentX",
   "description": "Find rooms and hostels in Ghana, straight from landlords and hostel managers. No agents.",
   "id": "/",
   "start_url": "/",
