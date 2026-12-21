@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import Dialog from '../../components/Dialog.jsx';
 import Sheet from '../../components/Sheet.jsx';
 import { api } from '../../lib/api.js';
-import { useAuth } from '../../lib/auth.jsx';
+import { hasSide, useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../lib/toast.jsx';
 import { useLive, useLiveEvent } from '../../lib/realtime.jsx';
 import { curHostel } from '../../lib/hostels.js';
@@ -29,6 +29,7 @@ export function HsChatList({ hid, onOpen, active, empty }) {
   // a new message, or one being read at the hostel, updates the list
   useLiveEvent('hmsg', (m) => String(m.hostel_id) === String(hid) && load());
   useLiveEvent('hread', load);
+  useLiveEvent('mchange', (m) => String(m.hostel_id) === String(hid) && load()); // an edit or delete changes the last line
   if (chats === null) return <p className="muted">Loading students' chats…</p>;
   if (!chats.length) return empty || null;
   return (
@@ -88,6 +89,7 @@ function useWide() {
 // /hostel/messages/:cid?: the hostel's chats with students (the manager, and porters allowed to answer)
 export default function HsMessages() {
   const { user, loading } = useAuth();
+  const { pathname } = useLocation();
   const [hid, setHid] = useState(curHostel());
   useEffect(() => {
     if (hid || !user) return;
@@ -97,6 +99,8 @@ export default function HsMessages() {
   }, [hid, user]);
   if (loading) return null;
   if (!user) return <Navigate to="/hostels/sign-in" replace />;
+  // signed in on Homes only: type the code sent to this number first, then back to this chat
+  if (!hasSide(user, 'hostels')) return <Navigate to="/hostels/sign-in" state={{ phone: user.phone, next: pathname }} replace />;
   if (!hid) return null;
   return <Messages hid={hid} />;
 }
@@ -146,6 +150,7 @@ function Messages({ hid }) {
 // one student's chat, as the hostel sees it: reply, and block or unblock
 function StaffChat({ hid, cid, onBack }) {
   const say = useToast();
+  const { user } = useAuth();
   const { socket } = useLive();
   const [chat, setChat] = useState(null);
   const [msgs, setMsgs] = useState([]);
@@ -174,6 +179,9 @@ function StaffChat({ hid, cid, onBack }) {
       api(base + '/read', { method: 'POST' }).catch(() => {});
     }
   });
+  // a message edited or deleted (by me on another page, the student, or someone else at the hostel)
+  const putMsg = (m) => setMsgs((L) => L.map((x) => (String(x.id) === String(m.id) ? m : x)));
+  useLiveEvent('mchange', (m) => String(m.chat_id) === String(cid) && putMsg(m));
   useLiveEvent('hticks', ({ chatId, ids }) => {
     if (chatId !== String(cid)) return;
     const now = new Date().toISOString();
@@ -236,6 +244,9 @@ function StaffChat({ hid, cid, onBack }) {
         typing={typing}
         onBack={onBack}
         onSend={send}
+        msgUrl={base + '/messages'}
+        meId={user?.id}
+        onPut={putMsg}
         onDraft={onDraft}
         tools={
           !chat.blocked && (

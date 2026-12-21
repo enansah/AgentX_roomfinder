@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from '../../components/Icon.jsx';
+import MsgMenu, { Deleted, Edited } from '../../components/MsgMenu.jsx';
+import SendBtn from '../../components/SendBtn.jsx';
+import { api } from '../../lib/api.js';
+import { useToast } from '../../lib/toast.jsx';
 
 const ONE = 'M4 12.5l5 5L20 6.5';
 const TWO = 'M1.5 12.5l5 5L17 7 M10.5 16l1.5 1.5L22.5 7';
@@ -20,9 +24,29 @@ export const hsInitialsOf = (name) =>
 
 // A chat between a student (a guest, no account) and a hostel, drawn like the room chats.
 // side: 'guest' (the student) or 'staff' (the hostel); head: { name, sub, online, logo }; foot: shown in place of the
-// typing bar (e.g. blocked); onDraft: told when typing (for "typing…"); tools: extra header buttons
-export default function HsChat({ side, head, msgs, typing, onBack, onSend, onCall, onDraft, tools, foot, empty, className = '' }) {
+// typing bar (e.g. blocked); onDraft: told when typing (for "typing…"); tools: extra header buttons;
+// msgUrl: where my messages are edited and deleted (…/messages); onPut: a changed message goes back into the list;
+// meId: the signed-in hostel member (staff side: only their own replies can be changed)
+export default function HsChat({
+  side,
+  head,
+  msgs,
+  typing,
+  onBack,
+  onSend,
+  onCall,
+  onDraft,
+  tools,
+  foot,
+  empty,
+  className = '',
+  msgUrl,
+  onPut,
+  meId,
+}) {
+  const say = useToast();
   const [draft, setDraft] = useState('');
+  const [editing, setEditing] = useState(null); // the message I'm changing: { id, text }
   const body = useRef(null);
   // keep the newest message in view
   useEffect(() => {
@@ -32,9 +56,23 @@ export default function HsChat({ side, head, msgs, typing, onBack, onSend, onCal
   const send = async (raw) => {
     const text = String(raw ?? draft).trim();
     if (!text) return;
+    if (editing && raw == null) return saveEdit(text);
     if (raw == null) setDraft('');
     if (!(await onSend(text)) && raw == null) setDraft(text); // not sent: keep the words
   };
+
+  // edit and delete my own messages (the ⋮ on a message, or a long press)
+  const startEdit = (m) => (setEditing({ id: m.id, text: m.body }), setDraft(m.body));
+  const stopEdit = () => (setEditing(null), setDraft(''));
+  const saveEdit = async (text) => {
+    try {
+      onPut((await api(msgUrl + '/' + editing.id, { method: 'PATCH', body: { text } })).message);
+      stopEdit();
+    } catch (e) {
+      say(e.message);
+    }
+  };
+  const delMsg = async (m) => onPut((await api(msgUrl + '/' + m.id, { method: 'DELETE' })).message);
 
   return (
     <div className={'lc-page ' + className}>
@@ -71,6 +109,7 @@ export default function HsChat({ side, head, msgs, typing, onBack, onSend, onCal
         {msgs.length === 0 && empty}
         {msgs.map((m, i) => {
           const mine = side === 'guest' ? m.from_guest : !m.from_guest;
+          const own = side === 'guest' ? m.from_guest : String(m.staff_id) === String(meId);
           const day = dayOf(m.created_at);
           const newDay = i === 0 || dayOf(msgs[i - 1].created_at) !== day;
           return (
@@ -81,10 +120,15 @@ export default function HsChat({ side, head, msgs, typing, onBack, onSend, onCal
                   <Icon name="phone" size={14} /> {hsCallText(m.call_secs)} · {time(m.created_at)}
                 </span>
               ) : (
-                <div className={'lc-m ' + (mine ? 'me' : 'them')}>
-                  <span>{m.body}</span>
+                <div className={'lc-m ' + (mine ? 'me' : 'them') + (m.deleted_at ? '' : ' has-msgm')}>
+                  {/* ⋮: copy, edit, delete (only mine can be changed, and not once the chat is closed) */}
+                  {!m.deleted_at && (
+                    <MsgMenu text={m.body} mine={own && !foot} sentAt={m.created_at} onEdit={() => startEdit(m)} onDelete={() => delMsg(m)} />
+                  )}
+                  {m.deleted_at ? <Deleted /> : <span>{m.body}</span>}
                   <small>
                     {time(m.created_at)}
+                    <Edited m={m} />
                     {mine && (
                       <svg className={'lc-tick' + (m.read_at ? ' read' : '')} viewBox="0 0 24 24" role="img" aria-label={m.read_at ? 'Read' : 'Sent'}>
                         <path d={m.read_at ? TWO : ONE} />
@@ -99,6 +143,16 @@ export default function HsChat({ side, head, msgs, typing, onBack, onSend, onCal
         {typing && <div className="lc-m them lc-typing">typing…</div>}
       </div>
 
+      {/* changing a message: the old words and ✕ */}
+      {editing && !foot && (
+        <div className="msg-editbar lc-editbar">
+          <Icon name="edit" size={14} />
+          <span>Editing: {editing.text}</span>
+          <button type="button" onClick={stopEdit} aria-label="Cancel editing">
+            <Icon name="close" size={14} />
+          </button>
+        </div>
+      )}
       {foot || (
         <div className="lc-foot">
           <input
@@ -115,9 +169,7 @@ export default function HsChat({ side, head, msgs, typing, onBack, onSend, onCal
             aria-label="Message"
             maxLength={1000}
           />
-          <button className="btn pri msg-send lc-send" onClick={() => send()}>
-            Send
-          </button>
+          <SendBtn className="lc-send" editing={!!editing} onClick={() => send()} />
         </div>
       )}
     </div>

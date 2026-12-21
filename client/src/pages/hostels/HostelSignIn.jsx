@@ -16,7 +16,8 @@ export default function HostelSignIn() {
   const { setUser } = useAuth();
   const nav = useNavigate();
   const say = useToast();
-  // coming from the Homes side with the same number: start at the code, sent straight away
+  // coming from the Homes side with the same number: start at the code, sent straight away;
+  // next: the hostel page they were opening (e.g. a student's chat from a phone alert), else the dashboard
   const from = useLocation().state;
   const [step, setStep] = useState(from?.phone ? 2 : 1);
   const [phone, setPhone] = useState(from?.phone ? typePhone(from.phone) : '');
@@ -44,7 +45,7 @@ export default function HostelSignIn() {
     setCurHostel(h.id);
     rememberManager(true);
     say('Signed in to ' + h.name + '.');
-    nav('/hostel', { replace: true });
+    nav(from?.next || '/hostel', { replace: true });
   };
 
   const next = async () => {

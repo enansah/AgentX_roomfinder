@@ -10,6 +10,7 @@ import { useBack } from '../../lib/back.js';
 import { VoiceButton, VoiceNote, postVoice } from '../../components/Voice.jsx';
 import NotifyBell from '../../components/NotifyBell.jsx';
 import MsgMenu, { Deleted, Edited } from '../../components/MsgMenu.jsx';
+import SendBtn from '../../components/SendBtn.jsx';
 
 const QUICK = ['Is the room still free?', 'Can I come and see it?', 'What about water and light?'];
 const ONE = 'M4 12.5l5 5L20 6.5';
@@ -298,9 +299,7 @@ export default function ChatPage({ chatId, onBack }) {
                 maxLength={2000}
               />
               {!editing && <VoiceButton onSend={sendVoice} />}
-              <button className="btn pri msg-send lc-send" onClick={() => send()}>
-                {editing ? 'Save' : 'Send'}
-              </button>
+              <SendBtn className="lc-send" editing={!!editing} onClick={() => send()} />
             </div>
             </>
           )}

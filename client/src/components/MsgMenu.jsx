@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useToast } from '../lib/toast.jsx';
 
 // The ⋮ on a chat message: Copy (text), Edit (my text, 15 minutes), Delete for everyone (my text or voice note).
-// It sits inside the bubble; a long press on the bubble (phones) or a right click opens it too.
+// It sits inside my own bubbles; on the other person's, a long press (phones) or a right click opens Copy.
 // text: the words ('' for a voice note); mine: my message; sentAt: when it was sent; onEdit(), onDelete() (a promise)
 export const EDIT_MS = 15 * 60e3;
 export default function MsgMenu({ text = '', mine, sentAt, onEdit, onDelete }) {
@@ -72,13 +72,15 @@ export default function MsgMenu({ text = '', mine, sentAt, onEdit, onDelete }) {
 
   return (
     <span className={'msgm' + (mine ? ' me' : '') + (open ? ' on' : '') + (up ? ' up' : '')} ref={box}>
-      <button type="button" className="msgm-b" onClick={() => (setOpen(!open), setAsk(false))} aria-label="Message options" aria-expanded={open}>
-        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-          <circle cx="12" cy="5" r="1.8" />
-          <circle cx="12" cy="12" r="1.8" />
-          <circle cx="12" cy="19" r="1.8" />
-        </svg>
-      </button>
+      {mine && (
+        <button type="button" className="msgm-b" onClick={() => (setOpen(!open), setAsk(false))} aria-label="Message options" aria-expanded={open}>
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <circle cx="12" cy="5" r="1.8" />
+            <circle cx="12" cy="12" r="1.8" />
+            <circle cx="12" cy="19" r="1.8" />
+          </svg>
+        </button>
+      )}
       {open && (
         <span className="msgm-pop" role="menu">
           {ask ? (

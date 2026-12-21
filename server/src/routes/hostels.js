@@ -4,7 +4,7 @@ import { pool, query } from '../db.js';
 import { fileLink } from './files.js';
 import { cleanPhone } from '../lib/phone.js';
 import { sendCode, checkCode } from '../lib/codes.js';
-import { currentUser, requireUser, startSession } from '../lib/session.js';
+import { NEED_HOSTELS, currentUser, onSide, requireUser, startSession } from '../lib/session.js';
 import { sendSms } from '../lib/sms.js';
 import { dropPushOf, fromHostel, pushHostelStaff, sendPush } from '../lib/push.js';
 import { readPayout } from '../lib/payout.js';
@@ -197,7 +197,7 @@ router.post('/', async (req, res) => {
 
   // the account: the one signed in here if it's the same number, otherwise check the code
   const me = await currentUser(req);
-  let userId = me && me.phone === phone ? me.id : null;
+  let userId = me && me.phone === phone && onSide(me, 'hostels') ? me.id : null;
   if (!userId) {
     const purpose = await purposeFor(phone);
     const wrong = await checkCode(phone, purpose, String(b.code || '').trim());
@@ -479,6 +479,8 @@ router.post('/approve/:token/reject', async (req, res) => {
 
 // only people who run the hostel get past this; puts their role on req.staff and what they may do on req.can
 const staffOnly = async (req, res, next) => {
+  // only on a phone signed in on Hostels (signed in on Homes only: type the texted code first)
+  if (!onSide(req.user, 'hostels')) return res.status(403).json(NEED_HOSTELS);
   const { rows } = await query(
     'select role, joined_at, can_fees, can_totals, can_notices, can_add, can_rooms, can_chat from hostel_staff where hostel_id = $1 and user_id = $2',
     [req.params.id, req.user.id],

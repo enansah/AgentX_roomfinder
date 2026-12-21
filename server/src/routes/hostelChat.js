@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import { query } from '../db.js';
-import { requireUser } from '../lib/session.js';
+import { NEED_HOSTELS, onSide, requireUser } from '../lib/session.js';
 import { HMSG, LIMITS, addLine, chatStaffIds, currentGuest, ensureGuest, maskText } from '../lib/hostelChat.js';
-import { emitGuest, emitTo, isGuestOnline, isOnline, sayHostelLine } from '../lib/realtime.js';
+import { DELETED, EDIT_MINS } from '../lib/msgEdit.js';
+import { emitGuest, emitHostel, isGuestOnline, isHostelOnline, sayHostelLine } from '../lib/realtime.js';
 import { sendPush } from '../lib/push.js';
 
 // Chat between students and hostels with no student account (lib/hostelChat.js).
@@ -12,6 +13,28 @@ const router = Router();
 const clean = (t, n) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, n);
 const msgText = (req) => maskText(String(req.body?.text || '').trim().slice(0, 1000));
 const BLOCKED = 'This hostel is not taking your messages or calls.';
+
+// edit (text) or delete (text null) one of my own messages in chat c; mine: SQL true only for the sender's own
+// (values from $3 on, in args). Sends the change live to both sides and answers with the message.
+async function changeLine(req, res, c, mine, args, text) {
+  const id = String(req.params.mid || '');
+  const { rows } = /^\d+$/.test(id)
+    ? await query(`select id, kind, created_at, deleted_at from hostel_chat_msgs where id = $1 and chat_id = $2 and ${mine}`, [id, c.id, ...args])
+    : { rows: [] };
+  const m = rows[0];
+  if (!m || m.kind !== 'text') return res.status(404).json({ error: 'You can only change your own messages.' });
+  if (m.deleted_at) return res.status(400).json({ error: 'This message was already deleted.' });
+  if (text != null && Date.now() - new Date(m.created_at) > EDIT_MINS * 60e3)
+    return res.status(400).json({ error: `You can edit a message for ${EDIT_MINS} minutes after sending it.` });
+  const { rows: out } = await query(
+    text != null
+      ? `update hostel_chat_msgs set body = $2, edited_at = now() where id = $1 returning ${HMSG}`
+      : `update hostel_chat_msgs set body = '', deleted_at = now() where id = $1 returning ${HMSG}`,
+    text != null ? [m.id, text] : [m.id],
+  );
+  await sayHostelLine(c, out[0], 'mchange');
+  res.json({ message: out[0] });
+}
 
 // new chats from one internet address in a day (a guest who clears the browser is a new guest)
 const ipNew = new Map(); // ip -> { day, n }
@@ -47,11 +70,11 @@ router.get('/g/:slug', async (req, res) => {
   if (!h) return;
   const c = await myChat(req, h);
   const { rows: staff } = await query("select 1 from hostel_staff where hostel_id = $1 and (role = 'manager' or can_chat) limit 1", [h.id]);
-  const hostel = { name: h.name, logo: h.logo_url || null, online: (await chatStaffIds(h.id)).some(isOnline), takes: staff.length > 0 };
+  const hostel = { name: h.name, logo: h.logo_url || null, online: (await chatStaffIds(h.id)).some(isHostelOnline), takes: staff.length > 0 };
   if (!c) return res.json({ chat: null, hostel, messages: [] });
   // opening it marks the hostel's replies as read
   const { rows: read } = await query('update hostel_chat_msgs set read_at = now() where chat_id = $1 and not from_guest and read_at is null returning id', [c.id]);
-  if (read.length) for (const uid of await chatStaffIds(h.id)) emitTo(uid, 'hticks', { chatId: String(c.id), ids: read.map((m) => String(m.id)) });
+  if (read.length) for (const uid of await chatStaffIds(h.id)) emitHostel(uid, 'hticks', { chatId: String(c.id), ids: read.map((m) => String(m.id)) });
   const { rows } = await query(`select ${HMSG} from hostel_chat_msgs where chat_id = $1 order by id desc limit 200`, [c.id]);
   res.json({ chat: chatOut(c, h), hostel, messages: rows.reverse() });
 });
@@ -101,9 +124,23 @@ router.post('/g/:slug/messages', async (req, res) => {
   await sayHostelLine(c, msg);
   // chat staff not in AGENTX now: a phone alert
   for (const uid of await chatStaffIds(h.id))
-    if (!isOnline(uid)) sendPush('user', uid, { title: c.name + ' · ' + h.name, body: text.slice(0, 140), url: '/hostel/messages/' + c.id, tag: 'hchat-' + c.id });
+    if (!isHostelOnline(uid)) sendPush('user', uid, { title: c.name + ' · ' + h.name, body: text.slice(0, 140), url: '/hostel/messages/' + c.id, tag: 'hchat-' + c.id });
   res.status(201).json({ message: msg });
 });
+
+// PATCH and DELETE /api/hostel-chat/g/:slug/messages/:mid: the student edits or deletes their own message
+const guestChange = (del) => async (req, res) => {
+  const h = await hostelOf(req, res);
+  if (!h) return;
+  const c = await myChat(req, h);
+  if (!c) return res.status(404).json({ error: 'You can only change your own messages.' });
+  if (c.blocked_at) return res.status(403).json({ error: BLOCKED });
+  const text = del ? null : msgText(req);
+  if (!del && !text) return res.status(400).json({ error: 'Type a message first.' });
+  await changeLine(req, res, c, 'from_guest', [], text);
+};
+router.patch('/g/:slug/messages/:mid', guestChange(false));
+router.delete('/g/:slug/messages/:mid', guestChange(true));
 
 // POST /api/hostel-chat/g/:slug/read: the chat is open and the hostel replied
 router.post('/g/:slug/read', async (req, res) => {
@@ -112,7 +149,7 @@ router.post('/g/:slug/read', async (req, res) => {
   const c = await myChat(req, h);
   if (!c) return res.json({ ok: true });
   const { rows } = await query('update hostel_chat_msgs set read_at = now() where chat_id = $1 and not from_guest and read_at is null returning id', [c.id]);
-  if (rows.length) for (const uid of await chatStaffIds(h.id)) emitTo(uid, 'hticks', { chatId: String(c.id), ids: rows.map((m) => String(m.id)) });
+  if (rows.length) for (const uid of await chatStaffIds(h.id)) emitHostel(uid, 'hticks', { chatId: String(c.id), ids: rows.map((m) => String(m.id)) });
   res.json({ ok: true });
 });
 
@@ -120,6 +157,7 @@ router.post('/g/:slug/read', async (req, res) => {
 
 // people who answer this hostel's chats get past this (the manager, and porters allowed); req.hostel is set
 async function chatStaff(req, res, next) {
+  if (!onSide(req.user, 'hostels')) return res.status(403).json(NEED_HOSTELS);
   const { rows } = await query(
     "select s.role, s.can_chat, h.name, h.slug from hostel_staff s join hostels h on h.id = s.hostel_id where s.hostel_id = $1 and s.user_id = $2",
     [req.params.hid, req.user.id],
@@ -142,7 +180,7 @@ async function markRead(c) {
   const { rows } = await query('update hostel_chat_msgs set read_at = now() where chat_id = $1 and from_guest and read_at is null returning id', [c.id]);
   if (rows.length) {
     emitGuest(c.guest_id, 'ticks', { chatId: String(c.id), ids: rows.map((m) => String(m.id)) });
-    for (const uid of await chatStaffIds(c.hostel_id)) emitTo(uid, 'hread', { chatId: String(c.id) });
+    for (const uid of await chatStaffIds(c.hostel_id)) emitHostel(uid, 'hread', { chatId: String(c.id) });
   }
 }
 
@@ -152,7 +190,7 @@ router.get('/h/:hid/chats', ...staff, async (req, res) => {
     `select c.id, c.name, c.last_at, c.blocked_at, c.guest_id, lm.body as last_body, lm.kind as last_kind, lm.call_secs as last_secs, (not lm.from_guest) as last_mine,
             (select count(*)::int from hostel_chat_msgs m where m.chat_id = c.id and m.from_guest and m.read_at is null) as unread
        from hostel_chats c
-       join lateral (select body, kind, call_secs, from_guest from hostel_chat_msgs m where m.chat_id = c.id order by m.id desc limit 1) lm on true
+       join lateral (select case when m.deleted_at is not null then '${DELETED}' else m.body end as body, kind, call_secs, from_guest from hostel_chat_msgs m where m.chat_id = c.id order by m.id desc limit 1) lm on true
       where c.hostel_id = $1 order by c.last_at desc limit 100`,
     [req.hostel.id],
   );
@@ -176,6 +214,17 @@ router.get('/h/:hid/chats/:cid', ...staff, async (req, res) => {
   const { rows } = await query(`select ${HMSG} from hostel_chat_msgs where chat_id = $1 order by id desc limit 200`, [c.id]);
   res.json({ chat: { id: String(c.id), name: c.name, blocked: !!c.blocked_at, online: isGuestOnline(c.guest_id), hostel: req.hostel.name }, messages: rows.reverse() });
 });
+
+// PATCH and DELETE /api/hostel-chat/h/:hid/chats/:cid/messages/:mid: hostel staff edit or delete their own reply
+const staffChange = (del) => async (req, res) => {
+  const c = await oneChat(req, res);
+  if (!c) return;
+  const text = del ? null : msgText(req);
+  if (!del && !text) return res.status(400).json({ error: 'Type a message first.' });
+  await changeLine(req, res, c, 'not from_guest and staff_id = $3', [req.user.id], text);
+};
+router.patch('/h/:hid/chats/:cid/messages/:mid', ...staff, staffChange(false));
+router.delete('/h/:hid/chats/:cid/messages/:mid', ...staff, staffChange(true));
 
 // POST /api/hostel-chat/h/:hid/chats/:cid/messages { text }: reply to a student
 router.post('/h/:hid/chats/:cid/messages', ...staff, async (req, res) => {

@@ -6,6 +6,7 @@ import { api } from '../lib/api.js';
 import { VoiceButton, VoiceNote, postVoice } from './Voice.jsx';
 import NotifyBell from './NotifyBell.jsx';
 import MsgMenu, { Deleted, Edited } from './MsgMenu.jsx';
+import SendBtn from './SendBtn.jsx';
 import { LIVE_SHORT } from '../lib/liveHours.js';
 import '../pages/help/help.css';
 
@@ -154,9 +155,7 @@ export default function HelpChat({ onClose, onBack, as = 'user', draft: firstDra
               autoFocus
             />
             {!editing && <VoiceButton onSend={sendVoice} disabled={busy} />}
-            <button className="btn pri msg-send" onClick={send} disabled={busy}>
-              {editing ? 'Save' : 'Send'}
-            </button>
+            <SendBtn editing={!!editing} onClick={send} disabled={busy} />
           </div>
         )
       }

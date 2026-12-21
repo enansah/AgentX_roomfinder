@@ -9,6 +9,7 @@ import { agxSound } from '../../lib/sound.js';
 import { isMuted, setMuted, setViewing } from '../../lib/staffAlert.js';
 import { VoiceButton, VoiceNote, postVoice } from '../../components/Voice.jsx';
 import MsgMenu, { Deleted, Edited } from '../../components/MsgMenu.jsx';
+import SendBtn from '../../components/SendBtn.jsx';
 
 const hm = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const first = (n) => String(n || '').split(/\s+/)[0];
@@ -406,9 +407,7 @@ export default function StaffChat({ me, socket, wide, onChange }) {
                 aria-label="Message"
               />
               {!editing && <VoiceButton onSend={sendVoice} disabled={busy} />}
-              <button className="btn pri" onClick={() => send()} disabled={busy}>
-                {editing ? 'Save' : 'Send'}
-              </button>
+              <SendBtn editing={!!editing} onClick={() => send()} disabled={busy} />
             </div>
           </div>
         )}

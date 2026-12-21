@@ -6,7 +6,7 @@ import LocationMap from '../../components/LocationMap.jsx';
 import CodeField from '../../components/CodeField.jsx';
 import LegalBox from '../../components/LegalBox.jsx';
 import { api } from '../../lib/api.js';
-import { useAuth } from '../../lib/auth.jsx';
+import { hasSide, useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../lib/toast.jsx';
 import { phoneOk, typePhone } from '../../lib/phone.js';
 import { money } from '../../lib/rooms.js';
@@ -218,11 +218,13 @@ export default function ListHostel() {
     });
     setCodeBox((b) => ({ code: b?.code || '', devCode: d.devCode || '' }));
   };
+  // already signed in on Hostels with this number on this phone: no code needed
+  const ready = user?.phone === phone && hasSide(user, 'hostels');
   const create = async (code) => {
     setErr('');
     setBusy(true);
     try {
-      if (user?.phone !== phone && !code) {
+      if (!ready && !code) {
         await sendCode();
         return;
       }
@@ -259,7 +261,7 @@ export default function ListHostel() {
       };
       const { hostel } = await api('/hostels', { method: 'POST', body });
       setCodeBox(null);
-      if (user?.phone !== phone) setUser((await api('/auth/me')).user);
+      if (!ready) setUser((await api('/auth/me')).user);
       await saveMedia(hostel.id);
       setCurHostel(hostel.id);
       rememberManager(true);

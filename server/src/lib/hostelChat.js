@@ -46,7 +46,7 @@ export async function guestChat(chatId) {
 export const maskText = (t) => String(t).replace(/\+?\d[\d\s-]{7,}\d/g, (m) => (m.replace(/\D/g, '').length >= 9 ? '••• (number hidden)' : m));
 
 // the columns a message is sent with
-export const HMSG = 'id, chat_id, from_guest, staff_id, kind, body, call_secs, created_at, read_at';
+export const HMSG = 'id, chat_id, from_guest, staff_id, kind, body, call_secs, created_at, read_at, edited_at, deleted_at';
 
 // put a line in a guest chat (a message or a call line); returns it
 export async function addLine(chatId, { fromGuest, staffId = null, kind = 'text', body = '', secs = null }) {

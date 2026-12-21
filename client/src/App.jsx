@@ -7,6 +7,7 @@ import { useTopColour } from './lib/topColour.js';
 import { ThemeProvider } from './lib/theme.jsx';
 import { LiveProvider } from './lib/realtime.jsx';
 import { lazyPage, prefetch, whenIdle } from './lib/lazyPage.js';
+import { NotFound, Oops } from './components/Oops.jsx';
 
 // Every page loads as its own part when it is first opened (code splitting); a small spinner shows meanwhile
 const LOAD = {
@@ -186,9 +187,12 @@ function Pages({ children }) {
   return (
     <>
       {ptr}
-      <Routes key={n} location={loc.state?.bg || loc}>
-        {children}
-      </Routes>
+      {/* a page that breaks shows "Something went wrong"; opening another page tries again */}
+      <Oops resetKey={loc.pathname}>
+        <Routes key={n} location={loc.state?.bg || loc}>
+          {children}
+        </Routes>
+      </Oops>
     </>
   );
 }
@@ -334,6 +338,8 @@ export default function App() {
                       <Route path="repairs" element={<LandlordRepairs />} />
                       <Route path="help" element={<RentHelp />} />
                     </Route>
+                    {/* any other address: "This page isn't on AGENTX" */}
+                    <Route path="*" element={<NotFound />} />
                   </>
                 )}
               </Pages>

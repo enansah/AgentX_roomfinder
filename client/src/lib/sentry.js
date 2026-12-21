@@ -16,11 +16,18 @@ function scrub(event) {
   return event;
 }
 
+let sentry = null; // the loaded module, once it is on
+
+// send an error React caught (a page that broke while drawing); does nothing when Sentry is off
+export function reportError(err) {
+  sentry?.captureException(err);
+}
+
 export function startSentry() {
   if (!DSN) return;
   import('@sentry/react')
     .then((Sentry) =>
-      Sentry.init({
+      (sentry = Sentry).init({
         dsn: DSN,
         environment: import.meta.env.MODE,
         sendDefaultPii: false,

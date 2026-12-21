@@ -54,6 +54,11 @@ export async function endSession(req, res) {
 // Using the app keeps the sign-in going: once a day at most, it is pushed to 30 days from now (and, with res, the
 // cookie too), so only someone away for 30 days signs in again; 90 days after signing in, everyone enters a code again.
 const ROLL = `least(now() + make_interval(days => ${DAYS}), s.created_at + make_interval(days => ${MAX_DAYS}))`;
+// is this phone signed in on that side ('homes' or 'hostels')? (a phone joins Hostels by typing the texted code)
+export const onSide = (user, side) => !!user && (!user.sides || user.sides.includes(side));
+// hostel staff requests from a phone that hasn't typed the Hostels code yet
+export const NEED_HOSTELS = { error: 'Type the code we text you to open your hostel on this phone.', code: 'hostels_side' };
+
 export async function currentUser(req, res = null) {
   const token = readCookie(req, COOKIE);
   if (!token) return null;

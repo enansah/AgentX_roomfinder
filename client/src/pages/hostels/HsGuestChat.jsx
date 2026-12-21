@@ -109,6 +109,9 @@ function GuestRoom({ slug, d, setD, callNow, called, onClose }) {
       api(base + '/read', { method: 'POST' }).catch(() => {});
     }
   });
+  // a message edited or deleted (by me on another page, or by the hostel)
+  const putMsg = (m) => setMsgs((L) => L.map((x) => (String(x.id) === String(m.id) ? m : x)));
+  useLiveEvent('mchange', (m) => String(m.chat_id) === chat.id && putMsg(m));
   useLiveEvent('ticks', ({ chatId, ids }) => {
     if (chatId !== chat.id) return;
     const now = new Date().toISOString();
@@ -159,6 +162,8 @@ function GuestRoom({ slug, d, setD, callNow, called, onClose }) {
         typing={typing}
         onBack={onClose}
         onSend={send}
+        msgUrl={base + '/messages'}
+        onPut={putMsg}
         onDraft={onDraft}
         onCall={chat.blocked ? null : call}
         tools={

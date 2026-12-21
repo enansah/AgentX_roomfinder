@@ -720,6 +720,19 @@
   background: none;
   color: #8f9da5;
 }
+:root[data-theme='dark'] .oops {
+  background: #1c2022;
+}
+:root[data-theme='dark'] .oops-card h1 {
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .oops-card p {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .oops-ic {
+  background: #192225;
+  color: #5cadc6;
+}
 /* ---------- pages/status.css ---------- */
 :root[data-theme='dark'] .st-card {
   color: #99c7d7;

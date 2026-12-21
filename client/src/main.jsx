@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
+import { Oops } from './components/Oops.jsx';
 import { startErrorBuzz } from './lib/errorBuzz.js';
 import { startCascade } from './lib/cascade.js';
 import { startToTop } from './lib/toTop.js';
@@ -40,6 +41,9 @@ startApp(); // phone alerts and Add to Home screen
 // Start the React app inside <div id="root"> in index.html
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    {/* last safety net: anything outside the pages that breaks also shows "Something went wrong" */}
+    <Oops>
+      <App />
+    </Oops>
   </StrictMode>,
 );

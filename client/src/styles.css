@@ -1413,7 +1413,7 @@ input[type='search']::-webkit-search-cancel-button {
 .has-msgm {
   position: relative;
 }
-.has-msgm:has(> .msgm) {
+.has-msgm:has(> .msgm .msgm-b) {
   padding-right: 28px !important;
 }
 .msg-del {
@@ -2823,4 +2823,72 @@ input[type='search']::-webkit-search-cancel-button {
   to {
     opacity: 1;
   }
+}
+
+/* ---------- "This page isn't on AGENTX" and "Something went wrong" (components/Oops.jsx) ---------- */
+.oops {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+  background: #eef3f5;
+}
+.oops-logo {
+  font-size: 30px;
+  text-decoration: none;
+}
+.oops-card {
+  width: min(100%, 400px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 26px 20px 20px;
+  text-align: center;
+}
+.oops-card h1 {
+  margin: 6px 0 0;
+  font-size: 20px;
+  color: #14212a;
+}
+.oops-card p {
+  margin: 0 0 8px;
+  color: #52626c;
+}
+.oops-ic {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: #e8f3f7;
+  color: #0e6e8c;
+}
+.oops-btns {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.oops-btns a.btn {
+  text-decoration: none;
+}
+
+/* ---------- the round send button in every chat (components/SendBtn.jsx) ---------- */
+.btn.send-ic {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  min-height: 46px;
+  padding: 0;
+  border-radius: 50%;
+}
+.btn.send-ic .icon {
+  transform: translateX(-1px); /* the plane's point sits a little right of centre */
+}
+.btn.send-ic:active:not(:disabled) {
+  transform: scale(0.92);
 }

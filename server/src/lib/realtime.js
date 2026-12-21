@@ -1,6 +1,6 @@
 import { Server } from 'socket.io';
 import { query } from '../db.js';
-import { currentUser } from './session.js';
+import { currentUser, onSide } from './session.js';
 import { startHelp } from './helpLive.js';
 import { isPaused, READ_ONLY } from './plan.js';
 import { LIMITS, addLine, callsLastHour, chatStaffIds, currentGuest, guestChat } from './hostelChat.js';
@@ -12,20 +12,24 @@ import { LIMITS, addLine, callsLastHour, chatStaffIds, currentGuest, guestChat }
 let io = null;
 const online = new Map(); // user id -> number of open pages
 const guestsOn = new Map(); // hostel guest id -> number of open chat pages
+const hostelOn = new Map(); // user id -> open pages on a phone signed in on Hostels
 
 export const isOnline = (id) => (online.get(String(id)) || 0) > 0;
 export const isGuestOnline = (id) => (guestsOn.get(String(id)) || 0) > 0;
+export const isHostelOnline = (id) => (hostelOn.get(String(id)) || 0) > 0;
 export const emitTo = (userId, event, data) => io && io.to('u:' + userId).emit(event, data);
+// hostel work (students' chats, their calls) goes only to pages on phones signed in on Hostels: room "h:<user id>"
+export const emitHostel = (userId, event, data) => io && io.to('h:' + userId).emit(event, data);
 // students chatting with a hostel as guests have their own socket space, "/hg"
 export const emitGuest = (guestId, event, data) => io && io.of('/hg').to('g:' + guestId).emit(event, data);
-// a call side: "u:<user id>" or "g:<guest id>"
+// a call side: "u:<user id>", "h:<user id>" (their Hostels pages) or "g:<guest id>"
 const emitKey = (key, event, data) => io && (key.startsWith('g:') ? io.of('/hg') : io).to(key).emit(event, data);
-const keyOnline = (key) => (key.startsWith('g:') ? isGuestOnline(key.slice(2)) : isOnline(key.slice(2)));
+const keyOnline = (key) => ({ g: isGuestOnline, h: isHostelOnline }[key[0]] || isOnline)(key.slice(2));
 
 // a guest chat line goes to the guest's pages and to every hostel member who answers chats
 export async function sayHostelLine(chat, msg, event = 'hmsg') {
   emitGuest(chat.guest_id, event === 'hmsg' ? 'msg' : event, msg);
-  for (const uid of await chatStaffIds(chat.hostel_id)) emitTo(uid, event, { ...msg, hostel_id: String(chat.hostel_id) });
+  for (const uid of await chatStaffIds(chat.hostel_id)) emitHostel(uid, event, { ...msg, hostel_id: String(chat.hostel_id) });
 }
 
 // the chat if this user is in it (as the renter or the landlord), else null
@@ -99,17 +103,19 @@ async function finish(callId, reason, by) {
   await callLine(call, secs).catch((e) => console.error(e));
 }
 
-// the voice setup and hang-up messages both sides send (users and guests alike)
-function callHandlers(socket, me) {
+// the voice setup and hang-up messages both sides send (users and guests alike); keys: this page's call sides
+function callHandlers(socket, keys) {
+  const mine = (call) => (keys.includes(call.caller) ? call.caller : keys.includes(call.callee) ? call.callee : null);
   socket.on('call:end', ({ callId } = {}) => {
     const call = calls.get(callId);
-    if (call && (call.caller === me || call.callee === me)) finish(callId, 'ended', me);
+    const me = call && mine(call);
+    if (me) finish(callId, 'ended', me);
   });
   // voice setup (offer, answer, network paths) passes straight to the other side
   socket.on('call:signal', ({ callId, data } = {}) => {
     const call = calls.get(callId);
-    if (!call || !call.callee || (call.caller !== me && call.callee !== me)) return;
-    emitKey(call.caller === me ? call.callee : call.caller, 'call:signal', { callId, data });
+    const me = call && call.callee && mine(call);
+    if (me) emitKey(call.caller === me ? call.callee : call.caller, 'call:signal', { callId, data });
   });
 }
 
@@ -136,7 +142,7 @@ function startGuests() {
     socket.on('typing', async ({ chatId } = {}) => {
       const chat = await guestChat(chatId).catch(() => null);
       if (!chat || String(chat.guest_id) !== gid || chat.blocked_at) return;
-      for (const uid of await chatStaffIds(chat.hostel_id)) emitTo(uid, 'htyping', { chatId: String(chat.id) });
+      for (const uid of await chatStaffIds(chat.hostel_id)) emitHostel(uid, 'htyping', { chatId: String(chat.id) });
     });
 
     // the guest calls the hostel: it rings every chat staff member who has AGENTX open
@@ -149,7 +155,7 @@ function startGuests() {
       if (live || (await callsLastHour(chat.id)) >= LIMITS.callsPerHour) {
         return reply({ error: live ? 'You are already calling this hostel.' : 'You called this hostel a few times already. Try again in an hour, or send a message.' });
       }
-      const ring = (await chatStaffIds(chat.hostel_id)).map((u) => 'u:' + u).filter(keyOnline);
+      const ring = (await chatStaffIds(chat.hostel_id)).map((u) => 'h:' + u).filter(keyOnline);
       const id = me + '-' + Date.now();
       const call = { chatId: String(chat.id), caller: me, callee: null, ring: new Set(ring), hostel: true, at: Date.now(), answeredAt: null };
       if (!ring.length) {
@@ -161,7 +167,7 @@ function startGuests() {
       for (const k of ring) emitKey(k, 'call:incoming', { callId: id, chatId: 'h' + chat.id, from: chat.name, room: 'Student · ' + chat.hostel_name });
       reply({ callId: id });
     });
-    callHandlers(socket, me);
+    callHandlers(socket, [me]);
 
     // last chat page closed: end their calls
     socket.on('disconnect', () => {
@@ -195,6 +201,14 @@ export function startRealtime(httpServer, origin) {
     const me = String(socket.user.id);
     const side = 'u:' + me;
     socket.join(side);
+    // a phone signed in on Hostels also gets hostel work (students' chats and calls)
+    const hside = onSide(socket.user, 'hostels') ? 'h:' + me : null;
+    if (hside) {
+      socket.join(hside);
+      hostelOn.set(me, (hostelOn.get(me) || 0) + 1);
+    }
+    // which of this page's sides a call rings on
+    const ringKey = (call) => (call.ring.has(side) ? side : hside && call.ring.has(hside) ? hside : null);
     const n = (online.get(me) || 0) + 1;
     online.set(me, n);
     if (n === 1) sayPresence(me, true).catch(() => {});
@@ -209,7 +223,7 @@ export function startRealtime(httpServer, origin) {
     // hostel staff typing in a student's guest chat: "typing…" on the student's page
     socket.on('htyping', async ({ chatId } = {}) => {
       const chat = await guestChat(String(chatId || '').replace(/^h/, '')).catch(() => null);
-      if (chat && (await chatStaffIds(chat.hostel_id)).includes(me)) emitGuest(chat.guest_id, 'typing', { chatId: String(chat.id) });
+      if (hside && chat && (await chatStaffIds(chat.hostel_id)).includes(me)) emitGuest(chat.guest_id, 'typing', { chatId: String(chat.id) });
     });
 
     // a renter calls the landlord of a chat; it rings on every page the landlord has open
@@ -235,33 +249,45 @@ export function startRealtime(httpServer, origin) {
     // the landlord (or, for a student's call, one of the hostel's chat staff) answers; everyone else stops ringing
     socket.on('call:answer', ({ callId } = {}) => {
       const call = calls.get(callId);
-      if (!call || !call.ring.has(side) || call.answeredAt) return;
+      const k = call && ringKey(call);
+      if (!k || call.answeredAt) return;
       call.answeredAt = Date.now();
-      call.callee = side;
+      call.callee = k;
       clearTimeout(call.timer);
       emitKey(call.caller, 'call:answered', { callId });
-      socket.to(side).emit('call:end', { callId, reason: 'elsewhere' });
-      for (const k of call.ring) if (k !== side) emitKey(k, 'call:end', { callId, reason: 'elsewhere' });
+      socket.to(k).emit('call:end', { callId, reason: 'elsewhere' });
+      for (const o of call.ring) if (o !== k) emitKey(o, 'call:end', { callId, reason: 'elsewhere' });
     });
     // declining: a room call ends; a hostel call keeps ringing the others until nobody is left
     socket.on('call:decline', ({ callId } = {}) => {
       const call = calls.get(callId);
-      if (!call || !call.ring.has(side) || call.answeredAt) return;
-      call.ring.delete(side);
-      if (!call.ring.size) finish(callId, 'declined', side);
+      const k = call && ringKey(call);
+      if (!k || call.answeredAt) return;
+      call.ring.delete(k);
+      if (!call.ring.size) finish(callId, 'declined', k);
     });
-    callHandlers(socket, side);
+    callHandlers(socket, hside ? [side, hside] : [side]);
+
+    // a page's calls end when it was the last one on that side
+    const leaveCalls = (key) => {
+      for (const [id, c] of calls) {
+        if (c.caller === key || c.callee === key) finish(id, 'ended', key);
+        else if (!c.answeredAt && c.ring.delete(key) && !c.ring.size) finish(id, 'noanswer', key);
+      }
+    };
 
     // last page closed: save "last seen", end their calls, tell their chats
     socket.on('disconnect', async () => {
+      if (hside) {
+        const h = (hostelOn.get(me) || 1) - 1;
+        if (h > 0) hostelOn.set(me, h);
+        else (hostelOn.delete(me), leaveCalls(hside));
+      }
       const left = (online.get(me) || 1) - 1;
       if (left > 0) return online.set(me, left);
       online.delete(me);
       await query('update users set last_seen = now() where id = $1', [me]).catch(() => {});
-      for (const [id, c] of calls) {
-        if (c.caller === side || c.callee === side) finish(id, 'ended', side);
-        else if (!c.answeredAt && c.ring.delete(side) && !c.ring.size) finish(id, 'noanswer', side);
-      }
+      leaveCalls(side);
       sayPresence(me, false).catch(() => {});
     });
   });
