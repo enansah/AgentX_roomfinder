@@ -15,6 +15,7 @@ export default function StaffProfile({ me, setMe, toggleAway, askOut }) {
   const say = useToast();
   const [pw, setPw] = useState(null);
   const [em, setEm] = useState(null);
+  const [ph, setPh] = useState(null); // the change-phone card while open
   const [busy, setBusy] = useState(false);
   const isMgr = me.role === 'manager';
   const picBtn = me.photo ? 'Change photo' : 'Add a photo';
@@ -74,6 +75,32 @@ export default function StaffProfile({ me, setMe, toggleAway, askOut }) {
     }
   };
 
+  // change the phone: step 1 sends a code to the NEW number, step 2 saves it
+  const sendPhCode = async () => {
+    setBusy(true);
+    try {
+      const d = await api('/staff/phone/code', { method: 'POST', body: { phone: ph.phone, pw: ph.pw } });
+      setPh({ ...ph, step: 2, code: '', devCode: d.devCode || '', phoneEnd: d.phoneEnd, error: '' });
+    } catch (err) {
+      setPh({ ...ph, error: err.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const savePh = async () => {
+    setBusy(true);
+    try {
+      const d = await api('/staff/phone', { method: 'POST', body: { phone: ph.phone, pw: ph.pw, smsCode: ph.code } });
+      setMe({ ...me, phone: d.me.phone });
+      setPh(null);
+      say('Phone number changed. Sign-in codes now go to the new number.');
+    } catch (err) {
+      setPh({ ...ph, error: err.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const rows = [
     ['user', 'Name', me.name],
     ['mail', 'Work email', me.email],
@@ -125,8 +152,13 @@ export default function StaffProfile({ me, setMe, toggleAway, askOut }) {
                 <Icon name={ic} size={18} />
                 <span>{k}</span>
                 <b>{v}</b>
-                {k === 'Work email' && !em && (
+                {k === 'Work email' && !em && !ph && (
                   <button className="btn sec sm spf-chg" onClick={() => setEm({ step: 1, email: '', pw: '', error: '' })}>
+                    Change
+                  </button>
+                )}
+                {k === 'Phone' && !ph && !em && (
+                  <button className="btn sec sm spf-chg" onClick={() => setPh({ step: 1, phone: '', pw: '', error: '' })}>
                     Change
                   </button>
                 )}
@@ -183,6 +215,64 @@ export default function StaffProfile({ me, setMe, toggleAway, askOut }) {
                 </button>
                 <button className="btn pri grow" onClick={em.step === 1 ? sendEmCode : saveEm} disabled={busy || (em.step === 2 && em.code.length < 6)}>
                   {busy ? 'Please wait…' : em.step === 1 ? 'Send code' : 'Save new email'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* change phone: the code goes to the new number */}
+          {ph && (
+            <div className="card spf-pw">
+              <div className="ap-in-h">
+                <span className="ap-in-ic">
+                  <Icon name="phone" />
+                </span>
+                <span>
+                  <b>Change phone number</b>
+                  <small>
+                    {ph.step === 1 ? 'Sign-in codes will go to the new number.' : `Enter the code sent to your new number ending ${ph.phoneEnd}.`}
+                  </small>
+                </span>
+              </div>
+              {ph.step === 1 ? (
+                <>
+                  <label className="sx-f">
+                    <span className="lbl">New phone number</span>
+                    <input
+                      className="in"
+                      type="tel"
+                      inputMode="tel"
+                      placeholder="024 455 6677"
+                      value={ph.phone}
+                      onChange={(e) => setPh({ ...ph, phone: e.target.value })}
+                      autoComplete="tel"
+                      autoFocus
+                    />
+                  </label>
+                  <label className="sx-f">
+                    <span className="lbl">Current password</span>
+                    <PwInput
+                      value={ph.pw}
+                      onChange={(e) => setPh({ ...ph, pw: e.target.value })}
+                      onKeyDown={(e) => e.key === 'Enter' && sendPhCode()}
+                      autoComplete="current-password"
+                    />
+                  </label>
+                </>
+              ) : (
+                <OtpBoxes value={ph.code} onChange={(code) => setPh({ ...ph, code })} devCode={ph.devCode} onResend={sendPhCode} />
+              )}
+              {ph.error && <span className="err">{ph.error}</span>}
+              <div className="sx-btns">
+                <button className="btn ghost" onClick={() => setPh(null)}>
+                  Cancel
+                </button>
+                <button
+                  className="btn pri grow"
+                  onClick={ph.step === 1 ? sendPhCode : savePh}
+                  disabled={busy || (ph.step === 2 && ph.code.length < 6)}
+                >
+                  {busy ? 'Please wait…' : ph.step === 1 ? 'Send code' : 'Save new number'}
                 </button>
               </div>
             </div>

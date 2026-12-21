@@ -6,6 +6,7 @@ import { cleanPhone } from '../lib/phone.js';
 import { sendCode, checkCode } from '../lib/codes.js';
 import { hash } from '../lib/session.js';
 import { sendEmail } from '../lib/email.js';
+import { sendSms } from '../lib/sms.js';
 import { onlineSql, releaseChats, sayTeam, staffPages } from '../lib/helpLive.js';
 import { shareOf } from '../lib/staffPay.js';
 import { scanDupes } from '../lib/photoDupes.js';
@@ -333,6 +334,55 @@ router.post('/email', requireStaff(), async (req, res) => {
   await logStaff(req.staff.id, `Changed their work email from ${old} to ${email}`);
   await sendEmail(old, 'Your AGENTX work email was changed', `Your AGENTX staff work email was changed to ${email}.\nIf this was not you, tell your manager now.`);
   await sendEmail(email, 'Your new AGENTX work email', `This is now your AGENTX staff work email. Use it to sign in at ${SITE}.`);
+  res.json({ me: meOf(rows[0]) });
+});
+
+// check a new phone number and the current password; wrong passwords count toward the sign-in lock. Returns the new number or sends the error.
+async function phoneChangeOk(req, res) {
+  const phone = cleanPhone(req.body.phone);
+  const email = req.staff.email.toLowerCase();
+  if (!phone) return void res.status(400).json({ error: 'Enter a 10-digit phone number starting with 0' });
+  if (phone === req.staff.phone) return void res.status(400).json({ error: 'This is already your phone number.' });
+  const { rows: have } = await query('select 1 from staff where phone = $1 and id <> $2', [phone, req.staff.id]);
+  if (have.length) return void res.status(409).json({ error: 'Another staff account uses this phone number.' });
+  const { rows: f } = await query('select count(*)::int as n from staff_fails where lower(email) = $1 and at > now() - make_interval(mins => $2)', [
+    email,
+    LOCK_MIN,
+  ]);
+  if (f[0].n >= MAX_FAILS) return void res.status(429).json({ error: `Too many wrong tries. Try again in ${LOCK_MIN} minutes.` });
+  const { rows } = await query('select pw_hash from staff where id = $1', [req.staff.id]);
+  if (!(await checkPw(String(req.body.pw || ''), rows[0].pw_hash))) {
+    await query('insert into staff_fails (email) values ($1)', [email]);
+    return void res.status(400).json({ error: 'Your current password is not right.' });
+  }
+  return phone;
+}
+
+// POST /api/staff/phone/code: new phone number and current password; a code goes to the NEW number to prove it is theirs
+router.post('/phone/code', requireStaff(), async (req, res) => {
+  const phone = await phoneChangeOk(req, res);
+  if (!phone) return;
+  const out = await sendCode(phone, 'staff');
+  if (out.error) return res.status(out.status).json({ error: out.error });
+  res.json({ phoneEnd: phoneEnd(phone), devCode: out.devCode });
+});
+
+// POST /api/staff/phone: the code from the new number, then the phone changes; the old number and the work email get a notice
+router.post('/phone', requireStaff(), async (req, res) => {
+  const phone = await phoneChangeOk(req, res);
+  if (!phone) return;
+  const bad = await checkCode(phone, 'staff', String(req.body.smsCode || '').trim());
+  if (bad) return res.status(400).json({ error: bad });
+  const old = req.staff.phone;
+  const { rows } = await query('update staff set phone = $2 where id = $1 returning *', [req.staff.id, phone]).catch((e) => {
+    if (e.code === '23505') return { rows: null };
+    throw e;
+  });
+  if (rows === null) return res.status(409).json({ error: 'Another staff account uses this phone number.' });
+  await logStaff(req.staff.id, `Changed their phone from ending ${phoneEnd(old)} to ending ${phoneEnd(phone)}`);
+  const note = `Your AGENTX staff phone was changed to the number ending ${phoneEnd(phone)}. If this was not you, tell your manager now.`;
+  if (old) await sendSms(old, note).catch(() => {});
+  await sendEmail(req.staff.email, 'Your AGENTX staff phone was changed', note + '\nSign-in codes now go to the new number.');
   res.json({ me: meOf(rows[0]) });
 });
 
