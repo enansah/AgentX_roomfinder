@@ -3,7 +3,7 @@ import { query } from '../db.js';
 import { currentUser, onSide } from './session.js';
 import { startHelp } from './helpLive.js';
 import { isPaused, READ_ONLY } from './plan.js';
-import { LIMITS, addLine, callsLastHour, chatStaffIds, currentGuest, guestChat } from './hostelChat.js';
+import { LIMITS, addLine, answerIds, callsLastHour, chatStaffIds, currentGuest, guestChat } from './hostelChat.js';
 
 // Live updates over a socket: chat messages, typing, read ticks, who is online, and setting up calls.
 // Each signed-in user joins a socket room "u:<id>", so anything can be sent to all their open pages.
@@ -145,7 +145,7 @@ function startGuests() {
       for (const uid of await chatStaffIds(chat.hostel_id)) emitHostel(uid, 'htyping', { chatId: String(chat.id) });
     });
 
-    // the guest calls the hostel: it rings every chat staff member who has AGENTX open
+    // the guest calls the hostel: it rings everyone who answers students and has AGENTX open
     socket.on('call:start', async ({ chatId } = {}, reply = () => {}) => {
       const chat = await guestChat(chatId).catch(() => null);
       if (!chat || String(chat.guest_id) !== gid) return reply({ error: 'This chat is not yours.' });
@@ -155,7 +155,7 @@ function startGuests() {
       if (live || (await callsLastHour(chat.id)) >= LIMITS.callsPerHour) {
         return reply({ error: live ? 'You are already calling this hostel.' : 'You called this hostel a few times already. Try again in an hour, or send a message.' });
       }
-      const ring = (await chatStaffIds(chat.hostel_id)).map((u) => 'h:' + u).filter(keyOnline);
+      const ring = (await answerIds(chat.hostel_id)).map((u) => 'h:' + u).filter(keyOnline);
       const id = me + '-' + Date.now();
       const call = { chatId: String(chat.id), caller: me, callee: null, ring: new Set(ring), hostel: true, at: Date.now(), answeredAt: null };
       if (!ring.length) {
@@ -223,7 +223,7 @@ export function startRealtime(httpServer, origin) {
     // hostel staff typing in a student's guest chat: "typing…" on the student's page
     socket.on('htyping', async ({ chatId } = {}) => {
       const chat = await guestChat(String(chatId || '').replace(/^h/, '')).catch(() => null);
-      if (hside && chat && (await chatStaffIds(chat.hostel_id)).includes(me)) emitGuest(chat.guest_id, 'typing', { chatId: String(chat.id) });
+      if (hside && chat && (await answerIds(chat.hostel_id)).includes(me)) emitGuest(chat.guest_id, 'typing', { chatId: String(chat.id) });
     });
 
     // a renter calls the landlord of a chat; it rings on every page the landlord has open

@@ -37,8 +37,9 @@ export default function MsgMenu({ text = '', mine, sentAt, onEdit, onDelete }) {
       ['touchend', 'touchmove', 'touchcancel'].forEach((e) => bubble.removeEventListener(e, up));
     };
   }, []);
-  // a tap anywhere else closes it
+  // a tap anywhere else closes it; the bubble is lit while its menu is open
   useEffect(() => {
+    box.current?.parentElement?.classList.toggle('msgm-held', open);
     if (!open) return;
     setUp((box.current?.getBoundingClientRect().bottom || 0) > window.innerHeight - 200);
     const away = (e) => !box.current?.contains(e.target) && setOpen(false);

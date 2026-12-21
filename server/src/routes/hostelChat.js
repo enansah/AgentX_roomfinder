@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { query } from '../db.js';
 import { NEED_HOSTELS, onSide, requireUser } from '../lib/session.js';
-import { HMSG, LIMITS, addLine, chatStaffIds, currentGuest, ensureGuest, maskText } from '../lib/hostelChat.js';
+import { HMSG, LIMITS, addLine, answerIds, chatStaffIds, currentGuest, ensureGuest, maskText } from '../lib/hostelChat.js';
 import { DELETED, EDIT_MINS } from '../lib/msgEdit.js';
 import { emitGuest, emitHostel, isGuestOnline, isHostelOnline, sayHostelLine } from '../lib/realtime.js';
 import { sendPush } from '../lib/push.js';
@@ -69,8 +69,8 @@ router.get('/g/:slug', async (req, res) => {
   const h = await hostelOf(req, res);
   if (!h) return;
   const c = await myChat(req, h);
-  const { rows: staff } = await query("select 1 from hostel_staff where hostel_id = $1 and (role = 'manager' or can_chat) limit 1", [h.id]);
-  const hostel = { name: h.name, logo: h.logo_url || null, online: (await chatStaffIds(h.id)).some(isHostelOnline), takes: staff.length > 0 };
+  const answer = await answerIds(h.id);
+  const hostel = { name: h.name, logo: h.logo_url || null, online: answer.some(isHostelOnline), takes: answer.length > 0 };
   if (!c) return res.json({ chat: null, hostel, messages: [] });
   // opening it marks the hostel's replies as read
   const { rows: read } = await query('update hostel_chat_msgs set read_at = now() where chat_id = $1 and not from_guest and read_at is null returning id', [c.id]);
@@ -123,7 +123,7 @@ router.post('/g/:slug/messages', async (req, res) => {
   const msg = await addLine(c.id, { fromGuest: true, body: text });
   await sayHostelLine(c, msg);
   // chat staff not in AGENTX now: a phone alert
-  for (const uid of await chatStaffIds(h.id))
+  for (const uid of await answerIds(h.id))
     if (!isHostelOnline(uid)) sendPush('user', uid, { title: c.name + ' · ' + h.name, body: text.slice(0, 140), url: '/hostel/messages/' + c.id, tag: 'hchat-' + c.id });
   res.status(201).json({ message: msg });
 });
@@ -165,10 +165,14 @@ async function chatStaff(req, res, next) {
   const r = rows[0];
   if (!r) return res.status(404).json({ error: 'Hostel not found' });
   if (r.role !== 'manager' && !r.can_chat) return res.status(403).json({ error: 'Your manager has turned off messages and calls for you' });
-  req.hostel = { id: String(req.params.hid), name: r.name, slug: r.slug };
+  // the manager reads and blocks; they reply only while no porter answers students
+  req.hostel = { id: String(req.params.hid), name: r.name, slug: r.slug, canReply: (await answerIds(req.params.hid)).includes(String(req.user.id)) };
   next();
 }
 const staff = [requireUser(), (req, res, next) => (/^\d+$/.test(req.params.hid) ? next() : res.status(404).json({ error: 'Hostel not found' })), chatStaff];
+// replying and changing replies: only people who answer students (the manager only reads while porters answer)
+const READ_ONLY = 'Your porters answer students. You can read chats and block a student.';
+const answers = (req, res, next) => (req.hostel.canReply ? next() : res.status(403).json({ error: READ_ONLY, code: 'read_only' }));
 // one chat of this hostel, or a 404
 async function oneChat(req, res) {
   const { rows } = /^\d+$/.test(req.params.cid) ? await query('select * from hostel_chats where id = $1 and hostel_id = $2', [req.params.cid, req.hostel.id]) : { rows: [] };
@@ -194,7 +198,7 @@ router.get('/h/:hid/chats', ...staff, async (req, res) => {
       where c.hostel_id = $1 order by c.last_at desc limit 100`,
     [req.hostel.id],
   );
-  res.json({ chats: rows.map(({ guest_id, ...c }) => ({ ...c, id: String(c.id), online: isGuestOnline(guest_id) })) });
+  res.json({ canReply: req.hostel.canReply, chats: rows.map(({ guest_id, ...c }) => ({ ...c, id: String(c.id), online: isGuestOnline(guest_id) })) });
 });
 
 // GET /api/hostel-chat/h/:hid/unread: how many students' messages nobody at the hostel has read
@@ -210,9 +214,12 @@ router.get('/h/:hid/unread', ...staff, async (req, res) => {
 router.get('/h/:hid/chats/:cid', ...staff, async (req, res) => {
   const c = await oneChat(req, res);
   if (!c) return;
-  await markRead(c);
+  if (req.hostel.canReply) await markRead(c); // the manager reading doesn't show the student blue ticks
   const { rows } = await query(`select ${HMSG} from hostel_chat_msgs where chat_id = $1 order by id desc limit 200`, [c.id]);
-  res.json({ chat: { id: String(c.id), name: c.name, blocked: !!c.blocked_at, online: isGuestOnline(c.guest_id), hostel: req.hostel.name }, messages: rows.reverse() });
+  res.json({
+    chat: { id: String(c.id), name: c.name, blocked: !!c.blocked_at, online: isGuestOnline(c.guest_id), hostel: req.hostel.name, canReply: req.hostel.canReply },
+    messages: rows.reverse(),
+  });
 });
 
 // PATCH and DELETE /api/hostel-chat/h/:hid/chats/:cid/messages/:mid: hostel staff edit or delete their own reply
@@ -223,11 +230,11 @@ const staffChange = (del) => async (req, res) => {
   if (!del && !text) return res.status(400).json({ error: 'Type a message first.' });
   await changeLine(req, res, c, 'not from_guest and staff_id = $3', [req.user.id], text);
 };
-router.patch('/h/:hid/chats/:cid/messages/:mid', ...staff, staffChange(false));
-router.delete('/h/:hid/chats/:cid/messages/:mid', ...staff, staffChange(true));
+router.patch('/h/:hid/chats/:cid/messages/:mid', ...staff, answers, staffChange(false));
+router.delete('/h/:hid/chats/:cid/messages/:mid', ...staff, answers, staffChange(true));
 
 // POST /api/hostel-chat/h/:hid/chats/:cid/messages { text }: reply to a student
-router.post('/h/:hid/chats/:cid/messages', ...staff, async (req, res) => {
+router.post('/h/:hid/chats/:cid/messages', ...staff, answers, async (req, res) => {
   const c = await oneChat(req, res);
   if (!c) return;
   if (c.blocked_at) return res.status(400).json({ error: 'You blocked this student. Unblock them to reply.' });
@@ -241,7 +248,7 @@ router.post('/h/:hid/chats/:cid/messages', ...staff, async (req, res) => {
 });
 
 // POST /api/hostel-chat/h/:hid/chats/:cid/read: the chat is open and the student wrote
-router.post('/h/:hid/chats/:cid/read', ...staff, async (req, res) => {
+router.post('/h/:hid/chats/:cid/read', ...staff, answers, async (req, res) => {
   const c = await oneChat(req, res);
   if (c) await markRead(c), res.json({ ok: true });
 });

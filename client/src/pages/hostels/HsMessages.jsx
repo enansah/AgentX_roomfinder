@@ -18,9 +18,10 @@ const lastText = (c) => (c.last_kind === 'call' ? hsCallText(c.last_secs) : (c.l
 // beside the open chat on tablets and computers. active: the chat open beside the list
 export function HsChatList({ hid, onOpen, active, empty }) {
   const [chats, setChats] = useState(null);
+  const [reads, setReads] = useState(false); // the manager, while porters answer: read only
   const load = () =>
     api('/hostel-chat/h/' + hid + '/chats')
-      .then((d) => setChats(d.chats))
+      .then((d) => (setChats(d.chats), setReads(d.canReply === false)))
       .catch(() => setChats([]));
   useEffect(() => {
     if (hid) load();
@@ -35,6 +36,7 @@ export function HsChatList({ hid, onOpen, active, empty }) {
   return (
     <>
       <h3 className="ms-h">Students' chats</h3>
+      {reads && <p className="muted ms-ro">Your porters answer students. You can read chats and block a student.</p>}
       <div className="card ms-list">
         {chats.map((c) => (
           <button key={c.id} className={'srow ms-row' + (String(c.id) === String(active) ? ' on' : '')} onClick={() => onOpen(c)}>
@@ -176,7 +178,7 @@ function StaffChat({ hid, cid, onBack }) {
     setMsgs((L) => (L.some((x) => String(x.id) === String(m.id)) ? L : [...L, m]));
     if (m.from_guest) {
       setTyping(false);
-      api(base + '/read', { method: 'POST' }).catch(() => {});
+      if (chat?.canReply) api(base + '/read', { method: 'POST' }).catch(() => {});
     }
   });
   // a message edited or deleted (by me on another page, the student, or someone else at the hostel)
@@ -256,7 +258,7 @@ function StaffChat({ hid, cid, onBack }) {
           )
         }
         foot={
-          chat.blocked && (
+          chat.blocked ? (
             <div className="lc-foot lc-ro">
               <span className="lh-grow">
                 <b>You blocked {chat.name}</b>
@@ -266,6 +268,15 @@ function StaffChat({ hid, cid, onBack }) {
                 Unblock
               </button>
             </div>
+          ) : (
+            !chat.canReply && (
+              <div className="lc-foot lc-ro">
+                <span className="lh-grow">
+                  <b>Your porters answer students</b>
+                  <small>You can read this chat and block {chat.name}. You reply only while no porter has Messages and calls on.</small>
+                </span>
+              </div>
+            )
           )
         }
       />

@@ -8480,3 +8480,7 @@ html:root[data-theme='dark'] .hs-root .hs-stu .hs-compose .hs-ret.hs-ret-no.on {
 :root[data-theme='dark'] .wc-wait .pg-dots circle {
   fill: #fff;
 }
+/* chats: a held message lights up a little in dark mode */
+:root[data-theme='dark'] .has-msgm.msgm-held {
+  filter: brightness(1.18);
+}

@@ -1413,6 +1413,21 @@ input[type='search']::-webkit-search-cancel-button {
 .has-msgm {
   position: relative;
 }
+/* touch screens: a long press opens our menu, not the phone's text selection */
+@media (hover: none) {
+  .has-msgm {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+.has-msgm {
+  transition: filter 0.15s, transform 0.15s;
+}
+.has-msgm.msgm-held {
+  filter: brightness(0.92);
+  transform: scale(0.98);
+}
 .has-msgm:has(> .msgm .msgm-b) {
   padding-right: 28px !important;
 }

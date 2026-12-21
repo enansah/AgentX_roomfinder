@@ -10827,3 +10827,9 @@ html:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-ucard.hs-stucard .hs
 .hs-msgs .ms-h {
   display: none;
 }
+
+/* the manager's chats list while porters answer students: a read-only line */
+.ms-ro {
+  margin: 0 2px 10px;
+  font-size: 13px;
+}

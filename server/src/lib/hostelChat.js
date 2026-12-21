@@ -30,10 +30,21 @@ export async function ensureGuest(req, res) {
   return rows[0];
 }
 
-// the people at a hostel who answer students: the manager, and porters the manager allowed
+// the people at a hostel who see students' chats: the manager (to read and block), and porters with Messages and calls on
 export async function chatStaffIds(hostelId) {
   const { rows } = await query("select user_id from hostel_staff where hostel_id = $1 and (role = 'manager' or can_chat)", [hostelId]);
   return rows.map((r) => String(r.user_id));
+}
+
+// the people who answer students (reply, get calls and alerts): porters with Messages and calls on;
+// while the hostel has none, the manager
+export async function answerIds(hostelId) {
+  const { rows } = await query(
+    `select user_id, role from hostel_staff where hostel_id = $1 and (role = 'manager' or (role = 'porter' and can_chat and joined_at is not null))`,
+    [hostelId],
+  );
+  const porters = rows.filter((r) => r.role === 'porter');
+  return (porters.length ? porters : rows).map((r) => String(r.user_id));
 }
 
 // a guest chat with its hostel's name
