@@ -408,6 +408,10 @@ button.srow:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.sw-all {
+  align-self: center;
+  margin-top: 4px;
+}
 .sw-rm {
   align-self: flex-start;
   color: #c0392b;

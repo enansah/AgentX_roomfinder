@@ -113,3 +113,34 @@ describe('sign up with an email', () => {
     expect(db.seen.some((q) => /insert into users/.test(q.sql))).toBe(false);
   });
 });
+
+describe('keep me signed in', () => {
+  const signIn = async (keep) => {
+    db.on(/from login_codes where phone = \$1 and purpose/, () => [codeRow('123456')]);
+    const res = await request(app).post('/api/auth/verify').send({ phone: PHONE, purpose: 'signin', code: '123456', keep });
+    return Number(res.headers['set-cookie'].join(';').match(/Max-Age=(\d+)/)[1]) / 3600;
+  };
+  it('lasts 30 days when ticked, or when the page has no box', async () => {
+    expect(await signIn(true)).toBe(720);
+    expect(await signIn(undefined)).toBe(720);
+  });
+  it('lasts 12 hours when not ticked, also after the browser is closed', async () => {
+    expect(await signIn(false)).toBe(12);
+  });
+});
+
+describe('the code before changing where money is paid', () => {
+  const NEW = { kind: 'momo', network: 'mtn', bank: null, number: '0244000111' };
+  it('is refused when the number and email were both changed in the last 24 hours', async () => {
+    const { sendPayoutCode, badPayoutCode } = await import('../server/src/lib/payoutCode.js');
+    db.on(/phone_at is null/, () => [{ phone: null, email: null }]);
+    expect((await sendPayoutCode(7)).status).toBe(403);
+    expect(await badPayoutCode(7, undefined, '123456')).toMatch(/24 hours/);
+  });
+  it('is not needed when nothing changes', async () => {
+    const { samePayout } = await import('../server/src/lib/payoutCode.js');
+    const row = { payout_kind: 'momo', payout_network: 'mtn', payout_bank: null, payout_number: '0244000111' };
+    expect(samePayout(row, NEW)).toBe(true);
+    expect(samePayout({ ...row, payout_number: '0244000222' }, NEW)).toBe(false);
+  });
+});

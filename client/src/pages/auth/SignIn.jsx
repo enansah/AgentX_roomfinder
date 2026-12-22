@@ -4,6 +4,7 @@ import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-route
 import AuthCard from '../../components/AuthCard.jsx';
 import PhoneField from '../../components/PhoneField.jsx';
 import CodeField from '../../components/CodeField.jsx';
+import KeepBox from '../../components/KeepBox.jsx';
 import GoogleBtn from '../../components/GoogleBtn.jsx';
 import { api } from '../../lib/api.js';
 import { loginOk, showPhone } from '../../lib/phone.js';
@@ -26,6 +27,7 @@ export default function SignIn() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [devCode, setDevCode] = useState('');
+  const [keep, setKeep] = useState(true); // Keep me signed in
   const [pick, setPick] = useState(false); // "Create an account": find a room or rent one out
 
   // ask the server to send a code (pick 'phone' or 'email' for "Try a different way")
@@ -54,7 +56,7 @@ export default function SignIn() {
     setError('');
     setBusy(true);
     try {
-      done(await api('/auth/google', { method: 'POST', body: { credential, side: 'homes' } }));
+      done(await api('/auth/google', { method: 'POST', body: { credential, side: 'homes', keep } }));
     } catch (e) {
       setError(e.message);
     } finally {
@@ -76,7 +78,7 @@ export default function SignIn() {
         setStep(1);
       } else {
         if (code.length !== 6) throw new Error('Enter the 6-digit code.');
-        done(await api('/auth/verify', { method: 'POST', body: { login: phone, via: via || undefined, code, purpose: 'signin', side: 'homes' } }));
+        done(await api('/auth/verify', { method: 'POST', body: { login: phone, via: via || undefined, code, purpose: 'signin', side: 'homes', keep } }));
       }
     } catch (e) {
       setError(e.message);
@@ -117,11 +119,13 @@ export default function SignIn() {
             <span>Sign in with the phone number or email on your AGENTX account. No password needed.</span>
           </div>
           <PhoneField label="Phone number or email" value={phone} onChange={setPhone} autoFocus world email hint="We send you a sign-in code." />
+          <KeepBox on={keep} set={setKeep} />
           <GoogleBtn onToken={google} busy={busy} />
         </>
       )}
       {pick && <JoinPick onClose={() => setPick(false)} go={(to) => nav(to)} />}
       {step === 1 && (
+        <>
         <CodeField
           phone={sent.to}
           via={sent.via}
@@ -131,6 +135,9 @@ export default function SignIn() {
           onOther={sent.other ? () => (setCode(''), setError(''), sendCode(sent.other).catch((e) => setError(e.message))) : null}
           devCode={devCode}
         />
+        {/* they came straight to the code (from Hostels), so the box is here */}
+        {from?.phone && <KeepBox on={keep} set={setKeep} />}
+        </>
       )}
     </AuthCard>
   );

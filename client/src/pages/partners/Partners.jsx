@@ -10,9 +10,10 @@ import LegalCard from '../../components/LegalCard.jsx';
 import SignOutAsk from '../../components/SignOutAsk.jsx';
 import PhoneAlerts from '../../components/PhoneAlerts.jsx';
 import { OtpBoxes } from '../staff/StaffSignIn.jsx';
+import KeepBox from '../../components/KeepBox.jsx';
 import GoogleBtn from '../../components/GoogleBtn.jsx';
 import { StudentSignIn } from '../landlord/Account.jsx';
-import { api } from '../../lib/api.js';
+import { api, endAll } from '../../lib/api.js';
 import { useToast } from '../../lib/toast.jsx';
 import { useTheme } from '../../lib/theme.jsx';
 import { typePhone } from '../../lib/phone.js';
@@ -72,7 +73,7 @@ export default function Partners() {
   const { dark } = useTheme();
   const [d, setD] = useState(null); // { me, pays } or false when signed out
   const [look, setLook] = useState(false); // the Appearance button while its pop-up is open
-  const [askOut, setAskOut] = useState(false); // asking before signing out
+  const [askOut, setAskOut] = useState(false); // asking before signing out ('all' = on all devices)
   useNoIndex(); // search engines leave the marketer page out
 
   const load = useCallback(
@@ -91,7 +92,8 @@ export default function Partners() {
   }, [inNow]);
 
   const signOut = async (all) => {
-    await api(all ? '/partners/sign-out-all' : '/partners/sign-out', { method: 'POST' }).catch(() => {});
+    if (all) await endAll('/partners/sign-out-all');
+    else await api('/partners/sign-out', { method: 'POST' }).catch(() => {});
     setAskOut(false);
     setD(false);
     nav(partnersPath('home'));
@@ -126,12 +128,13 @@ export default function Partners() {
         </div>
         {/* the sign-in shows at once; its button waits while we check who is signed in */}
         {!d && <Gate wait={d === null} onIn={() => load().then(() => say('Signed in.'))} />}
-        {d && <Pages d={d} tab={tab} go={(t) => nav(partnersPath(t))} reload={load} />}
+        {d && <Pages d={d} tab={tab} go={(t) => nav(partnersPath(t))} reload={load} onAll={() => setAskOut('all')} />}
       </div>
       {look && d && <AppearanceBox at={look} onClose={() => setLook(false)} />}
       {askOut && (
         <SignOutAsk
           all
+          only={askOut === 'all'}
           text="You will need your MoMo number, email or Google to sign back in. Your code and earnings stay safe."
           onCancel={() => setAskOut(false)}
           onOk={signOut}
@@ -147,6 +150,7 @@ function Gate({ onIn, wait }) {
   const [g, setG] = useState({ step: 'phone', phone: '', code: '', terms: false, needTerms: false, devCode: '', err: '', via: '', to: '', other: null });
   const popRef = useIconPop(g.step, false); // each step's pieces come in one after another
   const [legal, setLegal] = useState('');
+  const [keep, setKeep] = useState(true); // Keep me signed in
   const [busy, setBusy] = useState(false);
   const set = (x) => setG((o) => ({ ...o, ...x }));
   const isCode = g.step === 'code';
@@ -158,7 +162,7 @@ function Gate({ onIn, wait }) {
   // Google answered: signed in with no code (the Please wait screen shows meanwhile)
   const google = async (credential) => {
     try {
-      await api('/partners/google', { method: 'POST', body: { credential } });
+      await api('/partners/google', { method: 'POST', body: { credential, keep } });
       await onIn();
     } catch (x) {
       set({ err: x.message });
@@ -171,7 +175,7 @@ function Gate({ onIn, wait }) {
       if (!isCode) await send('');
       else {
         if (g.needTerms && !g.terms) return set({ err: 'Tick the box to agree to the AGENTX terms' });
-        await api('/partners/verify', { method: 'POST', body: { login: g.phone, via: g.via, code: g.code, terms: g.terms } });
+        await api('/partners/verify', { method: 'POST', body: { login: g.phone, via: g.via, code: g.code, terms: g.terms, keep } });
         await onIn();
       }
     } catch (x) {
@@ -234,6 +238,7 @@ function Gate({ onIn, wait }) {
             />
           </label>
         )}
+        {!isCode && <KeepBox on={keep} set={setKeep} />}
         {isCode && <OtpBoxes value={g.code} onChange={(code) => set({ code, err: '' })} devCode={g.devCode} onResend={() => send().catch((x) => set({ err: x.message }))} />}
         {/* the code went to the email: send it by SMS instead (or back) */}
         {isCode && g.other && (
@@ -288,7 +293,7 @@ function Kpi({ label, value, sub, icon, tone }) {
 }
 
 // the signed-in pages: Home, Landlords and hostels, Money, Tips
-function Pages({ d, tab, go, reload }) {
+function Pages({ d, tab, go, reload, onAll }) {
   const say = useToast();
   const [flt, setFlt] = useState('all');
   const popRef = useIconPop(tab, tab === 'home'); // page entry: every icon on Home, cards slide in on every page
@@ -377,7 +382,7 @@ function Pages({ d, tab, go, reload }) {
           </div>
           {/* MoMo number, email and Google: the ways this marketer signs in */}
           <section className="card mp2-card mp2-signin" aria-label="How you sign in">
-            <StudentSignIn me={d.ways} base="/partners/me" phoneLabel="MoMo number" onDone={(msg) => (say(msg), reload())} />
+            <StudentSignIn me={d.ways} base="/partners/me" phoneLabel="MoMo number" onAll={onAll} onDone={(msg) => (say(msg), reload())} />
           </section>
           {/* theme and text size on this device: drops down from its heading */}
           <AppearanceCard className="card mp2-card" />

@@ -32,7 +32,7 @@ export default function HostelJoin() {
   const [via, setVia] = useState(st.sent?.way || ''); // 'email' or 'phone': where the code went
   const [otp, setOtp] = useState('');
   const [devCode, setDevCode] = useState(st.devCode || '');
-  const [keep, setKeep] = useState(false);
+  const [keep, setKeep] = useState(true);
   const [terms, setTerms] = useState(false);
   const [needTerms, setNeedTerms] = useState(!!st.terms);
   const [rules, setRules] = useState(st.rules || []);
@@ -51,7 +51,10 @@ export default function HostelJoin() {
   const signin = mode === 'signin';
   const body = () => ({ mode, code, phone, via: via || undefined });
   // a kept student stays kept when they come back with Continue as
-  const keepNow = cont ? !!savedStudent()?.keep : keep;
+  const was = savedStudent();
+  const keepNow = cont ? !!was?.keep && !was.until : keep;
+  // remembered on this phone while they are signed in: with no end date, or for the 12 hours when the box is not ticked
+  const kept = () => ({ keep: true, until: keepNow ? 0 : Date.now() + 12 * 36e5 });
   // "Keep me signed in": on the code step when joining, on the first step for Log in here
   const keepBox = (
     <button className={'hs-agree hs-keep' + (keep ? ' on' : '')} onClick={() => setKeep(!keep)} role="checkbox" aria-checked={keep}>
@@ -60,7 +63,7 @@ export default function HostelJoin() {
       </span>
       <span className="hs-keep-t">
         Keep me signed in on this phone
-        <small>Leave it off on a shared phone.</small>
+        <small>Untick it on a shared phone. You are then signed out after 12 hours.</small>
       </span>
     </button>
   );
@@ -77,7 +80,7 @@ export default function HostelJoin() {
   // signed in (code or Google): a student who left sees their last semester; joining shows the other ways and the rules next
   const after = (d) => {
     if (d.left) {
-      saveStudent({ ...d.me, keep: keepNow, left: true });
+      saveStudent({ ...d.me, ...kept(), left: true });
       nav('/hostels/student', { replace: true });
     } else if (d.rules) {
       setRules(d.rules);
@@ -111,7 +114,7 @@ export default function HostelJoin() {
     });
   // into the dashboard, remembered on this phone
   const finish = (m, isFirst) => {
-    saveStudent({ ...m, keep: keepNow, left: false });
+    saveStudent({ ...m, ...kept(), left: false });
     say(
       (!isFirst ? 'Welcome back, ' : 'Welcome to ' + m.hostel + ', ') +
         m.name.split(' ')[0] +

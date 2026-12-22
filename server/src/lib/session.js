@@ -4,6 +4,10 @@ import { query } from '../db.js';
 const COOKIE = 'agx_sid';
 const DAYS = 30; // signed in for 30 days from the last visit
 const MAX_DAYS = 90; // and never longer than 90 days from signing in
+const SHORT_HOURS = 12; // "Keep me signed in" not ticked: 12 hours, also when the browser is closed and opened again
+// how long a sign-in lasts, and the tick box as sent by a sign-in page (undefined when the page has no box)
+export const hoursFor = (keep) => (keep === false ? SHORT_HOURS : DAYS * 24);
+export const keepOf = (body) => (typeof body?.keep === 'boolean' ? body.keep : undefined);
 const isProd = process.env.NODE_ENV === 'production';
 
 // sha256 so the database never holds a usable token or code
@@ -16,24 +20,34 @@ export function readCookie(req, name) {
 }
 
 // sign the user in on this device for one side ('homes' or 'hostels'); returns the sides this device now has.
-// Already signed in as the same person: the side is added. Anyone else: a new random token in a cookie, its hash in the database
-export async function startSession(res, userId, side = 'homes', req = null) {
+// Already signed in as the same person: the side is added. Anyone else: a new random token in a cookie, its hash in the database.
+// keep: the "Keep me signed in" box; true lasts 30 days from the last visit, false 12 hours
+export async function startSession(res, userId, side = 'homes', req = null, keep = undefined) {
+  const hours = hoursFor(keep);
+  const cookie = (token) => res.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: isProd, maxAge: hours * 36e5, path: '/' });
   const old = req && readCookie(req, COOKIE);
   if (old) {
     const { rows } = await query(
       'update sessions set sides = array(select distinct unnest(sides || $3::text)) where token_hash = $1 and user_id = $2 and expires_at > now() returning sides',
       [hash(old), userId, side],
     );
-    if (rows.length) return rows[0].sides;
+    if (rows.length) {
+      // the box was on the page: this sign-in starts again, for as long as they chose
+      if (keep !== undefined) {
+        await query('update sessions set created_at = now(), expires_at = now() + make_interval(hours => $2) where token_hash = $1', [hash(old), hours]);
+        cookie(old);
+      }
+      return rows[0].sides;
+    }
   }
   const token = crypto.randomBytes(32).toString('base64url');
-  await query('insert into sessions (token_hash, user_id, expires_at, sides) values ($1, $2, now() + make_interval(days => $3), $4)', [
+  await query('insert into sessions (token_hash, user_id, expires_at, sides) values ($1, $2, now() + make_interval(hours => $3), $4)', [
     hash(token),
     userId,
-    DAYS,
+    hours,
     [side],
   ]);
-  res.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: isProd, maxAge: DAYS * 864e5, path: '/' });
+  cookie(token);
   return [side];
 }
 
@@ -53,6 +67,7 @@ export async function endSession(req, res) {
 // the signed-in user for this request, or null.
 // Using the app keeps the sign-in going: once a day at most, it is pushed to 30 days from now (and, with res, the
 // cookie too), so only someone away for 30 days signs in again; 90 days after signing in, everyone enters a code again.
+// A 12-hour sign-in (one made for less than a day) is never pushed.
 const ROLL = `least(now() + make_interval(days => ${DAYS}), s.created_at + make_interval(days => ${MAX_DAYS}))`;
 // is this phone signed in on that side ('homes' or 'hostels')? (a phone joins Hostels by typing the texted code)
 export const onSide = (user, side) => !!user && (!user.sides || user.sides.includes(side));
@@ -64,7 +79,7 @@ export async function currentUser(req, res = null) {
   if (!token) return null;
   const { rows } = await query(
     `select u.id, u.phone, u.email, u.google_id is not null as google, u.name, u.role, u.photo_url, u.verified, s.sides,
-            s.expires_at < ${ROLL} - interval '1 day' as stale
+            (s.expires_at > s.created_at + interval '1 day' and s.expires_at < ${ROLL} - interval '1 day') as stale
        from sessions s join users u on u.id = s.user_id
       where s.token_hash = $1 and s.expires_at > now()`,
     [hash(token)],

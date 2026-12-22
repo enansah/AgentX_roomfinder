@@ -8,7 +8,7 @@ import PhoneAlerts from '../../components/PhoneAlerts.jsx';
 import AppearanceCard from '../../components/AppearanceCard.jsx';
 import LegalCard from '../../components/LegalCard.jsx';
 import { StayReviews } from '../../components/Reviews.jsx';
-import { api } from '../../lib/api.js';
+import { api, endAll } from '../../lib/api.js';
 import { shortName } from '../../lib/names.js';
 import { useToast } from '../../lib/toast.jsx';
 import { uploadFile } from '../../lib/upload.js';
@@ -328,10 +328,11 @@ function Dash({ d, reload }) {
     } else setDrawer(!drawer);
   };
   const railCls = size === 'pc' ? (railOpen ? '' : ' hs-rshut') : size === 'tablet' ? (drawer ? ' hs-rdraw' : ' hs-rshut') : '';
-  const out = async () => {
+  const out = async (all) => {
+    if (all) await endAll('/student/logout-all');
+    else await api('/student/logout', { method: 'POST' }).catch(() => {});
     const k = savedStudent();
     if (k) saveStudent({ ...k, keep: false });
-    await api('/student/logout', { method: 'POST' }).catch(() => {});
     clearSide(); // the front page asks Homes or Hostels again
     say('Signed out.');
     nav('/hostels', { replace: true });
@@ -953,7 +954,7 @@ function Dash({ d, reload }) {
                 </div>
                 {/* how you sign in: the number (changed in Edit my details), an email and Google */}
                 <div className="hs-card hs-signin">
-                  <StudentSignIn me={me} onPhone={() => setModal('me')} onDone={(msg) => (reload(), msg && say(msg))} />
+                  <StudentSignIn me={me} onPhone={() => setModal('me')} onAll={() => setModal('outall')} onDone={(msg) => (reload(), msg && say(msg))} />
                 </div>
                 <AppearanceCard className="hs-card" />
                 <LegalCard who="student" className="hs-card" />
@@ -1038,7 +1039,7 @@ function Dash({ d, reload }) {
       {modal === 'me' && <EditMe h={{ me, role: 'student', name: h.name }} run={run} say={say} onClose={() => setModal('')} />}
       {modal === 'help' && <HostelHelpSheet as="student" ratePath="/student/feedback" onClose={() => (agxSound('exit'), setModal(''))} corner="up" />}
       {modal === 'pay' && <HsPaySheet h={h} me={me} amount={nextPay} waiting={waiting} onClose={() => setModal('')} onDone={reload} />}
-      {modal === 'out' && <SignOutAsk onCancel={() => setModal('')} onOk={out} />}
+      {(modal === 'out' || modal === 'outall') && <SignOutAsk all only={modal === 'outall'} onCancel={() => setModal('')} onOk={out} />}
       {/* a test alert, like it arrives on the phone; tap it to open its tab */}
       {push && (
         <div className="acc-push" role="status" onClick={() => (setPush(null), go(push.tab))}>

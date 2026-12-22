@@ -3,8 +3,9 @@ import { query } from '../db.js';
 import { sendCode, checkCode } from '../lib/codes.js';
 import { loginOf, userByLogin, codeTarget, codeReply, BAD_LOGIN } from '../lib/login.js';
 import { checkGoogle, GOOGLE_CLIENT_ID, GOOGLE_DEV } from '../lib/google.js';
-import { startSession, endSession, endAllSessions, currentUser, requireUser } from '../lib/session.js';
+import { startSession, endSession, endAllSessions, currentUser, keepOf, requireUser } from '../lib/session.js';
 import { BAD_CODE, marketerFor } from '../lib/marketers.js';
+import { dropPushOf } from '../lib/push.js';
 
 const router = Router();
 const BAD_JOIN = 'Enter your phone number or email. A Ghana number has 10 digits starting with 0.';
@@ -43,7 +44,7 @@ router.post('/verify', async (req, res) => {
 
   // signing in: the side the code was entered on, the Homes sign-in or the hostel manager sign-in
   if (purpose === 'signin') {
-    const sides = await startSession(res, user.id, req.body.side === 'hostels' ? 'hostels' : 'homes', req);
+    const sides = await startSession(res, user.id, req.body.side === 'hostels' ? 'hostels' : 'homes', req, keepOf(req.body));
     return res.json({ user: { ...(await userById(user.id)), sides } });
   }
 
@@ -69,7 +70,7 @@ router.post('/google', async (req, res) => {
     if (side === 'hostels' && req.body.role !== 'hostel' && !(await query('select 1 from hostel_staff where user_id = $1 limit 1', [user.id])).rows.length)
       return res.status(404).json({ error: 'Hostel not found' });
     if (!user.google_id) await query('update users set google_id = $1 where id = $2 and google_id is null', [g.id, user.id]);
-    const sides = await startSession(res, user.id, side, req);
+    const sides = await startSession(res, user.id, side, req, keepOf(req.body));
     return res.json({ user: { ...(await userById(user.id)), sides } });
   }
   if (req.body.purpose !== 'signup')
@@ -99,7 +100,7 @@ async function newUser(req, res, { phone = null, email = null, googleId = null, 
     [phone, email, googleId, name, role, marketer, role === 'landlord' ? marketerId : null],
   );
   if (!created.length) return res.status(409).json({ error: 'This ' + (phone ? 'number' : googleId ? 'Google account' : 'email') + ' already has an AGENTX account. Sign in instead.' }), null;
-  const sides = await startSession(res, created[0].id, hostel ? 'hostels' : 'homes', req);
+  const sides = await startSession(res, created[0].id, hostel ? 'hostels' : 'homes', req, keepOf(req.body));
   return { user: { ...(await userById(created[0].id)), sides } };
 }
 
@@ -122,9 +123,10 @@ router.post('/logout', async (req, res) => {
   res.json({ ok: true });
 });
 
-// POST /api/auth/logout-all: sign out on every device (Account > Sign out on all devices)
+// POST /api/auth/logout-all: sign out on every device (Account > Sign out on all devices); a lost phone gets no more alerts either
 router.post('/logout-all', requireUser(), async (req, res) => {
   await endAllSessions(req.user.id, res);
+  await dropPushOf('user', req.user.id);
   res.json({ ok: true });
 });
 

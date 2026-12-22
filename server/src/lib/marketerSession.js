@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { query } from '../db.js';
-import { hash } from './session.js';
+import { hash, hoursFor } from './session.js';
 
 // marketers have their own cookie and sessions table, apart from app and staff accounts
 const COOKIE = 'agx_mk';
@@ -16,15 +16,16 @@ const readCookie = (req) => {
   return found ? decodeURIComponent(found[1] || '') : null;
 };
 
-// sign a marketer in on this device
-export async function startMarketer(res, marketerId) {
+// sign a marketer in on this device: 30 days from the last visit, or 12 hours when "Keep me signed in" is not ticked
+export async function startMarketer(res, marketerId, keep) {
+  const hours = hoursFor(keep);
   const token = crypto.randomBytes(32).toString('base64url');
-  await query('insert into marketer_sessions (token_hash, marketer_id, expires_at) values ($1, $2, now() + make_interval(days => $3))', [
+  await query('insert into marketer_sessions (token_hash, marketer_id, expires_at) values ($1, $2, now() + make_interval(hours => $3))', [
     hash(token),
     marketerId,
-    DAYS,
+    hours,
   ]);
-  res.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: isProd, maxAge: DAYS * 864e5, path: '/' });
+  res.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: isProd, maxAge: hours * 36e5, path: '/' });
 }
 
 // sign out on every device
@@ -57,7 +58,7 @@ export const requireMarketer = async (req, res, next) => {
     const token = readCookie(req);
     const { rows } = token
       ? await query(
-          `select m.*, s.expires_at < ${ROLL} - interval '1 day' as stale
+          `select m.*, (s.expires_at > s.created_at + interval '1 day' and s.expires_at < ${ROLL} - interval '1 day') as stale
              from marketer_sessions s join marketers m on m.id = s.marketer_id where s.token_hash = $1 and s.expires_at > now()`,
           [hash(token)],
         )

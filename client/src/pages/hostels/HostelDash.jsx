@@ -4,7 +4,7 @@ import Icon from '../../components/Icon.jsx';
 import AlertsAsk from '../../components/AlertsAsk.jsx';
 import ClearX from '../../components/ClearX.jsx';
 import SignOutAsk from '../../components/SignOutAsk.jsx';
-import { api } from '../../lib/api.js';
+import { api, endAll } from '../../lib/api.js';
 import { shortName } from '../../lib/names.js';
 import { useAuth, hasSide } from '../../lib/auth.jsx';
 import { toHomes as switchHomes } from '../../lib/sides.js';
@@ -164,9 +164,10 @@ function Dash() {
   };
   // leave first, so the page doesn't bounce to sign-in while signing out
   const out = async (all) => {
+    if (all) await endAll('/auth/logout-all'); // first, so a failure still shows in the pop-up
     rememberManager(true);
     nav('/hostels', { replace: true });
-    await signOut(all);
+    await signOut();
   };
   // Switch to Homes: the same number's landlord or tenant account asks for its code first
   const toHomes = () => switchHomes(user, nav);
@@ -687,7 +688,7 @@ function Dash() {
             {tab === 'page' && <PageTab h={h} run={run} say={say} onPlan={() => go('plan')} />}
             {tab === 'plan' && <PlanTab h={h} run={run} say={say} onPay={setBuy} />}
             {tab === 'staff' && <StaffTab key={sfOpen} h={h} run={run} say={say} start={sfOpen} />}
-            {tab === 'me' && <MeTab h={h} run={run} say={say} onEdit={() => setModal('me')} />}
+            {tab === 'me' && <MeTab h={h} run={run} say={say} onEdit={() => setModal('me')} onAll={() => setModal('outall')} />}
 
             {/* the other tools come in the next part */}
             {!BUILT.includes(tab) && (
@@ -925,7 +926,7 @@ function Dash() {
 
       {/* ask before signing out */}
       {modal === 'reviews' && <AboutMeReviews only="hostel" onClose={() => setModal('')} />}
-      {modal === 'out' && <SignOutAsk all onCancel={() => setModal('')} onOk={out} />}
+      {(modal === 'out' || modal === 'outall') && <SignOutAsk all only={modal === 'outall'} onCancel={() => setModal('')} onOk={out} />}
     </div>
   );
 }

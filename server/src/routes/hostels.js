@@ -6,11 +6,12 @@ import { cleanLogin, cleanPhone, cleanAnyPhone, isGhana, maskTo } from '../lib/p
 import { moveStudentLogin } from '../lib/studentLogins.js';
 import { loginOf, userByLogin, codeTarget, codeReply, BAD_LOGIN } from '../lib/login.js';
 import { sendCode, checkCode } from '../lib/codes.js';
-import { NEED_HOSTELS, currentUser, onSide, requireUser, startSession } from '../lib/session.js';
+import { NEED_HOSTELS, currentUser, keepOf, onSide, requireUser, startSession } from '../lib/session.js';
 import { sendSms } from '../lib/sms.js';
 import { sendEmail } from '../lib/email.js';
 import { dropPushOf, fromHostel, pushHostelStaff, sendPush } from '../lib/push.js';
 import { readPayout } from '../lib/payout.js';
+import { badPayoutCode, payoutNotice, samePayout, sendPayoutCode } from '../lib/payoutCode.js';
 import { startPayment, momoOf, SMS_PRICE } from '../lib/payments.js';
 import { HS_NAME, billFor, semKey, planState } from '../lib/hostelPlan.js';
 import { BAD_CODE, marketerFor, networkOf, porterState } from '../lib/marketers.js';
@@ -230,7 +231,7 @@ router.post('/', async (req, res) => {
       ]);
       userId = rows[0].id;
     }
-    await startSession(res, userId, 'hostels', req);
+    await startSession(res, userId, 'hostels', req, keepOf(b));
   }
 
   // listed by staff: the owner gets an SMS link to approve it
@@ -1106,10 +1107,24 @@ router.put('/:id/parts', requireUser(), idOk, staffOnly, managerOnly('change how
   res.json({ hostel: await load(req.params.id, req) });
 });
 
-// PUT /api/hostels/:id/payout: the MoMo number or bank account fees paid in the app go to
+// POST /api/hostels/:id/payout/code { the new details, via }: a code to the manager before fees go somewhere else
+router.post('/:id/payout/code', requireUser(), idOk, staffOnly, managerOnly('change where fees are paid to'), async (req, res) => {
+  const p = readPayout(req.body);
+  if (p.error) return res.status(400).json({ error: p.error });
+  const { rows } = await query('select payout_kind, payout_network, payout_bank, payout_number from hostels where id = $1', [req.params.id]);
+  if (samePayout(rows[0], p)) return res.status(400).json({ error: 'Your fees are already paid there.' });
+  const out = await sendPayoutCode(req.user.id, req.body.via);
+  if (out.error) return res.status(out.status).json({ error: out.error });
+  res.json(out);
+});
+
+// PUT /api/hostels/:id/payout { the new details, via, code }: the MoMo number or bank account fees paid in the app go to.
+// The owner and every manager hear about it.
 router.put('/:id/payout', requireUser(), idOk, staffOnly, managerOnly('change where fees are paid to'), async (req, res) => {
   const p = readPayout(req.body);
   if (p.error) return res.status(400).json({ error: p.error });
+  const bad = await badPayoutCode(req.user.id, req.body.via, req.body.code);
+  if (bad) return res.status(400).json({ error: bad });
   await query('update hostels set payout_kind = $2, payout_network = $3, payout_bank = $4, payout_number = $5 where id = $1', [
     req.params.id,
     p.kind,
@@ -1117,6 +1132,13 @@ router.put('/:id/payout', requireUser(), idOk, staffOnly, managerOnly('change wh
     p.bank,
     p.number,
   ]);
+  const { rows: people } = await query(
+    `select h.name as hostel, u.phone, u.email from hostel_staff s join users u on u.id = s.user_id join hostels h on h.id = s.hostel_id
+      where s.hostel_id = $1 and s.role = 'manager'
+     union select name, owner_phone, null from hostels where id = $1 and owner_phone is not null`,
+    [req.params.id],
+  );
+  payoutNotice(people, 'fees at ' + people[0].hostel, p);
   res.json({ hostel: await load(req.params.id, req) });
 });
 
@@ -1423,6 +1445,7 @@ router.post('/:id/me/phone', requireUser(), idOk, staffOnly, async (req, res) =>
     name,
   ]);
   if (!rowCount) return res.status(409).json({ error: 'Another AGENTX account uses this number' });
+  await sendSms(req.user.phone || req.user.email, 'The phone number on your AGENTX account was changed. If this was not you, chat with us in Help.');
   const what = [name !== req.user.name ? 'name to ' + name : '', 'phone number to ' + phone.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1 $2 $3')]
     .filter(Boolean)
     .join(' and ');

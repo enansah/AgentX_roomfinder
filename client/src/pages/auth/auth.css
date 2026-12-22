@@ -151,12 +151,13 @@
   font-weight: 600;
   cursor: pointer;
 }
-.agree input {
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: var(--teal);
-  flex: 0 0 auto;
+
+.agree small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
 }
 
 /* phone input with the Ghana flag */

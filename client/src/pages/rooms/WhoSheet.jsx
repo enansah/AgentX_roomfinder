@@ -3,6 +3,7 @@ import StepSheet, { OtpBoxes } from '../../components/StepSheet.jsx';
 import PhoneField from '../../components/PhoneField.jsx';
 import LegalBox from '../../components/LegalBox.jsx';
 import Icon from '../../components/Icon.jsx';
+import KeepBox from '../../components/KeepBox.jsx';
 import GoogleBtn from '../../components/GoogleBtn.jsx';
 import { api } from '../../lib/api.js';
 import { loginOk } from '../../lib/phone.js';
@@ -23,6 +24,7 @@ export default function WhoSheet({ onDone, onClose, title = 'Tell landlords who 
   const [sent, setSent] = useState({ via: '', to: '', other: null }); // how the code went, where, and the other way to try
   const [back, setBack] = useState(false); // the number already has an AGENTX account
   const [signIn, setSignIn] = useState(false); // "Already have an account?": just the number, then the code
+  const [keep, setKeep] = useState(true); // Keep me signed in (signing in only)
   const [legal, setLegal] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -51,7 +53,7 @@ export default function WhoSheet({ onDone, onClose, title = 'Tell landlords who 
     if (!signIn && !agreed) return setError('Tick the box to agree to the terms.');
     setBusy(true);
     try {
-      const body = signIn ? { credential, side: 'homes' } : { credential, purpose: 'signup', role: 'tenant', name, agreed: true };
+      const body = signIn ? { credential, side: 'homes', keep } : { credential, purpose: 'signup', role: 'tenant', name, agreed: true };
       const d = await api('/auth/google', { method: 'POST', body });
       rememberTenant(d.user);
       setUser(d.user);
@@ -97,7 +99,7 @@ export default function WhoSheet({ onDone, onClose, title = 'Tell landlords who 
         setStep(1);
       } else {
         const body = back
-          ? { login: phone, via: via || undefined, code, purpose: 'signin' }
+          ? { login: phone, via: via || undefined, code, purpose: 'signin', keep }
           : { login: phone, code, purpose: 'signup', role: 'tenant', name, agreed: true };
         const d = await api('/auth/verify', { method: 'POST', body });
         rememberTenant(d.user);
@@ -134,6 +136,7 @@ export default function WhoSheet({ onDone, onClose, title = 'Tell landlords who 
           <h2 className="ij-h">Welcome back</h2>
           <p className="ij-p">Sign in with the phone number or email on your AGENTX account. No password needed.</p>
           <PhoneField label="Phone number or email" value={phone} onChange={setPhone} hint="" world email />
+          <KeepBox on={keep} set={setKeep} />
           <GoogleBtn onToken={google} busy={busy} />
           <p className="who-switch">
             New to AGENTX?{' '}
@@ -201,6 +204,8 @@ export default function WhoSheet({ onDone, onClose, title = 'Tell landlords who 
               Try a different way
             </button>
           )}
+          {/* signing up with a number that has an account: this is their sign-in, so the box is here */}
+          {back && !signIn && <KeepBox on={keep} set={setKeep} />}
         </div>
       )}
     </StepSheet>

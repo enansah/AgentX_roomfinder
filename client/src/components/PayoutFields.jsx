@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Icon from './Icon.jsx';
+import CodeField from './CodeField.jsx';
 import { typePhone } from '../lib/phone.js';
 import { NETWORKS, BANKS, markFor, logoFor } from '../lib/payout.js';
 
@@ -30,6 +31,26 @@ export const payoutStart = (payout, phone, networkFor) => ({
 });
 // what to send to the server
 export const payoutBody = (v) => (v.kind === 'bank' ? { kind: 'bank', bank: v.bank, number: v.acct } : { kind: 'momo', network: v.network, number: v.phone });
+
+// the code before the change is saved (step: lib/usePayoutCode.js)
+export function PayoutCode({ step, onError }) {
+  const { sent } = step;
+  const ask = (way) => (onError(''), step.ask(way).catch((e) => onError(e.message)));
+  return (
+    <>
+      <p className="muted">To keep your money safe, we check it's you before changing where it goes.</p>
+      <CodeField
+        phone={sent.to}
+        via={sent.via}
+        value={step.code}
+        onChange={step.setCode}
+        onResend={() => ask()}
+        onOther={sent.other ? () => ask(sent.other) : null}
+        devCode={sent.devCode}
+      />
+    </>
+  );
+}
 
 // Where money is paid to: MoMo (network + number) or bank (bank + account number); used for rent and hostel fees
 export default function PayoutFields({ v, set }) {

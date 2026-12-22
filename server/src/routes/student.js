@@ -5,7 +5,8 @@ import { sendCode, checkCode } from '../lib/codes.js';
 import { loginOf, codeTarget, codeReply } from '../lib/login.js';
 import { checkGoogle } from '../lib/google.js';
 import { sendSms } from '../lib/sms.js';
-import { currentStudent, endStudent, requireStudent, startStudent } from '../lib/studentSession.js';
+import { dropPushOf } from '../lib/push.js';
+import { currentStudent, endAllStudent, endStudent, requireStudent, startStudent } from '../lib/studentSession.js';
 import { moveStudentLogin } from '../lib/studentLogins.js';
 import { hostelSubaccount, momoOf, otpLeft, refresh, startPayment, submitOtp } from '../lib/payments.js';
 
@@ -542,6 +543,14 @@ router.post('/issues', requireStudent(), async (req, res) => {
 // POST /api/student/logout: sign out on this device
 router.post('/logout', async (req, res) => {
   await endStudent(req, res);
+  res.json({ ok: true });
+});
+
+// POST /api/student/logout-all: sign out on every device; a lost phone gets no more alerts either
+router.post('/logout-all', requireStudent(true), async (req, res) => {
+  await endAllStudent(req.student.phone, res);
+  const { rows } = await query('select id from hostel_students where phone = $1', [req.student.phone]);
+  for (const s of rows) await dropPushOf('student', s.id);
   res.json({ ok: true });
 });
 

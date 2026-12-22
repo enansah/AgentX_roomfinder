@@ -199,8 +199,20 @@
 :root[data-theme='dark'] .so-all {
   border: 1px solid #21292c;
 }
+:root[data-theme='dark'] .agree input,
 :root[data-theme='dark'] .so-all input {
-  accent-color: var(--teal, #5cadc6);
+  border: 2px solid #647179;
+  background: center / 14px no-repeat;
+}
+:root[data-theme='dark'] .agree input:checked,
+:root[data-theme='dark'] .so-all input:checked {
+  border-color: var(--teal, #0e6e8c);
+  background-color: var(--teal, #0e6e8c);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}
+:root[data-theme='dark'] .agree input:focus-visible,
+:root[data-theme='dark'] .so-all input:focus-visible {
+  outline: 2px solid var(--teal, #5cadc6);
 }
 :root[data-theme='dark'] .so-all small {
   color: #8f9da5;
@@ -802,8 +814,8 @@
 :root[data-theme='dark'] .agree {
   border: 1.5px solid #21292c;
 }
-:root[data-theme='dark'] .agree input {
-  accent-color: #5cadc6;
+:root[data-theme='dark'] .agree small {
+  color: #8f9da5;
 }
 :root[data-theme='dark'] .phone-flag {
   border: 1.5px solid #21292c;

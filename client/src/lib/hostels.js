@@ -269,11 +269,13 @@ export const hsToText = (to) => {
   return (bs.length === 1 ? 'Block ' : 'Blocks ') + bs.join(', ');
 };
 
-// the student remembered on this phone: { sid, name, hostel, phone, keep, left }. keep = "Keep me signed in" was ticked
+// the student remembered on this phone: { sid, name, hostel, phone, keep, until, left }. keep = still signed in here;
+// until = when that ends (12 hours), when "Keep me signed in" was not ticked
 const ME = 'agx-hs-me';
 export const savedStudent = () => {
   try {
     const v = JSON.parse(localStorage.getItem(ME) || 'null');
+    if (v?.until && Date.now() > v.until) v.keep = false;
     return v && v.sid ? v : null;
   } catch {
     return null;

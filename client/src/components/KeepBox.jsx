@@ -1,0 +1,12 @@
+// "Keep me signed in", ticked from the start: 30 days from the last visit. Not ticked: signed out after 12 hours.
+export default function KeepBox({ on, set }) {
+  return (
+    <label className="agree keep">
+      <input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} />
+      <span>
+        Keep me signed in
+        <small>Untick it on a shared phone or computer. You are then signed out after 12 hours.</small>
+      </span>
+    </label>
+  );
+}

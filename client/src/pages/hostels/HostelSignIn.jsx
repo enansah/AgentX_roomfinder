@@ -4,6 +4,7 @@ import AuthCard from '../../components/AuthCard.jsx';
 import Icon from '../../components/Icon.jsx';
 import PhoneField from '../../components/PhoneField.jsx';
 import CodeField from '../../components/CodeField.jsx';
+import KeepBox from '../../components/KeepBox.jsx';
 import GoogleBtn from '../../components/GoogleBtn.jsx';
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../lib/auth.jsx';
@@ -26,6 +27,7 @@ export default function HostelSignIn() {
   const [sent, setSent] = useState({ via: '', to: '', other: null }); // how the code went, where, and the other way to try
   const [code, setCode] = useState('');
   const [devCode, setDevCode] = useState('');
+  const [keep, setKeep] = useState(true); // Keep me signed in
   const [mine, setMine] = useState([]);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -70,7 +72,7 @@ export default function HostelSignIn() {
       setBusy(false);
     }
   };
-  const google = (credential) => run(async () => signedIn(await api('/auth/google', { method: 'POST', body: { credential, side: 'hostels' } })));
+  const google = (credential) => run(async () => signedIn(await api('/auth/google', { method: 'POST', body: { credential, side: 'hostels', keep } })));
 
   // open one hostel's dashboard
   const enter = (h) => {
@@ -89,7 +91,7 @@ export default function HostelSignIn() {
         await sendCode();
         setStep(2);
       } else {
-        await signedIn(await api('/auth/verify', { method: 'POST', body: { login: phone, via: via || undefined, code, purpose: 'signin', side: 'hostels' } }));
+        await signedIn(await api('/auth/verify', { method: 'POST', body: { login: phone, via: via || undefined, code, purpose: 'signin', side: 'hostels', keep } }));
       }
     } catch (e) {
       if (step === 2) setCode('');
@@ -132,10 +134,12 @@ export default function HostelSignIn() {
             <span>Use the phone number or email of the hostel manager or a staff member. Porters sign in here with their own.</span>
           </div>
           <PhoneField value={phone} onChange={setPhone} autoFocus label="Phone number or email" world email hint="We send you a sign-in code." />
+          <KeepBox on={keep} set={setKeep} />
           <GoogleBtn onToken={google} busy={busy} />
         </>
       )}
       {step === 2 && (
+        <>
         <CodeField
           phone={sent.to}
           via={sent.via}
@@ -145,6 +149,9 @@ export default function HostelSignIn() {
           onOther={sent.other ? () => (setCode(''), setErr(''), sendCode(sent.other).catch((e) => setErr(e.message))) : null}
           devCode={devCode}
         />
+        {/* they came straight to the code (from Homes), so the box is here */}
+        {from?.phone && <KeepBox on={keep} set={setKeep} />}
+        </>
       )}
 
       {/* this number runs more than one hostel */}

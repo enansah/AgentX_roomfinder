@@ -144,6 +144,8 @@ export default function HostelWelcome() {
   const stu = known ? null : savedStudent();
   const contStudent = async () => {
     try {
+      // still signed in on this phone: straight to the dashboard, no code
+      if ((await api('/student/who')).signedIn) return nav('/hostels/student');
       const d = await api('/student/code', { method: 'POST', body: { mode: 'signin', phone: stu.phone } });
       say('We sent a 6-digit code to ' + typePhone(stu.phone) + '.');
       nav('/hostels/join', {

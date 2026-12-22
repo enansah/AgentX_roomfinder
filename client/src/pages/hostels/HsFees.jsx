@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import Icon from '../../components/Icon.jsx';
-import PayoutFields, { payoutBody, payoutStart } from '../../components/PayoutFields.jsx';
+import PayoutFields, { PayoutCode, payoutBody, payoutStart } from '../../components/PayoutFields.jsx';
 import { useAuth } from '../../lib/auth.jsx';
+import { usePayoutCode } from '../../lib/usePayoutCode.js';
 import { networkFor, payoutLine } from '../../lib/payout.js';
 import { money } from '../../lib/rooms.js';
 import { hsAgo, hsDue, hsInitials, hsOwed, hsRoomOf } from '../../lib/hostels.js';
@@ -29,6 +30,7 @@ export function FeesTab({ h, run, say, onOpen, onRecord }) {
   const [busy, setBusy] = useState(false);
   const editing = isMgr && (po || !h.payout);
   const v = po || payoutStart(h.payout, user.phone, networkFor);
+  const step = usePayoutCode((x) => run('/payout/code', 'POST', { ...payoutBody(v), ...x })); // a code before it is saved
   const rows = [...owing].sort((a, b) => hsOwed(b) - hsOwed(a));
 
   const act = async (fn) => {
@@ -44,8 +46,10 @@ export function FeesTab({ h, run, say, onOpen, onRecord }) {
   };
   const savePo = () =>
     act(async () => {
-      const d = await run('/payout', 'PUT', payoutBody(v));
+      if (!step.sent) return step.ask();
+      const d = await run('/payout', 'PUT', { ...payoutBody(v), ...step.body });
       setPo(null);
+      step.reset();
       say('Saved. Fees paid in the app now go to ' + payoutLine(d.hostel.payout) + '.');
     });
   const setParts = (n) =>
@@ -117,16 +121,16 @@ export function FeesTab({ h, run, say, onOpen, onRecord }) {
         )}
         {editing && (
           <>
-            <PayoutFields v={v} set={(o) => setPo({ ...v, ...o })} />
+            {step.sent ? <PayoutCode step={step} onError={setErr} /> : <PayoutFields v={v} set={(o) => setPo({ ...v, ...o })} />}
             {err && <span className="err">{err}</span>}
             <div className="hs-row">
-              {h.payout && (
-                <button className="btn ghost sm" onClick={() => (setPo(null), setErr(''))}>
+              {(h.payout || step.sent) && (
+                <button className="btn ghost sm" onClick={() => (step.sent ? step.reset() : setPo(null), setErr(''))}>
                   Cancel
                 </button>
               )}
               <button className="btn sm hs-btn" onClick={savePo} disabled={busy}>
-                Save
+                {busy ? 'Please wait…' : step.sent ? 'Save' : 'Send code'}
               </button>
             </div>
           </>

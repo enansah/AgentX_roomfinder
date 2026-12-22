@@ -10,6 +10,7 @@ import { removeFile } from '../lib/storage.js';
 import { dropVoice } from '../lib/voice.js';
 import { dropPushOf } from '../lib/push.js';
 import { readPayout } from '../lib/payout.js';
+import { badPayoutCode, payoutNotice, samePayout, sendPayoutCode } from '../lib/payoutCode.js';
 import { REGIONS, TYPES } from '../lib/roomRules.js';
 import { MAX_AREAS } from '../lib/roomAlerts.js';
 
@@ -98,6 +99,8 @@ router.post('/phone', async (req, res) => {
 
   const { rowCount } = await query('update users set phone = $1 where id = $2 and not exists (select 1 from users where phone = $1)', [phone, req.user.id]);
   if (!rowCount) return res.status(409).json({ error: 'Another AGENTX account uses this number.' });
+  // the old number (or the email) hears about it
+  await sendSms(req.user.phone || req.user.email, 'The phone number on your AGENTX account was changed. If this was not you, chat with us in Help.');
   res.json(await accountFor(req.user.id));
 });
 
@@ -157,10 +160,23 @@ router.delete('/google', async (req, res) => {
   res.json(await accountFor(req.user.id));
 });
 
-// PUT /api/account/payout: the MoMo number or bank account rent is paid to
+// POST /api/account/payout/code { the new details, via }: a code to the landlord before rent goes somewhere else
+router.post('/payout/code', async (req, res) => {
+  const p = readPayout(req.body);
+  if (p.error) return res.status(400).json({ error: p.error });
+  const { rows } = await query('select payout_kind, payout_network, payout_bank, payout_number from users where id = $1', [req.user.id]);
+  if (samePayout(rows[0], p)) return res.status(400).json({ error: 'Your rent is already paid there.' });
+  const out = await sendPayoutCode(req.user.id, req.body.via);
+  if (out.error) return res.status(out.status).json({ error: out.error });
+  res.json(out);
+});
+
+// PUT /api/account/payout { the new details, via, code }: the MoMo number or bank account rent is paid to
 router.put('/payout', async (req, res) => {
   const p = readPayout(req.body);
   if (p.error) return res.status(400).json({ error: p.error });
+  const bad = await badPayoutCode(req.user.id, req.body.via, req.body.code);
+  if (bad) return res.status(400).json({ error: bad });
   await query('update users set payout_kind = $1, payout_network = $2, payout_bank = $3, payout_number = $4, payout_name = null where id = $5', [
     p.kind,
     p.network,
@@ -168,6 +184,7 @@ router.put('/payout', async (req, res) => {
     p.number,
     req.user.id,
   ]);
+  payoutNotice([req.user], 'your rent', p);
   // the payment provider checks the name on the account once payments are connected
   res.json(await accountFor(req.user.id));
 });

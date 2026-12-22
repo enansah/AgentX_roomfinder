@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { query } from '../db.js';
-import { hash } from './session.js';
+import { hash, hoursFor } from './session.js';
 
 // students have no AGENTX account, so they get their own cookie and sessions table
 const COOKIE = 'agx_stu';
@@ -18,15 +18,21 @@ const readCookie = (req) => {
 };
 
 // sign a student in on this device; "keep me signed in" lasts 30 days from the last visit (90 at most),
-// otherwise until the browser closes (12 hours at most)
+// otherwise 12 hours, also when the browser is closed and opened again
 export async function startStudent(res, studentId, keep) {
   const token = crypto.randomBytes(32).toString('base64url');
   await query(
     `insert into hostel_student_sessions (token_hash, student_id, expires_at)
-     values ($1, $2, now() + ${keep ? 'make_interval(days => ' + KEEP_DAYS + ')' : "interval '12 hours'"})`,
-    [hash(token), studentId],
+     values ($1, $2, now() + make_interval(hours => $3))`,
+    [hash(token), studentId, hoursFor(keep)],
   );
-  res.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: isProd, path: '/', ...(keep ? { maxAge: KEEP_DAYS * 864e5 } : {}) });
+  res.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: isProd, path: '/', maxAge: hoursFor(keep) * 36e5 });
+}
+
+// sign out on every device: all sign-ins of this student's number, in any hostel
+export async function endAllStudent(phone, res) {
+  await query('delete from hostel_student_sessions where student_id in (select id from hostel_students where phone = $1)', [phone]);
+  res.clearCookie(COOKIE, { path: '/' });
 }
 
 // sign the student out on this device

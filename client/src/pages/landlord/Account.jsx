@@ -17,8 +17,9 @@ import { savedIds } from '../../lib/find.js';
 import { useToast } from '../../lib/toast.jsx';
 import { uploadFile } from '../../lib/upload.js';
 import { showPhone } from '../../lib/phone.js';
+import { usePayoutCode } from '../../lib/usePayoutCode.js';
 import { networkFor, payoutLine } from '../../lib/payout.js';
-import PayoutFields, { payoutBody, payoutStart } from '../../components/PayoutFields.jsx';
+import PayoutFields, { PayoutCode, payoutBody, payoutStart } from '../../components/PayoutFields.jsx';
 import { toHostels } from '../../lib/sides.js';
 import { useLiveOpen } from '../../lib/liveHours.js';
 
@@ -233,6 +234,10 @@ export default function Account() {
       <button className="btn ghost red acc-out" onClick={() => setAskOut(true)}>
         <Icon name="logout" /> Sign out
       </button>
+      {/* for a lost or stolen phone */}
+      <button className="btn ghost red sm sw-all" onClick={() => setAskOut('all')}>
+        <Icon name="logout" size={16} /> Sign out on all devices
+      </button>
 
       {/* settings pop-ups */}
       {sheet === 'profile' && (
@@ -290,7 +295,7 @@ export default function Account() {
       {legal && <LegalBox start={legal.start} who={legal.who} onClose={() => setLegal('')} />}
 
       {/* ask before signing out */}
-      {askOut && <SignOutAsk all onCancel={() => setAskOut(false)} onOk={out} />}
+      {askOut && <SignOutAsk all only={askOut === 'all'} onCancel={() => setAskOut(false)} onOk={out} />}
 
       {/* test alert */}
       {push && (
@@ -464,7 +469,7 @@ function ProfileSheet({ u, onClose, onSaved, onPhone, onEmail }) {
 }
 
 // "How you sign in" on its own, for the hostel profile: the email pop-up opens here; onPhone opens the page's own number editor
-export function SignInCard({ onPhone, say }) {
+export function SignInCard({ onPhone, onAll, say }) {
   const { user, setUser } = useAuth();
   const [mail, setMail] = useState(false);
   const saved = (d, msg) => {
@@ -474,7 +479,7 @@ export function SignInCard({ onPhone, say }) {
   };
   return (
     <>
-      <SignInWays u={user} onSaved={saved} onPhone={onPhone} onEmail={() => setMail(true)} />
+      <SignInWays u={user} onSaved={saved} onAll={onAll} onPhone={onPhone} onEmail={() => setMail(true)} />
       {mail && <PhoneSheet u={user} email onClose={() => setMail(false)} onSaved={saved} />}
     </>
   );
@@ -483,13 +488,13 @@ export function SignInCard({ onPhone, say }) {
 // "How you sign in" for a hostel student: the number is changed in Edit my details (onPhone) and always stays;
 // email and Google use the student's own routes. onDone(message) reloads their dashboard.
 // Also the marketers' card on the Partners site (base '/partners/me', phoneLabel 'MoMo number', no onPhone: the team changes it).
-export function StudentSignIn({ me, onPhone, onDone, base = '/student/me', phoneLabel }) {
+export function StudentSignIn({ me, onPhone, onAll, onDone, base = '/student/me', phoneLabel }) {
   const [mail, setMail] = useState(false);
   const u = { phone: me.phone, email: me.email, google: me.google };
   const saved = (d, msg) => (setMail(false), onDone(msg));
   return (
     <>
-      <SignInWays u={u} base={base} phoneLabel={phoneLabel} onSaved={saved} onPhone={onPhone} onEmail={() => setMail(true)} />
+      <SignInWays u={u} base={base} phoneLabel={phoneLabel} onSaved={saved} onAll={onAll} onPhone={onPhone} onEmail={() => setMail(true)} />
       {mail && <PhoneSheet u={u} base={base} email onClose={() => setMail(false)} onSaved={saved} />}
     </>
   );
@@ -497,7 +502,8 @@ export function StudentSignIn({ me, onPhone, onDone, base = '/student/me', phone
 
 // How you sign in: phone number, email and Google. Number and email are changed or removed in their own pop-up.
 // base: where the routes are (an account's, a student's or a marketer's); with no onPhone the number has no Change button
-function SignInWays({ u, onSaved, onPhone, onEmail, base = '/account', phoneLabel = 'Phone number' }) {
+// onAll: "Sign out on all devices" at the bottom (the Account page has it under Sign out instead)
+function SignInWays({ u, onSaved, onPhone, onEmail, onAll, base = '/account', phoneLabel = 'Phone number' }) {
   const say = useToast();
   const [busy, setBusy] = useState('');
   // remove one way, or link or unlink Google
@@ -549,6 +555,11 @@ function SignInWays({ u, onSaved, onPhone, onEmail, base = '/account', phoneLabe
         )}
       </div>
       {!u.google && <GoogleBtn or={false} text="continue_with" waitText="Linking your Google account" busy={!!busy} onToken={(credential) => call('google', 'POST', { credential }, 'Google linked.')} />}
+      {onAll && (
+        <button type="button" className="btn ghost red sm sw-all" onClick={onAll}>
+          <Icon name="logout" size={16} /> Sign out on all devices
+        </button>
+      )}
     </div>
   );
 }
@@ -646,9 +657,11 @@ function PhoneSheet({ u, onClose, onSaved, email = false, base = '/account' }) {
   );
 }
 
-// Where rent is paid to: MoMo (network + number) or bank (bank + account number); Your plan opens it too
+// Where rent is paid to: MoMo (network + number) or bank (bank + account number), then a code sent to the landlord; Your plan opens it too
 export function PayoutSheet({ u, payout, onClose, onSaved }) {
   const [v, setV] = useState(() => payoutStart(payout, u.phone, networkFor));
+  const step = usePayoutCode((x) => api('/account/payout/code', { method: 'POST', body: { ...payoutBody(v), ...x } }));
+  const { sent } = step;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -656,20 +669,29 @@ export function PayoutSheet({ u, payout, onClose, onSaved }) {
     setBusy(true);
     setError('');
     try {
+      if (!sent) return void (await step.ask());
       onSaved(
-        await api('/account/payout', { method: 'PUT', body: payoutBody(v) }),
+        await api('/account/payout', { method: 'PUT', body: { ...payoutBody(v), ...step.body } }),
         v.kind === 'bank' ? 'Saved. Rent paid in the app now goes to your bank account.' : 'Saved. Rent paid in the app now goes to this number.',
       );
     } catch (err) {
       setError(err.message);
+      if (sent) step.setCode('');
+    } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Sheet title={TITLES.payout} onClose={onClose} foot={<Foot error={error} busy={busy} onCancel={onClose} onSave={save} />}>
+    <Sheet title={TITLES.payout} onClose={onClose} foot={<Foot error={error} busy={busy} label={sent ? 'Save' : 'Send code'} onCancel={sent ? () => (step.reset(), setError('')) : onClose} onSave={save} />}>
+      {sent ? (
+        <PayoutCode step={step} onError={setError} />
+      ) : (
+        <>
       <p className="muted">When a tenant pays rent in the app, the money goes to this MoMo number or bank account. The name on it should be {u.name}.</p>
       <PayoutFields v={v} set={(o) => setV((x) => ({ ...x, ...o }))} />
+        </>
+      )}
     </Sheet>
   );
 }

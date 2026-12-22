@@ -21,7 +21,7 @@ export const MeAva = ({ me, cls = 'hs-ava' }) => (
 );
 
 // My profile: your card (photo, name, hostel), Edit my details, phone alerts and how AGENTX looks
-export function MeTab({ h, run, say, onEdit }) {
+export function MeTab({ h, run, say, onEdit, onAll }) {
   const [busy, setBusy] = useState(false);
   const me = h.me;
   const isMgr = h.role === 'manager';
@@ -144,7 +144,7 @@ export function MeTab({ h, run, say, onEdit }) {
 
       {/* how staff sign in: phone number (in Edit my details), email and Google */}
       <div className="hs-card hs-signin">
-        <SignInCard onPhone={onEdit} say={say} />
+        <SignInCard onPhone={onEdit} onAll={onAll} say={say} />
       </div>
 
       {/* phone alerts: new bed requests, fees paid in the app, plan reminders */}
