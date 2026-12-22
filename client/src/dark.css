@@ -2926,6 +2926,9 @@
 :root[data-theme='dark'] .wc-dots {
   background-image: radial-gradient(rgba(255, 255, 255, 0.18) 1px, transparent 1px);
 }
+:root[data-theme='dark'] .wc-what {
+  color: rgba(255, 255, 255, 0.92);
+}
 :root[data-theme='dark'] .wc-wait .pg-dots circle {
   fill: #141414;
 }

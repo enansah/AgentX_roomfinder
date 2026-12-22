@@ -734,6 +734,16 @@
   opacity: 1;
   animation: wcfly 1s cubic-bezier(0.65, 0, 0.2, 1) var(--hold, 0s) both;
 }
+/* what AGENTX is, close under the logo */
+.wc-what {
+  margin: -12px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+  color: rgba(255, 255, 255, 0.92);
+  animation: wcup 0.6s ease-out calc(0.6s + var(--hold, 0s)) both;
+}
 /* a fresh open: the logo waits in the middle with the loading dots under it, then moves up and the rest follows */
 .wchoose.hold {
   --hold: 3s;
@@ -912,12 +922,16 @@
   .wc-logo {
     font-size: 32px;
   }
+  .wc-what {
+    font-size: 16px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .wchoose,
   .wchoose::before,
   .wc-logo,
   .wc-logo.go,
+  .wc-what,
   .wc-head,
   .wc-card,
   .wc-foot {

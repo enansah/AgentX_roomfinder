@@ -51,6 +51,8 @@ export default function Choose({ onPick }) {
         <span className="wc-logo" ref={logo}>
           <Logo />
         </span>
+        {/* what AGENTX is, for people who come from a search */}
+        <p className="wc-what">Rooms and hostels in Ghana, straight from the owners. No agents.</p>
         <div className="wc-head">
           <h1>What are you looking for?</h1>
           <p>Pick one to start. You can switch any time.</p>
