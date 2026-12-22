@@ -15,8 +15,10 @@ def rounded(im, r):
     return im
 
 big = rounded(src, int(1024 * 0.22))
-for n, s in [('icon-512.png', 512), ('icon-192.png', 192), ('favicon-32.png', 32)]:
+for n, s in [('icon-512.png', 512), ('icon-192.png', 192), ('favicon-96.png', 96), ('favicon-32.png', 32)]:
     big.resize((s, s), Image.LANCZOS).save(out + n)
+# the backup browser icon at /favicon.ico
+big.resize((48, 48), Image.LANCZOS).save('client/public/favicon.ico', sizes=[(16, 16), (32, 32), (48, 48)])
 # full squares: phones and iPhones cut their own shape
 src.resize((512, 512), Image.LANCZOS).save(out + 'icon-maskable-512.png')
 src.convert('RGB').resize((180, 180), Image.LANCZOS).save(out + 'apple-touch-icon.png')

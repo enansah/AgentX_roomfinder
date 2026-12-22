@@ -114,6 +114,15 @@ export async function pageMeta(host, pathname) {
   return { ...base, url: SITE + '/', noindex: true };
 }
 
+// the site's name for Google's results (read from the home page only)
+const SITE_NAME = `<script type="application/ld+json">${JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: NAME,
+  alternateName: ['AgentX', new URL(SITE).hostname],
+  url: SITE + '/',
+})}</script>`;
+
 // the tags that go between <!-- seo --> and <!-- /seo --> in index.html
 export function tags(m) {
   const t = esc(m.title);
@@ -136,6 +145,7 @@ export function tags(m) {
     `<meta name="twitter:title" content="${t}" />`,
     `<meta name="twitter:description" content="${d}" />`,
     `<meta name="twitter:image" content="${esc(m.image)}" />`,
+    ...(m.url === SITE + '/' && !m.noindex ? [SITE_NAME] : []),
   ].join('\n    ');
 }
 

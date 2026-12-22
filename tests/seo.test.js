@@ -29,6 +29,11 @@ describe('page text for search engines', () => {
     expect(t).toContain('Single room in &lt;b&gt;Kotei&lt;/b&gt;');
     expect(t).not.toContain('<b>');
   });
+  it("only the home page tells Google the site's name", async () => {
+    const name = async (p) => (await request(app).get(p)).text.match(/<script type="application\/ld\+json">(.*?)<\/script>/)?.[1];
+    expect(JSON.parse(await name('/')).name).toBe('AGENTX');
+    for (const p of ['/hostels', '/landlord']) expect(await name(p)).toBeUndefined();
+  });
   it('private pages and missing rooms carry none', async () => {
     for (const p of ['/landlord', '/rent', '/staff', '/rooms/8']) expect(await root(p)).toMatch(/^<\/div>/);
   });
