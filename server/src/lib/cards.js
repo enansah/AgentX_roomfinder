@@ -5,7 +5,7 @@ import { netBill, semKey } from './hostelPlan.js';
 import { APP_URL, cedis, dayText } from './rent.js';
 import { sendSms } from './sms.js';
 import { sendPush } from './push.js';
-import { chargeOf, failPayment, hasKey, paidInFull, paymentsOn, provider, reasonOf, refresh, settle } from './payments.js';
+import { chargeOf, failPayment, hasKey, paidAfterAll, paidInFull, paymentsOn, provider, reasonOf, refresh, refused, settle } from './payments.js';
 
 // Cards that renew a plan by themselves (landlords monthly, hostels each semester).
 // The payer types the card on the provider's own page and pays once; the provider then gives us a code we can charge again.
@@ -55,6 +55,7 @@ export async function saveCard(p, data) {
   const { rows } = await query("update payments set card_saved = true, phone = $2 where ref = $1 and not card_saved returning id", [p.ref, String(a.last4 || '')]);
   if (!rows.length) return;
   const who = p.hostel_id ? 'hostel_id' : 'user_id';
+  const { rows: old } = await query(`select auth_code from saved_cards where ${who} = $1`, [p.hostel_id || p.user_id]);
   await query(
     `insert into saved_cards (${who}, auth_code, email, brand, last4, exp_month, exp_year, added_by) values ($1, $2, $3, $4, $5, $6, $7, $8)
      on conflict (${who}) do update set added_by = excluded.added_by, auth_code = excluded.auth_code, email = excluded.email, brand = excluded.brand, last4 = excluded.last4,
@@ -70,6 +71,7 @@ export async function saveCard(p, data) {
       p.user_id,
     ],
   );
+  forget(old.filter((c) => c.auth_code !== a.authorization_code)); // a changed card: the provider forgets the old one
 }
 
 const COL = { user: 'user_id', hostel: 'hostel_id' };
@@ -147,7 +149,7 @@ export async function tellRenewed(p) {
   const c = await cardFor(p);
   if (!c) return;
   await query('update saved_cards set fail = null where id = $1', [c.id]);
-  const until = p.hostel_id ? 'Your plan for this semester is paid.' : `Your plan is paid until ${dayText(planOf(c.joined, c.plan_paid_until).paidTo)}.`;
+  const until = p.hostel_id ? (p.left ? `${cedis(p.left)} is left to pay for this semester.` : p.kept ? 'It comes off your next bill.' : 'Your plan for this semester is paid.') : `Your plan is paid until ${dayText(planOf(c.joined, c.plan_paid_until).paidTo)}.`;
   await tell(c, 'Plan renewed', `Your ${cardName(c)} was charged ${cedis(p.total)}. ${until} Ref ${p.ref}.`);
 }
 
@@ -161,6 +163,12 @@ async function tellFailed(p, why) {
   await tell(c, 'Card payment failed', `Your ${cardName(c)} did not pay ${cedis(p.total)}${why === 'low' ? ' (not enough money)' : ''}. ${again} You can pay by MoMo or change the card in ${c.hostel_id ? 'Plan' : 'Your plan'}.`);
 }
 
+// our own key or account has a problem: no card is charged for a few hours, instead of failing every 15 minutes
+const HOLD_MS = 6 * 3600e3;
+let holdUntil = 0;
+// a try that never reached the card doesn't count
+const giveBack = (id) => query('update saved_cards set tries = greatest(tries - 1, 0) where id = $1', [id]);
+
 // charge one card for what is due
 async function renew(c) {
   const d = dueOf(c);
@@ -168,11 +176,14 @@ async function renew(c) {
   const tries = c.try_key === d.key ? c.tries : 0;
   const from = tries ? new Date(c.try_from) : d.due; // later tries count from the day of the first one
   const now = Date.now();
-  if (tries >= TRY_DAYS.length || now < from.getTime() + TRY_DAYS[tries] * DAY || (d.end && now >= d.end.getTime())) return null;
+  if (now < holdUntil || tries >= TRY_DAYS.length || now < from.getTime() + TRY_DAYS[tries] * DAY || (d.end && now >= d.end.getTime())) return null;
   // they are paying by hand right now: wait for that
   const own = c.hostel_id ? 'hostel_id' : 'user_id';
   const { rows: busy } = await query(`select 1 from payments where ${own} = $1 and purpose = $2 and status = 'pending' and not auto and created_at > now() - interval '30 minutes' limit 1`, [c[own], d.purpose]);
   if (busy.length) return null;
+  // an earlier try failed: make sure its money really didn't come in before charging again
+  const { rows: past } = await query(`select * from payments where ${own} = $1 and auto and renew_key = $2 and status = 'failed' and fail_reason is distinct from 'cancelled' order by id desc limit 1`, [c[own], d.key]);
+  if (past[0] && (await paidAfterAll(past[0]))) return 'paid';
 
   const ref = newRef();
   let p;
@@ -214,13 +225,14 @@ async function renew(c) {
     return 'waiting';
   }
   // our own key or account is the problem, not the card: don't count the try or bother the payer
-  if (!out.status && !out.data && /key|merchant|business/i.test(out.message || '')) {
-    console.error(`[card] ${ref} not charged: ${out.message}`);
+  if (refused(out) && !out.data && (out.http === 401 || /key|merchant|business/i.test(out.message))) {
+    holdUntil = Date.now() + HOLD_MS;
+    console.error(`[card] ${ref} not charged, renewals wait 6 hours: ${out.message}`);
     await failPayment(ref, 'error');
-    await query('update saved_cards set tries = greatest(tries - 1, 0) where id = $1', [c.id]);
+    await giveBack(c.id);
     return null;
   }
-  if (out.status && out.data?.status !== 'failed') return 'waiting';
+  if (!refused(out)) return 'waiting'; // still going, or no clear answer: checked on the next runs
   const why = reasonOf(out.data?.gateway_response || out.message);
   await failPayment(ref, why);
   await tellFailed(p, why);
@@ -244,7 +256,9 @@ export async function runRenewals() {
     const { rows: open } = await query("select * from payments where auto and status = 'pending' order by id");
     for (const p of open) {
       const now = await refresh(p).catch((e) => (console.error(`[card] ${p.ref}:`, e.message), p));
-      if (now.status === 'failed') await tellFailed(now, now.fail_reason).catch((e) => console.error(e));
+      if (now.status !== 'failed') continue;
+      if (now.fail_reason === 'error') await giveBack((await cardFor(now))?.id || 0);
+      else await tellFailed(now, now.fail_reason).catch((e) => console.error(e));
     }
     const { rows } = await query(CARDS + ` where c.auto_on and ${MINE} order by c.id`);
     for (const c of rows) {

@@ -12,7 +12,7 @@ vi.mock('../server/src/lib/sms.js', () => ({ sendSms }));
 vi.mock('../server/src/lib/push.js', () => ({ sendPush: vi.fn(async () => {}), pushHostelStaff: vi.fn(async () => {}), hostelSender: vi.fn(async () => null), fromHostel: () => undefined }));
 
 const { runRenewals, saveCard } = await import('../server/src/lib/cards.js');
-const { netBill } = await import('../server/src/lib/hostelPlan.js');
+const { netBill, coverBill } = await import('../server/src/lib/hostelPlan.js');
 const DAY = 864e5;
 
 // one landlord whose paid time ended a minute ago, with a saved card
@@ -76,6 +76,23 @@ describe('card renewals', () => {
     expect(texts()).toMatch(/Your bank wants you to approve/);
   });
 
+  it('does not call an error page a no, and does not charge again while it is unsure', async () => {
+    fetch.mockImplementation(async (url, o) => (sent.push({ url: String(url), body: o?.body && JSON.parse(o.body) }), { ok: false, status: 502, json: async () => { throw new Error('html'); } }));
+    expect((await runRenewals()).waiting).toBe(1);
+    expect(pays[0].status).toBe('pending');
+    expect(texts()).toBe('');
+    await runRenewals();
+    expect(charges()).toHaveLength(1);
+  });
+
+  it('asks about the failed try first, and adds its money instead of charging again', async () => {
+    db.on(/select \* from payments where user_id = \$1 and auto/, () => [{ ...pays[0], ref: 'AGXP-OLD', total: 49.96, purpose: 'plan' }]);
+    pays.push({ id: 1, ref: 'AGXP-OLD', status: 'failed', renew_key: 'old' });
+    expect((await runRenewals()).paid).toBe(1);
+    expect(charges()).toHaveLength(0);
+    expect(sent[0].url).toMatch(/verify\/AGXP-OLD/);
+  });
+
   it('waits when a payment by hand is going on', async () => {
     db.on(/status = 'pending' and not auto/, () => [{ ok: 1 }]);
     await runRenewals();
@@ -111,5 +128,17 @@ describe('a hostel card saved before any bill', () => {
     expect((await runRenewals()).paid).toBe(1);
     expect(charges()[0].body.amount).toBe(714);
     expect(db.seen.find((q) => /insert into payments/.test(q.sql)).params.at(-1)).toBe(1);
+  });
+});
+
+describe('money towards a hostel bill', () => {
+  const h = { plan: 'pro', bill: '16.00', plan_credit: '8.00', trial: false, sem_year: 2026, sem_no: 2 };
+  const cover = (x) => (db.on(/for update/, () => [{ ...h, ...x }]), coverBill(db, 5));
+  it('pays the bill only when it covers it all', async () => {
+    expect(await cover({})).toMatchObject({ paid: false, left: 8 });
+    expect(db.seen.some((q) => /set bill = null/.test(q.sql))).toBe(false);
+    expect(await cover({ plan_credit: '16.00' })).toMatchObject({ paid: true, left: 0 });
+    expect(db.seen.find((q) => /set bill = null/.test(q.sql)).params[1]).toBe('20262');
+    expect(await cover({ bill: null })).toMatchObject({ paid: false, left: 0 });
   });
 });

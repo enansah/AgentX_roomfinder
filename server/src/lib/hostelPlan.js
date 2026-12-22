@@ -29,6 +29,16 @@ export function netBill(bill, credit) {
   const off = Math.max(0, Math.min(Number(credit || 0), Number(bill) - 1));
   return { amount: Math.round((Number(bill) - off) * 100) / 100, credit: off };
 }
+// when the money a hostel already paid (plan_credit) covers its whole bill, the bill is paid and the rest is kept.
+// Call it inside a transaction, after adding money or changing the bill. Returns { h, paid, left }: left is what is still to pay
+export async function coverBill(db, id) {
+  const { rows } = await db.query('select plan, bill, plan_credit, trial, sem_year, sem_no from hostels where id = $1 for update', [id]);
+  const h = rows[0];
+  if (!h || h.bill == null) return { h, paid: false, left: 0 };
+  if (Number(h.plan_credit) < Number(h.bill)) return { h, paid: false, left: netBill(h.bill, h.plan_credit).amount };
+  await db.query('update hostels set bill = null, plan_credit = plan_credit - bill, sem_paid = sem_paid || jsonb_build_object($2::text, plan) where id = $1', [id, String(semKey(h))]);
+  return { h, paid: true, left: 0 };
+}
 // paid tools pause while this semester's bill is unpaid
 export const paused = (h) => h.bill != null;
 

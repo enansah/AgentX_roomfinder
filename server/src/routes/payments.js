@@ -4,6 +4,7 @@ import { query } from '../db.js';
 import { requireUser } from '../lib/session.js';
 import { otpLeft, payoutDone, refresh, settlePaid, signedByProvider, submitOtp, transferReason } from '../lib/payments.js';
 import { planFor, smsLeft } from '../lib/plan.js';
+import { netBill } from '../lib/hostelPlan.js';
 
 const router = Router();
 const OLD = 3 * 60 * 1000; // a prompt nobody answers in 3 minutes: we keep checking with the network
@@ -43,6 +44,11 @@ router.get('/:ref', requireUser(), async (req, res) => {
   const status = p.status !== 'pending' ? p.status : otpLeft(p.ref) ? 'otp' : late ? 'checking' : 'pending';
   const out = { ref: p.ref, purpose: p.purpose, qty: p.qty, total: Number(p.total), status, reason: p.fail_reason };
   if (p.network === 'card') out.cardSaved = p.card_saved; // kept for renewals
+  // a hostel payment that did not finish a bill: what is left, or 0 when it waits for the next one
+  if (p.status === 'success' && p.kept && p.purpose !== 'hcard') {
+    const { rows } = await query('select bill, plan_credit from hostels where id = $1', [p.hostel_id]);
+    out.left = rows[0]?.bill == null ? 0 : netBill(rows[0].bill, rows[0].plan_credit).amount;
+  }
   if (p.purpose === 'rent') out.receipt = p.rent_ref; // the receipt in My rent, once paid
   if (p.status === 'success' && !['rent', 'credit', 'hbill', 'hpro', 'hsms', 'hcard'].includes(p.purpose)) {
     Object.assign(out, { plan: await planFor(req.user.id), sms: await smsLeft(req.user.id) });

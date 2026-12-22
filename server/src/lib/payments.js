@@ -5,6 +5,7 @@ import { cleanPhone } from './phone.js';
 import { newRef, cedis } from './rent.js';
 import { sendSms } from './sms.js';
 import { saveCard, tellRenewed } from './cards.js';
+import { coverBill, semKey } from './hostelPlan.js';
 import { hostelSender, pushHostelStaff, sendPush } from './push.js';
 
 // MoMo payments to AGENTX through the payment provider (Paystack).
@@ -44,8 +45,11 @@ export async function provider(path, body) {
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(15000),
   });
-  return res.json().catch(() => ({}));
+  return { ...(await res.json().catch(() => ({}))), http: res.status };
 }
+// the provider clearly said no. An error page, a busy answer or no answer is not a no: the money may have moved, so ask again later
+export const refused = (out) => out.data?.status === 'failed' || (out.status === false && !!out.message && !(out.http >= 500 || out.http === 429));
+const verify = (ref) => provider('/transaction/verify/' + encodeURIComponent(ref));
 
 // payments waiting for a one-time code (Telecel Cash can text one before the MoMo prompt).
 // Kept in memory like sign-in tries: fine for one server. Lost on a restart, so the payment then goes on as "checking".
@@ -124,9 +128,9 @@ export async function startPayment({
       mobile_money: { phone, provider: PROVIDER[network] },
       // rent: the landlord's subaccount gets the rest; AGENTX takes the charge and its fee, and pays the provider from it
       ...(subaccount ? { subaccount, transaction_charge: Math.round((charge + fee) * 100), bearer: 'account' } : {}),
-    });
+    }).catch((e) => (console.error(`no answer for ${ref}: ${e.message}`), {})); // the prompt may have been sent: the payment stays open and is checked
     const st = out.data?.status;
-    if (!out.status || st === 'failed') await failPayment(ref, reasonOf(out.data?.gateway_response || out.message));
+    if (refused(out)) await failPayment(ref, reasonOf(out.data?.gateway_response || out.message));
     else if (st === 'success' && paidInFull(rows[0], out.data)) await settle(ref);
     else if (st === 'send_otp') waitForOtp(ref);
   } else if (sim === 'otp') waitForOtp(ref);
@@ -152,6 +156,16 @@ export async function settlePaid(p, data) {
   await settle(p.ref);
 }
 
+// before charging again for a payment that failed: ask if its money came in after all (then it is added now).
+// Throws when the provider gives no clear answer, so nothing is charged on a guess
+export async function paidAfterAll(p) {
+  if (!KEY) return false;
+  const out = await verify(p.ref);
+  if (out.data?.status === 'success') return (await settlePaid(p, out.data), true);
+  if (!out.status && !refused(out)) throw new Error(`no clear answer about ${p.ref}`);
+  return false;
+}
+
 export async function settle(ref) {
   const db = await pool.connect();
   let tell = null;
@@ -160,7 +174,15 @@ export async function settle(ref) {
   let renewed = null;
   try {
     await db.query('begin');
-    const { rows } = await db.query("update payments set status = 'success', paid_at = coalesce(paid_at, now()) where ref = $1 returning *", [ref]);
+    // money for a renewal that was already charged again: it gets its own key, so it is still recorded
+    const { rows } = await db.query(
+      `update payments set status = 'success', paid_at = coalesce(paid_at, now()),
+         renew_key = case when auto and status = 'failed' and exists (
+           select 1 from payments o where o.id <> payments.id and o.auto and o.renew_key = payments.renew_key and o.status in ('pending', 'success')
+              and o.hostel_id is not distinct from payments.hostel_id and (payments.hostel_id is not null or o.user_id = payments.user_id)) then renew_key || '-' || ref else renew_key end
+        where ref = $1 returning *`,
+      [ref],
+    );
     const p = rows[0];
     if (p && !p.applied_at && p.purpose === 'fee' && p.student_id) {
       // a hostel fee: it goes on the student's payments for this semester, with the payment's reference
@@ -199,13 +221,24 @@ export async function settle(ref) {
           tell = p;
         }
       } else if (p.purpose === 'hbill' || p.purpose === 'hpro' || p.purpose === 'hsms' || p.purpose === 'hcard') {
-        // a hostel's plan: the semester bill is paid (paid tools work again), Pro starts now, SMS are added,
-        // or a card was saved before any bill (what they paid comes off the next one)
-        if (p.purpose === 'hbill') await db.query('update hostels set bill = null, plan_credit = greatest(plan_credit - $2, 0) where id = $1', [p.hostel_id, p.credit || 0]);
-        else if (p.purpose === 'hcard') await db.query('update hostels set plan_credit = plan_credit + $2 where id = $1', [p.hostel_id, p.amount]);
-        else if (p.purpose === 'hpro') await db.query("update hostels set plan = 'pro', plan_next = null where id = $1", [p.hostel_id]);
-        else await db.query('update hostels set sms_extra = sms_extra + $2 where id = $1', [p.hostel_id, p.qty]);
+        // a hostel's plan: SMS are added, Pro starts now, or the money goes towards the semester bill (paid tools work again once it is covered)
         plan = p;
+        if (p.purpose === 'hsms') await db.query('update hostels set sms_extra = sms_extra + $2 where id = $1', [p.hostel_id, p.qty]);
+        else {
+          const { rows: hr } = await db.query('select plan, bill, trial, sem_year, sem_no from hostels where id = $1 for update', [p.hostel_id]);
+          const h = hr[0];
+          if (h && p.purpose === 'hpro' && h.plan !== 'pro' && !h.trial && h.bill == null && Number(p.qty) === semKey(h))
+            await db.query("update hostels set plan = 'pro', plan_next = null, sem_paid = sem_paid || jsonb_build_object($2::text, 'pro') where id = $1", [p.hostel_id, String(p.qty)]);
+          else if (h) {
+            // never lost: paid twice, paid late or less than the bill now, it stays as credit for this bill or the next one
+            await db.query('update hostels set plan_credit = plan_credit + $2 where id = $1', [p.hostel_id, p.amount]);
+            const { paid, left } = await coverBill(db, p.hostel_id);
+            p.left = left;
+            p.kept = !paid;
+            if (p.kept) await db.query('update payments set kept = true where id = $1', [p.id]);
+            else if (p.purpose === 'hbill') await db.query('update payments set qty = $2 where id = $1', [p.id, semKey(h)]);
+          }
+        }
       } else if (p.purpose === 'credit') {
         // old call credit (phone calls were removed): nothing to add, so it never turns into SMS
       } else {
@@ -234,7 +267,7 @@ export async function settle(ref) {
 async function planReceipt(p) {
   const { rows } = await query('select h.name, h.semester, coalesce(u.phone, u.email) as payer from hostels h left join users u on u.id = $2 where h.id = $1', [p.hostel_id, p.user_id]);
   if (!rows[0]) return;
-  const what = p.purpose === 'hcard' ? 'saving a card. It comes off your next bill' : p.purpose === 'hsms' ? p.qty + ' SMS' : p.purpose === 'hpro' ? 'Pro for ' + rows[0].semester : 'your plan for ' + rows[0].semester;
+  const what = p.purpose === 'hcard' ? 'saving a card. It comes off your next bill' : p.kept ? `your plan. ${p.left ? cedis(p.left) + ' is left to pay for ' + rows[0].semester : 'It comes off your next bill'}` : p.purpose === 'hsms' ? p.qty + ' SMS' : p.purpose === 'hpro' ? 'Pro for ' + rows[0].semester : 'your plan for ' + rows[0].semester;
   await sendSms(p.network === 'card' ? rows[0].payer : p.phone, `AGENTX: ${rows[0].name} paid ${cedis(Number(p.total))} for ${what}. Ref ${p.ref}. Thank you.`);
 }
 
@@ -317,14 +350,15 @@ export async function refresh(p) {
   if (w && w.until > Date.now()) return p; // waiting for the payer's code: nothing to ask yet
   if (w) (otpWait.delete(p.ref), await failPayment(p.ref, 'timeout'));
   else if (KEY) {
-    const out = await provider('/transaction/verify/' + encodeURIComponent(p.ref));
+    const out = await verify(p.ref);
     const st = out.data?.status;
     // a card page not finished yet says "abandoned" (and a charge that never arrived is "not found"): give it time first
     const age = Date.now() - new Date(p.created_at).getTime();
     const wait = p.network === 'card' && age < (p.auto ? (p.auth_url ? 48 : 1) : 1) * 36e5;
     if (st === 'success') await settlePaid(p, out.data);
     else if (wait && st !== 'failed') return p;
-    else if (p.network === 'card' && !out.status && /not found/i.test(out.message || '')) await failPayment(p.ref, 'timeout');
+    // the provider never got it (a MoMo prompt is given 10 minutes): 'error' is not the card's fault, so a renewal is tried again
+    else if ((p.network === 'card' || age > 6e5) && refused(out) && /not found/i.test(out.message)) await failPayment(p.ref, p.auto ? 'error' : 'timeout');
     else if (st === 'failed' || st === 'abandoned' || st === 'reversed') await failPayment(p.ref, reasonOf(out.data?.gateway_response || st));
   } else if (!LIVE && Date.now() - new Date(p.created_at).getTime() > 3000) {
     if (!p.sim)
@@ -399,9 +433,10 @@ export async function sendMomo({ name, phone, network, amount, ref, reason }) {
   });
   const recipient = rec.data?.recipient_code;
   if (!recipient) return { status: 'failed', reason: rec.message || 'The MoMo number was not accepted.' };
-  const out = await provider('/transfer', { source: 'balance', amount: Math.round(amount * 100), recipient, reference: ref, reason });
+  const out = await provider('/transfer', { source: 'balance', amount: Math.round(amount * 100), recipient, reference: ref, reason }).catch(() => ({}));
   const st = out.data?.status;
-  if (!out.status || st === 'failed' || st === 'reversed') return { status: 'failed', reason: out.message || 'The transfer did not go through.' };
+  // no clear answer: it may have been sent, so it stays pending and the payout check asks (never paid twice)
+  if (refused(out) || st === 'reversed') return { status: 'failed', reason: out.message || 'The transfer did not go through.' };
   return { status: st === 'success' ? 'success' : 'pending', transfer: out.data?.transfer_code };
 }
 
@@ -440,15 +475,17 @@ export async function checkPayouts({ soon = false } = {}) {
   if (!KEY || (soon && Date.now() - lastCheck < 60 * 1000)) return 0;
   lastCheck = Date.now();
   const { rows } = await query(
-    `(select ref from marketer_payouts where status = 'pending' and created_at < now() - interval '2 minutes'
-      union all select ref from staff_payouts where status = 'pending' and created_at < now() - interval '2 minutes')
+    `(select ref, created_at < now() - interval '1 hour' as old from marketer_payouts where status = 'pending' and created_at < now() - interval '2 minutes'
+      union all select ref, created_at < now() - interval '1 hour' from staff_payouts where status = 'pending' and created_at < now() - interval '2 minutes')
      limit 30`,
   );
   let n = 0;
-  for (const { ref } of rows) {
+  for (const { ref, old } of rows) {
     const out = await provider('/transfer/verify/' + encodeURIComponent(ref)).catch(() => null);
     const st = out?.data?.status;
     if (st in TRANSFER_END) n += await payoutDone(ref, TRANSFER_END[st], transferReason(out.data, st));
+    // the provider never got it: owed again
+    else if (old && out && refused(out) && /not found/i.test(out.message)) n += await payoutDone(ref, false, 'The transfer was not sent.');
   }
   return n;
 }

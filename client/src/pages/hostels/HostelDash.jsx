@@ -21,7 +21,7 @@ import { PhotosTab } from './HsPhotos.jsx';
 import { StaffTab } from './HsStaff.jsx';
 import { RecordCard, SemesterTab } from './HsSemester.jsx';
 import { EditMe, MeAva, MeTab } from './HsProfile.jsx';
-import { HsBuySheet, PlanTab } from './HsPlan.jsx';
+import { HsBuySheet, PlanTab, leftText } from './HsPlan.jsx';
 import { SemesterSheet } from './SemesterFields.jsx';
 import AutoPayCard from '../../components/AutoPayCard.jsx';
 import { cardBack, CardResult } from '../../components/RenewCard.jsx';
@@ -928,7 +928,7 @@ function Dash() {
           back={card}
           btn="hs-btn"
           text={(p) =>
-            (p.purpose === 'hcard' ? (p.cardSaved ? 'Card saved. ' : '') + money(1) + ' comes off your next bill.' : 'Plan paid. Everything is back on.') +
+            (p.purpose === 'hcard' ? (p.cardSaved ? 'Card saved. ' : '') + money(1) + ' comes off your next bill.' : p.left != null ? leftText(p.left) : 'Plan paid. Everything is back on.') +
             (p.cardSaved ? ' Your card pays each new semester from now on.' : '')
           }
           onPaid={() => run('').catch(() => {})}

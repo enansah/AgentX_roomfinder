@@ -69,7 +69,7 @@ export function PlanTab({ h, run, say, onPay, ask = 0 }) {
       };
   // what each payment was for; plan payments keep their semester as a number (20272 is 2027/28 · Semester 2)
   const semOf = (k) => Math.floor(k / 10) + '/' + String((Math.floor(k / 10) + 1) % 100).padStart(2, '0') + ' · Semester ' + (k % 10);
-  const what = (r) => (r.purpose === 'hsms' ? r.qty + ' SMS' : r.purpose === 'hcard' ? 'Card added' : (r.purpose === 'hpro' ? 'Move up to Pro · ' : 'Plan for ') + semOf(r.qty));
+  const what = (r) => (r.kept && r.purpose !== 'hcard' ? 'Towards your plan' : r.purpose === 'hsms' ? r.qty + ' SMS' : r.purpose === 'hcard' ? 'Card added' : (r.purpose === 'hpro' ? 'Move up to Pro · ' : 'Plan for ') + semOf(r.qty));
 
   return (
     <>
@@ -88,7 +88,7 @@ export function PlanTab({ h, run, say, onPay, ask = 0 }) {
               {HS_PLANS[h.plan].name} for {h.semester}: {money(pi.bill)}
             </b>
             <small>
-              {pi.credit > 0 && money(pi.credit) + ' you paid when adding a card is already taken off. '}
+              {pi.credit > 0 && money(pi.credit) + ' you already paid is taken off. '}
               Sending SMS, fees in the app and adding students are paused until it is paid. Your records are safe.
             </small>
           </span>
@@ -233,6 +233,9 @@ export function PlanTab({ h, run, say, onPay, ask = 0 }) {
   );
 }
 
+// a payment that did not finish a bill: say where the money went
+export const leftText = (left) => (left ? 'We got your payment. ' + money(left) + ' is left to pay for this semester.' : 'This was already paid, so the money comes off your next bill.');
+
 // Pay AGENTX by MoMo: more SMS, this semester's bill, or moving up to Pro. Choose, approve with the PIN, done.
 export function HsBuySheet({ h, kind, me, onClose, onPaid, say }) {
   const beds = bedsOf(h);
@@ -258,11 +261,13 @@ export function HsBuySheet({ h, kind, me, onClose, onPaid, say }) {
     kind === 'sms'
       ? 'Extra SMS are sold per bed, at GH₵0.05 each. You have ' + h.sms.left + ' left. Bought SMS never run out at the end of a semester.'
       : kind === 'bill'
-        ? P.name + ' for ' + h.semester + ': ' + beds + ' beds at ' + money(P.per) + ' each.' + (h.plan_info.credit ? ' ' + money(h.plan_info.credit) + ' you paid when adding a card is taken off.' : '') + ' Everything paused turns back on once it is paid.'
+        ? P.name + ' for ' + h.semester + ': ' + beds + ' beds at ' + money(P.per) + ' each.' + (h.plan_info.credit ? ' ' + money(h.plan_info.credit) + ' you already paid is taken off.' : '') + ' Everything paused turns back on once it is paid.'
         : 'Pro starts now. You pay the difference for ' + h.semester + ': ' + beds + ' beds at ' + money(HS_PLANS.pro.per - HS_PLANS.basic.per) + ' more each.';
   const label = kind === 'sms' ? cnt + ' SMS' : kind === 'bill' ? P.name + ' · ' + beds + ' beds' : 'Pro for this semester';
-  const okText = () =>
-    kind === 'sms'
+  const okText = (p) =>
+    p.left != null
+      ? leftText(p.left)
+      : kind === 'sms'
       ? cnt + ' SMS added. You now have ' + (h.sms.left + cnt) + ' SMS.'
       : kind === 'bill'
         ? 'Plan paid. Everything is back on.'
@@ -276,7 +281,7 @@ export function HsBuySheet({ h, kind, me, onClose, onPaid, say }) {
         const { payment: p } = await api('/payments/' + ref.current);
         if (p.status === 'success') {
           ref.current = null;
-          setPaid({ ref: p.ref, total: p.total, text: okText() });
+          setPaid({ ref: p.ref, total: p.total, text: okText(p) });
           setStep(3);
           onPaid();
         } else if (p.status === 'failed' || p.status === 'checking') {

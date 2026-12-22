@@ -14,7 +14,7 @@ import { readPayout } from '../lib/payout.js';
 import { badPayoutCode, payoutNotice, samePayout, sendPayoutCode } from '../lib/payoutCode.js';
 import { startPayment, momoOf, paymentsOn, SMS_PRICE } from '../lib/payments.js';
 import { cardOf, dropCard, renewHostel, setRenew, startCard } from '../lib/cards.js';
-import { CARD_FEE, HS_NAME, askCard, billFor, netBill, semKey, planState } from '../lib/hostelPlan.js';
+import { CARD_FEE, HS_NAME, askCard, billFor, coverBill, netBill, semKey, planState } from '../lib/hostelPlan.js';
 import { BAD_CODE, marketerFor, networkOf, porterState } from '../lib/marketers.js';
 import { APP_URL } from '../lib/rent.js';
 import { randomBytes } from 'node:crypto';
@@ -752,7 +752,7 @@ async function load(id, req) {
     receipts: isMgr
       ? (
           await query(
-            `select ref, purpose, qty, amount, charge, total, network, phone, paid_at from payments
+            `select ref, purpose, qty, amount, charge, total, network, phone, paid_at, kept from payments
               where hostel_id = $1 and purpose in ('hbill', 'hpro', 'hsms', 'hcard') and status = 'success' order by paid_at desc limit 12`,
             [id],
           )
@@ -1516,11 +1516,16 @@ router.post('/:id/plan', requireUser(), idOk, staffOnly, managerOnly('change the
     await query('update hostels set plan_next = null where id = $1', [h.id]);
     say = 'You stay on ' + HS_NAME[k] + '.';
   } else if (h.trial || h.bill != null) {
-    await query('update hostels set plan = $2, plan_next = null, bill = case when bill is null then null else $3::numeric end where id = $1', [
-      h.id,
-      k,
-      billFor(k, h.beds),
-    ]);
+    const out = await inTx(async (db) => {
+      // looked at again here: the bill may have been paid a moment ago, and then Pro costs the difference
+      const { rowCount } = await db.query(
+        'update hostels set plan = $2, plan_next = null, bill = case when bill is null then null else $3::numeric end where id = $1 and (trial or bill is not null)',
+        [h.id, k, billFor(k, h.beds)],
+      );
+      return rowCount ? coverBill(db, h.id) : null; // what they already paid may cover the new price
+    });
+    if (!out) return res.status(409).json({ error: 'Your bill was just paid. Refresh the page and try again.' });
+    if (out.paid) say += ' What you already paid covers this semester.';
   } else if (k === 'basic') {
     await query("update hostels set plan_next = 'basic' where id = $1", [h.id]);
     say = 'Basic starts next semester. You keep Pro until then.';
@@ -1674,19 +1679,17 @@ router.post('/:id/semester/end', requireUser(), idOk, staffOnly, managerOnly('en
       [h.id, semLabel(year, no), year, no, ...at],
     );
     // the plan bill for the new semester, unless it was already paid (a semester that was reopened and started again)
-    const plan = h.plan_next || h.plan;
+    const was = h.sem_paid?.[year * 10 + no]; // the plan it was paid for: it starts again on that one
+    const plan = was || h.plan_next || h.plan;
     const { rows: bed } = await db.query('select coalesce(sum(beds), 0)::int as n from hostel_rooms where hostel_id = $1', [h.id]);
-    const { rows: paidAlready } = await db.query("select 1 from payments where hostel_id = $1 and purpose = 'hbill' and status = 'success' and qty = $2", [
-      h.id,
-      year * 10 + no,
-    ]);
-    const bill = paidAlready.length || !bed[0].n ? null : billFor(plan, bed[0].n);
+    const bill = was || !bed[0].n ? null : billFor(plan, bed[0].n);
     await db.query('update hostels set plan = $1, plan_next = null, bill = $2 where id = $3', [plan, bill, h.id]);
     // the new semester's dates, or the usual ones when left empty
     await db.query(
       'update hostels set cur_sem = $2, semester = $3, sem_year = $4, sem_no = $5, sem_start = $6, sem_end = $7, asked_at = null, trial = false, sms_used = 0 where id = $1',
       [h.id, ns[0].id, semLabel(year, no), year, no, ...at],
     );
+    await coverBill(db, h.id); // money already paid may cover it all
     return gone.length;
   });
   await renewHostel(req.params.id).catch((e) => console.error('[card] new semester:', e.message)); // a saved card pays the new bill
