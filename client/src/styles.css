@@ -2279,9 +2279,6 @@ input[type='search']::-webkit-search-cancel-button {
 }
 
 /* ---------- Repairs (tenant tab, landlord list, the request pop-up) ---------- */
-.rq-page {
-  max-width: 760px;
-}
 .rq-top {
   display: flex;
   align-items: center;
