@@ -2935,6 +2935,9 @@
 :root[data-theme='dark'] .wc-head h1 {
   color: #fff;
 }
+:root[data-theme='dark'] .wc-head h1::after {
+  background: #f08a24;
+}
 :root[data-theme='dark'] .wc-card {
   border: 0;
   background: #141414;
