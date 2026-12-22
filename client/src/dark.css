@@ -894,6 +894,12 @@
 :root[data-theme='dark'] .or-line::after {
   background: #21292c;
 }
+:root[data-theme='dark'] .g-btn:hover .g-face {
+  background: #172327;
+}
+:root[data-theme='dark'] .g-btn:focus-within .g-face {
+  outline: 2px solid #5cadc6;
+}
 :root[data-theme='dark'] .g-devbox input {
   border: 1.5px solid #21292c;
 }

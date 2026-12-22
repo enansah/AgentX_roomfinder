@@ -403,7 +403,7 @@
   display: grid;
   gap: 12px;
   margin-top: 4px;
-  padding: 10px 0; /* room above and below the Google button */
+  padding: 14px 0; /* room above and below the Google button */
 }
 .or-line {
   display: flex;
@@ -419,19 +419,40 @@
   height: 1px;
   background: var(--line);
 }
+/* Continue with Google: our own look (teal outline, small corners), with Google's real button invisible on top taking the tap */
 .g-btn {
+  position: relative;
+  justify-self: center;
+  width: min(280px, 100%);
+}
+.g-real {
+  position: absolute;
+  inset: 0;
   display: flex;
   justify-content: center;
-  min-height: 32px;
+  overflow: hidden;
+  opacity: 0.01;
 }
-/* the test button while developing: the same size as Google's */
+.g-btn:hover .g-face {
+  background: var(--teal-soft);
+}
+.g-btn:focus-within .g-face {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
 .g-dev {
   justify-self: center;
   width: min(280px, 100%);
-  min-height: 34px;
-  padding-block: 6px;
+  height: 40px;
+  min-height: 40px;
+  padding-block: 0;
   gap: 8px;
-  font-size: 14px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+.g-face {
+  width: 100%;
+  pointer-events: none;
 }
 .g-devbox {
   display: flex;

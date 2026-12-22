@@ -49,7 +49,7 @@ export default function GoogleBtn({ onToken, text = 'continue_with', busy = fals
     };
   }, []);
 
-  // draw Google's button once the script is in (dark theme gets Google's dark button)
+  // Google's real button, drawn invisibly over our own look (Google's button can't take our shape or colours)
   useEffect(() => {
     if (!cfg?.id || !box.current) return;
     let on = true;
@@ -61,11 +61,11 @@ export default function GoogleBtn({ onToken, text = 'continue_with', busy = fals
         g.accounts.id.renderButton(box.current, {
           type: 'standard',
           theme: dark ? 'filled_black' : 'outline',
-          size: 'medium', // smaller than Google's large button
+          size: 'large', // 40px tall, the height of our button under it
           text,
           shape: 'pill',
           logo_alignment: 'center',
-          width: Math.min(280, box.current.offsetWidth || 280),
+          width: Math.min(400, box.current.offsetWidth || 280),
         });
       })
       .catch(() => {});
@@ -87,7 +87,12 @@ export default function GoogleBtn({ onToken, text = 'continue_with', busy = fals
     <div className="g-wrap">
       {or === true && line}
       {cfg.id ? (
-        <div ref={box} className="g-btn" aria-busy={busy} />
+        <div className="g-btn" aria-busy={busy}>
+          <span className="btn sec g-dev g-face" aria-hidden="true">
+            <GLogo /> {words}
+          </span>
+          <div ref={box} className="g-real" />
+        </div>
       ) : dev === null ? (
         <button type="button" className="btn sec g-dev" disabled={busy} onClick={() => setDev('')}>
           <GLogo /> {words}
