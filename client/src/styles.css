@@ -2487,7 +2487,7 @@ input[type='search']::-webkit-search-cancel-button {
 .rq-tabs button {
   padding: 7px 14px;
   border: 1px solid var(--line);
-  border-radius: 99px;
+  border-radius: 10px;
   background: var(--card);
   color: var(--ink);
   font: inherit;

@@ -37,7 +37,7 @@ export default function LandlordRepairs() {
   const list = d.repairs.filter((r) => (tab === 'open' ? isOpen(r) : !isOpen(r)));
 
   return (
-    <div className="page-in rq-page">
+    <div className="page-in">
       <div className="rq-top">
         <span className="rq-top-ic">
           <Icon name="tool" size={20} />
