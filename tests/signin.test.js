@@ -144,3 +144,16 @@ describe('the code before changing where money is paid', () => {
     expect(samePayout({ ...row, payout_number: '0244000222' }, NEW)).toBe(false);
   });
 });
+
+describe('a code that could not be sent', () => {
+  it('says so and drops the code, so they can ask again', async () => {
+    const { sendSms } = await import('../server/src/lib/sms.js');
+    db.on(/from login_codes where phone = \$1 and created_at/, () => [{ hour: 0, day: 0, just: 0 }]);
+    db.on(/insert into login_codes/, () => [{ id: 5 }]);
+    sendSms.mockResolvedValueOnce(false);
+    const res = await request(app).post('/api/auth/code').send({ phone: PHONE, purpose: 'signin' });
+    expect(res.status).toBe(503);
+    expect(res.body.error).toMatch(/could not send the SMS/);
+    expect(db.seen.some((q) => /delete from login_codes where id/.test(q.sql))).toBe(true);
+  });
+});

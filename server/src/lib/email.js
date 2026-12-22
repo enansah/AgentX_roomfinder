@@ -24,17 +24,17 @@ const mailer =
       })
     : null;
 
-// returns true when sent (or printed); a failed send is logged and never breaks the request
+// returns true when sent (or printed while developing); a failed send is logged (codes hidden) and never breaks the request
 export async function sendEmail(to, subject, text) {
   if (!mailer) {
     console.log(`[email to ${to}] ${subject}\n${text}`);
-    return true;
+    return process.env.NODE_ENV !== 'production'; // on the live site, printing is not sending
   }
   try {
     await mailer.sendMail({ from: FROM, to, subject, text, ...(SUPPORT_EMAIL ? { replyTo: SUPPORT_EMAIL } : {}) });
     return true;
   } catch (e) {
-    console.error(`[email to ${to}] could not send "${subject}": ${e.message}`);
+    console.error(`[email to ${to}] could not send "${subject.replace(/\d{6}/, '******')}": ${e.message}`);
     return false;
   }
 }

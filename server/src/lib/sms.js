@@ -50,13 +50,13 @@ async function emailInstead(to, text) {
   return sendEmail(email, 'AGENTX', text);
 }
 
-// returns true when sent (or printed), false when the provider refused or did not answer
+// returns true when sent (or printed while developing), false when the provider refused or did not answer
 export async function sendSms(phone, text) {
   if (!phone) return false;
   if (!/^(0|\+?233)\d{9}$/.test(String(phone).replace(/[\s-]/g, ''))) return emailInstead(phone, text);
   if (!send) {
     console.log(`[sms to ${phone}] ${text}`);
-    return true;
+    return process.env.NODE_ENV !== 'production'; // on the live site, printing is not sending
   }
   const to = intlPhone(phone);
   if (!to) {

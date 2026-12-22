@@ -9,8 +9,13 @@ const LANG = process.env.WHATSAPP_LANG || 'en';
 const LIVE = (process.env.NODE_ENV === 'production' || process.env.WHATSAPP_LIVE === 'true') && TOKEN && PHONE_ID;
 const WAIT_MS = 10000;
 
-// returns true when sent (or printed), false when Meta refused or did not answer
+// returns true when sent (or printed while developing), false when Meta refused or did not answer
 export async function sendWhatsAppCode(phone, code) {
+  // the live site before WhatsApp is set up: not sent (and no code in the logs)
+  if (!LIVE && process.env.NODE_ENV === 'production') {
+    console.error('[whatsapp] Not sent: WHATSAPP_TOKEN or WHATSAPP_PHONE_ID is missing.');
+    return false;
+  }
   if (!LIVE) {
     console.log(`[whatsapp to ${phone}] Your AGENTX code is ${code}.`);
     return true;

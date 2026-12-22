@@ -12,6 +12,11 @@ const MAX_CODES_PER_DAY = 10;
 const WAIT_SECONDS = 30; // between two codes to the same number
 const MAX_TRIES = 5;
 const MAX_CODES_PER_IP_HOUR = 20; // one phone or computer asking for codes to many numbers
+const NOT_SENT = {
+  email: 'We could not send the email. Please try again in a few minutes.',
+  sms: 'We could not send the SMS. Check the number, then try again in a few minutes.',
+  whatsapp: 'We could not send a code by WhatsApp. Use an email instead, or try again later.',
+};
 const isDev = process.env.NODE_ENV !== 'production';
 
 // send a 6-digit code: SMS to a Ghana number, WhatsApp to another country's, or email.
@@ -38,14 +43,13 @@ export async function sendCode(phone, purpose) {
   ]);
   const text = `Your AGENTX code is ${code}. It works for ${CODE_MINUTES} minutes. Never share it.`;
   const via = phone.includes('@') ? 'email' : isGhana(phone) ? 'sms' : 'whatsapp';
-  if (via === 'email') {
-    // not sent: say so, and drop the code so they can ask again straight away
-    if (!(await sendEmail(phone, `${code} is your AGENTX code`, text))) {
-      await query('delete from login_codes where id = $1', [made[0]?.id]);
-      return { status: 503, error: 'We could not send the email. Please try again in a few minutes.' };
-    }
-  } else if (via === 'whatsapp') await sendWhatsAppCode(phone, code);
-  else await sendSms(phone, text);
+  const sent =
+    via === 'email' ? await sendEmail(phone, `${code} is your AGENTX code`, text) : via === 'whatsapp' ? await sendWhatsAppCode(phone, code) : await sendSms(phone, text);
+  // not sent: say so, and drop the code so they can ask again straight away
+  if (!sent) {
+    await query('delete from login_codes where id = $1', [made[0]?.id]);
+    return { status: 503, error: NOT_SENT[via] };
+  }
 
   // while developing nothing real is sent, so the code comes back to show on screen
   return { sent: true, via, ...(isDev ? { devCode: code } : {}) };
