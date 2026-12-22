@@ -43,6 +43,7 @@ const LOAD = {
   HostelPage: () => import('./pages/hostels/HostelPage.jsx'),
   HostelApprove: () => import('./pages/hostels/HostelApprove.jsx'),
   HostelFind: () => import('./pages/hostels/HostelFind.jsx'),
+  NearSchool: () => import('./pages/hostels/NearSchool.jsx'),
   HostelDash: () => import('./pages/hostels/HostelDash.jsx'),
   HsMessages: () => import('./pages/hostels/HsMessages.jsx'),
   StaffSite: () => import('./pages/staff/StaffSite.jsx'),
@@ -108,6 +109,7 @@ const StudentDash = page(LOAD.StudentDash);
 const HostelPage = page(LOAD.HostelPage);
 const HostelApprove = page(LOAD.HostelApprove);
 const HostelFind = page(LOAD.HostelFind);
+const NearSchool = page(LOAD.NearSchool);
 const HostelDash = page(LOAD.HostelDash);
 const HsMessages = page(LOAD.HsMessages);
 const StaffSite = page(LOAD.StaffSite);
@@ -124,6 +126,7 @@ const AHEAD = [
   ['/landlord/join', [LOAD.JoinLandlord]],
   ['/landlord', [LOAD.LandlordLayout, LOAD.LandlordHome]],
   ['/hostels/find', [LOAD.HostelFind, LOAD.HostelPage]],
+  ['/hostels/near/', [LOAD.NearSchool]],
   ['/hostels/list', [LOAD.ListHostel]],
   ['/hostels/sign-in', [LOAD.HostelSignIn]],
   ['/hostels/join', [LOAD.HostelJoin]],
@@ -243,6 +246,7 @@ export default function App() {
                     <Route path="/hostels" element={<HostelWelcome />} />
                     <Route path="/hostels/list" element={<ListHostel />} />
                     <Route path="/hostels/find" element={<HostelFind />} />
+                    <Route path="/hostels/near/:school" element={<NearSchool />} />
                     <Route path="/hostels/sign-in" element={<HostelSignIn />} />
                     <Route path="/hostels/join" element={<HostelJoin />} />
                     <Route path="/hostels/approve/:token" element={<HostelApprove />} />

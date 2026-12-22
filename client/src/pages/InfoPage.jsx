@@ -29,11 +29,11 @@ export default function InfoPage({ page }) {
     // phones: bring this page's tab into view in the row of tabs
     const on = document.querySelector('.ip-nav .on');
     if (on) on.parentNode.scrollLeft = on.offsetLeft - (on.parentNode.clientWidth - on.offsetWidth) / 2;
-    document.title = title + ' · AGENTX';
+    document.title = page === 'about' ? 'About AgentX Rent' : title + ' · AgentX Rent';
     return () => {
-      document.title = 'AGENTX: Your Tailored Rent';
+      document.title = 'AgentX Rent: Rooms and hostels in Ghana';
     };
-  }, [title]);
+  }, [title, page]);
 
   return (
     <div className="ip">

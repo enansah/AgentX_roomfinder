@@ -3101,6 +3101,31 @@
 :root[data-theme='dark'] a.ip-way:hover {
   outline: 2px solid #172327;
 }
+:root[data-theme='dark'] .nr-none {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .nr-row {
+  border: 1px solid #232c30;
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .nr-row:hover {
+  border-color: #5cadc6;
+}
+:root[data-theme='dark'] .nr-row .icon {
+  color: #7c878e;
+}
+:root[data-theme='dark'] .nr-t small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .nr-links a {
+  border: 1px solid #2c3438;
+  background: #141414;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .nr-links a:hover {
+  border-color: #5cadc6;
+}
 /* ---------- pages/rooms/find.css ---------- */
 :root[data-theme='dark'] .fx {
   background: #1f2f36;

@@ -1641,3 +1641,91 @@ a.ip-way:hover {
     margin-top: 6px;
   }
 }
+
+/* ---------- Hostels near one school (/hostels/near/knust) ---------- */
+.btn.nr-map {
+  width: auto;
+  margin-top: 16px;
+}
+.nr-h {
+  margin: 6px 0 8px;
+  font-size: 17px;
+}
+.nr-none {
+  margin: 0 0 10px;
+  color: #52626c;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.nr-list {
+  display: grid;
+  gap: 8px;
+}
+.nr-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #dde7ec;
+  border-radius: 14px;
+  background: #fff;
+  color: #14212a;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.nr-row:hover {
+  border-color: #0e6e8c;
+}
+.nr-row.sm {
+  gap: 8px;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+.nr-row .icon {
+  flex: 0 0 auto;
+  color: #6d7b83;
+}
+.nr-t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.nr-t small {
+  color: #52626c;
+  font-size: 12px;
+}
+.btn.nr-all {
+  width: 100%;
+  margin-top: 10px;
+}
+.nr-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.nr-links a {
+  padding: 8px 12px;
+  border: 1px solid #d3dde2;
+  border-radius: 10px;
+  background: #fff;
+  color: #0e6e8c;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.nr-links a:hover {
+  border-color: #0e6e8c;
+}
+@media (min-width: 768px) {
+  .nr-list.two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

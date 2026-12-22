@@ -11,6 +11,7 @@ import { score, rank, didYouMean } from '../../lib/guess.js';
 import HsMap from './HsMap.jsx';
 import { useMapDark } from '../../lib/mapTheme.js';
 import GreyHostel from './GreyHostel.jsx';
+import { NearLinks } from './NearSchool.jsx';
 import { tripTime } from '../../lib/find.js';
 import '../welcome.css';
 import './hostels.css';
@@ -129,20 +130,23 @@ export default function HostelFind() {
   const back = here.state?.back || '/hostels';
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
-  // the search stays for this visit, so coming back from a hostel's page opens the same view
+  // opened from a school's page (/hostels/near/knust): that school on the map, with the hostel they tapped.
+  // Otherwise the search stays for this visit, so coming back from a hostel's page opens the same view
+  const from = here.state?.near;
   const kept = useMemo(() => {
+    if (from) return { F: { campus: from } };
     try {
       return JSON.parse(sessionStorage.getItem(KEEP)) || {};
     } catch {
       return {};
     }
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [q, setQ] = useState(kept.q || '');
   const [view, setView] = useState(kept.view || 'map');
   const [F, setF] = useState({ ...F0, ...kept.F });
   const [sel, setSel] = useState(null);
   const [sugOn, setSugOn] = useState(false); // the list of guesses under the search box
-  const [ghost, setGhost] = useState(null);
+  const [ghost, setGhost] = useState((from && here.state.place) || null);
   const [ghView, setGhView] = useState(null); // a grey hostel's pop-up, opened from the list
   const [route, setRoute] = useState(null); // { km, min, line, to: the hostel } once Directions is tapped
   const [me, setMe] = useState(null); // [lat, lng] of the student, for the route
@@ -808,6 +812,7 @@ export default function HostelFind() {
                   </a>
                 </div>
               )}
+              {data && <NearLinks title="Hostels by school" />}
             </div>
           </div>
         )}
