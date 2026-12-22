@@ -26,7 +26,7 @@ const MARKS = {
 };
 // official logos (from each company's site, as in the prototype), shown on their own background; others keep the letter mark
 const LOGOS = {
-  mtn: ['mtn.svg', '#fff'], telecel: ['telecel.png', '#fff'], at: ['at.png', '#fff'],
+  mtn: ['mtn.svg', '#ffcc00'], telecel: ['telecel.png', '#fff'], at: ['at.png', '#fff'],
   'Absa Bank Ghana': ['absa-bank-ghana.png', '#fff'], CalBank: ['calbank.png', '#fff'], 'Consolidated Bank Ghana': ['consolidated-bank-ghana.png', '#fff'],
   'Ecobank Ghana': ['ecobank-ghana.svg', '#005a8c'], 'First Atlantic Bank': ['first-atlantic-bank.png', '#fff'], 'FBNBank Ghana': ['fbnbank-ghana.svg', '#fff'],
   'GCB Bank': ['gcb-bank.png', '#fff'], 'OmniBSIC Bank': ['omnibsic-bank.png', '#1f2d3d'], 'Prudential Bank': ['prudential-bank.png', '#fff'],
