@@ -403,6 +403,7 @@
   display: grid;
   gap: 12px;
   margin-top: 4px;
+  padding: 10px 0; /* room above and below the Google button */
 }
 .or-line {
   display: flex;
@@ -421,11 +422,16 @@
 .g-btn {
   display: flex;
   justify-content: center;
-  min-height: 44px;
+  min-height: 32px;
 }
+/* the test button while developing: the same size as Google's */
 .g-dev {
-  width: 100%;
-  gap: 10px;
+  justify-self: center;
+  width: min(280px, 100%);
+  min-height: 34px;
+  padding-block: 6px;
+  gap: 8px;
+  font-size: 14px;
 }
 .g-devbox {
   display: flex;

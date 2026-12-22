@@ -61,11 +61,11 @@ export default function GoogleBtn({ onToken, text = 'continue_with', busy = fals
         g.accounts.id.renderButton(box.current, {
           type: 'standard',
           theme: dark ? 'filled_black' : 'outline',
-          size: 'large',
+          size: 'medium', // smaller than Google's large button
           text,
           shape: 'pill',
           logo_alignment: 'center',
-          width: Math.min(400, box.current.offsetWidth || 320),
+          width: Math.min(280, box.current.offsetWidth || 280),
         });
       })
       .catch(() => {});
