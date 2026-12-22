@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import Icon from '../../components/Icon.jsx';
 import { money } from '../../lib/rooms.js';
-import { hsInitials, hsOwed, hsRoomOf } from '../../lib/hostels.js';
+import { HS_PLANS, hsInitials, hsOwed, hsRoomOf } from '../../lib/hostels.js';
+import { chargeOf, money2 } from '../../lib/plan.js';
+import { cardText } from '../../components/RenewCard.jsx';
 import { useBack } from '../../lib/back.js';
 import SemesterFields, { semLabel, semProblem } from './SemesterFields.jsx';
 
@@ -183,6 +185,7 @@ export function SemesterTab({ h, run, say, onRecord, onBill }) {
   const [dates, setDates] = useState({ start: '', end: '' });
   const nv = { ...next, ...dates };
   const [err, setErr] = useState('');
+  const planNext = Math.max(0, HS_PLANS[h.plan_next || h.plan].per * h.rooms.reduce((a, r) => a + r.beds, 0) - h.plan_info.credit); // the next plan bill, less what is already paid
   const S = h.students;
   const yes = S.filter((s) => s.coming_back === 'yes');
   const no = S.filter((s) => s.coming_back === 'no');
@@ -215,7 +218,7 @@ export function SemesterTab({ h, run, say, onRecord, onBill }) {
       setAsk(false);
       setSure(false);
       say('New semester started. ' + plural(d.left, 'student') + ' removed, ' + plural(d.left, 'bed') + ' free.');
-      // after the free semester, the plan bill for the new one
+      // the plan bill for the new one, unless the saved card paid it
       if (d.hostel?.plan_info?.paused) onBill?.();
     });
   };
@@ -299,6 +302,12 @@ export function SemesterTab({ h, run, say, onRecord, onBill }) {
               {stayOwe ? ' ' + money(stayOwe) + ' still unpaid by students who stay moves to the new semester as old debt.' : ''}
               {leaveOwe ? ' ' + money(leaveOwe) + ' owed by leaving students stays on the record.' : ''}
             </span>
+            {/* a saved card pays the new semester straight away */}
+            {h.card?.on && (
+              <span>
+                Your {cardText(h.card)} then pays about {money2(planNext + chargeOf(planNext))} for the next semester. You can turn this off on the Plan page.
+              </span>
+            )}
             {/* the next semester's dates, optional */}
             <div className="hs-f hs-nextsem">
               <span className="lbl">Dates for the next semester, {semLabel(next.year, next.no)}</span>

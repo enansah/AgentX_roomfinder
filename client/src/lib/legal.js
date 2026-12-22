@@ -1,5 +1,5 @@
 // Terms of use and privacy policies for every AGENTX side (landlords, renters, hostel managers, students, marketers).
-export const LEGAL_DATE = '19 December 2026';
+export const LEGAL_DATE = '22 December 2026';
 
 // privacy sections more than one side shares
 const P_ID_CHECK = [
@@ -45,7 +45,7 @@ export const LANDLORD_TERMS = [
   [
     'calendar',
     'Your plan',
-    "Your first month is free. After that, AGENTX charges GH₵49 a month for your rooms on the map and your tenant and rent page. You can pay 1, 3, 6 or 12 months at a time with MoMo. If you don't pay within 7 days of the due date, your account becomes read only until you pay: you can't reply to messages, take calls or text your tenants, and your tenant tools become view only. Your tenants can still pay you rent in the app, and your rooms may be removed from the map while it stays unpaid.",
+    "Your first month is free. After that, AGENTX charges GH₵49 a month for your rooms on the map and your tenant and rent page. You can pay 1, 3, 6 or 12 months at a time with MoMo, or add a card. If you add a card, you pay one month first, and the card is then charged GH₵49 plus the payment provider's 1.95% every 30 days until you turn it off. We remind you 3 days before each charge. If a charge fails, we try again 2 and 5 days after the first try. Turn off renewal or remove the card any time in Your plan: it stops at once and the days you paid for stay. Paystack keeps the card details; AGENTX keeps only the card type, its last 4 digits, its expiry date and a code that lets us charge it. If you don't pay within 7 days of the due date, your account becomes read only until you pay: you can't reply to messages, take calls or text your tenants, and your tenant tools become view only. Your tenants can still pay you rent in the app, and your rooms may be removed from the map while it stays unpaid.",
   ],
   [
     'cash',
@@ -62,7 +62,7 @@ export const LANDLORD_TERMS = [
 ];
 
 export const LANDLORD_PRIVACY = [
-  ['file', 'What we keep', 'Your name, phone number, email if you gave one, Ghana Card number, payout details and your listings.'],
+  ['file', 'What we keep', 'Your name, phone number, email if you gave one, Ghana Card number, payout details and your listings. If you add a card to pay your plan, its type, last 4 digits and expiry date.'],
   ['users', 'Who sees it', "Renters see your first name, that you're verified, and your listings. Your number is shared only when someone calls you."],
   ['users', "Your tenants' details", "You'll see the details of tenants you add. Keep them private and use them only for the tenancy."],
   ['star', 'Reviews of you', 'Reviews from your tenants, and your replies, show on your rooms for everyone to read, with the average stars once there are three.'],
@@ -127,7 +127,7 @@ export const MANAGER_TERMS = [
   [
     'calendar',
     'Your plan',
-    "Your AGENTX plan and its price are on the Plan page. You always see what you'll pay before you pay it, and we tell you before anything changes.",
+    "Your AGENTX plan and its price are on the Plan page. You always see what you'll pay before you pay it, and we tell you before anything changes. If you add a card while a bill is waiting, you pay that bill first. If no bill is waiting, you pay GH₵1 plus the provider's 1.95% to save the card, and the GH₵1 comes off your next bill, even if you remove the card or pay by MoMo. The card is then charged the price per bed for all your beds, plus the payment provider's 1.95%, each time you start a new semester, until you turn it off. We remind you 3 days before the semester ends. If a charge fails, we try again 2 and 5 days after the first try. Turn it off or remove the card any time on the Plan page: it stops at once and the semester you paid for stays. It also stops when you are no longer the hostel's manager. Paystack keeps the card details; AGENTX keeps only the card type, its last 4 digits, its expiry date and a code that lets us charge it.",
   ],
   [
     'cash',
@@ -154,7 +154,7 @@ export const MANAGER_PRIVACY = [
     "Your students' details",
     "You can see your students' details so you can run the hostel. You're looking after them on the students' behalf, so keep them inside AGENTX and only share them when the law requires it.",
   ],
-  ['bank', 'Payout details', 'Your bank or mobile money details go to the payment provider so it can pay you. On screen we only show the last few digits.'],
+  ['bank', 'Payout details', 'Your bank or mobile money details go to the payment provider so it can pay you. On screen we only show the last few digits. If you add a card to pay your plan, we keep its type, last 4 digits and expiry date.'],
   ['edit', 'Change records', 'When you, a porter or a student changes a name or number, we keep a short record so you can see who changed what, and when.'],
   ['star', 'Reviews of your hostel', "Students' reviews and your replies show on your hostel's page for everyone to read, with the average stars once there are three."],
   P_MESSAGES,

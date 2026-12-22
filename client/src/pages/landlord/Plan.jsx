@@ -2,14 +2,16 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import PaySheet from '../../components/PaySheet.jsx';
+import RenewCard, { cardBack, CardResult } from '../../components/RenewCard.jsx';
 import { PayoutSheet } from './Account.jsx';
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../lib/toast.jsx';
 import { api } from '../../lib/api.js';
 import { payoutLine } from '../../lib/payout.js';
-import { planText, countdown, smsText } from '../../lib/plan.js';
+import { PLAN_PRICE, planText, planUntil, countdown, smsText } from '../../lib/plan.js';
+import { fmtD } from '../../lib/tenants.js';
 
-// Your plan: the plan state and countdown, pay by MoMo, where rent goes, and SMS for reminders
+// Your plan: the plan state and countdown, pay by MoMo or a card that renews by itself, where rent goes, and SMS for reminders
 export default function Plan() {
   const nav = useNavigate();
   const loc = useLocation();
@@ -17,6 +19,8 @@ export default function Plan() {
   const [error, setError] = useState('');
   // another page can open the pay sheet straight away (e.g. a paused plan blocking a tenant tool)
   const [pay, setPay] = useState(loc.state?.pay || '');
+  const [card, setCard] = useState(cardBack); // back from Paystack's card page
+  const [again, setAgain] = useState(0); // Try again opens the card pop-up once more
   const [payout, setPayout] = useState(false); // Where rent is paid to, opened here instead of on Account
   const { user, setUser } = useAuth();
   const say = useToast();
@@ -28,7 +32,7 @@ export default function Plan() {
   useEffect(() => {
     load();
     // forget the "open pay" ask so a reload does not open it again
-    if (loc.state?.pay) nav('.', { replace: true, state: null });
+    if (loc.state?.pay || card) nav('/landlord/plan', { replace: true, state: null });
   }, []);
 
   const back = () => (loc.key !== 'default' ? nav(-1) : nav('/landlord'));
@@ -96,6 +100,25 @@ export default function Plan() {
               <span>Not paid 7 days after the due date: your account becomes read only (no replies, calls or texts to tenants) and your rooms may be removed from the map until you pay.</span>
             </li>
           </ul>
+          <RenewCard
+            key={again}
+            base="/landlord/plan"
+            card={d.card}
+            momo={d.momo}
+            amount={PLAN_PRICE}
+            renews={canPay ? 'Renewal is due' : 'Renews on ' + fmtD(new Date(p.paidTo))}
+            ask={pay === 'card' || again > 0}
+            lines={(total, change) => [
+              change
+                ? 'You pay one month now (' + total + ') with the new card. It is added after the days you already paid for, so your plan runs until ' + fmtD(planUntil(p, 1)) + '.'
+                : p.state === 'free'
+                  ? '' // the button shows the amount
+                  : 'You pay one month now (' + total + '). Your plan then runs until ' + fmtD(planUntil(p, 1)) + '.',
+              (p.state === 'free' && !change ? 'The card pays ' : 'After that the card pays ') + total + ' every 30 days. We remind you 3 days before.',
+              'Turn it off any time in Your plan.',
+            ].filter(Boolean)}
+            onChange={load}
+          />
           <div className="lp-plan-po">
             <span className="lh-grow">
               <small>Rent is paid to</small>
@@ -142,7 +165,16 @@ export default function Plan() {
           onSaved={(a, msg) => (setD((x) => ({ ...x, payout: a.payout })), a.user && setUser({ ...user, ...a.user }), setPayout(false), say(msg))}
         />
       )}
-      {pay && <PaySheet kind={pay} plan={p} sms={s} onClose={() => setPay('')} onPaid={load} />}
+      {card && (
+        <CardResult
+          back={card}
+          text={(x) => 'Plan paid until ' + fmtD(new Date(x.plan.paidTo)) + '.' + (x.cardSaved ? ' Your card renews it from then.' : '')}
+          onPaid={load}
+          onClose={() => setCard(null)}
+          onRetry={() => (setCard(null), setAgain((n) => n + 1))}
+        />
+      )}
+      {pay && pay !== 'card' && <PaySheet kind={pay} plan={p} sms={s} momo={d.momo} onClose={() => setPay('')} onPaid={load} />}
     </div>
   );
 }

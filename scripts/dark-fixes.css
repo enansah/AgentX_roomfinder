@@ -30,7 +30,8 @@
 :root[data-theme='dark'] .hs-fhero-debt {
   background: rgba(0, 0, 0, 0.18);
 }
-/* pull-to-refresh: the AGENTX X stays bright orange on the dark badge */
+/* pull-to-refresh and the welcome loader: the AGENTX X stays bright orange */
+:root[data-theme='dark'] .pg-x,
 :root[data-theme='dark'] .ptr-x {
   stroke: #f08a24;
 }

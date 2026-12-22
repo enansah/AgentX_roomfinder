@@ -1,0 +1,201 @@
+/* payment method: the row with the saved card or MoMo, its buttons, and notes */
+.pcard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f6f9fa;
+}
+/* on the hostel's Plan page it sits in a card already */
+.hs-card > .pcard {
+  padding: 0;
+  background: transparent;
+}
+.pcard-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pcard-row > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.pcard-row small {
+  display: block;
+  font-size: 12px;
+  color: #52626c;
+}
+.pcard-row b {
+  font-size: 14px;
+}
+.pcard-acts {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -8px;
+}
+.pcard-acts .btn {
+  padding: 0 8px;
+}
+.pcard-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff4e0;
+  color: #7a4a00;
+  font-size: 13px;
+  line-height: 1.4;
+}
+/* the pop-ups: what adding a card means */
+.pcard-sheet ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pcard-sheet li {
+  display: flex;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.pcard-sheet li svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: #0b7d5c;
+}
+.pcard-sheet p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.pcard-sheet .err {
+  margin-top: 12px;
+}
+/* set up automatic payment: a warm card with a drawn bank card, so it stands out from the white ones */
+.lh-auto {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px 18px;
+  padding: 18px 16px 16px;
+  border-color: #f6c98d;
+  background: linear-gradient(135deg, #fff6e8 0%, #ffe2ba 100%);
+}
+.lh-auto-art {
+  position: relative;
+  width: 96px;
+  height: 72px;
+}
+.lh-auto-card {
+  position: absolute;
+  inset: 6px 2px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #0b4a60, #1592b8);
+  box-shadow: 0 8px 18px rgba(11, 74, 96, 0.32);
+  transform: rotate(-8deg);
+}
+.lh-auto-card i {
+  position: absolute;
+  top: 13px;
+  left: 10px;
+  width: 16px;
+  height: 12px;
+  border-radius: 3px;
+  background: #f5b942;
+}
+.lh-auto-card em {
+  position: absolute;
+  left: 10px;
+  bottom: 9px;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #fff;
+}
+/* a shine that passes over the card */
+.lh-auto-card::after {
+  content: '';
+  position: absolute;
+  inset: -20px auto -20px -40px;
+  width: 24px;
+  background: rgba(255, 255, 255, 0.35);
+  transform: rotate(18deg);
+  animation: lh-shine 4.5s ease-in-out 0.8s 3;
+}
+@keyframes lh-shine {
+  0%,
+  60% {
+    left: -40px;
+  }
+  100% {
+    left: 130px;
+  }
+}
+.lh-auto-ok {
+  position: absolute;
+  right: -5px;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #12805c;
+  color: #fff;
+  box-shadow: 0 3px 8px rgba(18, 128, 92, 0.4);
+}
+.lh-auto-tag {
+  display: inline-block;
+  margin-bottom: 5px;
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: #fff;
+  color: #8a4b00;
+  font-size: 11px;
+  font-weight: 700;
+}
+.lh-auto b {
+  display: block;
+  font-size: 17px;
+  line-height: 1.25;
+  color: #2b1a05;
+}
+.lh-auto small {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #5f4420;
+}
+.lh-auto-b {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+}
+.lh-auto-b .btn {
+  flex: 1;
+}
+.lh-auto-b .lh-auto-no {
+  flex: 0 0 auto;
+  padding: 0 18px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: #6b4310;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lh-auto-card::after {
+    display: none;
+  }
+}

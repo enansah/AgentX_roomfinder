@@ -47,7 +47,7 @@ export const EARN_SQL = `
     union all
     select p.id, p.paid_at, h.marketer_id, 'hostels', h.id, h.name, h.created_at, p.amount
       from payments p join hostels h on h.id = p.hostel_id
-     where p.purpose in ('hbill', 'hpro') and p.status = 'success' and h.marketer_id is not null
+     where p.purpose in ('hbill', 'hpro', 'hcard') and p.status = 'success' and h.marketer_id is not null
   )
   select e.*, m.name as marketer, m.rate, e.paid_at > e.joined + interval '12 months' as ended,
          case when e.paid_at > e.joined + interval '12 months' then 0 else round(e.agx * m.rate / 100, 2) end as earn

@@ -12,8 +12,9 @@ import { sendEmail } from '../lib/email.js';
 import { dropPushOf, fromHostel, pushHostelStaff, sendPush } from '../lib/push.js';
 import { readPayout } from '../lib/payout.js';
 import { badPayoutCode, payoutNotice, samePayout, sendPayoutCode } from '../lib/payoutCode.js';
-import { startPayment, momoOf, SMS_PRICE } from '../lib/payments.js';
-import { HS_NAME, billFor, semKey, planState } from '../lib/hostelPlan.js';
+import { startPayment, momoOf, paymentsOn, SMS_PRICE } from '../lib/payments.js';
+import { cardOf, dropCard, renewHostel, setRenew, startCard } from '../lib/cards.js';
+import { CARD_FEE, HS_NAME, askCard, billFor, netBill, semKey, planState } from '../lib/hostelPlan.js';
 import { BAD_CODE, marketerFor, networkOf, porterState } from '../lib/marketers.js';
 import { APP_URL } from '../lib/rent.js';
 import { randomBytes } from 'node:crypto';
@@ -592,7 +593,7 @@ async function load(id, req) {
   ] = await Promise.all([
     query(
       `select id, code, name, campus, lat, lng, gps, color, grad, logo_url, plan, pay_parts, semester, trial, sms_used, sms_extra, join_bulk_at, join_bulk_n,
-              payout_kind, payout_network, payout_bank, payout_number, cur_sem, sem_year, sem_no, sem_start::text, sem_end::text, asked_at, slug, bill, plan_next, reminded,
+              payout_kind, payout_network, payout_bank, payout_number, cur_sem, sem_year, sem_no, sem_start::text, sem_end::text, asked_at, slug, bill, plan_credit, card_ask, plan_next, reminded,
               pending, owner_name, owner_phone, approve_sent_at, created_at from hostels where id = $1`,
       [id],
     ),
@@ -654,6 +655,7 @@ async function load(id, req) {
     ),
   ]);
   const x = h[0];
+  const card = isMgr ? await cardOf('hostel', id) : null;
   const beds = rooms.reduce((a, r) => a + r.beds, 0);
   const list = students.map((s) => {
     // paid and the list both use this semester's payments only (older ones live in Records by year)
@@ -743,13 +745,15 @@ async function load(id, req) {
       )
     ).rows[0],
     sms: smsOf(x, beds),
-    plan_info: planState(x, beds),
+    plan_info: planState(x, beds, card),
+    card, // the saved card that renews the plan (manager only)
+    ask_card: isMgr && !card && !x.pending && paymentsOn() && askCard(x),
     // the manager's plan and SMS receipts
     receipts: isMgr
       ? (
           await query(
             `select ref, purpose, qty, amount, charge, total, network, phone, paid_at from payments
-              where hostel_id = $1 and purpose in ('hbill', 'hpro', 'hsms') and status = 'success' order by paid_at desc limit 12`,
+              where hostel_id = $1 and purpose in ('hbill', 'hpro', 'hsms', 'hcard') and status = 'success' order by paid_at desc limit 12`,
             [id],
           )
         ).rows.map((r) => ({
@@ -1533,9 +1537,11 @@ router.post('/:id/plan/pay', requireUser(), idOk, staffOnly, managerOnly('pay fo
   const b = req.body || {};
   const h = await hostelRow(req.params.id);
   let purpose, qty, amount;
+  let credit = 0; // a saved card's GH₵1, taken off the bill
   if (b.kind === 'bill') {
     if (h.bill == null) return res.status(400).json({ error: 'Nothing to pay for this semester.' });
-    [purpose, qty, amount] = ['hbill', semKey(h), Number(h.bill)];
+    [purpose, qty] = ['hbill', semKey(h)];
+    ({ amount, credit } = netBill(h.bill, h.plan_credit));
   } else if (b.kind === 'pro') {
     if (h.plan === 'pro' || h.trial || h.bill != null) return res.status(400).json({ error: 'Switch to Pro without paying.' });
     [purpose, qty, amount] = ['hpro', semKey(h), billFor('pro', h.beds) - billFor('basic', h.beds)];
@@ -1556,10 +1562,45 @@ router.post('/:id/plan/pay', requireUser(), idOk, staffOnly, managerOnly('pay fo
     ...momo,
     sim: b.sim,
     hostelId: h.id,
+    credit,
   });
   res.status(201).json({
     payment: { ref: p.ref, status: p.status, total: Number(p.total) },
   });
+});
+
+// POST /api/hostels/:id/plan/card: pay this semester's bill by card on the provider's page; the card then pays each new semester.
+// With no bill waiting it is GH₵1, which comes off the next bill
+router.post('/:id/plan/card', requireUser(), idOk, staffOnly, managerOnly('pay for the plan'), async (req, res) => {
+  if (!paymentsOn()) return res.status(503).json({ error: 'Payments are not switched on yet. Try again later.' });
+  const h = await hostelRow(req.params.id);
+  const what = h.bill == null ? { purpose: 'hcard', qty: 1, amount: CARD_FEE } : { purpose: 'hbill', qty: semKey(h), ...netBill(h.bill, h.plan_credit) };
+  const out = await startCard({ user: req.user, hostelId: h.id, ...what, back: '/hostel', origin: req.headers.origin });
+  if (out.error) return res.status(502).json({ error: out.error });
+  res.status(201).json(out);
+});
+
+// POST /api/hostels/:id/plan/card/later: "Not now" on Overview. In the last 3 days it is not offered again
+router.post('/:id/plan/card/later', requireUser(), idOk, staffOnly, managerOnly('change the payment method'), async (req, res) => {
+  const h = await hostelRow(req.params.id);
+  await query('update hostels set card_ask = $2 where id = $1', [h.id, askCard({ ...h, card_ask: 1 }) ? 2 : 1]);
+  res.json({ ok: true });
+});
+
+// PUT /api/hostels/:id/plan/card { on }: turn renewal on or off (only the manager whose card it is can turn it on)
+router.put('/:id/plan/card', requireUser(), idOk, staffOnly, managerOnly('change the payment method'), async (req, res) => {
+  const on = req.body?.on === true;
+  const { rows } = await query('select added_by from saved_cards where hostel_id = $1', [req.params.id]);
+  if (!rows[0]) return res.status(404).json({ error: 'You have no saved card.' });
+  if (on && String(rows[0].added_by) !== String(req.user.id)) return res.status(403).json({ error: 'Only the manager who added this card can turn it on.' });
+  await setRenew('hostel', req.params.id, on);
+  res.json({ card: await cardOf('hostel', req.params.id) });
+});
+
+// DELETE /api/hostels/:id/plan/card: remove the saved card
+router.delete('/:id/plan/card', requireUser(), idOk, staffOnly, managerOnly('change the payment method'), async (req, res) => {
+  await dropCard('hostel', req.params.id);
+  res.json({ ok: true });
 });
 
 // POST /api/hostels/:id/semester/ask: ask every student, in the app and by SMS, if they are coming back next year
@@ -1648,6 +1689,7 @@ router.post('/:id/semester/end', requireUser(), idOk, staffOnly, managerOnly('en
     );
     return gone.length;
   });
+  await renewHostel(req.params.id).catch((e) => console.error('[card] new semester:', e.message)); // a saved card pays the new bill
   res.json({ hostel: await load(req.params.id, req), left: out });
 });
 

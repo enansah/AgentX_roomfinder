@@ -353,6 +353,10 @@
 :root[data-theme='dark'] .pg-dots circle {
   fill: var(--hc, #5cadc6);
 }
+:root[data-theme='dark'] .pg-x {
+  fill: none;
+  stroke: #b45f14;
+}
 :root[data-theme='dark'] .rv-stars {
   color: #d5dde2;
 }
@@ -2633,6 +2637,13 @@
   background: #2d1f1d;
   color: #eb8c80;
 }
+:root[data-theme='dark'] .pf-box .pf-ic.ok {
+  background: #15231a;
+  color: #56ab7a;
+}
+:root[data-theme='dark'] .pf-box .pf-ref {
+  color: #8f9da5;
+}
 :root[data-theme='dark'] .pf-box .pf-ic.wait {
   background: #251c14;
   color: #c38132;
@@ -2689,6 +2700,58 @@
 }
 :root[data-theme='dark'] .ap-row > .srow {
   border-top: 0;
+}
+/* ---------- components/renewCard.css ---------- */
+:root[data-theme='dark'] .pcard {
+  background: #181a1b;
+}
+:root[data-theme='dark'] .hs-card > .pcard {
+  background: transparent;
+}
+:root[data-theme='dark'] .pcard-row small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .pcard-note {
+  background: #251c14;
+  color: #cda466;
+}
+:root[data-theme='dark'] .pcard-sheet li svg {
+  color: #4fae93;
+}
+:root[data-theme='dark'] .lh-auto {
+  border-color: #5f3914;
+  background: linear-gradient(135deg, #221a14 0%, #402714 100%);
+}
+:root[data-theme='dark'] .lh-auto-card {
+  background: linear-gradient(135deg, #0b4a60, #1592b8);
+}
+:root[data-theme='dark'] .lh-auto-card i {
+  background: #f5b942;
+}
+:root[data-theme='dark'] .lh-auto-card em {
+  color: #fff;
+}
+:root[data-theme='dark'] .lh-auto-card::after {
+  background: rgba(255, 255, 255, 0.35);
+}
+:root[data-theme='dark'] .lh-auto-ok {
+  background: #12805c;
+  color: #fff;
+}
+:root[data-theme='dark'] .lh-auto-tag {
+  background: #141414;
+  color: #d39e5f;
+}
+:root[data-theme='dark'] .lh-auto b {
+  color: #dfd1c0;
+}
+:root[data-theme='dark'] .lh-auto small {
+  color: #c3ac8e;
+}
+:root[data-theme='dark'] .lh-auto-b .lh-auto-no {
+  border-color: transparent;
+  background: transparent;
+  color: #ccaa7f;
 }
 /* ---------- pages/welcome.css ---------- */
 :root[data-theme='dark'] .welcome {
@@ -8325,7 +8388,8 @@
 :root[data-theme='dark'] .hs-fhero-debt {
   background: rgba(0, 0, 0, 0.18);
 }
-/* pull-to-refresh: the AGENTX X stays bright orange on the dark badge */
+/* pull-to-refresh and the welcome loader: the AGENTX X stays bright orange */
+:root[data-theme='dark'] .pg-x,
 :root[data-theme='dark'] .ptr-x {
   stroke: #f08a24;
 }

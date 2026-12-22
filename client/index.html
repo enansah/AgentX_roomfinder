@@ -124,6 +124,15 @@
         transform-box: fill-box;
         animation: boot-dot 1.6s ease-in-out infinite;
       }
+      /* the orange X in the middle turns back as the dots turn, so it stays still */
+      .boot-dots path {
+        fill: none;
+        stroke: #f08a24;
+        stroke-width: 3.2;
+        stroke-linecap: round;
+        transform-origin: 20px 20px;
+        animation: boot-spin 3.2s linear infinite reverse;
+      }
       [data-theme='dark'] .boot-dots circle {
         fill: #5cadc6;
       }
@@ -146,6 +155,7 @@
       @media (prefers-reduced-motion: reduce) {
         .boot-ic,
         .boot-dots,
+        .boot-dots path,
         .boot-dots circle {
           animation: none;
           opacity: 1;
@@ -199,7 +209,7 @@
     </style>
     <div class="boot" id="boot" aria-label="AGENTX">
       <img class="boot-ic" src="/app-icons/icon-192.png" alt="" />
-      <svg class="boot-dots" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20.00" cy="5.00" r="2.6" style="animation-delay:0.0s" /><circle cx="30.61" cy="9.39" r="2.6" style="animation-delay:0.2s" /><circle cx="35.00" cy="20.00" r="2.6" style="animation-delay:0.4s" /><circle cx="30.61" cy="30.61" r="2.6" style="animation-delay:0.6s" /><circle cx="20.00" cy="35.00" r="2.6" style="animation-delay:0.8s" /><circle cx="9.39" cy="30.61" r="2.6" style="animation-delay:1.0s" /><circle cx="5.00" cy="20.00" r="2.6" style="animation-delay:1.2s" /><circle cx="9.39" cy="9.39" r="2.6" style="animation-delay:1.4s" /></svg>
+      <svg class="boot-dots" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20.00" cy="5.00" r="2.6" style="animation-delay:0.0s" /><circle cx="30.61" cy="9.39" r="2.6" style="animation-delay:0.2s" /><circle cx="35.00" cy="20.00" r="2.6" style="animation-delay:0.4s" /><circle cx="30.61" cy="30.61" r="2.6" style="animation-delay:0.6s" /><circle cx="20.00" cy="35.00" r="2.6" style="animation-delay:0.8s" /><circle cx="9.39" cy="30.61" r="2.6" style="animation-delay:1.0s" /><circle cx="5.00" cy="20.00" r="2.6" style="animation-delay:1.2s" /><circle cx="9.39" cy="9.39" r="2.6" style="animation-delay:1.4s" /><path d="M16 15l8 10M24 15l-8 10" /></svg>
       <span class="boot-line">
         <span class="boot-logo"><span>AGENT</span><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M5 1L21 25M21 1L5 25" /></svg></span>
         <b>Your Tailored Rent</b>

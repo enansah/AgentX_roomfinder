@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from '../../components/Icon.jsx';
 import MomoOtp from '../../components/MomoOtp.jsx';
+import PaidBox from '../../components/PaidBox.jsx';
+import RenewCard from '../../components/RenewCard.jsx';
 import { FAILS } from '../../components/PaySheet.jsx';
 import { api } from '../../lib/api.js';
 import { typePhone } from '../../lib/phone.js';
@@ -11,6 +13,7 @@ import { HS_PLANS, hsFeats, hsSave } from '../../lib/hostels.js';
 import '../landlord/plan.css';
 import { useBack } from '../../lib/back.js';
 
+const CARD_FEE = 1; // saving a card with no bill waiting; comes off the next bill (the server's CARD_FEE must match)
 const SMS_PER = { basic: 2, pro: 6 };
 const bedsOf = (h) => h.rooms.reduce((a, r) => a + r.beds, 0);
 const fmtDay = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -29,7 +32,8 @@ export function ProLock({ text, onPlan }) {
 }
 
 // Plan: the free semester or the bill, Basic and Pro, SMS left, and payments
-export function PlanTab({ h, run, say, onPay }) {
+// ask: open the card pop-up (Try again after a card payment that failed)
+export function PlanTab({ h, run, say, onPay, ask = 0 }) {
   const beds = bedsOf(h);
   const pi = h.plan_info;
   const [busy, setBusy] = useState(false);
@@ -60,12 +64,12 @@ export function PlanTab({ h, run, say, onPay }) {
       }
     : {
         t: 'Your launch price is locked in',
-        p: 'Billed at the start of each semester by MoMo, when fees are coming in.',
+        p: 'Billed at the start of each semester by MoMo or your card, when fees are coming in.',
         s: 'We remind you 3 days before each bill.',
       };
   // what each payment was for; plan payments keep their semester as a number (20272 is 2027/28 · Semester 2)
   const semOf = (k) => Math.floor(k / 10) + '/' + String((Math.floor(k / 10) + 1) % 100).padStart(2, '0') + ' · Semester ' + (k % 10);
-  const what = (r) => (r.purpose === 'hsms' ? r.qty + ' SMS' : (r.purpose === 'hpro' ? 'Move up to Pro · ' : 'Plan for ') + semOf(r.qty));
+  const what = (r) => (r.purpose === 'hsms' ? r.qty + ' SMS' : r.purpose === 'hcard' ? 'Card added' : (r.purpose === 'hpro' ? 'Move up to Pro · ' : 'Plan for ') + semOf(r.qty));
 
   return (
     <>
@@ -83,7 +87,10 @@ export function PlanTab({ h, run, say, onPay }) {
             <b>
               {HS_PLANS[h.plan].name} for {h.semester}: {money(pi.bill)}
             </b>
-            <small>Sending SMS, fees in the app and adding students are paused until it is paid. Your records are safe.</small>
+            <small>
+              {pi.credit > 0 && money(pi.credit) + ' you paid when adding a card is already taken off. '}
+              Sending SMS, fees in the app and adding students are paused until it is paid. Your records are safe.
+            </small>
           </span>
           <button className="btn hs-btn" onClick={() => onPay('bill')}>
             <Icon name="cash" size={16} /> Pay {money(pi.bill)}
@@ -100,6 +107,26 @@ export function PlanTab({ h, run, say, onPay }) {
           <span>{hero.p}</span>
           <small>{hero.s}</small>
         </span>
+      </div>
+
+      {/* payment method: a card that pays each new semester, or MoMo */}
+      <div className="hs-card">
+        <RenewCard
+          key={ask}
+          base={'/hostels/' + h.id + '/plan'}
+          card={h.card}
+          momo={h.receipts.find((r) => r.network !== 'card')}
+          amount={pi.bill ?? CARD_FEE}
+          renews={pi.paused ? 'Pays this semester' : 'Pays when you start the next semester'}
+          ask={ask > 0}
+          btn="hs-btn"
+          lines={(total, change) => [
+            pi.paused ? 'You pay for ' + h.semester + ' now (' + total + ').' : 'You pay ' + money(CARD_FEE) + ' now to ' + (change ? 'save the new card' : 'save the card') + '. It comes off your next bill.',
+            (pi.paused ? 'After that the card pays' : 'The card pays by itself each time you start a new semester: the price per bed for all your beds.') + ' We remind you 3 days before the semester ends.',
+            'Turn it off any time on the Plan page.',
+          ]}
+          onChange={() => run('')}
+        />
       </div>
 
       {/* Basic and Pro */}
@@ -211,7 +238,8 @@ export function HsBuySheet({ h, kind, me, onClose, onPaid, say }) {
   const beds = bedsOf(h);
   const [k, setK] = useState(2);
   const [phone, setPhone] = useState(typePhone(me?.phone || ''));
-  const [step, setStep] = useState(0); // 0 choose, 1 waiting for the PIN, 2 did not go through
+  const [step, setStep] = useState(0); // 0 choose, 1 waiting for the PIN, 2 did not go through, 3 approved
+  const [paid, setPaid] = useState(null); // the approved payment: { ref, total, text }
   const [fail, setFail] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -230,10 +258,10 @@ export function HsBuySheet({ h, kind, me, onClose, onPaid, say }) {
     kind === 'sms'
       ? 'Extra SMS are sold per bed, at GH₵0.05 each. You have ' + h.sms.left + ' left. Bought SMS never run out at the end of a semester.'
       : kind === 'bill'
-        ? P.name + ' for ' + h.semester + ': ' + beds + ' beds at ' + money(P.per) + ' each. Everything paused turns back on once it is paid.'
+        ? P.name + ' for ' + h.semester + ': ' + beds + ' beds at ' + money(P.per) + ' each.' + (h.plan_info.credit ? ' ' + money(h.plan_info.credit) + ' you paid when adding a card is taken off.' : '') + ' Everything paused turns back on once it is paid.'
         : 'Pro starts now. You pay the difference for ' + h.semester + ': ' + beds + ' beds at ' + money(HS_PLANS.pro.per - HS_PLANS.basic.per) + ' more each.';
   const label = kind === 'sms' ? cnt + ' SMS' : kind === 'bill' ? P.name + ' · ' + beds + ' beds' : 'Pro for this semester';
-  const okText = (p) =>
+  const okText = () =>
     kind === 'sms'
       ? cnt + ' SMS added. You now have ' + (h.sms.left + cnt) + ' SMS.'
       : kind === 'bill'
@@ -248,9 +276,9 @@ export function HsBuySheet({ h, kind, me, onClose, onPaid, say }) {
         const { payment: p } = await api('/payments/' + ref.current);
         if (p.status === 'success') {
           ref.current = null;
-          say(okText(p));
+          setPaid({ ref: p.ref, total: p.total, text: okText() });
+          setStep(3);
           onPaid();
-          onClose();
         } else if (p.status === 'failed' || p.status === 'checking') {
           ref.current = null;
           setFail(p.status === 'checking' ? 'check' : FAILS[p.reason] ? p.reason : 'declined');
@@ -379,6 +407,9 @@ export function HsBuySheet({ h, kind, me, onClose, onPaid, say }) {
             </button>
           </div>
         )}
+
+        {/* approved */}
+        {step === 3 && <PaidBox paid={paid} onDone={onClose} className="btn grow hs-btn" />}
 
         {/* it did not go through */}
         {step === 2 && (

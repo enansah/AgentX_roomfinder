@@ -23,6 +23,8 @@ import { RecordCard, SemesterTab } from './HsSemester.jsx';
 import { EditMe, MeAva, MeTab } from './HsProfile.jsx';
 import { HsBuySheet, PlanTab } from './HsPlan.jsx';
 import { SemesterSheet } from './SemesterFields.jsx';
+import AutoPayCard from '../../components/AutoPayCard.jsx';
+import { cardBack, CardResult } from '../../components/RenewCard.jsx';
 import { HostelHelpSheet } from '../help/HelpSheets.jsx';
 import { useFabDrag } from '../../lib/fabDrag.js';
 import { AboutMeReviews } from '../../components/Reviews.jsx';
@@ -87,11 +89,18 @@ function Dash() {
   const [mine, setMine] = useState(null);
   const [approve, setApprove] = useState([]); // hostels staff listed for this number, waiting for this owner
   const [h, setH] = useState(null);
-  const [tab, setTab] = useBackTab('home'); // phone Back goes to the tab before
+  const [card, setCard] = useState(cardBack); // back from Paystack's card page
+  const [cardAsk, setCardAsk] = useState(0);
+  const [firstTab] = useState(card ? 'plan' : 'home'); // kept, so closing the answer stays on Plan
+  const [tab, setTab] = useBackTab(firstTab);
+  useEffect(() => {
+    if (tab !== 'plan') setCardAsk(0); // coming back to Plan later doesn't open the card pop-up again
+  }, [tab]); // phone Back goes to the tab before
   const popRef = useIconPop(tab, tab === 'home');
   const [modal, setModal] = useState(''); // 'switch', 'out', 'me' or a room id to rename
   // a "New review" alert opens the reviews
   useEffect(() => {
+    if (card) nav('/hostel', { replace: true });
     if (new URLSearchParams(window.location.search).get('reviews')) setModal('reviews');
   }, []);
   const fab = useFabDrag('hs');
@@ -495,6 +504,18 @@ function Dash() {
                     </button>
                   </div>
                 )}
+                {/* set up automatic payment: optional, in the free semester */}
+                {h.ask_card && (
+                  <AutoPayCard
+                    text="Set up automatic payment and your card pays for your plan each semester."
+                    btn="hs-btn"
+                    onSetUp={() => (go('plan'), setCardAsk(1))}
+                    onLater={() => {
+                      setH({ ...h, ask_card: false });
+                      run('/plan/card/later', 'POST').catch(() => {});
+                    }}
+                  />
+                )}
                 {/* reviews from students: read them, reply once, report one */}
                 {isMgr && (
                   <button className="hs-card hs-rvcard" onClick={() => setModal('reviews')}>
@@ -686,7 +707,7 @@ function Dash() {
             {tab === 'issues' && <IssuesTab h={h} run={run} say={say} />}
             {tab === 'photos' && <PhotosTab h={h} run={run} say={say} />}
             {tab === 'page' && <PageTab h={h} run={run} say={say} onPlan={() => go('plan')} />}
-            {tab === 'plan' && <PlanTab h={h} run={run} say={say} onPay={setBuy} />}
+            {tab === 'plan' && <PlanTab h={h} run={run} say={say} onPay={setBuy} ask={cardAsk} />}
             {tab === 'staff' && <StaffTab key={sfOpen} h={h} run={run} say={say} start={sfOpen} />}
             {tab === 'me' && <MeTab h={h} run={run} say={say} onEdit={() => setModal('me')} onAll={() => setModal('outall')} />}
 
@@ -900,6 +921,21 @@ function Dash() {
 
       {/* pay AGENTX: more SMS, this semester's plan, or moving up to Pro */}
       {buy && <HsBuySheet h={h} kind={buy} me={h.me} say={say} onClose={() => setBuy('')} onPaid={() => run('').catch(() => {})} />}
+
+      {/* back from Paystack: the card payment's answer */}
+      {card && (
+        <CardResult
+          back={card}
+          btn="hs-btn"
+          text={(p) =>
+            (p.purpose === 'hcard' ? (p.cardSaved ? 'Card saved. ' : '') + money(1) + ' comes off your next bill.' : 'Plan paid. Everything is back on.') +
+            (p.cardSaved ? ' Your card pays each new semester from now on.' : '')
+          }
+          onPaid={() => run('').catch(() => {})}
+          onClose={() => setCard(null)}
+          onRetry={() => (setCard(null), setTab('plan'), setCardAsk((n) => n + 1))}
+        />
+      )}
 
       {/* Edit my details */}
       {modal === 'me' && <EditMe h={h} run={run} say={say} onClose={() => setModal('')} />}

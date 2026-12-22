@@ -8,8 +8,8 @@ const router = Router();
 
 // which side each kind of payment belongs to, and how the page groups them
 const HOMES = ['rent', 'credit', 'plan', 'sms', 'boost'];
-const HOSTELS = ['fee', 'hbill', 'hpro', 'hsms'];
-const KIND_OF = { rent: 'rent', fee: 'fee', plan: 'plan', hbill: 'plan', hpro: 'plan', sms: 'extra', boost: 'extra', credit: 'extra', hsms: 'extra' };
+const HOSTELS = ['fee', 'hbill', 'hpro', 'hsms', 'hcard'];
+const KIND_OF = { rent: 'rent', fee: 'fee', plan: 'plan', hbill: 'plan', hpro: 'plan', hcard: 'plan', sms: 'extra', boost: 'extra', credit: 'extra', hsms: 'extra' };
 const KINDS = [
   ['all', 'All types'],
   ['rent', 'Rent'],
@@ -19,7 +19,7 @@ const KINDS = [
   ['payout', 'Marketer payouts'],
   ['staff', 'Staff payouts'],
 ];
-const NET = { mtn: 'MTN MoMo', telecel: 'Telecel Cash', at: 'AirtelTigo Money' };
+const NET = { mtn: 'MTN MoMo', telecel: 'Telecel Cash', at: 'AirtelTigo Money', card: 'Card' };
 // hostel plan payments store the semester as year × 10 + number (20261 = Semester 1, 2026)
 const semText = (k) => 'Semester ' + (k % 10) + ', ' + Math.floor(k / 10);
 const n2 = (v) => Math.round(Number(v || 0) * 100) / 100;
@@ -69,6 +69,8 @@ function shape(p) {
       return { ...base, from: hostel, to: 'AGENTX', place: semText(p.qty), agx: amount, net: amount, payer: 'hostel' };
     case 'hpro':
       return { ...base, from: hostel, to: 'AGENTX', place: 'Move to Pro · ' + semText(p.qty), agx: amount, net: amount, payer: 'hostel' };
+    case 'hcard':
+      return { ...base, from: hostel, to: 'AGENTX', place: 'Card added, off the next bill', agx: amount, net: amount, payer: 'hostel' };
     default: // hsms
       return { ...base, from: hostel, to: 'AGENTX', place: p.qty + ' SMS', agx: amount, net: amount, payer: 'hostel' };
   }

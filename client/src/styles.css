@@ -1745,6 +1745,13 @@ input[type='search']::-webkit-search-cancel-button {
     scale: 1;
   }
 }
+/* the orange AGENTX X in the middle of the dots (welcome pages); it stays still while they turn */
+.pg-x {
+  fill: none;
+  stroke: #f08a24;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
 @keyframes pg-wait-in {
   to {
     opacity: 1;

@@ -21,6 +21,7 @@ import {
 } from "../lib/plan.js";
 import { money } from "../lib/rooms.js";
 import MomoOtp from "./MomoOtp.jsx";
+import PaidBox from "./PaidBox.jsx";
 
 // what the network said when a MoMo prompt did not go through: [icon, colour, title, text, main button]
 export const FAILS = {
@@ -55,12 +56,13 @@ export const FAILS = {
 };
 const netName = (k) => (NETWORKS.find(([v]) => v === k) || NETWORKS[0])[1];
 
-// Pay by MoMo for the plan (kind "plan"), SMS ("sms"), or a room boost ("boost"): choose, wait for the PIN prompt, then done or what went wrong
+// Pay by MoMo for the plan (kind "plan"), SMS ("sms"), or a room boost ("boost"): choose, wait for the PIN prompt, then approved or what went wrong
 export default function PaySheet({
   kind,
   plan,
   sms,
   room,
+  momo, // the MoMo number they last paid with
   onClose,
   onPaid,
 }) {
@@ -72,9 +74,10 @@ export default function PaySheet({
   const [qty, setQty] = useState(
     isPlan ? 1 : isBoost ? 7 : 100,
   );
-  const [net, setNet] = useState(networkFor(user.phone) || "mtn");
-  const [phone, setPhone] = useState(typePhone(user.phone || ""));
-  const [step, setStep] = useState(0); // 0 choose, 1 waiting for the PIN, 2 did not go through
+  const [net, setNet] = useState(momo?.network || networkFor(user.phone) || "mtn");
+  const [phone, setPhone] = useState(typePhone(momo?.phone || user.phone || ""));
+  const [step, setStep] = useState(0); // 0 choose, 1 waiting for the PIN, 2 did not go through, 3 approved
+  const [paid, setPaid] = useState(null); // the approved payment: { ref, total, text }
   const [fail, setFail] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -109,10 +112,10 @@ export default function PaySheet({
         const { payment: p } = await api("/payments/" + ref.current);
         if (p.status === "success") {
           ref.current = null;
-          onClose();
-          onPaid?.(p);
-          say(
-            isPlan
+          setPaid({
+            ref: p.ref,
+            total: p.total,
+            text: isPlan
                 ? "Plan paid until " +
                   fmtD(new Date(p.plan.paidTo)) +
                   "." +
@@ -122,7 +125,9 @@ export default function PaySheet({
                 : isBoost
                   ? "Room boosted until " + fmtD(new Date(p.boostedUntil)) + "."
                   : p.qty + " SMS added. You have " + p.sms.left + " SMS left.",
-          );
+          });
+          setStep(3);
+          onPaid?.(p);
         } else if (p.status === "failed" || p.status === "checking") {
           ref.current = null;
           setFail(
@@ -386,6 +391,8 @@ export default function PaySheet({
           </span>
         </div>
       )}
+
+      {step === 3 && <PaidBox paid={paid} onDone={onClose} />}
 
       {step === 2 && (
         <div className="pf-box" role="alert">

@@ -4,6 +4,7 @@ import { PLAN_PRICE } from './plan.js';
 import { cleanPhone } from './phone.js';
 import { newRef, cedis } from './rent.js';
 import { sendSms } from './sms.js';
+import { saveCard, tellRenewed } from './cards.js';
 import { hostelSender, pushHostelStaff, sendPush } from './push.js';
 
 // MoMo payments to AGENTX through the payment provider (Paystack).
@@ -22,6 +23,7 @@ const NET_NAME = { mtn: 'MTN MoMo', telecel: 'Telecel Cash', at: 'AirtelTigo Mon
 const r2 = (n) => Math.round(n * 100) / 100;
 export const chargeOf = (amount) => r2(amount * PAY_FEE);
 
+export const hasKey = !!KEY;
 export const paymentsOn = () => !!KEY || !LIVE;
 
 // check the MoMo number and network sent with a payment; answers the request and returns null when wrong
@@ -35,7 +37,7 @@ export function momoOf(b, res) {
 
 // call the provider's API (PAYSTACK_API_URL is only for tests against a fake server)
 const API = process.env.PAYSTACK_API_URL || 'https://api.paystack.co';
-async function provider(path, body) {
+export async function provider(path, body) {
   const res = await fetch(API + path, {
     method: body ? 'POST' : 'GET',
     headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
@@ -61,7 +63,7 @@ export const otpLeft = (ref) => {
 };
 
 // what went wrong, in the words the pay screen uses
-function reasonOf(text) {
+export function reasonOf(text) {
   const t = String(text || '').toLowerCase();
   if (/insufficient|not enough|balance/.test(t)) return 'low';
   if (/time ?out|expired|abandon/.test(t)) return 'timeout';
@@ -85,13 +87,14 @@ export async function startPayment({
   subaccount = null,
   hostelId = null,
   studentId = null,
+  credit = 0, // already taken off this hostel bill
 }) {
   const ref = 'AGXP-' + crypto.randomBytes(6).toString('hex').toUpperCase();
   const charge = chargeOf(amount);
   const total = r2(amount + charge);
   const { rows } = await query(
-    `insert into payments (ref, user_id, purpose, qty, amount, charge, total, network, phone, sim, room_id, tenant_id, fee, hostel_id, student_id)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) returning *`,
+    `insert into payments (ref, user_id, purpose, qty, amount, charge, total, network, phone, sim, room_id, tenant_id, fee, hostel_id, student_id, credit)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) returning *`,
     [
       ref,
       user?.id || null,
@@ -108,6 +111,7 @@ export async function startPayment({
       fee,
       hostelId,
       studentId,
+      credit,
     ],
   );
   if (KEY) {
@@ -129,7 +133,7 @@ export async function startPayment({
   return rows[0];
 }
 
-async function failPayment(ref, reason) {
+export async function failPayment(ref, reason) {
   await query("update payments set status = 'failed', fail_reason = $2 where ref = $1 and status = 'pending'", [ref, reason]);
 }
 
@@ -141,11 +145,19 @@ export function paidInFull(p, data) {
   return ok;
 }
 
+// the provider confirmed a payment: add what was bought, and keep the card when it was a first card payment
+export async function settlePaid(p, data) {
+  if (!paidInFull(p, data)) return;
+  await saveCard(p, data).catch((e) => console.error(`[card] not saved for ${p.ref}:`, e.message)); // first, so 'paid' means the card is ready too
+  await settle(p.ref);
+}
+
 export async function settle(ref) {
   const db = await pool.connect();
   let tell = null;
   let fee = null;
   let plan = null;
+  let renewed = null;
   try {
     await db.query('begin');
     const { rows } = await db.query("update payments set status = 'success', paid_at = coalesce(paid_at, now()) where ref = $1 returning *", [ref]);
@@ -186,9 +198,11 @@ export async function settle(ref) {
           await db.query('update tenants set paid_months = paid_months + $2 where id = $1', [p.tenant_id, p.qty]);
           tell = p;
         }
-      } else if (p.purpose === 'hbill' || p.purpose === 'hpro' || p.purpose === 'hsms') {
-        // a hostel's plan: the semester bill is paid (paid tools work again), Pro starts now, or SMS are added
-        if (p.purpose === 'hbill') await db.query('update hostels set bill = null where id = $1', [p.hostel_id]);
+      } else if (p.purpose === 'hbill' || p.purpose === 'hpro' || p.purpose === 'hsms' || p.purpose === 'hcard') {
+        // a hostel's plan: the semester bill is paid (paid tools work again), Pro starts now, SMS are added,
+        // or a card was saved before any bill (what they paid comes off the next one)
+        if (p.purpose === 'hbill') await db.query('update hostels set bill = null, plan_credit = greatest(plan_credit - $2, 0) where id = $1', [p.hostel_id, p.credit || 0]);
+        else if (p.purpose === 'hcard') await db.query('update hostels set plan_credit = plan_credit + $2 where id = $1', [p.hostel_id, p.amount]);
         else if (p.purpose === 'hpro') await db.query("update hostels set plan = 'pro', plan_next = null where id = $1", [p.hostel_id]);
         else await db.query('update hostels set sms_extra = sms_extra + $2 where id = $1', [p.hostel_id, p.qty]);
         plan = p;
@@ -198,6 +212,10 @@ export async function settle(ref) {
         await db.query('update users set sms_extra = sms_extra + $2 where id = $1', [p.user_id, p.qty]);
       }
       await db.query('update payments set applied_at = now() where id = $1', [p.id]);
+      // paid another way after the card failed: the failure no longer matters
+      if (p.purpose === 'plan' || p.purpose === 'hbill')
+        await db.query('update saved_cards set fail = null where hostel_id = $1 or (user_id = $2 and $1::bigint is null)', [p.hostel_id || null, p.user_id]);
+      if (p.auto) [renewed, plan] = [p, null]; // a card renewal has its own message
     }
     await db.query('commit');
   } catch (e) {
@@ -209,14 +227,15 @@ export async function settle(ref) {
   if (tell) await tellLandlord(tell).catch((e) => console.error(e));
   if (fee) await feeReceipt(fee).catch((e) => console.error(e));
   if (plan) await planReceipt(plan).catch((e) => console.error(e));
+  if (renewed) await tellRenewed(renewed).catch((e) => console.error(e));
 }
 
 // SMS receipt to the manager for a hostel plan or SMS payment
 async function planReceipt(p) {
-  const { rows } = await query('select name, semester from hostels where id = $1', [p.hostel_id]);
+  const { rows } = await query('select h.name, h.semester, coalesce(u.phone, u.email) as payer from hostels h left join users u on u.id = $2 where h.id = $1', [p.hostel_id, p.user_id]);
   if (!rows[0]) return;
-  const what = p.purpose === 'hsms' ? p.qty + ' SMS' : p.purpose === 'hpro' ? 'Pro for ' + rows[0].semester : 'your plan for ' + rows[0].semester;
-  await sendSms(p.phone, `AGENTX: ${rows[0].name} paid ${cedis(Number(p.total))} for ${what}. Ref ${p.ref}. Thank you.`);
+  const what = p.purpose === 'hcard' ? 'saving a card. It comes off your next bill' : p.purpose === 'hsms' ? p.qty + ' SMS' : p.purpose === 'hpro' ? 'Pro for ' + rows[0].semester : 'your plan for ' + rows[0].semester;
+  await sendSms(p.network === 'card' ? rows[0].payer : p.phone, `AGENTX: ${rows[0].name} paid ${cedis(Number(p.total))} for ${what}. Ref ${p.ref}. Thank you.`);
 }
 
 // SMS receipt to the student for a fee paid in the app
@@ -300,11 +319,20 @@ export async function refresh(p) {
   else if (KEY) {
     const out = await provider('/transaction/verify/' + encodeURIComponent(p.ref));
     const st = out.data?.status;
-    if (st === 'success') {
-      if (paidInFull(p, out.data)) await settle(p.ref);
-    } else if (st === 'failed' || st === 'abandoned' || st === 'reversed') await failPayment(p.ref, reasonOf(out.data?.gateway_response || st));
+    // a card page not finished yet says "abandoned" (and a charge that never arrived is "not found"): give it time first
+    const age = Date.now() - new Date(p.created_at).getTime();
+    const wait = p.network === 'card' && age < (p.auto ? (p.auth_url ? 48 : 1) : 1) * 36e5;
+    if (st === 'success') await settlePaid(p, out.data);
+    else if (wait && st !== 'failed') return p;
+    else if (p.network === 'card' && !out.status && /not found/i.test(out.message || '')) await failPayment(p.ref, 'timeout');
+    else if (st === 'failed' || st === 'abandoned' || st === 'reversed') await failPayment(p.ref, reasonOf(out.data?.gateway_response || st));
   } else if (!LIVE && Date.now() - new Date(p.created_at).getTime() > 3000) {
-    if (!p.sim) await settle(p.ref);
+    if (!p.sim)
+      await settlePaid(p, {
+        currency: 'GHS',
+        amount: Math.round(Number(p.total) * 100),
+        authorization: { authorization_code: 'AUTH_standin', reusable: true, brand: 'visa', last4: '4081', exp_month: '12', exp_year: '2030' },
+      });
     else if (p.sim !== 'check') await failPayment(p.ref, p.sim);
   }
   const { rows } = await query('select * from payments where ref = $1', [p.ref]);

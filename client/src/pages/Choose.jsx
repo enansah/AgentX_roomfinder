@@ -44,6 +44,7 @@ export default function Choose({ onPick }) {
               <circle key={i} cx={x} cy={y} r="2.6" style={{ '--i': i }} />
             ))}
           </g>
+          <path className="pg-x" d="M16 15l8 10M24 15l-8 10" />
         </svg>
       )}
       <div className="wc-in">

@@ -165,7 +165,7 @@ function About() {
           <li>Landlords confirm their Ghana Card with us before they're marked as verified.</li>
           <li>Nobody may charge a viewing fee on AGENTX. Report anyone who asks and we act on it.</li>
           <li>Any listing can be reported from its page, and our team checks every report.</li>
-          <li>Rent and fees go through Paystack straight to the landlord or hostel. AGENTX never sees your MoMo PIN or card details.</li>
+          <li>Rent and fees go through Paystack straight to the landlord or hostel. AGENTX never sees your MoMo PIN or card number.</li>
         </ul>
       </Card>
 
@@ -237,7 +237,7 @@ const FAQ = [
       ],
       [
         'Is it safe to pay on AGENTX?',
-        "Payments are handled by Paystack. You approve each one on your own phone, and AGENTX never sees your MoMo PIN or card details. The money goes straight to the landlord's or hostel's account.",
+        "Payments are handled by Paystack. You approve each MoMo payment on your own phone, and AGENTX never sees your MoMo PIN or card number. The money goes straight to the landlord's or hostel's account.",
       ],
       [
         'My MoMo was charged but the app says the payment failed.',
@@ -258,7 +258,7 @@ const FAQ = [
         'Why do you check my Ghana Card?',
         'So tenants know they are dealing with a real owner. It keeps fake listings and scams off AGENTX. Your card is only seen by our checking team.',
       ],
-      ['Does my plan renew by itself?', "No. AGENTX never takes money without you approving a MoMo prompt. When your plan ends, we remind you to pay for more."],
+      ['Does my plan renew by itself?', "Only if you add a card. The card then pays each month until you turn it off in Your plan, and we remind you 3 days before. With MoMo nothing renews by itself: you approve every payment."],
     ],
   ],
   [
@@ -271,7 +271,7 @@ const FAQ = [
       ],
       [
         'What does AGENTX cost a hostel?',
-        'A price per bed each semester, shown on the Plan page before you pay. The semester your hostel joins in is free.',
+        'A price per bed each semester, shown on the Plan page before you pay. The semester your hostel joins in is free. You pay by MoMo, or add a card that pays each new semester until you turn it off.',
       ],
     ],
   ],
@@ -362,7 +362,7 @@ function Refunds() {
       <Card icon="info" title="In short">
         <ul className="ip-list">
           <li>AGENTX sells services that work in the app as soon as you pay. There are no goods to deliver or return.</li>
-          <li>Nothing renews by itself. We never take money without you approving a MoMo prompt on your phone.</li>
+          <li>With MoMo nothing renews by itself: you approve every payment on your phone. A plan renews by itself only if you added a card, and you can turn that off any time in the app.</li>
           <li>If you were charged twice, or paid and got nothing, you get all your money back.</li>
           <li>Ask within 14 days of paying, with the payment reference from your receipt.</li>
         </ul>
@@ -392,7 +392,7 @@ function Refunds() {
         <ul className="ip-list">
           <li>They start working as soon as Paystack confirms your payment.</li>
           <li>
-            <b>Cancelling:</b> there's nothing to cancel. Just don't pay again. What you paid for keeps working until the end of the time you
+            <b>Cancelling:</b> just don't pay again. If you added a card, turn off renewal or remove it in the app. What you paid for keeps working until the end of the time you
             paid for.
           </li>
           <li>

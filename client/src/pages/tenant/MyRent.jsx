@@ -416,7 +416,7 @@ export default function MyRent() {
       {/* pop-ups */}
       {p && (
         <Sheet
-          title={justPaid ? 'Payment sent' : 'Receipt'}
+          title={justPaid ? 'Payment approved' : 'Receipt'}
           onClose={closeReceipt}
           foot={
             <>

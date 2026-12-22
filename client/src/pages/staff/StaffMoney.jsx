@@ -25,7 +25,7 @@ const LOOK = {
   payout: ['speaker', '#e9f7ef', '#1e7a48', 'Marketer payout'],
   staff: ['users', '#e4f3f7', '#0e6e8c', 'Staff payout'],
 };
-const TITLE = { plan: 'Landlord plan', sms: 'SMS', boost: 'Boost', credit: 'Call credit', hbill: 'Hostel plan', hpro: 'Hostel plan', hsms: 'Hostel SMS' };
+const TITLE = { plan: 'Landlord plan', sms: 'SMS', boost: 'Boost', credit: 'Call credit', hbill: 'Hostel plan', hpro: 'Hostel plan', hcard: 'Hostel plan', hsms: 'Hostel SMS' };
 
 // the split shown under a payment when it is tapped
 function split(t) {

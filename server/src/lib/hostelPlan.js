@@ -6,6 +6,7 @@ import { cedis } from './rent.js';
 import { runMondayPayouts } from './staffPay.js';
 import { checkPayouts } from './payments.js';
 import { sendPlanWarnings } from './plan.js';
+import { cardOf, runRenewals } from './cards.js';
 import { dropOldIdFiles } from './idcheck.js';
 import { VOICE_DAYS, dropVoice } from './voice.js';
 import { sendDue as sendRoomAlerts } from './roomAlerts.js';
@@ -21,6 +22,13 @@ export const semKey = (h) => h.sem_year * 10 + h.sem_no;
 const utcDay = (d) => (d instanceof Date ? new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) : new Date(String(d).slice(0, 10) + 'T00:00:00Z'));
 export const semEnd = (h) =>
   h.sem_end ? utcDay(h.sem_end) : h.sem_no === 2 ? new Date(Date.UTC(h.sem_year + 1, 4, 31)) : new Date(Date.UTC(h.sem_year, 11, 15));
+// adding a card before any bill costs this much; it comes off the next bill
+export const CARD_FEE = 1;
+// what a bill costs after money already paid for it: { amount, credit }. At least GH₵1 is left, so a card can pay it
+export function netBill(bill, credit) {
+  const off = Math.max(0, Math.min(Number(credit || 0), Number(bill) - 1));
+  return { amount: Math.round((Number(bill) - off) * 100) / 100, credit: off };
+}
 // paid tools pause while this semester's bill is unpaid
 export const paused = (h) => h.bill != null;
 
@@ -42,12 +50,18 @@ export function reminderDue(h) {
   return { key: semKey(h) + '-' + at, left };
 }
 
+// offer automatic payment on Overview: in the free semester, then once more from 3 days before it ends
+export const askCard = (h) => h.trial && (h.card_ask === 0 || (h.card_ask === 1 && daysTo(semEnd(h)) <= 3));
+
 // the plan as the dashboard shows it: the bill, what pauses, and the reminder banner
-export function planState(h, beds) {
+export function planState(h, beds, card = null) {
   const due = reminderDue(h);
   const next = h.plan_next || h.plan;
+  const about = cedis(netBill(billFor(next, beds), h.plan_credit).amount);
+  const pays = card?.on ? ' Your card ending ' + card.last4 + ' pays it then.' : '';
   return {
-    bill: h.bill == null ? null : Number(h.bill),
+    bill: h.bill == null ? null : netBill(h.bill, h.plan_credit).amount, // what is left to pay
+    credit: Number(h.plan_credit || 0), // comes off this bill, or the next one
     paused: paused(h),
     plan_next: h.plan_next,
     // moving up to Pro now costs the difference for this semester, unless nothing is paid yet
@@ -55,8 +69,8 @@ export function planState(h, beds) {
     ends: endText(h),
     remind: due
       ? h.trial
-        ? 'Your free semester ends on ' + endText(h) + '. Your first bill, about ' + cedis(billFor(next, beds)) + ', comes when you start the next semester.'
-        : 'Your next bill, about ' + cedis(billFor(next, beds)) + ', comes when you start the next semester, around ' + endText(h) + '.'
+        ? 'Your free semester ends on ' + endText(h) + '. Your first bill, about ' + about + ', comes when you start the next semester.' + pays
+        : 'Your next bill, about ' + about + ', comes when you start the next semester, around ' + endText(h) + '.' + pays
       : '',
   };
 }
@@ -72,7 +86,7 @@ export async function sendPlanReminders() {
   for (const h of rows) {
     const due = reminderDue(h);
     if (!due || h.reminded === due.key || !h.mphone) continue;
-    const st = planState(h, h.beds);
+    const st = planState(h, h.beds, await cardOf('hostel', h.id));
     await sendSms(h.mphone, 'AGENTX: ' + h.name + '. ' + st.remind + ' See Plan in your dashboard.');
     pushHostelStaff(h.id, { from: fromHostel(h), body: 'Your plan: ' + st.remind, url: '/hostel', tag: 'plan' });
     await query('update hostels set reminded = $2 where id = $1', [h.id, due.key]);
@@ -109,6 +123,13 @@ export async function startJobs() {
   await boss.work('landlord-plan-warnings', async () => {
     const n = await sendPlanWarnings();
     if (n) console.log(`landlord plan warnings sent: ${n}`);
+  });
+  // every 15 minutes: charge the saved cards whose plan is due, and remind landlords 3 days before
+  await boss.createQueue('card-renewals');
+  await boss.schedule('card-renewals', '*/15 * * * *', null, { tz: 'UTC' });
+  await boss.work('card-renewals', async () => {
+    const n = await runRenewals();
+    if (n && Object.values(n).some(Boolean)) console.log('card renewals:', JSON.stringify(n));
   });
   // every day at 3: delete landlords' Ghana Card photos and selfies 30 days after their check was approved
   await boss.createQueue('id-files-cleanup');

@@ -9,6 +9,7 @@ import { requireUser, endSession } from '../lib/session.js';
 import { removeFile } from '../lib/storage.js';
 import { dropVoice } from '../lib/voice.js';
 import { dropPushOf } from '../lib/push.js';
+import { dropCardsOf } from '../lib/cards.js';
 import { readPayout } from '../lib/payout.js';
 import { badPayoutCode, payoutNotice, samePayout, sendPayoutCode } from '../lib/payoutCode.js';
 import { REGIONS, TYPES } from '../lib/roomRules.js';
@@ -286,6 +287,7 @@ router.delete('/', async (req, res) => {
     [req.user.id],
   );
   await endSession(req, res);
+  await dropCardsOf(req.user.id); // saved cards, here and at the provider
   await query('delete from users where id = $1', [req.user.id]);
   await dropPushOf('user', req.user.id); // their phones stop getting alerts
   // payment receipts are kept for 6 years once payments exist; for now nothing else needs keeping

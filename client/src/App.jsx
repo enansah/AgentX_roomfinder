@@ -51,8 +51,8 @@ const LOAD = {
   InfoPage: () => import('./pages/InfoPage.jsx'),
   ReceiptCheck: () => import('./pages/ReceiptCheck.jsx'),
 };
-// between pages: the pull-to-refresh dots going round (without the X), the same in every area
-function PageWait() {
+// between pages: the pull-to-refresh dots going round, the same in every area; the welcome pages also get the orange X in the middle
+function PageWait({ x }) {
   return (
     <div className="pg-wait" aria-hidden="true">
       <svg viewBox="0 0 40 40">
@@ -61,22 +61,23 @@ function PageWait() {
             <circle key={i} cx={x} cy={y} r="2.6" style={{ '--i': i }} />
           ))}
         </g>
+        {x && <path className="pg-x" d="M16 15l8 10M24 15l-8 10" />}
       </svg>
     </div>
   );
 }
-const page = (load) => {
+const page = (load, x) => {
   const Lazy = lazy(lazyPage(load));
   return function Page(props) {
     return (
-      <Suspense fallback={<PageWait />}>
+      <Suspense fallback={<PageWait x={x} />}>
         <Lazy {...props} />
       </Suspense>
     );
   };
 };
 const Status = page(LOAD.Status);
-const Welcome = page(LOAD.Welcome);
+const Welcome = page(LOAD.Welcome, true);
 const FindRooms = page(LOAD.FindRooms);
 const TenantRoom = page(LOAD.TenantRoom);
 const SignIn = page(LOAD.SignIn);
@@ -99,7 +100,7 @@ const Repairs = page(LOAD.Repairs);
 const LandlordRepairs = page(LOAD.LandlordRepairs);
 const Saved = page(LOAD.Saved);
 const ChatsPage = page(LOAD.ChatsPage);
-const HostelWelcome = page(LOAD.HostelWelcome);
+const HostelWelcome = page(LOAD.HostelWelcome, true);
 const ListHostel = page(LOAD.ListHostel);
 const HostelSignIn = page(LOAD.HostelSignIn);
 const HostelJoin = page(LOAD.HostelJoin);

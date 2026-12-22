@@ -1,6 +1,6 @@
 import { fmtD } from './tenants.js';
 
-// Landlord plan: GH₵49 a month after a free month; plans and SMS are paid by MoMo
+// Landlord plan: GH₵49 a month after a free month; plans and SMS are paid by MoMo, or a saved card renews the plan
 export const PLAN_PRICE = 49;
 export const SMS_PRICE = 0.05; // GH₵5 for 100
 export const PLAN_MONTHS = [1, 3, 6, 12];

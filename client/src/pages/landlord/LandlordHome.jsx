@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
+import AutoPayCard from '../../components/AutoPayCard.jsx';
 import Logo from '../../components/Logo.jsx';
 import RemindSheet from './RemindSheet.jsx';
 import RoomRequests from './RoomRequests.jsx';
@@ -28,7 +29,7 @@ export default function LandlordHome() {
       api('/landlord/requests'),
       api('/repairs/landlord').catch(() => ({ fresh: 0, open: 0 })), // repairs never stop Home loading
     ])
-      .then(([t, r, p, q, fix]) => (setD({ ...t, rooms: r.rooms, plan: p.plan, requests: q.requests, fix }), setError('')))
+      .then(([t, r, p, q, fix]) => (setD({ ...t, rooms: r.rooms, plan: p.plan, card: p.card, askCard: p.askCard, requests: q.requests, fix }), setError('')))
       .catch((e) => setError(e.message));
   useEffect(() => {
     load();
@@ -48,6 +49,11 @@ export default function LandlordHome() {
   const month = new Date().toLocaleDateString('en-GB', { month: 'long' });
   const plan = planText(d.plan);
   const toPlan = () => nav('/landlord/plan');
+  // Not now: the automatic payment card goes away (it comes back once, 3 days before the free month ends)
+  const later = () => {
+    setD((x) => ({ ...x, askCard: false }));
+    api('/landlord/plan/card/later', { method: 'POST' }).catch(() => {});
+  };
 
   return (
     <div className="page-in">
@@ -179,6 +185,15 @@ export default function LandlordHome() {
             <span className={'lp-plan-tag ' + d.plan.state}>{plan.tag}</span>
             <Icon name="next" size={18} />
           </button>
+
+          {/* set up automatic payment: optional, only in the free month */}
+          {d.askCard && (
+            <AutoPayCard
+              text="Set up automatic payment and your card pays for your plan each month."
+              onSetUp={() => nav('/landlord/plan', { state: { pay: 'card' } })}
+              onLater={later}
+            />
+          )}
 
           {/* rooms */}
           <Link to="/landlord/rooms" className="card lh-rooms">

@@ -422,7 +422,7 @@ export default function HsPaySheet({ h, me, amount, waiting, onClose, onDone }) 
               <span className="hs-tx-check">
                 <Icon name="check" />
               </span>
-              <b>{done.bank ? 'Sent to the hostel' : 'Payment sent'}</b>
+              <b>{done.bank ? 'Sent to the hostel' : 'Payment approved'}</b>
               <small>{done.bank ? done.total + ' by bank transfer · it counts once the hostel confirms' : done.total + ' to ' + toName}</small>
             </div>
             <div className="hs-tx">
