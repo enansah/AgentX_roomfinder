@@ -139,13 +139,29 @@ export function tags(m) {
   ].join('\n    ');
 }
 
-// sends index.html with the page's own tags (the built file is read once)
+// the page's heading, text and links, inside the app's box: search engines read it even when the app's scripts don't
+// load. The app replaces it as it starts; people only see it if the app hasn't started after 8 seconds (index.html)
+const LINKS = [
+  ['/rooms', 'Find a room'],
+  ['/hostels', 'Student hostels'],
+  ['/hostels/find', 'Find a hostel'],
+  ['/about', 'About'],
+  ['/faq', 'Questions and answers'],
+  ['/contact', 'Contact'],
+];
+export function pageText(m) {
+  if (m.noindex) return '';
+  const links = LINKS.map(([to, label]) => `<a href="${to}">${label}</a>`).join(' ');
+  return `<div class="pg-txt"><h1>${esc(m.title)}</h1><p>${esc(m.description)}</p><nav>${links}</nav></div>`;
+}
+
+// sends index.html with the page's own tags and text (the built file is read once)
 export function sendPage(indexHtml) {
   let html = null;
   return async (req, res) => {
     html ??= fs.readFileSync(indexHtml, 'utf8');
     const m = await pageMeta(req.hostname, req.path);
-    const out = html.replace(/<!-- seo -->[\s\S]*?<!-- \/seo -->/, () => '<!-- seo -->\n    ' + tags(m) + '\n    <!-- /seo -->');
+    const out = html.replace(/<!-- seo -->[\s\S]*?<!-- \/seo -->/, () => '<!-- seo -->\n    ' + tags(m) + '\n    <!-- /seo -->').replace('<div id="root"></div>', () => `<div id="root">${pageText(m)}</div>`);
     res.set('Cache-Control', 'no-cache');
     if (m.noindex) res.set('X-Robots-Tag', 'noindex, nofollow');
     res.type('html').send(out);
@@ -164,6 +180,8 @@ seoFiles.get('/robots.txt', (req, res) => {
       '# AGENTX: search engines may list the public pages (front pages, rooms, hostels and the help pages).',
       'User-agent: *',
       'Allow: /',
+      // the public room and hostel lists, so those pages aren't empty for search engines; the rest of the API stays closed
+      ...['/api/rooms', '/api/hostels/find', '/api/hostels/public/'].map((a) => 'Allow: ' + a),
       ...['/api/', '/private/', '/staff', '/partners', '/landlord', '/hostel$', '/hostel?', '/hostels/student', '/hostels/sign-in', '/hostels/join', '/hostels/approve/', '/rent', '/account', '/help', '/chats', '/saved', '/setup', '/sign-in', '/join'].map((d) => 'Disallow: ' + d),
       '',
       `Sitemap: ${SITE}/sitemap.xml`,

@@ -59,9 +59,9 @@ useSecurity(app, path.resolve(import.meta.dirname, '../../client/dist/index.html
 
 // let the React app call the API, and read JSON request bodies
 app.use(cors({ origin: ORIGINS, credentials: true }));
-// the staff and partners addresses are never listed by search engines
+// the staff and partners addresses, and the API's own answers, are never listed by search engines
 app.use((req, res, next) => {
-  if (/^(staff|partners)\./.test(req.hostname)) res.set('X-Robots-Tag', 'noindex, nofollow');
+  if (/^(staff|partners)\./.test(req.hostname) || req.path.startsWith('/api/')) res.set('X-Robots-Tag', 'noindex, nofollow');
   next();
 });
 // the payment provider's webhook needs the raw body, so it goes before the JSON reader
@@ -128,6 +128,8 @@ if (process.env.NODE_ENV === 'production' && fs.existsSync(path.join(DIST, 'inde
         res.set('Cache-Control', /[\\/]assets[\\/]/.test(file) ? 'public, max-age=31536000, immutable' : 'no-cache'),
     }),
   );
+  // a script or style from an older version is gone: say so, instead of sending the page in its place
+  app.use('/assets', (req, res) => res.status(404).set('Cache-Control', 'no-store').type('text').send('Not found'));
   // any other page address (/hostels, /staff/…) opens the app, which shows the page; each page gets its own
   // link-preview tags (title, text and picture) for WhatsApp, Facebook and search engines
   app.get(/^\/(?!api(\/|$)|uploads\/|private\/)/, sendPage(path.join(DIST, 'index.html')));

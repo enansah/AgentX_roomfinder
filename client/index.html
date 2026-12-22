@@ -206,6 +206,36 @@
         font-size: 12px;
         font-weight: 700;
       }
+      /* the page's own text (added by the live server): the app replaces it; it only shows if the app hasn't started after 8 seconds */
+      .pg-txt {
+        position: fixed;
+        inset: 0;
+        overflow: auto;
+        padding: 48px 24px;
+        background: #fff;
+        color: #14212a;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        line-height: 1.5;
+        visibility: hidden;
+        animation: pg-txt 0s linear 8s forwards;
+      }
+      @keyframes pg-txt {
+        to {
+          visibility: visible;
+        }
+      }
+      .pg-txt a {
+        display: inline-block;
+        margin: 0 16px 12px 0;
+        color: #0e6e8c;
+      }
+      [data-theme='dark'] .pg-txt {
+        background: #141414;
+        color: #c8d2da;
+      }
+      [data-theme='dark'] .pg-txt a {
+        color: #5cadc6;
+      }
     </style>
     <div class="boot" id="boot" aria-label="AGENTX">
       <img class="boot-ic" src="/app-icons/icon-192.png" alt="" />
@@ -228,7 +258,7 @@
         window.agxBooted = 1; // the welcome page then skips its own 3-second dots
         var ready = function () {
           var r = document.getElementById('root');
-          return r && r.firstElementChild && !r.querySelector('.pg-wait');
+          return r && r.firstElementChild && !r.querySelector('.pg-wait, .pg-txt');
         };
         var tick = setInterval(function () {
           var age = Date.now() - t0;
