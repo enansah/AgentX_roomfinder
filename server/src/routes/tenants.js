@@ -244,7 +244,8 @@ router.post('/remind', async (req, res) => {
   const appOnly = ts.filter((t) => t.joined && pref.get(String(t.id))?.sms === false);
   const bySms = ts.filter((t) => !appOnly.includes(t));
   // use this month's free SMS first, then bought ones
-  const short = bySms.length ? await useSms(req.user.id, bySms.length) : 0;
+  const paid = bySms.filter((t) => !t.phone.includes('@')).length; // a tenant with no number gets it by email, which uses no SMS
+  const short = paid ? await useSms(req.user.id, paid) : 0;
   if (short) return res.status(400).json({ error: 'Not enough SMS. Buy more, or send in the app.' });
   for (const t of bySms) {
     await sendSms(t.phone, `Hello ${t.name.split(' ')[0]}, a reminder from ${req.user.name}: ${textOf(t).words}.`);

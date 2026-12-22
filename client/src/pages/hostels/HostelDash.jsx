@@ -28,7 +28,8 @@ import { useFabDrag } from '../../lib/fabDrag.js';
 import { AboutMeReviews } from '../../components/Reviews.jsx';
 import '../../layouts/landlord.css';
 import './hostels.css';
-import { phoneOk, typePhone } from '../../lib/phone.js';
+import PhoneField from '../../components/PhoneField.jsx';
+import { BAD_OWNER, ownerOk, showPhone } from '../../lib/phone.js';
 import { useBack, useBackTab } from '../../lib/back.js';
 import { useIconPop } from '../../lib/iconPop.js';
 import { agxSound, enterSound } from '../../lib/sound.js';
@@ -192,17 +193,17 @@ function Dash() {
     run('/owner-sms', 'POST')
       .then((d) => {
         setSentAt(d.sent_at || new Date().toISOString());
-        say('SMS sent again to ' + typePhone(h.pending.phone) + '.');
+        say('Link sent again to ' + showPhone(h.pending.phone) + '.');
       })
       .catch((e) => say(e.message));
-  // the owner's number was typed wrong: change it (the old link stops working; the new number gets the SMS)
+  // the owner's number or email was typed wrong: change it (the old link stops working; the new one gets a link)
   const saveOwner = async () => {
-    if (!phoneOk(own.phone)) return setOwn({ ...own, err: 'Enter a 10-digit phone number starting with 0' });
+    if (!ownerOk(own.phone)) return setOwn({ ...own, err: BAD_OWNER });
     setOwn({ ...own, busy: true, err: '' });
     try {
       await run('/owner-phone', 'PUT', { phone: own.phone.replace(/\s/g, '') });
       setSentAt(new Date().toISOString());
-      say('Number changed. The SMS went to ' + typePhone(own.phone) + '.');
+      say('Changed. The link went to ' + own.phone.trim() + '.');
       setOwn(null);
     } catch (e) {
       setOwn({ ...own, busy: false, err: e.message });
@@ -361,16 +362,16 @@ function Dash() {
                   <b>Waiting for {h.pending.owner} to approve</b>
                   <small>
                     {h.pending.hidden
-                      ? 'Hidden from students until the owner approves. They got an SMS with a link; send it again if they lost it.'
-                      : 'They got an SMS with a link. Students can see the hostel but can\'t request a bed until it is approved. After a week it is hidden until then.'}
+                      ? 'Hidden from students until the owner approves. They got a link; send it again if they lost it.'
+                      : 'They got a link. Students can see the hostel but can\'t request a bed until it is approved. After a week it is hidden until then.'}
                   </small>
                 </span>
                 <span className="hs-pend-b">
                   <button className="btn sec sm" onClick={resendOwner} disabled={smsWait}>
-                    {smsWait ? 'SMS sent' : 'Send the SMS again'}
+                    {smsWait ? 'Link sent' : 'Send the link again'}
                   </button>
                   <button className="hs-pend-x" onClick={() => setOwn({ phone: '', err: '' })}>
-                    Wrong number? <b>Change it</b>
+                    Wrong number or email? <b>Change it</b>
                   </button>
                 </span>
               </div>
@@ -783,33 +784,30 @@ function Dash() {
         </div>
       )}
 
-      {/* the owner's number was typed wrong */}
+      {/* the owner's number or email was typed wrong */}
       {own && h.pending && (
         <div className="hs-modal-bg" onClick={() => setOwn(null)}>
-          <div className="hs-modal hs-rnpop" role="dialog" aria-modal="true" aria-label="Change the owner's number" onClick={(e) => e.stopPropagation()}>
+          <div className="hs-modal hs-rnpop" role="dialog" aria-modal="true" aria-label="Change the owner's number or email" onClick={(e) => e.stopPropagation()}>
             <div className="hs-mh">
-              <b>Change the owner&apos;s number</b>
+              <b>Change the owner&apos;s number or email</b>
               <button className="ib gh" onClick={() => setOwn(null)} aria-label="Close">
                 <Icon name="close" />
               </button>
             </div>
             <small className="hs-note">
-              Now: {typePhone(h.pending.phone)}. The SMS goes to the new number, and the link sent to the old one stops working.
+              Now: {showPhone(h.pending.phone)}. The new one gets a fresh link, and the old link stops working.
             </small>
-            <div className="hs-f">
-              <span className="lbl">{h.pending.owner}&apos;s phone number</span>
-              <input
-                className="in"
-                type="tel"
-                inputMode="tel"
-                value={own.phone}
-                onChange={(e) => setOwn({ ...own, phone: typePhone(e.target.value), err: '' })}
-                onKeyDown={(e) => e.key === 'Enter' && saveOwner()}
-                placeholder="024 000 0000"
-                aria-label="The owner's phone number"
-                autoFocus
-              />
-            </div>
+            <PhoneField
+              className="hs-f"
+              labelClass="lbl"
+              label={h.pending.owner + "'s phone number or email"}
+              value={own.phone}
+              onChange={(phone) => setOwn({ ...own, phone, err: '' })}
+              onKeyDown={(e) => e.key === 'Enter' && saveOwner()}
+              hint="Is the owner outside Ghana? Use their email."
+              email
+              autoFocus
+            />
             {own.err && <span className="err">{own.err}</span>}
             <div className="hs-so-f">
               <button className="btn ghost grow" onClick={() => setOwn(null)}>

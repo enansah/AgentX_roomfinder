@@ -102,8 +102,8 @@ async function checkRequest(req) {
   const kind = b.kind === 'movein' ? 'movein' : 'book';
   // signed in: we already know who they are
   const name = me ? me.name : String(b.name || '').trim().replace(/\s+/g, ' ');
-  const phone = me ? me.phone : cleanPhone(b.phone);
-  if (me && !phone) return { status: 400, error: 'Add your phone number in Account first, so the landlord can reach you.' };
+  // an account with no number asks with its email: the request, the tenant record and every message use it instead
+  const phone = me ? me.phone || me.email : cleanPhone(b.phone);
   const room = await bookable(req.params.id);
   if (!room) return { status: 404, error: 'This room is no longer on AGENTX.' };
   if (me && String(me.id) === String(room.landlord_id)) return { status: 400, error: 'This is your own room.' };
@@ -112,10 +112,10 @@ async function checkRequest(req) {
   if (!phone) return { status: 400, error: 'Enter a 10-digit phone number, like 024 123 4567' };
   if (room.rented >= room.rooms_count) return { status: 400, error: 'All rooms here are taken right now.' };
   // already a tenant here, or already asked
-  const { rows: t } = await query('select user_id from tenants where room_id = $1 and phone = $2 and left_at is null', [room.id, phone]);
+  const { rows: t } = await query('select user_id from tenants where room_id = $1 and (phone = $2 or user_id = $3) and left_at is null', [room.id, phone, me?.id || null]);
   if (t.length) return { status: 400, error: t[0].user_id ? 'You are already a tenant in this room.' : 'The landlord already accepted you. Use the link we texted you to join.' };
-  const { rows: q } = await query('select 1 from room_requests where room_id = $1 and phone = $2 and tenant_id is null', [room.id, phone]);
-  if (q.length) return { status: 400, error: 'You already asked for this room. We will text you when the landlord answers.' };
+  const { rows: q } = await query('select 1 from room_requests where room_id = $1 and (phone = $2 or user_id = $3) and tenant_id is null', [room.id, phone, me?.id || null]);
+  if (q.length) return { status: 400, error: `You already asked for this room. We will ${phone.includes('@') ? 'email' : 'text'} you when the landlord answers.` };
   return { room, name, phone, kind, me };
 }
 

@@ -8,7 +8,7 @@ import { money } from '../../lib/rooms.js';
 import { HS_PLANS, hsInitials, hsLook, sizeName } from '../../lib/hostels.js';
 import './hostels.css';
 
-// The owner's approve page, opened from the SMS link: staff listed the hostel, the owner checks it, can change the fees,
+// The owner's approve page, opened from the SMS or email link: staff listed the hostel, the owner checks it, can change the fees,
 // picks a plan and approves (or says it isn't theirs). No app or account needed first.
 export default function HostelApprove() {
   const { token } = useParams();
@@ -68,7 +68,7 @@ export default function HostelApprove() {
           <p>
             {done
               ? done.approved
-                ? 'Students can now request beds. ' + done.porter + ' stays on as porter. Sign in with your number to run the hostel.'
+                ? 'Students can now request beds. ' + done.porter + ' stays on as porter. Sign in with the number or email we sent the link to.'
                 : done.name + ' was removed and ' + done.porter + ' was told.'
               : gone}
           </p>
@@ -85,7 +85,7 @@ export default function HostelApprove() {
       <div className="hs-apv">
         <div className="hs-apv-h">
           <small>
-            <Icon name="shield" size={14} /> Opened from the SMS link · no app needed
+            <Icon name="shield" size={14} /> Opened from the link we sent you · no app needed
           </small>
           {h.logo_url ? <img className="hs-logo lg" src={h.logo_url} alt="" /> : <span className="hs-logo lg">{hsInitials(h.name)}</span>}
           <h2>Approve {h.name}</h2>

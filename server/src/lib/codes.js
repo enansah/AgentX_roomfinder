@@ -24,12 +24,13 @@ export async function sendCode(phone, purpose) {
        from login_codes where phone = $1 and created_at > now() - interval '1 day'`,
     [phone, WAIT_SECONDS],
   );
+  const what = phone.includes('@') ? 'email' : 'number';
   if (recent[0].just) return { status: 429, error: 'A code was just sent. Use that one, or wait 30 seconds to ask for a new one.' };
-  if (recent[0].hour >= MAX_CODES_PER_HOUR) return { status: 429, error: 'Too many codes for this number. Try again in an hour.' };
-  if (recent[0].day >= MAX_CODES_PER_DAY) return { status: 429, error: 'Too many codes for this number today. Try again tomorrow.' };
+  if (recent[0].hour >= MAX_CODES_PER_HOUR) return { status: 429, error: `Too many codes for this ${what}. Try again in an hour.` };
+  if (recent[0].day >= MAX_CODES_PER_DAY) return { status: 429, error: `Too many codes for this ${what} today. Try again tomorrow.` };
 
   const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
-  await query("insert into login_codes (phone, purpose, code_hash, expires_at) values ($1, $2, $3, now() + make_interval(mins => $4))", [
+  const { rows: made } = await query("insert into login_codes (phone, purpose, code_hash, expires_at) values ($1, $2, $3, now() + make_interval(mins => $4)) returning id", [
     phone,
     purpose,
     hash(phone + ':' + code),
@@ -37,8 +38,13 @@ export async function sendCode(phone, purpose) {
   ]);
   const text = `Your AGENTX code is ${code}. It works for ${CODE_MINUTES} minutes. Never share it.`;
   const via = phone.includes('@') ? 'email' : isGhana(phone) ? 'sms' : 'whatsapp';
-  if (via === 'email') await sendEmail(phone, `${code} is your AGENTX code`, text);
-  else if (via === 'whatsapp') await sendWhatsAppCode(phone, code);
+  if (via === 'email') {
+    // not sent: say so, and drop the code so they can ask again straight away
+    if (!(await sendEmail(phone, `${code} is your AGENTX code`, text))) {
+      await query('delete from login_codes where id = $1', [made[0]?.id]);
+      return { status: 503, error: 'We could not send the email. Please try again in a few minutes.' };
+    }
+  } else if (via === 'whatsapp') await sendWhatsAppCode(phone, code);
   else await sendSms(phone, text);
 
   // while developing nothing real is sent, so the code comes back to show on screen

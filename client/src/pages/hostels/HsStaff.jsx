@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import Icon from '../../components/Icon.jsx';
 import Dialog from '../../components/Dialog.jsx';
-import { phoneOk, typePhone } from '../../lib/phone.js';
+import { phoneOk, showPhone, typePhone } from '../../lib/phone.js';
 import { hsAgo } from '../../lib/hostels.js';
 
 // what the manager can let each porter do; all on to start
@@ -124,7 +124,7 @@ export function StaffTab({ h, run, say, start }) {
                               <b>{p.name}</b>
                               <span className="hs-chip info">Porter</span>
                             </span>
-                            <small>{typePhone(p.phone)}</small>
+                            <small>{showPhone(p.phone || p.email)}</small>
                           </span>
                           <span className={'hs-chip ' + (p.joined ? 'ok' : 'info')}>{p.joined ? 'Active' : 'Invite sent'}</span>
                           <Icon name="next" size={16} className="hs-sdd-ch" />

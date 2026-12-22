@@ -4,7 +4,7 @@ import { api } from '../lib/api.js';
 import { uploadFile } from '../lib/upload.js';
 
 // The Ghana Card, face check and done steps, shared by Create account and Verify your identity.
-export const ID_STEPS = ['Your name', 'Phone number', 'Enter the code', 'Ghana Card', 'Face check', 'Done'];
+export const ID_STEPS = ['Your name', 'Number or email', 'Enter the code', 'Ghana Card', 'Face check', 'Done'];
 
 // GHA- then 9 digits, a dash and 1 digit, added as the user types
 export function typeCard(v) {
@@ -198,7 +198,7 @@ export function WaitStep({ name }) {
         <Icon name="clock" size={40} />
       </span>
       <b>Thanks, {String(name || '').trim().split(/\s+/)[0] || 'friend'}</b>
-      <span>We're checking your details. You'll get an SMS when it's done, usually within a day.</span>
+      <span>We're checking your details. You'll get a message when it's done, usually within a day.</span>
       <span className="badge id-wait-b">
         <Icon name="clock" size={14} /> Waiting for review
       </span>

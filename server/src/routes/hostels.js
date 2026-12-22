@@ -2,12 +2,13 @@ import { Router } from 'express';
 import { checkIds } from '../lib/ids.js';
 import { pool, query } from '../db.js';
 import { fileLink } from './files.js';
-import { cleanPhone, cleanAnyPhone, isGhana, maskTo } from '../lib/phone.js';
+import { cleanLogin, cleanPhone, cleanAnyPhone, isGhana, maskTo } from '../lib/phone.js';
 import { moveStudentLogin } from '../lib/studentLogins.js';
 import { loginOf, userByLogin, codeTarget, codeReply, BAD_LOGIN } from '../lib/login.js';
 import { sendCode, checkCode } from '../lib/codes.js';
 import { NEED_HOSTELS, currentUser, onSide, requireUser, startSession } from '../lib/session.js';
 import { sendSms } from '../lib/sms.js';
+import { sendEmail } from '../lib/email.js';
 import { dropPushOf, fromHostel, pushHostelStaff, sendPush } from '../lib/push.js';
 import { readPayout } from '../lib/payout.js';
 import { startPayment, momoOf, SMS_PRICE } from '../lib/payments.js';
@@ -66,8 +67,16 @@ const clean = (s, max) =>
     .replace(/\s+/g, ' ')
     .slice(0, max);
 
-// is this number already an AGENTX account? Picks the kind of code to send.
-const purposeFor = async (phone) => ((await query('select 1 from users where phone = $1', [phone])).rows.length ? 'signin' : 'signup');
+// is this number or email already an AGENTX account? Picks the kind of code to send.
+const purposeFor = async (l) => ((await userByLogin(l)) ? 'signin' : 'signup');
+// a hostel's owner, for the approval link: a Ghana number (SMS) or an email. An SMS can't reach a number abroad,
+// so an owner outside Ghana gives an email. It is kept in hostels.owner_phone either way.
+const cleanOwner = (s) => {
+  const l = cleanLogin(s);
+  return l?.email || cleanPhone(l?.phone);
+};
+const BAD_OWNER = "Enter the owner's Ghana number, or their email if they are outside Ghana";
+const BAD_LIST = 'Enter your phone number or email. A Ghana number has 10 digits starting with 0';
 
 // the hostel's page address from its name ("Unity Hostel" → unity-hostel); a number is added if it's taken
 const slugBase = (name) =>
@@ -85,7 +94,7 @@ const freeSlug = async (db, name) => {
 };
 
 // POST /api/hostels/code: send a code. for 'signin' the number or email must run a hostel (email first when the account
-// has both, like the Homes sign-in); for 'list' any phone number works, from Ghana or abroad
+// has both, like the Homes sign-in); for 'list' any email or phone number works, from Ghana or abroad
 router.post('/code', async (req, res) => {
   req.body = req.body || {};
   if (req.body.for === 'signin') {
@@ -94,21 +103,22 @@ router.post('/code', async (req, res) => {
     const user = await userByLogin(l);
     const staff = user && (await query('select 1 from hostel_staff where user_id = $1 limit 1', [user.id])).rows.length;
     if (!staff) {
-      // an owner whose hostel is waiting for them: with an account they sign in and approve; without one, the SMS link is the way
-      const { rows: wait } = l.phone ? await query('select name from hostels where pending and owner_phone = $1 limit 1', [l.phone]) : { rows: [] };
+      // an owner whose hostel is waiting for them: with an account they sign in and approve; without one, the link we sent is the way
+      const { rows: wait } = await query('select name from hostels where pending and owner_phone = $1 limit 1', [l.email || l.phone]);
       if (!wait.length) return res.status(404).json({ error: 'Hostel not found' });
-      if (!user) return res.status(404).json({ error: 'Open the link in the SMS we sent you to approve ' + wait[0].name + '.' });
+      if (!user) return res.status(404).json({ error: 'Open the link we sent you to approve ' + wait[0].name + '.' });
     }
     const t = codeTarget(user, l, req.body.via);
     const out = await sendCode(t.to, 'signin');
     if (out.error) return res.status(out.status).json({ error: out.error });
     return res.json(codeReply(out, t));
   }
-  const phone = cleanAnyPhone(req.body.phone);
-  if (!phone) return res.status(400).json({ error: 'Enter your phone number. A Ghana number has 10 digits starting with 0' });
-  const out = await sendCode(phone, await purposeFor(phone));
+  const l = cleanLogin(req.body.phone);
+  if (!l) return res.status(400).json({ error: BAD_LIST });
+  const to = l.email || l.phone;
+  const out = await sendCode(to, await purposeFor(l));
   if (out.error) return res.status(out.status).json({ error: out.error });
-  res.json({ ...out, to: maskTo(phone) });
+  res.json({ ...out, to: maskTo(to) });
 });
 
 // the rooms of a layout: blocks -> floors -> room sizes ({ rooms, beds }); returns null when it doesn't add up
@@ -152,10 +162,11 @@ function problem(b, rooms, signedIn = false) {
   const staff = b.by === 'staff';
   if (clean(b.mgr, 60).length < 3) return staff ? 'Enter your name' : "Enter the manager's name";
   // signed in here already (with Google, say): the phone number can stay empty
-  if (!cleanAnyPhone(b.phone) && !(signedIn && !b.phone)) return 'Enter your phone number. A Ghana number has 10 digits starting with 0';
+  if (!cleanLogin(b.phone) && !(signedIn && !b.phone)) return BAD_LIST;
   if (staff && clean(b.ownName, 60).length < 3) return "Enter the owner's name";
-  if (staff && !cleanPhone(b.ownPhone)) return "Enter the owner's phone number";
-  if (staff && cleanPhone(b.ownPhone) === cleanPhone(b.phone)) return "The owner's number must be different from yours";
+  const own = staff && cleanOwner(b.ownPhone);
+  if (staff && !own) return BAD_OWNER;
+  if (staff && [cleanOwner(b.phone), signedIn && signedIn.phone, signedIn && signedIn.email].includes(own)) return "The owner's number or email must be different from yours";
   if (!COLOR.test(String(b.color || '')) || (b.grad && !GRAD.test(String(b.grad)))) return 'Pick a hostel colour';
   if (!rooms || !rooms.length) return 'Add at least one room';
   const noFee = rooms.find((r) => !(r.fee > 0) || r.fee > 100000);
@@ -183,19 +194,18 @@ const makeCode = (name) =>
 
 // the owner's approval link: a long random code in the address, good for 14 days
 const newToken = () => randomBytes(18).toString('base64url');
-const ownerSms = (h, byName) =>
-  sendSms(
-    h.owner_phone,
-    `AGENTX: ${first(byName)} listed ${h.name} on AGENTX and said you are the owner. Check it and approve it here: ${APP_URL}/hostels/approve/${h.approve_token} (works for 14 days).`,
-  );
+const ownerSms = (h, byName) => {
+  const text = `AGENTX: ${first(byName)} listed ${h.name} on AGENTX and said you are the owner. Check it and approve it here: ${APP_URL}/hostels/approve/${h.approve_token} (works for 14 days).`;
+  return h.owner_phone.includes('@') ? sendEmail(h.owner_phone, `Approve ${h.name} on AGENTX`, text) : sendSms(h.owner_phone, text);
+};
 
-// POST /api/hostels: create the hostel. A number not signed in on this phone needs its code; a new number gets an account.
+// POST /api/hostels: create the hostel. A number or email not signed in on this phone needs its code; a new one gets an account.
 router.post('/', async (req, res) => {
   const b = req.body || {};
   const rooms = buildRooms(b.layout, b.fees);
   const me = await currentUser(req);
   const here = me && onSide(me, 'hostels');
-  const bad = problem(b, rooms, here);
+  const bad = problem(b, rooms, here && me);
   if (bad) return res.status(400).json({ error: bad });
   const marketerId = await marketerFor(clean(b.mk, 12));
   if (marketerId === false) return res.status(400).json({ error: BAD_CODE });
@@ -203,19 +213,18 @@ router.post('/', async (req, res) => {
     return res.status(400).json({
       error: 'That is more than 1,000 rooms. Check the numbers of rooms.',
     });
-  const phone = cleanAnyPhone(b.phone);
+  const l = cleanLogin(b.phone);
 
-  // the account: the one signed in here if it's the same number (or no number was given), otherwise check the code
-  let userId = here && (!phone || me.phone === phone) ? me.id : null;
+  // the account: the one signed in here if it's the same number or email (or none was given), otherwise check the code
+  let userId = here && (!l || (l.email ? String(me.email || '').toLowerCase() === l.email : me.phone === l.phone)) ? me.id : null;
   if (!userId) {
-    const purpose = await purposeFor(phone);
-    const wrong = await checkCode(phone, purpose, String(b.code || '').trim());
+    const wrong = await checkCode(l.email || l.phone, await purposeFor(l), String(b.code || '').trim());
     if (wrong) return res.status(400).json({ error: wrong, needCode: true });
-    const { rows: found } = await query('select id from users where phone = $1', [phone]);
-    userId = found[0]?.id;
+    userId = (await userByLogin(l))?.id;
     if (!userId) {
-      const { rows } = await query("insert into users (phone, name, role, marketer_code) values ($1, $2, 'hostel', $3) returning id", [
-        phone,
+      const { rows } = await query("insert into users (phone, email, name, role, marketer_code) values ($1, $2, $3, 'hostel', $4) returning id", [
+        l.phone || null,
+        l.email || null,
         clean(b.mgr, 60),
         clean(b.mk, 12).toUpperCase() || null,
       ]);
@@ -262,7 +271,7 @@ router.post('/', async (req, res) => {
           marketerId,
           byStaff,
           byStaff ? clean(b.ownName, 60) : null,
-          byStaff ? cleanPhone(b.ownPhone) : null,
+          byStaff ? cleanOwner(b.ownPhone) : null,
           token,
         ],
       );
@@ -303,7 +312,7 @@ router.post('/', async (req, res) => {
       await ownerSms(
         {
           name: hostel.name,
-          owner_phone: cleanPhone(b.ownPhone),
+          owner_phone: cleanOwner(b.ownPhone),
           approve_token: token,
         },
         clean(b.mgr, 60),
@@ -373,9 +382,10 @@ router.get('/find', async (req, res) => {
 });
 
 router.get('/mine', requireUser(), async (req, res) => {
-  // plus hostels staff listed for this number, waiting for this owner to approve
-  const { rows: approve } = await query('select name, approve_token as token from hostels where pending and owner_phone = $1 order by created_at', [
+  // plus hostels staff listed for this number or email, waiting for this owner to approve
+  const { rows: approve } = await query('select name, approve_token as token from hostels where pending and owner_phone in ($1, lower($2)) order by created_at', [
     req.user.phone,
+    req.user.email,
   ]);
   res.json({ hostels: await mine(req.user.id), approve });
 });
@@ -422,7 +432,7 @@ router.get('/approve/:token', async (req, res) => {
   });
 });
 
-// POST /api/hostels/approve/:token: the owner approves; they become the manager (an account is made if the number has none)
+// POST /api/hostels/approve/:token: the owner approves; they become the manager (an account is made if the number or email has none)
 router.post('/approve/:token', async (req, res) => {
   const h = await byToken(req, res);
   if (!h) return;
@@ -451,9 +461,14 @@ router.post('/approve/:token', async (req, res) => {
       await db.query('rollback');
       return res.status(404).json({ error: 'This link was already used or does not exist.' });
     }
-    let { rows: u } = await db.query('select id from users where phone = $1', [h.owner_phone]);
+    const mail = h.owner_phone.includes('@');
+    let { rows: u } = await db.query('select id from users where phone = $1 or lower(email) = $1', [h.owner_phone]);
     if (!u.length)
-      ({ rows: u } = await db.query("insert into users (phone, name, role) values ($1, $2, 'hostel') returning id", [h.owner_phone, h.owner_name]));
+      ({ rows: u } = await db.query("insert into users (phone, email, name, role) values ($1, $2, $3, 'hostel') returning id", [
+        mail ? null : h.owner_phone,
+        mail ? h.owner_phone : null,
+        h.owner_name,
+      ]));
     const { rowCount: had } = await db.query("update hostel_staff set role = 'manager' where hostel_id = $1 and user_id = $2", [h.id, u[0].id]);
     if (!had) await db.query("insert into hostel_staff (hostel_id, user_id, role, joined_at) values ($1, $2, 'manager', now())", [h.id, u[0].id]);
     for (const r of sizes) await db.query('update hostel_rooms set fee = $3 where hostel_id = $1 and beds = $2', [h.id, r.beds, Number(fees[r.beds])]);
@@ -482,7 +497,7 @@ router.post('/approve/:token/reject', async (req, res) => {
   if (!h) return;
   await query('delete from hostels where id = $1 and pending', [h.id]);
   if (h.by_phone)
-    await sendSms(h.by_phone, `AGENTX: The number you gave as the owner of ${h.name} said it is not their hostel, so it was removed from AGENTX.`);
+    await sendSms(h.by_phone, `AGENTX: The person you gave as the owner of ${h.name} said it is not their hostel, so it was removed from AGENTX.`);
   res.json({ ok: true, name: h.name, porter: first(h.by_name) });
 });
 
@@ -596,7 +611,7 @@ async function load(id, req) {
     ),
     // everyone who runs the hostel; the manager sees the porters, everyone sees themself
     query(
-      `select u.id, u.name, u.phone, u.photo_url, s.role, s.joined_at, s.can_fees, s.can_totals, s.can_notices, s.can_add, s.can_rooms, s.can_chat
+      `select u.id, u.name, u.phone, u.email, u.photo_url, s.role, s.joined_at, s.can_fees, s.can_totals, s.can_notices, s.can_add, s.can_rooms, s.can_chat
          from hostel_staff s join users u on u.id = s.user_id where s.hostel_id = $1 order by s.created_at, u.id`,
       [id],
     ),
@@ -752,6 +767,7 @@ const staffRow = (u) =>
     id: u.id,
     name: u.name,
     phone: u.phone,
+    email: u.email,
     photo_url: u.photo_url,
     role: u.role,
     joined: !!u.joined_at,
@@ -1205,7 +1221,7 @@ const porterOf = async (req, res) => {
   return rows[0];
 };
 
-// the owner's approval SMS goes at most once every 12 hours (a new number starts its own 12 hours)
+// the owner's approval SMS or email goes at most once every 12 hours (a new number starts its own 12 hours)
 const OWNER_SMS_HOURS = 12;
 
 // POST /api/hostels/:id/owner-sms: send the owner a fresh approval link (anyone who runs the hostel; once every 12 hours)
@@ -1220,7 +1236,7 @@ router.post('/:id/owner-sms', requireUser(), idOk, staffOnly, async (req, res) =
     const { rows: h } = await query('select pending, approve_sent_at from hostels where id = $1', [req.params.id]);
     if (h[0]?.pending)
       return res.status(429).json({
-        error: 'The SMS was sent less than ' + OWNER_SMS_HOURS + ' hours ago. You can send it again later.',
+        error: 'The link was sent less than ' + OWNER_SMS_HOURS + ' hours ago. You can send it again later.',
         sent_at: h[0].approve_sent_at,
       });
     return res.status(400).json({ error: 'This hostel is already approved.' });
@@ -1229,27 +1245,27 @@ router.post('/:id/owner-sms', requireUser(), idOk, staffOnly, async (req, res) =
   res.json({ sent_at: rows[0].approve_sent_at });
 });
 
-// PUT /api/hostels/:id/owner-phone: the owner's number was typed wrong. The old link stops working and the new number gets
+// PUT /api/hostels/:id/owner-phone: the owner's number or email was typed wrong. The old link stops working and the new number gets
 // the SMS (its own 12 hours start). Not a number of anyone who runs this hostel, so staff can't approve their own listing.
 // The week on the map still counts from when the hostel was listed.
 router.put('/:id/owner-phone', requireUser(), idOk, staffOnly, async (req, res) => {
-  const phone = cleanPhone(req.body.phone);
-  if (!phone) return res.status(400).json({ error: 'Enter a 10-digit phone number starting with 0' });
+  const phone = cleanOwner(req.body.phone);
+  if (!phone) return res.status(400).json({ error: BAD_OWNER });
   const { rows: cur } = await query('select pending, owner_phone from hostels where id = $1', [req.params.id]);
   if (!cur[0]?.pending) return res.status(400).json({ error: 'This hostel is already approved.' });
-  if (cur[0].owner_phone === phone) return res.status(400).json({ error: 'That is the number we already have. Use Send the SMS again.' });
-  const { rows: mine } = await query('select 1 from hostel_staff s join users u on u.id = s.user_id where s.hostel_id = $1 and u.phone = $2', [
+  if (cur[0].owner_phone === phone) return res.status(400).json({ error: 'That is the one we already have. Use Send the link again.' });
+  const { rows: mine } = await query('select 1 from hostel_staff s join users u on u.id = s.user_id where s.hostel_id = $1 and (u.phone = $2 or lower(u.email) = $2)', [
     req.params.id,
     phone,
   ]);
-  if (mine.length) return res.status(400).json({ error: "That number belongs to someone who runs this hostel. Enter the owner's own number." });
+  if (mine.length) return res.status(400).json({ error: "That belongs to someone who runs this hostel. Enter the owner's own number or email." });
   const { rows } = await query(
     `update hostels set owner_phone = $2, approve_token = $3, approve_exp = now() + interval '14 days', approve_sent_at = now()
       where id = $1 and pending returning name, owner_phone, approve_token, approve_sent_at`,
     [req.params.id, phone, newToken()],
   );
   if (!rows.length) return res.status(400).json({ error: 'This hostel is already approved.' });
-  console.log(`[hostels] owner number of hostel ${req.params.id} changed by ${who(req)}: ${cur[0].owner_phone.slice(0, 3)}…${cur[0].owner_phone.slice(-2)} -> ${phone.slice(0, 3)}…${phone.slice(-2)}`);
+  console.log(`[hostels] owner number of hostel ${req.params.id} changed by ${who(req)}: ${maskTo(cur[0].owner_phone)} -> ${maskTo(phone)}`);
   await ownerSms(rows[0], req.user.name);
   res.json({ hostel: await load(req.params.id, req) });
 });

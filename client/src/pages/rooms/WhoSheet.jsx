@@ -5,10 +5,10 @@ import LegalBox from '../../components/LegalBox.jsx';
 import Icon from '../../components/Icon.jsx';
 import GoogleBtn from '../../components/GoogleBtn.jsx';
 import { api } from '../../lib/api.js';
-import { anyPhoneOk, loginOk } from '../../lib/phone.js';
+import { loginOk } from '../../lib/phone.js';
 import { useAuth, rememberTenant } from '../../lib/auth.jsx';
 
-// "Tell landlords who you are": a guest's name and phone, then a code. It makes their renter identity once,
+// "Tell landlords who you are": a guest's name and number or email, then a code. It makes their renter identity once,
 // so every landlord they chat with or call sees the same name. A number that already has an account just signs in.
 // title and perk change the words for other renter buttons (like Notify me); the account made is the same
 export default function WhoSheet({ onDone, onClose, title = 'Tell landlords who you are', perk = 'Free in-app call and chat' }) {
@@ -27,6 +27,7 @@ export default function WhoSheet({ onDone, onClose, title = 'Tell landlords who 
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const mail = phone.includes('@'); // they typed an email
   // a code went out: keep how, where and the other way, for step 2
   const gotCode = (d) => (setDevCode(d.devCode || ''), setSent({ via: d.via || '', to: d.to || phone, other: d.other || null }), setVia(d.way || ''));
 
@@ -69,7 +70,7 @@ export default function WhoSheet({ onDone, onClose, title = 'Tell landlords who 
       if (!loginOk(phone)) return setError('Enter your phone number or email.');
     } else if (step === 0) {
       if (name.trim().length < 3) return setError('Enter your full name as it is on your Ghana Card.');
-      if (!anyPhoneOk(phone)) return setError('Enter your phone number. A Ghana number has 10 digits starting with 0.');
+      if (!loginOk(phone)) return setError('Enter your phone number or email. A Ghana number has 10 digits starting with 0.');
       if (!agreed) return setError('Tick the box to agree to the terms.');
     }
     if (step === 1 && code.length < 6) return setError('Enter the 6-digit code.');
@@ -85,11 +86,11 @@ export default function WhoSheet({ onDone, onClose, title = 'Tell landlords who 
           return;
         }
         try {
-          d = await api('/auth/code', { method: 'POST', body: { phone, purpose: 'signup' } });
+          d = await api('/auth/code', { method: 'POST', body: { login: phone, purpose: 'signup' } });
           setBack(false);
         } catch (e) {
           if (!/already has an AGENTX account/.test(e.message)) throw e;
-          d = await api('/auth/code', { method: 'POST', body: { phone, purpose: 'signin', via: 'phone' } });
+          d = await api('/auth/code', { method: 'POST', body: { login: phone, purpose: 'signin', via: mail ? undefined : 'phone' } });
           setBack(true);
         }
         gotCode(d);
@@ -97,7 +98,7 @@ export default function WhoSheet({ onDone, onClose, title = 'Tell landlords who 
       } else {
         const body = back
           ? { login: phone, via: via || undefined, code, purpose: 'signin' }
-          : { phone, code, purpose: 'signup', role: 'tenant', name, agreed: true };
+          : { login: phone, code, purpose: 'signup', role: 'tenant', name, agreed: true };
         const d = await api('/auth/verify', { method: 'POST', body });
         rememberTenant(d.user);
         setUser(d.user);
@@ -153,7 +154,7 @@ export default function WhoSheet({ onDone, onClose, title = 'Tell landlords who 
             <span className="lbl">Your full name</span>
             <input className="in" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ama Mensah" autoComplete="name" />
           </label>
-          <PhoneField label="Your phone number" value={phone} onChange={setPhone} hint="" world />
+          <PhoneField label="Your phone number or email" value={phone} onChange={setPhone} hint="" world email />
           <label className="agree">
             <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
             <span>
@@ -187,12 +188,12 @@ export default function WhoSheet({ onDone, onClose, title = 'Tell landlords who 
       {step === 1 && (
         <div className="ij-in who-in">
           <span className="ij-hero">
-            <Icon name="phone" />
+            <Icon name={sent.via === 'email' ? 'mail' : 'phone'} />
           </span>
-          <h2 className="ij-h">{back ? 'Welcome back' : 'Check your number'}</h2>
+          <h2 className="ij-h">{back ? 'Welcome back' : sent.via === 'email' ? 'Check your email' : 'Check your number'}</h2>
           <p className="ij-p">
-            {back && !signIn ? 'This number already has an AGENTX account. ' : ''}We sent a 6-digit code{' '}
-            {sent.via === 'email' ? 'by email' : sent.via === 'whatsapp' ? 'by WhatsApp' : ''} to <b>{sent.to || phone}</b>.
+            {back && !signIn ? (mail ? 'This email' : 'This number') + ' already has an AGENTX account. ' : ''}We sent a 6-digit code{' '}
+            {sent.via === 'email' ? 'by email' : sent.via === 'whatsapp' ? 'by WhatsApp' : ''} to <b>{back ? sent.to || phone : phone.trim()}</b>.
           </p>
           <OtpBoxes value={code} onChange={setCode} devCode={devCode} />
           {back && sent.other && (

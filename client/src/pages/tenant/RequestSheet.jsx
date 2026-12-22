@@ -4,7 +4,7 @@ import PhoneField from '../../components/PhoneField.jsx';
 import Icon from '../../components/Icon.jsx';
 import { api } from '../../lib/api.js';
 import { money } from '../../lib/rooms.js';
-import { typePhone } from '../../lib/phone.js';
+import { showPhone } from '../../lib/phone.js';
 import { useAuth } from '../../lib/auth.jsx';
 
 // words for "Book this room" and "I've moved into this room"
@@ -112,7 +112,7 @@ export default function RequestSheet({ room, kind = 'book', send = false, onClos
           </div>
           {user ? (
             <div className="ij-me">
-              Sending as <b>{user.name}</b> · {typePhone(user.phone)}
+              Sending as <b>{user.name}</b> · {showPhone(user.phone || user.email)}
             </div>
           ) : (
             <>
@@ -127,7 +127,7 @@ export default function RequestSheet({ room, kind = 'book', send = false, onClos
             {w.perks.map((p) => (
               <li key={p}>
                 <Icon name="check" size={16} />
-                {p}
+                {user && !user.phone ? p.replace('text you a link to join', 'email you') : p}
               </li>
             ))}
           </ul>
@@ -155,7 +155,7 @@ export default function RequestSheet({ room, kind = 'book', send = false, onClos
           <h2 className="ij-h">{w.done(first)}</h2>
           {user ? (
             <p className="ij-p">
-              {llFirst} will look at your request. If they accept, the room shows in My rent and we text <b>{typePhone(user.phone)}</b>.
+              {llFirst} will look at your request. If they accept, the room shows in My rent and we {user.phone ? 'text' : 'email'} <b>{showPhone(user.phone || user.email)}</b>.
             </p>
           ) : (
             <p className="ij-p">

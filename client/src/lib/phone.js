@@ -50,9 +50,14 @@ export function anyPhoneOk(value) {
 // what the sign-in box holds: an email, or a number from any country
 export const loginOk = (value) => (String(value || '').includes('@') ? /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(String(value).trim()) : anyPhoneOk(value));
 
-// a number for showing: Ghana as typed at home, another country as +44 7700 9001 23
+// a hostel's owner: a Ghana number, or an email (the approval SMS can't reach a number abroad)
+export const BAD_OWNER = "Enter the owner's Ghana number, or their email if they are outside Ghana";
+export const ownerOk = (value) => (String(value || '').includes('@') ? loginOk(value) : phoneOk(value));
+
+// a number for showing: Ghana as typed at home, another country as +44 7700 9001 23, and an email as it is
 export function showPhone(p) {
   const v = String(p || '').replace(/\s/g, '');
+  if (v.includes('@')) return v;
   if (!v.startsWith('+')) return typePhone(v);
   const dial = COUNTRIES.find((c) => c[0] === countryOf(v))?.[2] || '';
   return typeAbroad(dial, v.slice(1 + dial.length));

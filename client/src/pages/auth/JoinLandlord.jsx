@@ -7,11 +7,11 @@ import GoogleBtn from '../../components/GoogleBtn.jsx';
 import LegalBox from '../../components/LegalBox.jsx';
 import { ID_STEPS, CardStep, FaceStep, DoneStep, WaitStep, VerifyLater, saveCard } from '../../components/IdSteps.jsx';
 import { api } from '../../lib/api.js';
-import { anyPhoneOk } from '../../lib/phone.js';
+import { loginOk } from '../../lib/phone.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../lib/toast.jsx';
 
-// Create a landlord account: name → phone and code, or Google (the account is made here) → Ghana Card → face check → verified
+// Create a landlord account: name → number or email and its code, or Google (the account is made here) → Ghana Card → face check → verified
 export default function JoinLandlord() {
   const nav = useNavigate();
   const { user, setUser } = useAuth();
@@ -25,15 +25,15 @@ export default function JoinLandlord() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [devCode, setDevCode] = useState('');
-  const [sent, setSent] = useState({ via: '', to: '' }); // how the code went: SMS (Ghana) or WhatsApp (abroad)
+  const [sent, setSent] = useState({ via: '', to: '' }); // how the code went: SMS (Ghana), WhatsApp (abroad) or email
   const [legal, setLegal] = useState('');
   const set =(k) => (v) => setF((x) => ({ ...x, [k]: v }));
 
-  // ask the server to send a code to the phone
+  // ask the server to send a code to the number or email
   const sendCode = async () => {
-    const d = await api('/auth/code', { method: 'POST', body: { phone: f.phone, purpose: 'signup' } });
+    const d = await api('/auth/code', { method: 'POST', body: { login: f.phone, purpose: 'signup' } });
     setDevCode(d.devCode || '');
-    setSent({ via: d.via || '', to: d.to || f.phone });
+    setSent({ via: d.via || '', to: f.phone.trim() }); // in full, so a typing mistake shows
   };
 
   // Sign up with Google instead of a number: the account is made straight away, then the Ghana Card step
@@ -72,7 +72,7 @@ export default function JoinLandlord() {
       return setStep(5);
     }
     if (step === 5 && waiting) {
-      say("Account created. We'll SMS you when your Ghana Card check is done.");
+      say("Account created. We'll message you when your Ghana Card check is done.");
       return nav('/landlord');
     }
     if (step === 5) {
@@ -83,14 +83,14 @@ export default function JoinLandlord() {
     setBusy(true);
     try {
       if (step === 1) {
-        if (!anyPhoneOk(f.phone)) throw new Error('Enter your phone number. A Ghana number has 10 digits starting with 0.');
+        if (!loginOk(f.phone)) throw new Error('Enter your phone number or email. A Ghana number has 10 digits starting with 0.');
         await sendCode();
         setStep(2);
       } else if (step === 2) {
         if (f.code.length !== 6) throw new Error('Enter the 6-digit code.');
         const d = await api('/auth/verify', {
           method: 'POST',
-          body: { phone: f.phone, code: f.code, purpose: 'signup', role: 'landlord', name: f.name, marketerCode: f.marketerCode, agreed: f.agreed },
+          body: { login: f.phone, code: f.code, purpose: 'signup', role: 'landlord', name: f.name, marketerCode: f.marketerCode, agreed: f.agreed },
         });
         setUser(d.user);
         setStep(3);
@@ -167,15 +167,15 @@ export default function JoinLandlord() {
         </>
       )}
 
-      {/* step 2: phone */}
+      {/* step 2: phone number or email */}
       {step === 1 && (
         <>
-          <PhoneField value={f.phone} onChange={set('phone')} autoFocus world />
+          <PhoneField label="Phone number or email" value={f.phone} onChange={set('phone')} autoFocus world email />
           <GoogleBtn onToken={google} busy={busy} text="signup_with" />
         </>
       )}
 
-      {/* step 3: SMS code */}
+      {/* step 3: the code */}
       {step === 2 && <CodeField phone={sent.to} via={sent.via} value={f.code} onChange={set('code')} onResend={() => sendCode().catch((e) => setError(e.message))} devCode={devCode} />}
 
       {/* step 4: Ghana Card */}

@@ -131,7 +131,7 @@ export async function sendPush(kind, ownerId, msg) {
 export async function pushToPhone(phone, msg, { students = true } = {}) {
   if (!pushOn || !phone) return 0;
   try {
-    const { rows: u } = await query('select id from users where phone = $1', [phone]);
+    const { rows: u } = await query('select id from users where phone = $1 or lower(email) = $1', [phone]);
     const { rows: s } = students ? await query('select id from hostel_students where phone = $1 and left_at is null', [phone]) : { rows: [] };
     let n = 0;
     for (const x of u) n += await sendPush('user', x.id, msg);

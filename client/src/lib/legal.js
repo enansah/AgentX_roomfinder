@@ -62,7 +62,7 @@ export const LANDLORD_TERMS = [
 ];
 
 export const LANDLORD_PRIVACY = [
-  ['file', 'What we keep', 'Your name, phone number, Ghana Card number, payout details and your listings.'],
+  ['file', 'What we keep', 'Your name, phone number, email if you gave one, Ghana Card number, payout details and your listings.'],
   ['users', 'Who sees it', "Renters see your first name, that you're verified, and your listings. Your number is shared only when someone calls you."],
   ['users', "Your tenants' details", "You'll see the details of tenants you add. Keep them private and use them only for the tenancy."],
   ['star', 'Reviews of you', 'Reviews from your tenants, and your replies, show on your rooms for everyone to read, with the average stars once there are three.'],
@@ -82,7 +82,7 @@ export const LANDLORD_PRIVACY = [
 // Terms of use and privacy policy for renters (tenants), from the prototype
 export const RENTER_TERMS = [
   ['sparkle', 'Welcome', "AGENTX helps you find a room, talk to landlords directly and pay rent, with no agent fees. Here's what we ask of you in return."],
-  ['user', 'Be yourself', "Sign up with your own name, phone number and Ghana Card. We check them once, so landlords know they're dealing with a real person."],
+  ['user', 'Be yourself', "Sign up with your own name, phone number or email, and Ghana Card. We check them once, so landlords know they're dealing with a real person."],
   [
     'search',
     'Finding a room',
@@ -103,8 +103,8 @@ export const RENTER_TERMS = [
 ];
 
 export const RENTER_PRIVACY = [
-  ['file', 'What we keep', "Your name, phone number and Ghana Card number, to show you're a real person. Your face photo is used only for that one check."],
-  ['users', 'Who sees it', "Landlords see your first name and that you're verified. Your phone number is shared only when you call someone."],
+  ['file', 'What we keep', "Your name, phone number, email if you gave one, and Ghana Card number, to show you're a real person. Your face photo is used only for that one check."],
+  ['users', 'Who sees it', "Landlords see your first name and that you're verified. Your phone number is shared only when you call someone. If you ask for a room, that landlord also sees your number, or your email if you gave no number."],
   ['search', 'Your searches', "We remember the rooms you save and the areas you search so the app can help you. We don't share them with anyone."],
   P_AREAS,
   P_REVIEWS,
@@ -148,7 +148,7 @@ export const MANAGER_TERMS = [
 ];
 
 export const MANAGER_PRIVACY = [
-  ['file', 'What we keep about you', "Your name, phone number, your hostel's details, your payout account, and your plan and payments."],
+  ['file', 'What we keep about you', "Your name, phone number, email if you gave one, your hostel's details, your payout account, and your plan and payments."],
   [
     'users',
     "Your students' details",

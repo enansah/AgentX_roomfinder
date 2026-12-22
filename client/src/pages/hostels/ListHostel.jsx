@@ -10,7 +10,7 @@ import LegalBox from '../../components/LegalBox.jsx';
 import { api } from '../../lib/api.js';
 import { hasSide, useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../lib/toast.jsx';
-import { anyPhoneOk, phoneOk, showPhone, typePhone } from '../../lib/phone.js';
+import { BAD_OWNER, loginOk, ownerOk, showPhone } from '../../lib/phone.js';
 import { money } from '../../lib/rooms.js';
 import { typeGps, gpsOk } from '../../lib/roomForm.js';
 import { uploadFile } from '../../lib/upload.js';
@@ -169,7 +169,7 @@ export default function ListHostel() {
   };
   const hostelPics = f.photos.hostel;
 
-  // listed by staff: the owner approves it from an SMS link and picks the plan
+  // listed by staff: the owner approves it from an SMS or email link and picks the plan
   const staff = f.by === 'staff';
   // signed in on Hostels on this phone (with Google, say)
   const here = !!user && hasSide(user, 'hostels');
@@ -180,7 +180,7 @@ export default function ListHostel() {
     try {
       const d = await api('/auth/google', { method: 'POST', body: { credential, purpose: 'signup', role: 'hostel', side: 'hostels', name: f.mgr.trim(), marketerCode: f.mk } });
       setUser(d.user);
-      set({ mgr: f.mgr.trim() || d.user.name, phone: f.phone.trim() ? f.phone : showPhone(d.user.phone) });
+      set({ mgr: f.mgr.trim() || d.user.name, phone: f.phone.trim() && !f.phone.includes('@') ? f.phone : showPhone(d.user.phone) });
     } catch (e) {
       setErr(e.message);
     } finally {
@@ -198,10 +198,10 @@ export default function ListHostel() {
       if (!gpsOk(f.gps)) return ['Enter the GPS address like AK-039-5028', 'gps'];
       if (!f.mgr.trim()) return [staff ? 'Enter your name' : "Enter the manager's name", 'mgr'];
       // signed in here (with Google, say): the number can stay empty
-      if (!(here && !f.phone.trim()) && !anyPhoneOk(f.phone)) return ['Enter your phone number. A Ghana number has 10 digits starting with 0', 'phone'];
+      if (!(here && !f.phone.trim()) && !loginOk(f.phone)) return ['Enter your phone number or email. A Ghana number has 10 digits starting with 0', 'phone'];
       if (staff && !f.ownName.trim()) return ["Enter the owner's name", 'ownName'];
-      if (staff && !phoneOk(f.ownPhone)) return ["Enter the owner's phone number", 'ownPhone'];
-      if (staff && f.ownPhone.replace(/\s/g, '') === f.phone.replace(/\s/g, '')) return ["The owner's number must be different from yours", 'ownPhone'];
+      if (staff && !ownerOk(f.ownPhone)) return [BAD_OWNER, 'ownPhone'];
+      if (staff && f.ownPhone.replace(/\s/g, '').toLowerCase() === f.phone.replace(/\s/g, '').toLowerCase()) return ["The owner's number or email must be different from yours", 'ownPhone'];
     }
     if (step === 2) {
       if (!totalRooms) return ['Add at least one room', 'rooms'];
@@ -228,17 +228,17 @@ export default function ListHostel() {
     create();
   };
 
-  // ---- create: check a number that isn't signed in here, then upload the pictures ----
+  // ---- create: check a number or email that isn't signed in here, then upload the pictures ----
   const phone = f.phone.replace(/\s/g, '');
   const sendCode = async () => {
     const d = await api('/hostels/code', {
       method: 'POST',
       body: { phone, for: 'list' },
     });
-    setCodeBox((b) => ({ code: b?.code || '', devCode: d.devCode || '', via: d.via || '', to: d.to || f.phone }));
+    setCodeBox((b) => ({ code: b?.code || '', devCode: d.devCode || '', via: d.via || '', to: f.phone.trim() })); // in full, so a typing mistake shows
   };
-  // already signed in on Hostels on this phone, with this number or none typed: no code needed
-  const ready = here && (!phone || user.phone === phone);
+  // already signed in on Hostels on this phone, with this number or email, or none typed: no code needed
+  const ready = here && (!phone || user.phone === phone || (!!user.email && user.email.toLowerCase() === phone.toLowerCase()));
   const create = async (code) => {
     setErr('');
     setBusy(true);
@@ -444,12 +444,13 @@ export default function ListHostel() {
                     className="hs-f"
                     labelClass="lbl"
                     data-err="phone"
-                    label={(staff ? 'Your phone number' : "Manager's phone number") + (here && user.email ? ' (optional)' : '')}
+                    label={(staff ? 'Your phone number' : "Manager's phone number") + (here && user.email ? ' (optional)' : ' or email')}
                     value={f.phone}
                     onChange={(phone) => set({ phone })}
                     placeholder="027 700 0000"
                     hint=""
                     world
+                    email={!(here && user.email)}
                   />
                   {here && user.email ? (
                     <small className="hs-note">
@@ -458,7 +459,7 @@ export default function ListHostel() {
                   ) : (
                     <>
                       <small className="hs-note">
-                        You sign in with this number. If you already use AGENTX, use the same number. Numbers outside Ghana get the code by WhatsApp.
+                        You sign in with this number or email. If you already use AGENTX, use the same one.
                       </small>
                       <GoogleBtn onToken={google} busy={busy} />
                     </>
@@ -477,34 +478,27 @@ export default function ListHostel() {
                     />
                     <span className="hint">Did an AGENTX marketer help you? Type their code.</span>
                   </label>
-                  {/* a porter lists it for the owner, who approves it from an SMS */}
+                  {/* a porter lists it for the owner, who approves it from an SMS or email */}
                   {staff && (
                     <>
                       <label className="hs-f" data-err="ownName">
                         <span className="lbl">Owner&apos;s full name</span>
                         <input className="in" value={f.ownName} onChange={(e) => set({ ownName: e.target.value })} placeholder="Kwame Owusu" />
                       </label>
-                      <label className="hs-f" data-err="ownPhone">
-                        <span className="lbl">Owner&apos;s phone number</span>
-                        <span className="phone-in">
-                          <span className="phone-flag" aria-hidden="true">
-                            <i className="gh-flag" />
-                            GH
-                          </span>
-                          <input
-                            type="tel"
-                            inputMode="tel"
-                            value={f.ownPhone}
-                            onChange={(e) => set({ ownPhone: typePhone(e.target.value) })}
-                            placeholder="024 000 0000"
-                          />
-                        </span>
-                      </label>
+                      <PhoneField
+                        className="hs-f"
+                        labelClass="lbl"
+                        data-err="ownPhone"
+                        label="Owner's phone number or email"
+                        value={f.ownPhone}
+                        onChange={(ownPhone) => set({ ownPhone })}
+                        hint="Is the owner outside Ghana? Use their email."
+                        email
+                      />
                       <div className="hs-pend">
                         <Icon name="shield" size={16} />
                         <span className="hs-grow">
-                          The owner gets an SMS with a link to check the hostel, change the fees if needed and approve it. No app or account needed first. You
-                          become its porter once they approve.
+                          The owner gets a link via SMS or email to check the hostel, change the fees if needed and approve it.
                         </span>
                       </div>
                     </>
@@ -842,11 +836,11 @@ export default function ListHostel() {
             {/* 7. first semester free, then Basic or Pro */}
             {step === 6 && staff && (
               <div className="hs-pend">
-                <Icon name="phone" size={16} />
+                <Icon name={f.ownPhone.includes('@') ? 'mail' : 'phone'} size={16} />
                 <span className="hs-grow">
                   <b>Last step: {ownFirst} approves</b>
                   <small>
-                    We text {f.ownPhone} a link. They check the hostel and the fees you entered, can change the fees, pick a plan and approve. Students can see
+                    We {f.ownPhone.includes('@') ? 'email' : 'text'} {f.ownPhone.trim()} a link. They check the hostel and the fees you entered, can change the fees, pick a plan and approve. Students can see
                     the hostel now but can&apos;t request a bed until then.
                   </small>
                 </span>
@@ -949,12 +943,12 @@ export default function ListHostel() {
         />
       )}
 
-      {/* a number that isn't signed in on this phone: check it with a code first */}
+      {/* a number or email that isn't signed in on this phone: check it with a code first */}
       {codeBox && (
         <div className="hs-modal-bg" onClick={() => !busy && setCodeBox(null)}>
-          <div className="hs-modal" role="dialog" aria-modal="true" aria-label="Check your number" onClick={(e) => e.stopPropagation()}>
+          <div className="hs-modal" role="dialog" aria-modal="true" aria-label={codeBox.via === 'email' ? 'Check your email' : 'Check your number'} onClick={(e) => e.stopPropagation()}>
             <div className="hs-mh">
-              <b>Check your number</b>
+              <b>{codeBox.via === 'email' ? 'Check your email' : 'Check your number'}</b>
               <button className="ib gh" onClick={() => setCodeBox(null)} aria-label="Close">
                 <Icon name="close" />
               </button>

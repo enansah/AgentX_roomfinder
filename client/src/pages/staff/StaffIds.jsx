@@ -3,7 +3,7 @@ import Icon from '../../components/Icon.jsx';
 import Dialog from '../../components/Dialog.jsx';
 import { api } from '../../lib/api.js';
 import { useToast } from '../../lib/toast.jsx';
-import { typePhone } from '../../lib/phone.js';
+import { showPhone } from '../../lib/phone.js';
 import { staffWhen } from './staffUtil.js';
 
 // "2 h ago", "3 days ago"
@@ -90,7 +90,7 @@ export default function StaffIds({ onChange }) {
                   <span className="mx-mid">
                     <b>{u.name}</b>
                     <small>
-                      {typePhone(u.phone)} · sent {waited(u.sent)}
+                      {showPhone(u.phone)} · sent {waited(u.sent)}
                     </small>
                   </span>
                   <Icon name="down" size={18} className="idc-chev" />

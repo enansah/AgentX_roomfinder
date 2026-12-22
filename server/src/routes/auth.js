@@ -7,19 +7,18 @@ import { startSession, endSession, endAllSessions, currentUser, requireUser } fr
 import { BAD_CODE, marketerFor } from '../lib/marketers.js';
 
 const router = Router();
-const BAD_PHONE = 'Enter your phone number. A Ghana number has 10 digits starting with 0.';
+const BAD_JOIN = 'Enter your phone number or email. A Ghana number has 10 digits starting with 0.';
 
-// POST /api/auth/code: send a 6-digit code, for signing in (to a number or email) or creating an account (to a number).
+// POST /api/auth/code: send a 6-digit code, for signing in or creating an account, to a number or an email.
 // An account with a number and an email gets it by email first; via 'phone' ("Try a different way") sends it to the number.
 router.post('/code', async (req, res) => {
   const l = loginOf(req.body);
   const purpose = req.body.purpose === 'signup' ? 'signup' : 'signin';
-  if (!l) return res.status(400).json({ error: purpose === 'signup' ? BAD_PHONE : BAD_LOGIN });
-  if (purpose === 'signup' && l.email) return res.status(400).json({ error: 'To join with email, use Continue with Google.' });
+  if (!l) return res.status(400).json({ error: purpose === 'signup' ? BAD_JOIN : BAD_LOGIN });
 
   const user = await userByLogin(l);
-  if (purpose === 'signin' && !user) return res.status(404).json({ error: 'No AGENTX account uses this ' + (l.email ? 'email' : 'number') + '. Create an account instead.' });
-  if (purpose === 'signup' && user) return res.status(409).json({ error: 'This number already has an AGENTX account. Sign in instead.' });
+  if (purpose === 'signin' && !user) return res.status(404).json({ error: l.email ? 'Email not on AGENTX. Create an account instead' : 'No AGENTX account uses this number. Create an account instead.' });
+  if (purpose === 'signup' && user) return res.status(409).json({ error: `This ${l.email ? 'email' : 'number'} already has an AGENTX account. Sign in instead.` });
 
   const t = codeTarget(user, l, req.body.via);
   const out = await sendCode(t.to, purpose);
@@ -31,13 +30,13 @@ router.post('/code', async (req, res) => {
 router.post('/verify', async (req, res) => {
   const l = loginOf(req.body);
   const purpose = req.body.purpose === 'signup' ? 'signup' : 'signin';
-  if (!l || (purpose === 'signup' && !l.phone)) return res.status(400).json({ error: purpose === 'signup' ? BAD_PHONE : BAD_LOGIN });
+  if (!l) return res.status(400).json({ error: purpose === 'signup' ? BAD_JOIN : BAD_LOGIN });
   if (!/^\d{6}$/.test(String(req.body.code || '').trim())) return res.status(400).json({ error: 'Enter the 6-digit code.' });
   // a marketer code that no marketer uses is caught before the code is used up
   const marketerId = purpose === 'signup' ? await marketerFor(req.body.marketerCode) : null;
   if (marketerId === false) return res.status(400).json({ error: BAD_CODE });
   const user = purpose === 'signin' ? await userByLogin(l) : null;
-  if (purpose === 'signin' && !user) return res.status(404).json({ error: 'No AGENTX account uses this ' + (l.email ? 'email' : 'number') + '.' });
+  if (purpose === 'signin' && !user) return res.status(404).json({ error: l.email ? 'Email not on AGENTX. Create an account instead' : 'No AGENTX account uses this number.' });
   const to = codeTarget(user, l, req.body.via).to;
   const bad = await checkCode(to, purpose, String(req.body.code || '').trim());
   if (bad) return res.status(400).json({ error: bad });
@@ -49,7 +48,7 @@ router.post('/verify', async (req, res) => {
   }
 
   // creating an account: name and terms are needed
-  const made = await newUser(req, res, { phone: l.phone, marketerId });
+  const made = await newUser(req, res, { phone: l.phone, email: l.email, marketerId });
   if (made) res.status(201).json(made);
 });
 
@@ -86,7 +85,7 @@ router.post('/google', async (req, res) => {
 // GET /api/auth/google-id: the Google client ID the page's button needs ('' when Google isn't set up; dev: the test button)
 router.get('/google-id', (req, res) => res.json({ id: GOOGLE_CLIENT_ID, dev: GOOGLE_DEV }));
 
-// make the account (number or Google), sign it in on Homes (Hostels for a hostel manager); sends the error itself and returns null when something is missing
+// make the account (number, email or Google), sign it in on Homes (Hostels for a hostel manager); sends the error itself and returns null when something is missing
 async function newUser(req, res, { phone = null, email = null, googleId = null, marketerId }) {
   const name = String(req.body.name || '').trim().replace(/\s+/g, ' ');
   // 'hostel': made with Google from List my hostel, where the terms are agreed on the last step before the hostel is saved
@@ -99,7 +98,7 @@ async function newUser(req, res, { phone = null, email = null, googleId = null, 
     'insert into users (phone, email, google_id, name, role, marketer_code, marketer_id) values ($1, $2, $3, $4, $5, $6, $7) on conflict do nothing returning id',
     [phone, email, googleId, name, role, marketer, role === 'landlord' ? marketerId : null],
   );
-  if (!created.length) return res.status(409).json({ error: 'This ' + (phone ? 'number' : 'Google account') + ' already has an AGENTX account. Sign in instead.' }), null;
+  if (!created.length) return res.status(409).json({ error: 'This ' + (phone ? 'number' : googleId ? 'Google account' : 'email') + ' already has an AGENTX account. Sign in instead.' }), null;
   const sides = await startSession(res, created[0].id, hostel ? 'hostels' : 'homes', req);
   return { user: { ...(await userById(created[0].id)), sides } };
 }

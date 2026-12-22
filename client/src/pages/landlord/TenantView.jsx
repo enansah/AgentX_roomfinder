@@ -8,7 +8,7 @@ import { RepairRow } from '../../components/Repairs.jsx';
 import RemindSheet from './RemindSheet.jsx';
 import { api } from '../../lib/api.js';
 import { money } from '../../lib/rooms.js';
-import { typePhone } from '../../lib/phone.js';
+import { showPhone } from '../../lib/phone.js';
 import { tStat, initialsOf, firstOf, fromYmd, coverText, fmtD } from '../../lib/tenants.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../lib/toast.jsx';
@@ -83,7 +83,7 @@ export default function TenantView() {
   const invite = async () => {
     try {
       await api('/landlord/tenants/' + t.id + '/invite', { method: 'POST' });
-      say('Invite sent by SMS to ' + typePhone(t.phone) + '.');
+      say('Invite sent to ' + showPhone(t.phone) + '.');
       load();
       reload();
     } catch (e) {
@@ -227,7 +227,7 @@ export default function TenantView() {
           <div>
             <h2>{t.name}</h2>
             <small>
-              {typePhone(t.phone)} · {t.room}
+              {showPhone(t.phone)} · {t.room}
             </small>
           </div>
         </div>

@@ -200,7 +200,8 @@ export function RepairSheet({ r, side, onClose, onChanged, say }) {
           </button>
         ) : (
           side === 'landlord' &&
-          r.phone && (
+          r.phone &&
+          !r.phone.includes('@') && (
             <a className="btn sec sm" href={'tel:' + r.phone}>
               <Icon name="phone" size={16} /> Call {r.tenant.split(' ')[0]}
             </a>

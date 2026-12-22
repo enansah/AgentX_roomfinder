@@ -18,7 +18,7 @@ const canChat = (s) => s.role === 'manager' || s.chat_access;
 const noAccess = (res) => res.status(403).json({ error: 'Your manager has not given you chat access.' });
 
 // a chat with who it is from (name, role, phone, photo) and who is helping
-const CHAT = `select c.*, coalesce(u.name, st.name) as name, coalesce(u.phone, st.phone) as phone, coalesce(u.photo_url, st.photo_url) as photo,
+const CHAT = `select c.*, coalesce(u.name, st.name) as name, coalesce(u.phone, st.phone) as phone, u.email, coalesce(u.photo_url, st.photo_url) as photo,
                      case when st.id is not null then 'Student' else u.role end as role_key, s.name as assignee_name
                 from support_chats c left join users u on u.id = c.user_id left join hostel_students st on st.id = c.student_id
                 left join staff s on s.id = c.assignee`;
@@ -211,17 +211,17 @@ async function reply(req, res, c, note, text, voice) {
       voice,
       path: c.user_id ? '/help' : '/hostels/student',
     });
-    // not in the app: one SMS, at most every 10 minutes (inline for now; goes on the pg-boss queue later)
+    // not in the app: one SMS (or email, with no number), at most every 10 minutes (inline for now; goes on the pg-boss queue later)
     if (!isPersonOn(c)) {
       const alert = { title: 'AGENTX team', body: `${firstName(req.staff.name)} replied to your chat.`, tag: 'help' };
       if (c.user_id) sendPush('user', c.user_id, { ...alert, url: '/' });
       else if (c.student_id) sendPush('student', c.student_id, { ...alert, url: '/hostels/student' });
     }
-    if (!isPersonOn(c) && c.phone) {
+    if (!isPersonOn(c) && (c.phone || c.email)) {
       const { rowCount } = await query("update support_chats set sms_at = now() where id = $1 and (sms_at is null or sms_at < now() - interval '10 minutes')", [
         c.id,
       ]);
-      if (rowCount) await sendSms(c.phone, `${firstName(req.staff.name)} from the AGENTX team replied to your chat. Open AGENTX to read it.`);
+      if (rowCount) await sendSms(c.phone || c.email, `${firstName(req.staff.name)} from the AGENTX team replied to your chat. Open AGENTX to read it.`);
     }
   }
   await toChatStaff(c, 'help:chat', { chatId: String(c.id), msg }); // only staff who may see this chat get the words

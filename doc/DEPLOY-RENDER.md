@@ -139,7 +139,7 @@ Set these on Render under **agentx → Environment**. Names only are listed here
 | `VITE_BIZ_REG` | The ORC registration number on About and Contact | Left empty, it isn't shown. |
 | `VITE_BIZ_ADDRESS` | The office or postal address on About and Contact | Left empty, it isn't shown. |
 | `VITE_BIZ_PHONE` | The phone number on About and Contact | Left empty, it isn't shown. |
-| ★ `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Sending email | Your email provider (Brevo, Resend or similar). Empty means emails only print in the logs. |
+| ★ `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Sending email | Your email provider (Brevo, Resend or similar). Empty means emails only print in the logs. Use port `2525` with Brevo: Render's free plan blocks 25, 465 and 587. |
 | ★ `MAIL_FROM` | Sender of the emails | For example `AGENTX <no-reply@myagentxrent.com>` |
 | `SUPPORT_EMAIL` | Where help emails go | Your support inbox. |
 | ★ `SMS_PROVIDER` | `arkesel` | — |

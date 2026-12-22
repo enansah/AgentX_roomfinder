@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../lib/api.js';
-import { typePhone } from '../../lib/phone.js';
+import { showPhone } from '../../lib/phone.js';
 import { fmtD, initialsOf, firstOf } from '../../lib/tenants.js';
 import { useToast } from '../../lib/toast.jsx';
 
@@ -39,7 +39,7 @@ export default function RoomRequests({ list, onChange }) {
     <div className="card bq-card">
       <div className="bq-head">
         <b>Room requests</b>
-        <small>People who booked a room. Accept to text them a link to join.</small>
+        <small>People who booked a room. Accept to send them a link to join.</small>
       </div>
       {list.map((q) => {
         const waiting = !q.tenant_id;
@@ -54,7 +54,7 @@ export default function RoomRequests({ list, onChange }) {
             <span className="bq-who">
               <b>{q.name}</b>
               <small>
-                {typePhone(q.phone)} · {q.type} · {q.area}
+                {showPhone(q.phone)} · {q.type} · {q.area}
               </small>
               <small className={'bq-st' + (waiting ? '' : q.expired ? ' off' : ' ok')}>{status}</small>
             </span>

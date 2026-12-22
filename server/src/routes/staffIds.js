@@ -16,12 +16,12 @@ const noColumns = (res) => res.status(503).json({ error: 'Run the database updat
 router.get('/ids', requireStaff(), mayCheck, async (req, res) => {
   try {
     const { rows: waiting } = await query(
-      `select u.id, u.name, u.phone, u.card_number as card, u.id_sent_at as sent, u.created_at as joined,
+      `select u.id, u.name, coalesce(u.phone, u.email) as phone, u.card_number as card, u.id_sent_at as sent, u.created_at as joined,
               (select count(*)::int from rooms r where r.landlord_id = u.id and r.removed_at is null) as rooms
          from users u where u.id_status = 'pending' order by u.id_sent_at`,
     );
     const { rows: done } = await query(
-      `select u.id, u.name, u.phone, u.card_number as card, u.id_status as status, u.id_reason as reason, u.id_reviewed_at as at, s.name as by
+      `select u.id, u.name, coalesce(u.phone, u.email) as phone, u.card_number as card, u.id_status as status, u.id_reason as reason, u.id_reviewed_at as at, s.name as by
          from users u left join staff s on s.id = u.id_reviewed_by
         where u.id_status in ('approved', 'rejected') and u.id_reviewed_at is not null
         order by u.id_reviewed_at desc limit 50`,

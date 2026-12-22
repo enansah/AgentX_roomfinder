@@ -82,3 +82,34 @@ describe('sign in', () => {
     expect(res.status).toBe(401);
   });
 });
+
+// Creating an account with a typed email (no Google, no phone number)
+describe('sign up with an email', () => {
+  const EMAIL = 'ama@example.com';
+  const send = (path, body) => request(app).post('/api/auth/' + path).send({ login: ' Ama@Example.com ', purpose: 'signup', ...body });
+  const emailCode = () => [{ id: 1, code_hash: hash(EMAIL + ':123456'), attempts: 0, expired: false }];
+
+  it('tells an email that already has an account to sign in instead', async () => {
+    db.on(/from users where lower\(email\)/, () => [{ id: 7, phone: null, email: EMAIL }]);
+    const res = await send('code');
+    expect(res.status).toBe(409);
+    expect(res.body.error).toMatch(/^This email already has/);
+  });
+
+  it('makes the account with the email and no number', async () => {
+    db.on(/from users where lower\(email\)/, () => []);
+    db.on(/from login_codes where phone = \$1 and purpose/, emailCode);
+    db.on(/insert into users/, () => [{ id: 7 }]);
+    const res = await send('verify', { code: '123456', name: 'Ama Mensah', role: 'tenant', agreed: true });
+    expect(res.status).toBe(201);
+    const made = db.seen.find((q) => /insert into users/.test(q.sql));
+    expect(made.params.slice(0, 3)).toEqual([null, EMAIL, null]);
+  });
+
+  it('makes no account without the right code', async () => {
+    db.on(/from login_codes where phone = \$1 and purpose/, emailCode);
+    const res = await send('verify', { code: '654321', name: 'Ama Mensah', role: 'tenant', agreed: true });
+    expect(res.status).toBe(400);
+    expect(db.seen.some((q) => /insert into users/.test(q.sql))).toBe(false);
+  });
+});
