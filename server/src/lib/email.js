@@ -5,7 +5,8 @@ import nodemailer from 'nodemailer';
 const { SMTP_HOST, SMTP_USER, SMTP_PASS, SUPPORT_EMAIL } = process.env;
 // Render's free plan blocks ports 25, 465 and 587, so the live site uses Brevo's 2525
 const PORT = Number(process.env.SMTP_PORT) || 465;
-const FROM = process.env.MAIL_FROM || `AGENTX <${SMTP_USER}>`;
+// quote marks pasted around the address on the host would make it unreadable, so they are dropped
+const FROM = (process.env.MAIL_FROM || '').trim().replace(/^(['"])(.*)\1$/, '$2') || `AGENTX <${SMTP_USER}>`;
 
 const WAIT_MS = 10000; // a blocked port gives up after 10 seconds instead of 2 minutes
 
