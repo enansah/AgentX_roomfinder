@@ -31,6 +31,12 @@
   overflow-y: auto;
   padding: 16px;
 }
+/* tablet and PC: the whole window scrolls, so this is not a scroll box of its own (it would swallow the mouse wheel) */
+@media (min-width: 768px) {
+  .lpl-body {
+    overflow-y: visible;
+  }
+}
 .lpl-body > .lp-plan {
   max-width: 640px;
   margin: 0 auto;

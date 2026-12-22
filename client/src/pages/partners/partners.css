@@ -539,6 +539,21 @@
     min-height: 0;
   }
 }
+/* the sign-in card takes a lot of height, so a page that has it scrolls as one instead of pinning its boxes */
+@media (min-width: 768px) and (min-height: 501px) {
+  .mp2-frame > .pin-page:has(> .mp2-signin) {
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .pin-page:has(> .mp2-signin) > .pin-cols.pin-cols {
+    flex: 0 0 auto;
+    grid-template-rows: auto;
+  }
+  .pin-page:has(> .mp2-signin) > .pin-cols > * {
+    overflow-y: visible;
+    max-height: none;
+  }
+}
 /* ---------- phones and small tablets ---------- */
 @container (max-width: 720px) {
   .mp2-pitch > b {

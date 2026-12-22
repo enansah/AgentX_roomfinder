@@ -741,6 +741,7 @@ input[type='search']::-webkit-search-cancel-button {
 
 /* network and bank logos (components/PayoutFields.jsx Mark): the picture sits on its own background, in light and dark */
 .po-logo.po-img {
+  flex: 0 0 auto; /* stays small in a payment row, where text fills the space */
   display: grid;
   place-items: center;
   width: 46px;

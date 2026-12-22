@@ -10707,6 +10707,22 @@ html:root[data-theme='dark'] .hs-root .hs-stu .hs-shead .hs-out {
     gap: 8px;
   }
 }
+/* very short windows (tablet and PC): the cover scrolls, so the card's buttons and footer links can always be reached */
+@media (min-width: 768px) and (max-height: 560px) {
+  .hsw {
+    overflow: hidden auto;
+  }
+  .hsw-stage {
+    overflow: hidden;
+  }
+}
+@media (min-width: 900px) and (max-height: 560px) {
+  /* below the top bar, so Manager sign in doesn't cover the heading */
+  .hsw-panel {
+    margin-top: 76px;
+    margin-bottom: 16px;
+  }
+}
 /* hostel manager on tablets: your name card and Sign out at the foot of the side menu (like the landlord and student
    menus), not in the top bar */
 @media (min-width: 768px) and (max-width: 1099px) {

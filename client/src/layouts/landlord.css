@@ -305,6 +305,13 @@
   .ll-nav {
     gap: 2px;
     padding: 8px 8px 14px;
+    /* short windows: the menu scrolls, so the name card and Sign out can be reached */
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  .ll-nav > * {
+    flex-shrink: 0;
   }
   .ll-nav .ll-top {
     height: 32px;
