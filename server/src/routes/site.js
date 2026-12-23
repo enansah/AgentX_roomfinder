@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { query } from '../db.js';
+import { inGhana } from '../lib/ghana.js';
 
 const router = Router();
 
@@ -19,5 +20,8 @@ router.get('/ratings', async (req, res) => {
   }
   res.set('Cache-Control', 'public, max-age=600').json(cache.body);
 });
+
+// POST /api/site/in-ghana { lat, lng }: is this pin in Ghana? Asked as soon as a room or hostel form places one
+router.post('/in-ghana', (req, res) => res.json({ ok: inGhana(req.body?.lat, req.body?.lng) }));
 
 export default router;

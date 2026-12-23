@@ -26,7 +26,10 @@ export default function LocationMap({ center, pin, dot, zoom = 11, label = 'Map 
       maxZoom: 19,
       attribution: '© OpenStreetMap',
     }).addTo(map.current);
-    return () => map.current.remove();
+    // the map box can grow or shrink with the page: fill it again
+    const ro = new ResizeObserver(() => map.current.invalidateSize());
+    ro.observe(box.current);
+    return () => (ro.disconnect(), map.current.remove());
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // move to the pin, or back to the region

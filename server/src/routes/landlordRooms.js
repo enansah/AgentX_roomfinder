@@ -1,5 +1,6 @@
 import { Router } from 'express';
-import { checkIds } from '../lib/ids.js';
+import { checkIds, isId } from '../lib/ids.js';
+import { closeAsk } from '../lib/roomAsks.js';
 import { roomListed } from '../lib/roomAlerts.js';
 import { fileLink } from './files.js';
 import { pool, query } from '../db.js';
@@ -18,7 +19,7 @@ router.use(requireUser('landlord'));
 router.param('id', (req, res, next, id) => (/^\d+$/.test(id) ? next() : res.status(404).json({ error: 'Room not found.' })));
 
 // check that every photo and the agreement in the form are files this landlord uploaded; returns the problem or the files
-async function ownFiles(userId, body) {
+export async function ownFiles(userId, body) {
   const ph = body.photos || {};
   const photoList = [
     ...ph.room.slice(0, 3).map((id, i) => ({ kind: 'room', id, position: i })),
@@ -96,6 +97,8 @@ router.post('/', async (req, res) => {
         room.water, room.meter, room.washroom, room.kitchen, room.onSite, room.road, room.phone, files.agreement?.url || null],
     );
     await savePhotos(db, rows[0].id, files.photos);
+    // it waited for someone at the house: that link and what was kept for it are done
+    if (isId(req.body.ask)) await closeAsk(db, req.body.ask, req.user.id);
     await db.query('commit');
     res.status(201).json({ id: rows[0].id, area });
     fillNear(rows[0].id, room.lat, room.lng);

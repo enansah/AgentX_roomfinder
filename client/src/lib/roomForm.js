@@ -1,6 +1,5 @@
 // Words, choices and checks for the Add room form (same as the prototype)
-// the number tenants call: 10 digits starting with 0
-const phoneOk = (v) => /^0\d{9}$/.test(String(v || '').replace(/\s/g, ''));
+import { anyPhoneOk, phoneOk } from './phone.js';
 
 export const STEP_NAMES = ['Location', 'Room', 'Facilities', 'Photos', 'Check'];
 
@@ -83,6 +82,8 @@ export const FORM0 = {
   region: 'Greater Accra', pin: null, gps: '', type: '', size: '', price: '', adv: '', agr: '', rooms: 1,
   water: '', meter: '', washroom: '', kitchen: '', onSite: '', road: '',
   photos: { room: [], kitchen: null, washroom: null, compound: null }, agreement: null, phone: '', sameAs: '',
+  // someone else at the house: null, or { name, phone, photos } (photos: '' not chosen yet, 'me' or 'them')
+  helper: null,
 };
 
 // formats a Ghana Post GPS address as it's typed: "ga1234567" → "GA-123-4567"
@@ -102,8 +103,11 @@ export const photoCount = (ph) => ph.room.length + ['kitchen', 'washroom', 'comp
 export function stepProblems(step, f, uploading) {
   const p = [];
   if (step === 0) {
-    if (!f.pin) p.push('Stand at the house and tap Use my current location');
-    if (!gpsOk(f.gps)) p.push('Enter the GPS address like GA-123-4567');
+    // someone else at the house sets the location, and can type the GPS address too
+    if (!f.helper && !f.pin) p.push('Stand at the house and tap Use my current location');
+    if (f.helper && f.helper.name.trim().length < 2) p.push('Enter the name of the person at the house');
+    if (f.helper && !phoneOk(f.helper.phone)) p.push("Enter the person's Ghana number, like 024 123 4567");
+    if (!gpsOk(f.gps) && !(f.helper && !f.gps)) p.push('Enter the GPS address like GA-123-4567');
   }
   if (step === 1) {
     if (!f.type) p.push('Pick the room type');
@@ -115,8 +119,9 @@ export function stepProblems(step, f, uploading) {
   if (step === 2 && ['water', 'meter', 'washroom', 'kitchen', 'onSite', 'road'].some((k) => f[k] === '')) p.push('Answer every question on this page');
   if (step === 3) {
     if (uploading) p.push('Wait for the photos to finish uploading');
-    if (!f.photos.room.length) p.push('Add a photo of the room');
-    if (!phoneOk(f.phone)) p.push('Enter a 10-digit phone number starting with 0');
+    if (f.helper && !f.helper.photos) p.push('Choose who adds the photos');
+    else if (!f.photos.room.length && f.helper?.photos !== 'them') p.push('Add a photo of the room');
+    if (!anyPhoneOk(f.phone)) p.push('Enter your phone number');
   }
   return p;
 }

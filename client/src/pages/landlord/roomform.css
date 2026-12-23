@@ -920,3 +920,240 @@
   padding-top: 8px;
   padding-bottom: 8px;
 }
+
+/* someone else at the house: their name and number, and who adds the photos */
+.lr-hf,
+.lr-tel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+.lr-tel {
+  gap: 8px;
+}
+.lr-who {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lr-whob {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1.5px solid #c4d0d6;
+  border-radius: 14px;
+  background: #fff;
+  color: #14212a;
+  text-align: left;
+}
+.lr-whob i {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #9fb2bb;
+  border-radius: 50%;
+}
+.lr-whob span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.lr-whob b {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.lr-whob small {
+  font-size: 12px;
+  color: #52626c;
+}
+.lr-whob.on {
+  border-color: #0e6e8c;
+  background: #e4f3f7;
+}
+.lr-whob.on i {
+  border: 6px solid #0e6e8c;
+}
+@media (min-width: 768px) {
+  .lr-who {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .lr-who > .lbl {
+    grid-column: 1 / -1;
+  }
+}
+.lr-they {
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 13px;
+}
+.lr-they span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+.lr-they b {
+  font-size: 14px;
+}
+.lr-they .btn {
+  margin-top: 6px;
+}
+.minecard.ask.ready {
+  border-color: #13917a;
+}
+
+/* the page a landlord's link opens for someone at the house */
+.hl-page {
+  min-height: 100dvh;
+  background: linear-gradient(180deg, #e6f3f7 0, #fff5ea 150px, #f3f7f9 260px);
+}
+.hl-top {
+  display: flex;
+  justify-content: center;
+  padding: 14px 16px 4px;
+}
+.hl-in {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 12px 16px 84px;
+}
+.hl-in .lbl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.hl-in .lr-hero-t b,
+.hl-p {
+  overflow-wrap: anywhere;
+}
+.hl-p {
+  margin: 0;
+  text-align: center;
+  color: #52626c;
+}
+.hl-x {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(20, 33, 42, 0.8);
+  color: #fff;
+}
+.hl-send {
+  min-height: 52px;
+}
+.hl-side,
+.hl-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.hl-foot {
+  gap: 10px;
+}
+/* an odd photo box at the end fills its row */
+.hl-in .slot:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+/* phones: a taller map, so the pin is easy to check */
+.hl-in .minimap {
+  height: 240px;
+}
+/* small phones */
+@media (max-width: 359px) {
+  .hl-in {
+    gap: 12px;
+    padding: 8px 12px 84px;
+  }
+  .hl-in .lr-hero-ic {
+    display: none;
+  }
+  .hl-in .minimap {
+    height: 200px;
+  }
+}
+/* tablets: wider, with a bigger map and photo boxes */
+@media (min-width: 768px) {
+  .hl-in {
+    gap: 20px;
+    max-width: 720px;
+    padding: 16px 24px 84px;
+  }
+  .hl-side {
+    gap: 20px;
+  }
+  .hl-in .lr-card {
+    gap: 12px;
+    padding: 20px;
+  }
+  .hl-in .lr-hero {
+    padding: 22px;
+  }
+  .hl-in .lr-hero-t b {
+    font-size: 22px;
+  }
+  .hl-in .lr-hero-t span {
+    font-size: 15px;
+  }
+  .hl-in .lbl {
+    font-size: 16px;
+  }
+  .hl-in .hint,
+  .hl-in .err {
+    font-size: 13px;
+  }
+  .hl-in .minimap {
+    height: 340px;
+  }
+  .hl-in .slot {
+    height: 150px;
+  }
+}
+/* PCs: the map on the left, the GPS address and photos on the right, Send under both */
+@media (min-width: 1024px) {
+  .hl-in.two {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 16px 20px;
+    max-width: 1120px;
+    padding-top: 8px;
+  }
+  .hl-in.two > .lr-hero,
+  .hl-in.two > .hl-foot {
+    grid-column: 1 / -1;
+  }
+  .hl-in.two .hl-pin .minimap {
+    flex: 1 1 auto;
+    min-height: 300px;
+  }
+  .hl-in.two .slot {
+    height: 100px;
+  }
+  .hl-foot {
+    align-items: center;
+  }
+  .hl-foot .hl-send {
+    width: 100%;
+    max-width: 420px;
+  }
+}
+.hl-note {
+  text-align: center;
+  font-size: 12px;
+  color: #52626c;
+}

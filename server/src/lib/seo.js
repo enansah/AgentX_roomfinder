@@ -223,7 +223,7 @@ seoFiles.get('/robots.txt', (req, res) => {
       'Allow: /',
       // the public room and hostel lists, so those pages aren't empty for search engines; the rest of the API stays closed
       ...['/api/rooms', '/api/hostels/find', '/api/hostels/public/'].map((a) => 'Allow: ' + a),
-      ...['/api/', '/private/', '/staff', '/partners', '/landlord', '/hostel$', '/hostel?', '/hostels/student', '/hostels/sign-in', '/hostels/join', '/hostels/approve/', '/rent', '/account', '/help', '/chats', '/saved', '/setup', '/sign-in', '/join'].map((d) => 'Disallow: ' + d),
+      ...['/api/', '/private/', '/staff', '/partners', '/landlord', '/hostel$', '/hostel?', '/hostels/student', '/hostels/sign-in', '/hostels/join', '/hostels/approve/', '/rent', '/account', '/help', '/chats', '/saved', '/setup', '/sign-in', '/join', '/house/'].map((d) => 'Disallow: ' + d),
       '',
       `Sitemap: ${SITE}/sitemap.xml`,
       '',

@@ -23,11 +23,11 @@ async function shrink(file) {
   return { blob: await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', 0.82)), hash };
 }
 
-// send one file; returns { id, url }
-export async function uploadFile(file, kind = 'photo') {
+// send one file; returns { id, url }. to: another address for it (the link for someone at the house)
+export async function uploadFile(file, kind = 'photo', to = '/api/uploads?kind=' + kind) {
   const s = file.type === 'application/pdf' ? { blob: file, hash: '' } : await shrink(file);
   const fail = (msg) => (noteError(msg), new Error(msg));
-  const url = '/api/uploads?kind=' + kind + (s.hash ? '&dh=' + s.hash : '');
+  const url = to + (s.hash ? '&dh=' + s.hash : '');
   const res = await fetch(url, { method: 'POST', credentials: 'include', body: s.blob }).catch(() => null);
   if (!res) throw fail('The photo did not send. Check your internet and try again.');
   signedOut(res, url);

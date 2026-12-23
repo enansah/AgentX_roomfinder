@@ -51,6 +51,7 @@ const LOAD = {
   JoinCode: () => import('./pages/partners/JoinCode.jsx'),
   InfoPage: () => import('./pages/InfoPage.jsx'),
   ReceiptCheck: () => import('./pages/ReceiptCheck.jsx'),
+  HouseLink: () => import('./pages/HouseLink.jsx'),
 };
 // between pages: the pull-to-refresh dots going round, the same in every area; the welcome pages also get the orange X in the middle
 function PageWait({ x }) {
@@ -117,6 +118,7 @@ const Partners = page(LOAD.Partners);
 const JoinCode = page(LOAD.JoinCode);
 const InfoPage = page(LOAD.InfoPage);
 const ReceiptCheck = page(LOAD.ReceiptCheck);
+const HouseLink = page(LOAD.HouseLink);
 
 // fetch a page's part as soon as a link to it is pointed at or touched, so it opens at once
 const AHEAD = [
@@ -265,6 +267,8 @@ export default function App() {
                     ))}
                     {/* the receipt check a rent receipt's QR code opens: open to everyone */}
                     <Route path="/check/:ref/:code" element={<ReceiptCheck />} />
+                    {/* the link for someone at a room, to add its location and photos: no account needed */}
+                    <Route path="/house/:token" element={<HouseLink />} />
 
                     {/* a marketer's join link (always on the main site) */}
                     <Route path="/join/:code" element={<JoinCode />} />

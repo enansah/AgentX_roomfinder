@@ -18,6 +18,7 @@ import { CARD_FEE, HS_NAME, askCard, billFor, coverBill, netBill, semKey, planSt
 import { BAD_CODE, marketerFor, networkOf, porterState } from '../lib/marketers.js';
 import { APP_URL } from '../lib/rent.js';
 import { randomBytes } from 'node:crypto';
+import { inGhana } from '../lib/ghana.js';
 import { isOurFile } from '../lib/storage.js';
 import { ratingCol, reviewsReady, summaryOf } from '../lib/reviews.js';
 
@@ -160,6 +161,7 @@ function problem(b, rooms, signedIn = false) {
   if (!clean(b.campus, 120)) return 'Pick the school your hostel is near';
   if (!Number.isFinite(Number(b.lat)) || !Number.isFinite(Number(b.lng)) || b.lat === null || b.lng === null)
     return 'Stand at the hostel and tap Use my current location';
+  if (!inGhana(Number(b.lat), Number(b.lng))) return 'The pin is not in Ghana. Set the location again at the hostel';
   if (!GPS.test(String(b.gps || ''))) return 'Enter the GPS address like AK-039-5028';
   const staff = b.by === 'staff';
   if (clean(b.mgr, 60).length < 3) return staff ? 'Enter your name' : "Enter the manager's name";

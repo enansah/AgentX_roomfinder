@@ -142,10 +142,12 @@ export default function ListHostel() {
       });
     setLoc({ busy: true, err: '' });
     navigator.geolocation.getCurrentPosition(
-      (p) => {
-        set({
-          pin: { lat: p.coords.latitude, lng: p.coords.longitude, here: true },
-        });
+      async (p) => {
+        const pin = { lat: p.coords.latitude, lng: p.coords.longitude };
+        // a manager abroad: no pin is placed (if the check can't be reached, the server checks again at the end)
+        const { ok } = await api('/site/in-ghana', { method: 'POST', body: pin }).catch(() => ({ ok: true }));
+        if (!ok) return setLoc({ busy: false, err: "You're not in Ghana right now. The pin has to be placed at the hostel." });
+        set({ pin: { ...pin, here: true } });
         setLoc({ busy: false, err: '' });
         say('Pin placed where you are now.');
       },

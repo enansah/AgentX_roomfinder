@@ -63,6 +63,7 @@ export const LANDLORD_TERMS = [
 
 export const LANDLORD_PRIVACY = [
   ['file', 'What we keep', 'Your name, phone number, email if you gave one, Ghana Card number, payout details and your listings. If you add a card to pay your plan, its type, last 4 digits and expiry date.'],
+  ['pin', 'Someone at the house', "If you ask someone at the house to add a room's location or photos, we use their name and number only to send them the link. The number is deleted when the link ends."],
   ['users', 'Who sees it', "Renters see your first name, that you're verified, and your listings. Your number is shared only when someone calls you."],
   ['users', "Your tenants' details", "You'll see the details of tenants you add. Keep them private and use them only for the tenancy."],
   ['star', 'Reviews of you', 'Reviews from your tenants, and your replies, show on your rooms for everyone to read, with the average stars once there are three.'],

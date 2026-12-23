@@ -8,7 +8,8 @@ import PhotoSlider from '../../components/PhotoSlider.jsx';
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../lib/toast.jsx';
-import { typePhone } from '../../lib/phone.js';
+import PhoneField from '../../components/PhoneField.jsx';
+import { phoneOk, showPhone } from '../../lib/phone.js';
 import { money } from '../../lib/rooms.js';
 import { uploadFile } from '../../lib/upload.js';
 import { checkPhoto, isBlocked } from '../../lib/photoCheck.js';
@@ -43,28 +44,34 @@ const MAX_ROOM_PHOTOS = 3;
 
 // the field each step's first problem is about, in the same order as stepProblems, so Next can take them there
 const firstField = (step, f, uploading) => {
-  if (step === 0) return !f.pin ? 'pin' : 'gps';
+  if (step === 0) return f.helper ? (f.helper.name.trim().length < 2 ? 'hname' : !phoneOk(f.helper.phone) ? 'hphone' : 'gps') : !f.pin ? 'pin' : 'gps';
   if (step === 1) return ['type', 'size', 'price', 'adv', 'agr'].find((k) => (k === 'price' ? !(Number(f.price) > 0) : !f[k]));
   if (step === 2) return FAC_GROUPS.map((g) => g[1]).find((k) => f[k] === '');
+  if (step === 3 && f.helper && !uploading) return !f.helper.photos ? 'who' : f.helper.photos === 'me' && !f.photos.room.length ? 'photos' : 'phone';
   if (step === 3) return uploading || !f.photos.room.length ? 'photos' : 'phone';
 };
 
 // Add a room: five steps (Location, Room, Facilities, Photos, Check), then publish to the map.
+// A landlord who isn't at the house can pick someone who is: the room then waits in My rooms while that person adds the
+// location (and the photos) from a link, and opens here again (?ask=) to be checked and published.
 // Edit room uses the same form (at /landlord/rooms/:id/edit), filled in from the saved room, and ends with Save changes.
 export default function AddRoom() {
   const { user } = useAuth();
   const nav = useNavigate();
   const say = useToast();
-  const from = useSearchParams()[0].get('from');
+  const [params] = useSearchParams();
+  const from = params.get('from');
+  const askId = params.get('ask');
   const { id: editId } = useParams();
 
   const [step, setStep] = useState(from ? 1 : 0);
-  const [f, setF] = useState({ ...FORM0, phone: typePhone(user.phone) });
-  const [loading, setLoading] = useState(!!from || !!editId);
+  const [f, setF] = useState({ ...FORM0, phone: showPhone(user.phone) });
+  const [ask, setAsk] = useState(null); // a waiting room opened from My rooms
+  const [loading, setLoading] = useState(!!from || !!editId || !!askId);
   const [loadErr, setLoadErr] = useState(''); // Edit room: the room could not be loaded
   const [tries, setTries] = useState(0); // goes up each time Next is tapped with gaps, to show and shake the list
   const [openDd, setOpenDd] = useState(''); // which drop-down is open
-  const [loc, setLoc] = useState({ busy: false, err: '' });
+  const [loc, setLoc] = useState({ busy: false, err: '' }); // abroad: true when the landlord is outside Ghana
   const [uploading, setUploading] = useState({}); // slot → true while its photo uploads
   const [photoWarn, setPhotoWarn] = useState(null); // a dark or blurry photo: { slot, kind, url }
   const [serverErr, setServerErr] = useState([]);
@@ -93,7 +100,7 @@ export default function AddRoom() {
         set({
           region: r.region, pin: r.lat != null ? { lat: r.lat, lng: r.lng } : null, gps: r.gps_address || '',
           water: r.water || '', meter: r.meter || '', washroom: r.washroom || '', kitchen: r.kitchen || '',
-          onSite: r.landlord_on_site ? 'yes' : 'no', road: r.road || '', phone: typePhone(r.phone || user.phone),
+          onSite: r.landlord_on_site ? 'yes' : 'no', road: r.road || '', phone: showPhone(r.phone || user.phone),
           photos: { room: [], kitchen: shared('kitchen'), washroom: shared('washroom'), compound: shared('compound') },
           sameAs: r.type.toLowerCase(),
         });
@@ -112,7 +119,7 @@ export default function AddRoom() {
           region: r.region, pin: r.lat != null ? { lat: r.lat, lng: r.lng } : null, gps: r.gps_address || '',
           type: r.type, size: r.size || '', price: String(r.price), adv: r.advance_months, agr: r.agreement_months, rooms: r.rooms_count,
           water: r.water || '', meter: r.meter || '', washroom: r.washroom || '', kitchen: r.kitchen || '',
-          onSite: r.landlord_on_site ? 'yes' : 'no', road: r.road || '', phone: typePhone(r.phone || user.phone),
+          onSite: r.landlord_on_site ? 'yes' : 'no', road: r.road || '', phone: showPhone(r.phone || user.phone),
           photos: {
             room: r.photos.filter((p) => p.kind === 'room').map(file).filter(Boolean).slice(0, MAX_ROOM_PHOTOS),
             kitchen: file(r.photos.find((p) => p.kind === 'kitchen')),
@@ -125,6 +132,34 @@ export default function AddRoom() {
       .catch((e) => setLoadErr(e.message))
       .finally(() => setLoading(false));
   }, [editId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // a room that waited for someone at the house: one they have finished opens on Check, with their pin and photos
+  useEffect(() => {
+    if (!askId) return;
+    api('/landlord/asks/' + askId)
+      .then(({ ask: a }) => {
+        const { rooms, price, phone, ...rest } = a.form;
+        const ready = a.state === 'ready';
+        set({
+          ...rest, rooms, price: String(price), phone: showPhone(phone), pin: a.pin,
+          helper: ready ? null : { name: a.name, phone: showPhone(a.phone), photos: a.photos ? 'them' : 'me' },
+        });
+        setAsk(a);
+        if (ready) setStep(4);
+      })
+      .catch((e) => setLoadErr(e.message))
+      .finally(() => setLoading(false));
+  }, [askId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // the person at the house: picked, changed, or not needed after all
+  const setHelper = (patch) => setF((old) => ({ ...old, helper: { name: '', phone: '', photos: '', ...old.helper, ...patch } }));
+  const hName = f.helper?.name.trim().split(' ')[0] || 'They';
+  const theyAdd = f.helper && ['location', !f.gps && 'GPS address', f.helper.photos === 'them' && 'photos'].filter(Boolean).join(', ');
+  // Check: something they sent is wrong, so the form goes back to the first step with them picked again
+  const askAgain = () => {
+    set({ helper: { name: ask.name, phone: '', photos: ask.photos ? 'them' : 'me' } });
+    goTo(0);
+  };
 
   // each new step starts at the top
   useEffect(() => {
@@ -154,8 +189,12 @@ export default function AddRoom() {
     if (!navigator.geolocation) return setLoc({ busy: false, err: "This browser can't find your location. Try another browser." });
     setLoc({ busy: true, err: '' });
     navigator.geolocation.getCurrentPosition(
-      (p) => {
-        set({ pin: { lat: p.coords.latitude, lng: p.coords.longitude, here: true } });
+      async (p) => {
+        const pin = { lat: p.coords.latitude, lng: p.coords.longitude };
+        // outside Ghana: no pin, and someone at the house can do it (if the check can't be reached, publishing checks again)
+        const { ok } = await api('/site/in-ghana', { method: 'POST', body: pin }).catch(() => ({ ok: true }));
+        if (!ok) return setLoc({ busy: false, abroad: true, err: "You're not in Ghana right now, so this can't be the house. Pick someone who is at the house instead." });
+        set({ pin: { ...pin, here: true } });
         setLoc({ busy: false, err: '' });
         say('Pin placed where you are now.');
       },
@@ -227,18 +266,22 @@ export default function AddRoom() {
   const publish = async () => {
     setBusy(true);
     setServerErr([]);
+    // someone else is at the house: save it as waiting and send them the link
+    const send = !!f.helper;
     try {
-      await api('/landlord/rooms' + (editId ? '/' + editId : ''), {
-        method: editId ? 'PUT' : 'POST',
+      const out = await api(send ? '/landlord/asks' + (askId ? '/' + askId : '') : '/landlord/rooms' + (editId ? '/' + editId : ''), {
+        method: editId || (send && askId) ? 'PUT' : 'POST',
         body: {
           region: f.region, lat: f.pin?.lat, lng: f.pin?.lng, gps: f.gps, type: f.type, size: f.size, price: Number(f.price),
           adv: f.adv, agr: f.agr, rooms: f.rooms, water: f.water, meter: f.meter, washroom: f.washroom, kitchen: f.kitchen,
           onSite: f.onSite, road: f.road, phone: f.phone,
           photos: { room: f.photos.room.map((p) => p.id), kitchen: f.photos.kitchen?.id, washroom: f.photos.washroom?.id, compound: f.photos.compound?.id },
           agreement: f.agreement?.id,
+          ...(send ? { helper: { name: f.helper.name, phone: f.helper.phone, photos: f.helper.photos === 'them' } } : askId && { ask: askId }),
         },
       });
-      say(editId ? 'Changes saved.' : f.sameAs ? 'This room is live too, at the same address.' : 'Your room is live on the map. Tenants can now find it.');
+      if (send) say(out.texted ? `Link sent to ${hName}. We'll tell you when they finish.` : `Saved, but no text was sent. Tap Copy link and send it to ${hName} yourself.`);
+      else say(editId ? 'Changes saved.' : f.sameAs ? 'This room is live too, at the same address.' : 'Your room is live on the map. Tenants can now find it.');
       leave();
     } catch (e) {
       setServerErr([e.message]);
@@ -314,7 +357,7 @@ export default function AddRoom() {
     );
   }
 
-  const hero = STEP_HERO[step];
+  const hero = step === 4 && f.helper ? ['send', 'Check and send the link', `${hName} gets a text with a link. The room stays hidden until you publish it.`] : step === 0 && f.helper ? [STEP_HERO[0][0], STEP_HERO[0][1], 'The person at the house sets the pin for you.'] : STEP_HERO[step];
   const gpsGood = gpsOk(f.gps);
   const roomUrls = f.photos.room.map((p) => p.url);
 
@@ -397,23 +440,49 @@ export default function AddRoom() {
                 Ghana Post GPS address
               </span>
               <GpsBox value={f.gps} onChange={(e) => set({ gps: typeGps(e.target.value) })} placeholder="GA-123-4567" />
-              <span className={f.gps && !gpsGood ? 'err' : 'hint'}>{!f.gps ? 'On the Ghana Post GPS app, or the plate on the house.' : gpsGood ? 'Looks right.' : 'Format: two letters, then numbers, like GA-123-4567.'}</span>
+              <span className={f.gps && !gpsGood ? 'err' : 'hint'}>{!f.gps && f.helper ? "Leave it empty if you don't know it. The person at the house can type it." : !f.gps ? 'On the Ghana Post GPS app, or the plate on the house.' : gpsGood ? 'Looks right.' : 'Format: two letters, then numbers, like GA-123-4567.'}</span>
             </label>
-            <div className="loc-map lr-card" data-err="pin">
-              <span className="lbl">
-                <span className="lr-ic">
-                  <Icon name="map" size={16} />
+            {/* someone else at the house: their name and number, instead of the map */}
+            {f.helper ? (
+              <div className="loc-map lr-card">
+                <span className="lbl">
+                  <span className="lr-ic">
+                    <Icon name="user" size={16} />
+                  </span>
+                  Who is at the house?
                 </span>
-                Where the room is
-              </span>
-              <LocationMap center={REGIONS[f.region]} pin={f.pin} />
-              <button className="btn pri sm" onClick={useMyLocation} disabled={loc.busy}>
-                <Icon name="locate" size={16} /> {loc.busy ? 'Finding you…' : 'Use my current location'}
-              </button>
-              <span className={loc.err ? 'err' : 'hint'}>
-                {loc.err || (f.pin?.here ? 'Pin placed where you are now. Now type the Ghana Post GPS address.' : f.pin ? 'Pin placed.' : `Zoomed to ${f.region}. Stand at the house and tap Use my current location.`)}
-              </span>
-            </div>
+                <span className="hint">When you finish the form, we text them a link. They open it at the house and set the location. They don't need an account.</span>
+                <label className="lr-hf" data-err="hname">
+                  <b>Their name</b>
+                  <input className="in" value={f.helper.name} onChange={(e) => setHelper({ name: e.target.value.slice(0, 40) })} placeholder="Kofi" autoComplete="off" />
+                </label>
+                <PhoneField className="lr-hf" labelClass="" label={<b>Their Ghana number</b>} hint={null} value={f.helper.phone} onChange={(v) => setHelper({ phone: v })} data-err="hphone" data-focus="" />
+                <button type="button" className="btn ghost sm" onClick={() => set({ helper: null })}>
+                  <Icon name="locate" size={16} /> I'm at the house myself
+                </button>
+              </div>
+            ) : (
+              <div className="loc-map lr-card" data-err="pin">
+                <span className="lbl">
+                  <span className="lr-ic">
+                    <Icon name="map" size={16} />
+                  </span>
+                  Where the room is
+                </span>
+                <LocationMap center={REGIONS[f.region]} pin={f.pin} />
+                <button className="btn pri sm" onClick={useMyLocation} disabled={loc.busy}>
+                  <Icon name="locate" size={16} /> {loc.busy ? 'Finding you…' : 'Use my current location'}
+                </button>
+                <span className={loc.err ? 'err' : 'hint'}>
+                  {loc.err || (f.pin?.here ? 'Pin placed where you are now. Now type the Ghana Post GPS address.' : f.pin ? 'Pin placed.' : `Zoomed to ${f.region}. Stand at the house and tap Use my current location.`)}
+                </span>
+                {!editId && (
+                  <button type="button" className={'btn sm ' + (loc.abroad ? 'pri' : 'sec')} onClick={() => (setHelper({}), setTries(0), setLoc({ busy: false, err: '' }))}>
+                    <Icon name="users" size={16} /> Someone else is at the house
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -472,81 +541,141 @@ export default function AddRoom() {
         {/* Step 4: Photos, tenancy agreement and phone number */}
         {step === 3 && (
           <div className="lr-card fstack" data-err="photos">
-            <span className="lbl">
-              <span className="lr-ic">
-                <Icon name="camera" size={16} />
-              </span>
-              Photos (at least 1 room photo is needed)
-            </span>
-            <div className="slots">
-              {SLOTS.map(([k, label]) => {
-                const has = k === 'room' ? roomUrls.length > 0 : !!f.photos[k];
-                return (
-                  <button key={k} className={'slot' + (has ? ' has' : '')} onClick={() => tapSlot(k)} aria-label={has && k !== 'room' ? label + ' photo, tap to remove' : 'Add a ' + label.toLowerCase() + ' photo'}>
-                    {has && k === 'room' && <PhotoSlider urls={roomUrls} />}
-                    {has && k !== 'room' && <img src={f.photos[k].url} alt={label} />}
-                    {has && <em>{k === 'room' ? `${label} · ${roomUrls.length} of ${MAX_ROOM_PHOTOS}` : label}</em>}
-                    {!has && (
-                      <>
-                        <Icon name="camera" />
-                        <span>{uploading[k] ? 'Uploading…' : label}</span>
-                        <small>{k === 'room' ? 'Needed · up to 3' : 'Optional'}</small>
-                      </>
-                    )}
-                    {has && uploading[k] && <span className="slot-up">Uploading…</span>}
-                    {warnShown && !photoWarn.blocked && photoWarn.slot === k && <PhotoWarnDot />}
+            {/* only when someone else is at the house: who takes the photos */}
+            {f.helper && (
+              <div className="lr-who" role="radiogroup" aria-label="Who adds the photos?" data-err="who">
+                <span className="lbl">
+                  <span className="lr-ic">
+                    <Icon name="users" size={16} />
+                  </span>
+                  Who adds the photos?
+                </span>
+                {[
+                  ['me', "I'll add the photos", 'You have photos of the room on this phone.'],
+                  ['them', `${hName} adds them`, 'They take them at the house, from the same link.'],
+                ].map(([v, title, tip]) => (
+                  <button key={v} type="button" role="radio" aria-checked={f.helper.photos === v} className={'lr-whob' + (f.helper.photos === v ? ' on' : '')} onClick={() => setHelper({ photos: v })}>
+                    <i aria-hidden="true" />
+                    <span>
+                      <b>{title}</b>
+                      <small>{tip}</small>
+                    </span>
                   </button>
-                );
-              })}
-            </div>
-            {warnShown && <PhotoWarn kind={photoWarn.kind} src={photoWarn.url} onRetake={retake} onKeep={() => setPhotoWarn(null)} onRemove={() => setPhotoWarn(null)} />}
-            <div className="ph-row">
-              <span>
-                <b>
-                  Room photos: {roomUrls.length} of {MAX_ROOM_PHOTOS}
-                </b>
-                <br />
-                <span className="muted-s">Show the room from different sides.</span>
-              </span>
-              <button className="btn sec sm" onClick={() => tapSlot('room')} disabled={roomUrls.length >= MAX_ROOM_PHOTOS || uploading.room}>
-                <Icon name="plus" size={16} /> Add
-              </button>
-              {roomUrls.length > 0 && (
-                <button className="btn ghost sm red" onClick={dropRoomPhoto} aria-label="Remove a room photo">
-                  <Icon name="trash" size={16} />
-                </button>
-              )}
-            </div>
+                ))}
+              </div>
+            )}
+            {/* the photos themselves; hidden while the other person adds them, unless some are here already */}
+            {(!f.helper || f.helper.photos === 'me' || photoCount(f.photos) > 0) && (
+              <>
+                <span className="lbl">
+                  <span className="lr-ic">
+                    <Icon name="camera" size={16} />
+                  </span>
+                  {f.helper?.photos === 'them' ? 'Photos you already have' : 'Photos (at least 1 room photo is needed)'}
+                </span>
+                <div className="slots">
+                  {SLOTS.map(([k, label]) => {
+                    const has = k === 'room' ? roomUrls.length > 0 : !!f.photos[k];
+                    return (
+                      <button key={k} className={'slot' + (has ? ' has' : '')} onClick={() => tapSlot(k)} aria-label={has && k !== 'room' ? label + ' photo, tap to remove' : 'Add a ' + label.toLowerCase() + ' photo'}>
+                        {has && k === 'room' && <PhotoSlider urls={roomUrls} />}
+                        {has && k !== 'room' && <img src={f.photos[k].url} alt={label} />}
+                        {has && <em>{k === 'room' ? `${label} · ${roomUrls.length} of ${MAX_ROOM_PHOTOS}` : label}</em>}
+                        {!has && (
+                        <>
+                            <Icon name="camera" />
+                            <span>{uploading[k] ? 'Uploading…' : label}</span>
+                            <small>{k === 'room' ? 'Needed · up to 3' : 'Optional'}</small>
+                        </>
+                        )}
+                        {has && uploading[k] && <span className="slot-up">Uploading…</span>}
+                        {warnShown && !photoWarn.blocked && photoWarn.slot === k && <PhotoWarnDot />}
+                      </button>
+                    );
+                  })}
+                </div>
+                {warnShown && <PhotoWarn kind={photoWarn.kind} src={photoWarn.url} onRetake={retake} onKeep={() => setPhotoWarn(null)} onRemove={() => setPhotoWarn(null)} />}
+                <div className="ph-row">
+                  <span>
+                    <b>
+                      Room photos: {roomUrls.length} of {MAX_ROOM_PHOTOS}
+                    </b>
+                    <br />
+                    <span className="muted-s">Show the room from different sides.</span>
+                  </span>
+                  <button className="btn sec sm" onClick={() => tapSlot('room')} disabled={roomUrls.length >= MAX_ROOM_PHOTOS || uploading.room}>
+                    <Icon name="plus" size={16} /> Add
+                  </button>
+                  {roomUrls.length > 0 && (
+                    <button className="btn ghost sm red" onClick={dropRoomPhoto} aria-label="Remove a room photo">
+                      <Icon name="trash" size={16} />
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
             <button className="btn sec block lr-agr" onClick={() => (f.agreement ? set({ agreement: null }) : pick('agreement'))} disabled={uploading.agreement}>
               <Icon name="file" />
               {uploading.agreement ? 'Uploading…' : f.agreement ? 'Tenancy agreement added · tap to remove' : 'Add your tenancy agreement (optional, photo or PDF)'}
             </button>
             {!f.agreement && <small className="agr-hint">You can add it later from Edit room.</small>}
-            <label className="lr-card" data-err="phone">
-              <span className="lbl">
-                <span className="lr-ic">
-                  <Icon name="phone" size={16} />
-                </span>
-                Your phone number
-              </span>
-              <span className="telin">
-                <span className="telpre">
-                  <i className="telflag" aria-hidden="true" />
-                  GH
-                </span>
-                <input className="in" type="tel" inputMode="tel" value={f.phone} onChange={(e) => set({ phone: typePhone(e.target.value) })} placeholder="024 123 4567" />
-              </span>
+            <div className="lr-card" data-err="phone" data-focus="">
+              <PhoneField
+                world
+                className="lr-tel"
+                labelClass="lbl"
+                label={
+                  <>
+                    <span className="lr-ic">
+                      <Icon name="phone" size={16} />
+                    </span>
+                    Your phone number
+                  </>
+                }
+                hint={null}
+                value={f.phone}
+                onChange={(v) => set({ phone: v })}
+              />
               <span className="hint">Tenants reach you through AGENTX calls. Your number stays private.</span>
-            </label>
+            </div>
           </div>
         )}
 
         {/* Step 5: Check */}
         {step === 4 && (
           <div className="fstack">
-            <span className="lr-cover">
-              <PhotoSlider urls={roomUrls} className="rv-sl" />
-            </span>
+            {/* what the other person will add, or what they have sent */}
+            {f.helper && (
+              <div className="note lr-they">
+                <Icon name="send" size={18} />
+                <span>
+                  <b>
+                    {hName} will add: {theyAdd}
+                  </b>
+                  The link works for 3 days. They never see the rent or your account.
+                </span>
+              </div>
+            )}
+            {ask?.state === 'ready' && !f.helper && (
+              <div className="note lr-they">
+                <Icon name="check" size={18} />
+                <span>
+                  <b>
+                    {ask.name} sent the {ask.photos ? 'location and photos' : 'location'}
+                  </b>
+                  Check the pin and photos, then publish. If something is wrong, ask again.
+                  <button type="button" className="btn sec sm" onClick={askAgain}>
+                    <Icon name="send" size={16} /> Ask again
+                  </button>
+                </span>
+              </div>
+            )}
+            {roomUrls.length > 0 && (
+              <span className="lr-cover">
+                <PhotoSlider urls={roomUrls} className="rv-sl" />
+              </span>
+            )}
+            {ask?.state === 'ready' && !f.helper && f.pin && <LocationMap center={REGIONS[f.region]} pin={f.pin} />}
             <div>
               <b className="rv-price">{money(f.price)}</b>
               <span className="muted-s">/month</span>
@@ -561,9 +690,9 @@ export default function AddRoom() {
                 ['Meter', labelOf('meter', f.meter), 'bolt'],
                 ['Washroom', labelOf('washroom', f.washroom), 'bath'],
                 ['Kitchen', labelOf('kitchen', f.kitchen), 'kitchen'],
-                ['GPS address', f.gps, 'locate'],
+                ['GPS address', f.gps || (f.helper && hName + ' adds it'), 'locate'],
                 ['Region', f.region, 'pin'],
-                ['Photos', photoCount(f.photos) + ' added', 'camera'],
+                ['Photos', f.helper?.photos === 'them' ? hName + ' adds them' : photoCount(f.photos) + ' added', 'camera'],
                 ['Phone', f.phone, 'phone'],
               ].map(([k, v, icon]) => (
                 <div className="lr-sit" key={k}>
@@ -602,7 +731,7 @@ export default function AddRoom() {
           </button>
         )}
         <button className="btn pri" onClick={next} disabled={busy || loading}>
-          {busy ? (editId ? 'Saving…' : 'Publishing…') : step === 4 ? (editId ? 'Save changes' : 'Publish room') : 'Next: ' + STEP_NAMES[step + 1]} <Icon name="next" size={16} />
+          {busy ? (f.helper ? 'Sending…' : editId ? 'Saving…' : 'Publishing…') : step === 4 ? (f.helper ? 'Send the link' : editId ? 'Save changes' : 'Publish room') : 'Next: ' + STEP_NAMES[step + 1]} <Icon name="next" size={16} />
         </button>
       </div>
 

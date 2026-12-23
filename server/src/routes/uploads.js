@@ -48,14 +48,25 @@ const uploader = async (req, res, next) => {
   }
 };
 
-router.post('/', uploader, express.raw({ type: () => true, limit: MAX_BYTES }), async (req, res) => {
+// the file itself, as the request body
+export const rawFile = express.raw({ type: () => true, limit: MAX_BYTES });
+
+router.post('/', uploader, rawFile, async (req, res) => {
   const kind = KINDS.includes(req.query.kind) ? req.query.kind : 'photo';
-  const buf = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
-  if (!buf.length) return res.status(400).json({ error: 'No file was sent.' });
+  const out = await keepFile(req.body, { kind, user: req.user, student: req.student, staff: req.staff, hash: req.query.dh });
+  if (out.error) return res.status(out.status).json({ error: out.error });
+  res.json(out);
+});
+
+// check and store one file for its owner; returns { id, url } or { status, error }
+// (also used by the link for someone at the house, whose photos belong to the landlord: routes/roomAsks.js)
+export async function keepFile(body, { kind, user, student, staff, hash }) {
+  const buf = Buffer.isBuffer(body) ? body : Buffer.alloc(0);
+  if (!buf.length) return { status: 400, error: 'No file was sent.' };
 
   const type = sniff(buf);
   if (!type || (kind !== 'agreement' && type.ext === 'pdf')) {
-    return res.status(400).json({ error: kind === 'agreement' ? 'Use a photo or a PDF.' : 'Use a JPG, PNG or WebP photo.' });
+    return { status: 400, error: kind === 'agreement' ? 'Use a photo or a PDF.' : 'Use a JPG, PNG or WebP photo.' };
   }
 
   // random file name, so nobody can guess other people's files
@@ -63,35 +74,36 @@ router.post('/', uploader, express.raw({ type: () => true, limit: MAX_BYTES }), 
   const name = crypto.randomBytes(16).toString('hex');
   const isPrivate = ['idcard', 'face', 'slip', 'agreement', 'repair'].includes(kind);
   // listing photos get a fingerprint for the duplicate check: Cloudinary's when it gives one, else the phone's (?dh=)
-  const out = kind === 'photo' && req.user ? {} : null;
+  const out = kind === 'photo' && user ? {} : null;
   let url;
   try {
     url = await saveFile(buf, { name, ext: type.ext, mime: type.mime, isPrivate, out });
   } catch (e) {
     console.warn('[uploads] could not store the file:', e?.message || e?.error?.message || 'unknown');
-    return res.status(502).json({ error: 'The file could not be saved. Try again.' });
+    return { status: 502, error: 'The file could not be saved. Try again.' };
   }
 
   const { rows } = await query('insert into uploads (user_id, student_id, staff_id, kind, url, mime, bytes) values ($1, $2, $3, $4, $5, $6, $7) returning id', [
-    req.user?.id || null,
-    req.student?.id || null,
-    req.staff?.id || null,
+    user?.id || null,
+    student?.id || null,
+    staff?.id || null,
     kind,
     url,
     type.mime,
     buf.length,
   ]);
-  const fp = validHash(out?.phash) ? [out.phash, 'cld'] : out && validHash(req.query.dh) ? [req.query.dh, 'web'] : null;
+  const fp = validHash(out?.phash) ? [out.phash, 'cld'] : out && validHash(hash) ? [hash, 'web'] : null;
   // (before migration 048 there are no such columns: the photo is kept without a fingerprint)
   if (fp) await query('update uploads set phash = $2, phash_src = $3 where id = $1', [rows[0].id, ...fp]).catch(() => {});
   // ID photos: no address at all; slips and agreements: the checked address (routes/files.js)
-  res.json({ id: rows[0].id, url: kind === 'idcard' || kind === 'face' ? (url.startsWith('/private/') ? null : url) : fileLink(rows[0].id, url) });
-});
+  return { id: rows[0].id, url: kind === 'idcard' || kind === 'face' ? (url.startsWith('/private/') ? null : url) : fileLink(rows[0].id, url) };
+}
 
 // files over the size limit
-router.use((err, req, res, next) => {
+export const tooBig = (err, req, res, next) => {
   if (err.type === 'entity.too.large') return res.status(413).json({ error: 'The file is too big. Use one under 8 MB.' });
   next(err);
-});
+};
+router.use(tooBig);
 
 export default router;

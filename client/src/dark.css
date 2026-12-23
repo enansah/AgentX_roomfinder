@@ -1629,6 +1629,40 @@
 :root[data-theme='dark'] .formfoot .btn.pri {
   background: linear-gradient(135deg, #0e6e8c, #13917a);
 }
+:root[data-theme='dark'] .lr-whob {
+  border: 1.5px solid #353f44;
+  background: #141414;
+  color: #c8d2da;
+}
+:root[data-theme='dark'] .lr-whob i {
+  border: 2px solid #4b5b62;
+}
+:root[data-theme='dark'] .lr-whob small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .lr-whob.on {
+  border-color: #5cadc6;
+  background: #172327;
+}
+:root[data-theme='dark'] .lr-whob.on i {
+  border: 6px solid #5cadc6;
+}
+:root[data-theme='dark'] .minecard.ask.ready {
+  border-color: #37a18d;
+}
+:root[data-theme='dark'] .hl-page {
+  background: linear-gradient(180deg, #182326 0, #231b14 150px, #191c1e 260px);
+}
+:root[data-theme='dark'] .hl-p {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .hl-x {
+  background: rgba(20, 33, 42, 0.8);
+  color: #fff;
+}
+:root[data-theme='dark'] .hl-note {
+  color: #8f9da5;
+}
 /* ---------- pages/landlord/room.css ---------- */
 :root[data-theme='dark'] .rp {
   background: #141414;
