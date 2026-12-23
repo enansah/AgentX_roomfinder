@@ -221,7 +221,8 @@ export default function Account() {
               <Notifs notifs={data.notifs} onSaved={(d) => setData(d)} onTest={testAlert} />
             </DropCard>
             <DevicesCard as="user" row />
-            <SetRow icon="scale" title="Rent help" sub="Rent Control, the Rent Fund and staying safe" onClick={() => nav(helpPath)} />
+            {/* for people who rent; not shown to someone who is only a landlord */}
+            {hasRole(u, 'tenant') && <SetRow icon="scale" title="Rent help" sub="Rent Control, the Rent Fund and staying safe" onClick={() => nav(helpPath)} />}
             <SetRow
               icon="flag"
               title="My reports"
