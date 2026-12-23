@@ -221,14 +221,23 @@
   background: #0e6e8c;
 }
 
-/* buttons at the bottom of the tenant pop-ups */
+/* buttons at the bottom of the tenant pop-ups: each as wide as its words need, wrapping on very small phones */
 .tn-foot {
   flex: 1 1 auto;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .tn-foot .grow {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: max-content;
+}
+/* small phones: less space inside pop-up buttons, so their words fit */
+@media (max-width: 400px) {
+  .sheet-foot .btn,
+  .tv-btns .btn {
+    padding: 0 8px;
+  }
 }
 
 /* pill choices (move-in month, listed room, months, payment way) */
@@ -434,7 +443,7 @@
 }
 .tv-btns {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 152px), 1fr));
   gap: 8px;
 }
 .tv-inv {
