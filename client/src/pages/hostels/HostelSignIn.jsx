@@ -7,6 +7,7 @@ import CodeField from '../../components/CodeField.jsx';
 import KeepBox from '../../components/KeepBox.jsx';
 import GoogleBtn from '../../components/GoogleBtn.jsx';
 import { api } from '../../lib/api.js';
+import { keepStart, saveKeep } from '../../lib/keep.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../lib/toast.jsx';
 import { loginOk, showPhone } from '../../lib/phone.js';
@@ -27,7 +28,7 @@ export default function HostelSignIn() {
   const [sent, setSent] = useState({ via: '', to: '', other: null }); // how the code went, where, and the other way to try
   const [code, setCode] = useState('');
   const [devCode, setDevCode] = useState('');
-  const [keep, setKeep] = useState(true); // Keep me signed in
+  const [keep, setKeep] = useState(keepStart); // Keep me signed in
   const [mine, setMine] = useState([]);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -49,6 +50,7 @@ export default function HostelSignIn() {
 
   // signed in (code or Google): open the hostel, or ask which one
   const signedIn = async (d) => {
+    saveKeep(keep);
     setUser(d.user);
     const { hostels, approve = [] } = await api('/hostels/mine');
     // an owner whose only hostel is waiting for them: its approve page

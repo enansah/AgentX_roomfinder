@@ -8,6 +8,7 @@ import PhoneField from '../../components/PhoneField.jsx';
 import GoogleBtn from '../../components/GoogleBtn.jsx';
 import LegalBox from '../../components/LegalBox.jsx';
 import { api } from '../../lib/api.js';
+import { askKeep, keepStart, saveKeep } from '../../lib/keep.js';
 import { useToast } from '../../lib/toast.jsx';
 import { anyPhoneOk, loginOk, showPhone } from '../../lib/phone.js';
 import { savedStudent, saveStudent } from '../../lib/hostels.js';
@@ -32,7 +33,8 @@ export default function HostelJoin() {
   const [via, setVia] = useState(st.sent?.way || ''); // 'email' or 'phone': where the code went
   const [otp, setOtp] = useState('');
   const [devCode, setDevCode] = useState(st.devCode || '');
-  const [keep, setKeep] = useState(true);
+  const [keep, setKeep] = useState(keepStart);
+  const [ask] = useState(askKeep); // not asked again once they kept it ticked
   const [terms, setTerms] = useState(false);
   const [needTerms, setNeedTerms] = useState(!!st.terms);
   const [rules, setRules] = useState(st.rules || []);
@@ -56,7 +58,7 @@ export default function HostelJoin() {
   // remembered on this phone while they are signed in: with no end date, or for the 12 hours when the box is not ticked
   const kept = () => ({ keep: true, until: keepNow ? 0 : Date.now() + 12 * 36e5 });
   // "Keep me signed in": on the code step when joining, on the first step for Log in here
-  const keepBox = (
+  const keepBox = ask && (
     <button className={'hs-agree hs-keep' + (keep ? ' on' : '')} onClick={() => setKeep(!keep)} role="checkbox" aria-checked={keep}>
       <span className="hs-tick">
         <Icon name="check" size={14} />
@@ -79,6 +81,7 @@ export default function HostelJoin() {
   };
   // signed in (code or Google): a student who left sees their last semester; joining shows the other ways and the rules next
   const after = (d) => {
+    if (!cont) saveKeep(keep); // Continue as doesn't ask
     if (d.left) {
       saveStudent({ ...d.me, ...kept(), left: true });
       nav('/hostels/student', { replace: true });

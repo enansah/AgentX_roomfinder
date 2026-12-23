@@ -7,6 +7,7 @@ import CodeField from '../../components/CodeField.jsx';
 import KeepBox from '../../components/KeepBox.jsx';
 import GoogleBtn from '../../components/GoogleBtn.jsx';
 import { api } from '../../lib/api.js';
+import { keepStart, saveKeep } from '../../lib/keep.js';
 import { loginOk, showPhone } from '../../lib/phone.js';
 import { useAuth, homeFor, hasSide, rememberTenant } from '../../lib/auth.jsx';
 import Icon from '../../components/Icon.jsx';
@@ -27,7 +28,7 @@ export default function SignIn() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [devCode, setDevCode] = useState('');
-  const [keep, setKeep] = useState(true); // Keep me signed in
+  const [keep, setKeep] = useState(keepStart); // Keep me signed in
   const [pick, setPick] = useState(false); // "Create an account": find a room or rent one out
 
   // ask the server to send a code (pick 'phone' or 'email' for "Try a different way")
@@ -46,6 +47,7 @@ export default function SignIn() {
 
   // signed in (code or Google): go to their pages
   const done = (d) => {
+    saveKeep(keep);
     setUser(d.user);
     rememberTenant(d.user);
     nav(from?.next || params.get('next') || homeFor(d.user), { replace: true });

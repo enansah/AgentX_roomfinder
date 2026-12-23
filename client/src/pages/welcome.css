@@ -777,11 +777,16 @@
 .wc-head h1 {
   margin: 0;
   font-family: var(--font-logo);
-  font-size: 32px;
+  /* one line on every phone: smaller on narrow ones */
+  font-size: min(32px, 7.2vw);
   line-height: 1.15;
   font-weight: 600;
-  text-wrap: balance;
+  white-space: nowrap;
   color: #fff;
+}
+/* Large text zooms the page, so it needs a little less */
+html[data-text='large'] .wc-head h1 {
+  font-size: min(32px, 6.5vw);
 }
 .wc-head h1::after {
   content: '';
@@ -927,7 +932,8 @@
     right: 22px;
     bottom: 22px;
   }
-  .wc-head h1 {
+  .wc-head h1,
+  html[data-text='large'] .wc-head h1 {
     font-size: 46px;
   }
   .wc-logo {

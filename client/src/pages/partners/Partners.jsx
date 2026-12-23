@@ -14,6 +14,7 @@ import KeepBox from '../../components/KeepBox.jsx';
 import GoogleBtn from '../../components/GoogleBtn.jsx';
 import { StudentSignIn } from '../landlord/Account.jsx';
 import { api, endAll } from '../../lib/api.js';
+import { keepStart, saveKeep } from '../../lib/keep.js';
 import { useToast } from '../../lib/toast.jsx';
 import { useTheme } from '../../lib/theme.jsx';
 import { typePhone } from '../../lib/phone.js';
@@ -150,7 +151,7 @@ function Gate({ onIn, wait }) {
   const [g, setG] = useState({ step: 'phone', phone: '', code: '', terms: false, needTerms: false, devCode: '', err: '', via: '', to: '', other: null });
   const popRef = useIconPop(g.step, false); // each step's pieces come in one after another
   const [legal, setLegal] = useState('');
-  const [keep, setKeep] = useState(true); // Keep me signed in
+  const [keep, setKeep] = useState(keepStart); // Keep me signed in
   const [busy, setBusy] = useState(false);
   const set = (x) => setG((o) => ({ ...o, ...x }));
   const isCode = g.step === 'code';
@@ -163,6 +164,7 @@ function Gate({ onIn, wait }) {
   const google = async (credential) => {
     try {
       await api('/partners/google', { method: 'POST', body: { credential, keep } });
+      saveKeep(keep);
       await onIn();
     } catch (x) {
       set({ err: x.message });
@@ -176,6 +178,7 @@ function Gate({ onIn, wait }) {
       else {
         if (g.needTerms && !g.terms) return set({ err: 'Tick the box to agree to the AGENTX terms' });
         await api('/partners/verify', { method: 'POST', body: { login: g.phone, via: g.via, code: g.code, terms: g.terms, keep } });
+        saveKeep(keep);
         await onIn();
       }
     } catch (x) {
