@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Icon from '../../components/Icon.jsx';
 import PwInput from './PwInput.jsx';
 import AppearanceCard from '../../components/AppearanceCard.jsx';
+import DropCard from '../../components/DropCard.jsx';
 import PhoneAlerts from '../../components/PhoneAlerts.jsx';
 import LegalCard from '../../components/LegalCard.jsx';
 import { api } from '../../lib/api.js';
@@ -331,19 +332,10 @@ export default function StaffProfile({ me, setMe, toggleAway, askOut }) {
             )}
           </div>
 
-          {/* phone alerts: laid out like the Password card */}
-          <div className="card spf-pw">
-            <div className="ap-in-h">
-              <span className="ap-in-ic">
-                <Icon name="bell" />
-              </span>
-              <span>
-                <b>Alerts</b>
-                <small>New help chats when nobody has the staff site open, and your payouts.</small>
-              </span>
-            </div>
+          {/* phone alerts: drops down like Appearance */}
+          <DropCard icon="bell" title="Alerts" sub="New help chats when nobody has the staff site open, and your payouts">
             <PhoneAlerts as="staff" url="/chat" />
-          </div>
+          </DropCard>
 
           <AppearanceCard />
 

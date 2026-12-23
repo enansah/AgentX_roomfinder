@@ -118,7 +118,7 @@ describe('keep me signed in', () => {
   const signIn = async (keep) => {
     db.on(/from login_codes where phone = \$1 and purpose/, () => [codeRow('123456')]);
     const res = await request(app).post('/api/auth/verify').send({ phone: PHONE, purpose: 'signin', code: '123456', keep });
-    return Number(res.headers['set-cookie'].join(';').match(/Max-Age=(\d+)/)[1]) / 3600;
+    return Number(res.headers['set-cookie'].find((c) => c.startsWith('agx_sid=')).match(/Max-Age=(\d+)/)[1]) / 3600;
   };
   it('lasts 30 days when ticked, or when the page has no box', async () => {
     expect(await signIn(true)).toBe(720);

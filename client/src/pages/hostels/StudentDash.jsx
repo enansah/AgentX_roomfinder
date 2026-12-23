@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import AlertsAsk from '../../components/AlertsAsk.jsx';
+import NewDevice from '../../components/NewDevice.jsx';
+import DropCard from '../../components/DropCard.jsx';
+import { DevicesCard } from '../../components/DevicesList.jsx';
 import Logo from '../../components/Logo.jsx';
 import SignOutAsk from '../../components/SignOutAsk.jsx';
 import PhoneAlerts from '../../components/PhoneAlerts.jsx';
@@ -255,6 +258,8 @@ function Dash({ d, reload }) {
   const [modal, setModal] = useState(''); // 'out', 'me', 'look', 'chat', 'rate' or 'pay'
   const fab = useFabDrag('stu');
   useEffect(enterSound, []); // the student's page opened: the entry sound
+  // a "New sign-in" alert opens My profile, at Your devices
+  useEffect(() => void (new URLSearchParams(window.location.search).get('devices') && setTab('profile')), []);
   // Home's "Latest notice": fits its words, and a long one stops 24px above the bottom of the page and scrolls inside
   const noteRef = useRef(null);
   const noteKey = tab + ':' + (d.notices[0]?.id || '');
@@ -456,6 +461,7 @@ function Dash({ d, reload }) {
     <div className={'hs-root' + railCls} style={hsLook(h)}>
       {/* alerts on by default: turns them on, or asks once */}
       <AlertsAsk as="student" />
+      <NewDevice as="student" />
       <div className="hs-stu">
         {/* header: menu button, logo, hostel name and school, your card, sign out */}
         <div className="hs-shead">
@@ -954,15 +960,14 @@ function Dash({ d, reload }) {
                 </div>
                 {/* how you sign in: the number (changed in Edit my details), an email and Google */}
                 <div className="hs-card hs-signin">
-                  <StudentSignIn me={me} onPhone={() => setModal('me')} onAll={() => setModal('outall')} onDone={(msg) => (reload(), msg && say(msg))} />
+                  <StudentSignIn me={me} onPhone={() => setModal('me')} onDone={(msg) => (reload(), msg && say(msg))} />
                 </div>
+                {/* where they are signed in */}
+                <DevicesCard as="student" className="hs-card" />
                 <AppearanceCard className="hs-card" />
                 <LegalCard who="student" className="hs-card" />
                 </div>
-                <div className="hs-card np-hs">
-                  <div className="np-h">
-                    <b>Alerts</b>
-                  </div>
+                <DropCard icon="bell" title="Alerts" sub="Notices, fees and complaints" className="hs-card np-hs">
                   <PhoneAlerts as="student" url="/hostels/student" onState={(s) => setPaOn(s === 'on')} />
                   {/* greyed out while alerts are off on this device */}
                   <div className={'np-sw' + (paOn ? '' : ' np-off')} aria-disabled={!paOn}>
@@ -992,7 +997,7 @@ function Dash({ d, reload }) {
                       </button>
                     </>
                   )}
-                </div>
+                </DropCard>
                 </div>
               </div>
             )}
@@ -1039,7 +1044,7 @@ function Dash({ d, reload }) {
       {modal === 'me' && <EditMe h={{ me, role: 'student', name: h.name }} run={run} say={say} onClose={() => setModal('')} />}
       {modal === 'help' && <HostelHelpSheet as="student" ratePath="/student/feedback" onClose={() => (agxSound('exit'), setModal(''))} corner="up" />}
       {modal === 'pay' && <HsPaySheet h={h} me={me} amount={nextPay} waiting={waiting} onClose={() => setModal('')} onDone={reload} />}
-      {(modal === 'out' || modal === 'outall') && <SignOutAsk all only={modal === 'outall'} onCancel={() => setModal('')} onOk={out} />}
+      {modal === 'out' && <SignOutAsk as="student" onCancel={() => setModal('')} onOk={out} />}
       {/* a test alert, like it arrives on the phone; tap it to open its tab */}
       {push && (
         <div className="acc-push" role="status" onClick={() => (setPush(null), go(push.tab))}>

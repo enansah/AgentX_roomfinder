@@ -5,6 +5,7 @@ import { sendCode, checkCode } from '../lib/codes.js';
 import { loginOf, codeTarget, codeReply } from '../lib/login.js';
 import { checkGoogle } from '../lib/google.js';
 import { sendSms } from '../lib/sms.js';
+import { forgetOthers } from '../lib/devices.js';
 import { dropPushOf } from '../lib/push.js';
 import { currentStudent, endAllStudent, endStudent, requireStudent, startStudent } from '../lib/studentSession.js';
 import { moveStudentLogin } from '../lib/studentLogins.js';
@@ -105,7 +106,7 @@ router.post('/verify', async (req, res) => {
 async function signedIn(res, f, b) {
   const s = f.s;
   const keep = b.keep === true;
-  await startStudent(res, s.id, keep);
+  await startStudent(res.req, res, s.id, keep);
   if (s.left_at) return res.json({ left: true, me: known(s, f.h) });
   const isFirst = b.mode === 'join' && !s.terms_at && !s.joined;
   if (b.terms === true) await query('update hostel_students set terms_at = coalesce(terms_at, now()) where id = $1', [s.id]);
@@ -551,6 +552,7 @@ router.post('/logout-all', requireStudent(true), async (req, res) => {
   await endAllStudent(req.student.phone, res);
   const { rows } = await query('select id from hostel_students where phone = $1', [req.student.phone]);
   for (const s of rows) await dropPushOf('student', s.id);
+  await forgetOthers('student', req.student.id, req);
   res.json({ ok: true });
 });
 

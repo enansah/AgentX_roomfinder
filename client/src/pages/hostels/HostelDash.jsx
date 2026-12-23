@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
 import AlertsAsk from '../../components/AlertsAsk.jsx';
+import NewDevice from '../../components/NewDevice.jsx';
 import ClearX from '../../components/ClearX.jsx';
 import SignOutAsk from '../../components/SignOutAsk.jsx';
 import { api, endAll } from '../../lib/api.js';
@@ -102,6 +103,7 @@ function Dash() {
   useEffect(() => {
     if (card) nav('/hostel', { replace: true });
     if (new URLSearchParams(window.location.search).get('reviews')) setModal('reviews');
+    if (new URLSearchParams(window.location.search).get('devices')) setTab('me'); // a "New sign-in" alert opens My profile
   }, []);
   const fab = useFabDrag('hs');
   useEffect(enterSound, []); // the manager's dashboard opened: the entry sound
@@ -302,6 +304,7 @@ function Dash() {
     <div className={'hs-root' + railCls} style={hsLook(h)}>
       {/* alerts on by default: turns them on, or asks once */}
       <AlertsAsk as="user" />
+      <NewDevice as="user" />
       <div className="hs-mgr">
         {/* header: menu button, logo, hostel name and semester, you, sign out */}
         <div className="hs-head">
@@ -709,7 +712,7 @@ function Dash() {
             {tab === 'page' && <PageTab h={h} run={run} say={say} onPlan={() => go('plan')} />}
             {tab === 'plan' && <PlanTab h={h} run={run} say={say} onPay={setBuy} ask={cardAsk} />}
             {tab === 'staff' && <StaffTab key={sfOpen} h={h} run={run} say={say} start={sfOpen} />}
-            {tab === 'me' && <MeTab h={h} run={run} say={say} onEdit={() => setModal('me')} onAll={() => setModal('outall')} />}
+            {tab === 'me' && <MeTab h={h} run={run} say={say} onEdit={() => setModal('me')} />}
 
             {/* the other tools come in the next part */}
             {!BUILT.includes(tab) && (
@@ -962,7 +965,7 @@ function Dash() {
 
       {/* ask before signing out */}
       {modal === 'reviews' && <AboutMeReviews only="hostel" onClose={() => setModal('')} />}
-      {(modal === 'out' || modal === 'outall') && <SignOutAsk all only={modal === 'outall'} onCancel={() => setModal('')} onOk={out} />}
+      {modal === 'out' && <SignOutAsk as="user" onCancel={() => setModal('')} onOk={out} />}
     </div>
   );
 }

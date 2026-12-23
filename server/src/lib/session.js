@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { query } from '../db.js';
+import { SEEN, signInDevice, touchDevice } from './devices.js';
 
 const COOKIE = 'agx_sid';
 const DAYS = 30; // signed in for 30 days from the last visit
@@ -40,13 +41,15 @@ export async function startSession(res, userId, side = 'homes', req = null, keep
       return rows[0].sides;
     }
   }
+  // the cookie is about to be replaced, so whoever was signed in here before is out
+  if (old) await query('delete from sessions where token_hash = $1', [hash(old)]);
+  const dev = await signInDevice('user', userId, req, res);
   const token = crypto.randomBytes(32).toString('base64url');
-  await query('insert into sessions (token_hash, user_id, expires_at, sides) values ($1, $2, now() + make_interval(hours => $3), $4)', [
-    hash(token),
-    userId,
-    hours,
-    [side],
-  ]);
+  await query(
+    `insert into sessions (token_hash, user_id, expires_at, sides, device, device_hash, seen_at)
+     values ($1, $2, now() + make_interval(hours => $3), $4, $5, $6, now())`,
+    [hash(token), userId, hours, [side], dev.name, dev.hash],
+  );
   cookie(token);
   return [side];
 }
@@ -78,7 +81,7 @@ export async function currentUser(req, res = null) {
   const token = readCookie(req, COOKIE);
   if (!token) return null;
   const { rows } = await query(
-    `select u.id, u.phone, u.email, u.google_id is not null as google, u.name, u.role, u.photo_url, u.verified, s.sides,
+    `select u.id, u.phone, u.email, u.google_id is not null as google, u.name, u.role, u.photo_url, u.verified, s.sides, ${SEEN},
             (s.expires_at > s.created_at + interval '1 day' and s.expires_at < ${ROLL} - interval '1 day') as stale
        from sessions s join users u on u.id = s.user_id
       where s.token_hash = $1 and s.expires_at > now()`,
@@ -93,7 +96,8 @@ export async function currentUser(req, res = null) {
     if (res && up[0])
       res.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: isProd, maxAge: Math.max(0, new Date(up[0].expires_at) - Date.now()), path: '/' });
   }
-  delete user.stale;
+  touchDevice('user', user.id, hash(token), user, req, res);
+  for (const k of ['stale', 'device_hash', 'seen_old']) delete user[k];
   return user;
 }
 

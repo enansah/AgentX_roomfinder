@@ -38,6 +38,7 @@ import staffPay from './routes/staffPay.js';
 import staffIds from './routes/staffIds.js';
 import help from './routes/help.js';
 import push from './routes/push.js';
+import devices from './routes/devices.js';
 import files from './routes/files.js';
 import hostelChat from './routes/hostelChat.js';
 import { startRealtime } from './lib/realtime.js';
@@ -106,6 +107,7 @@ app.use('/api/staff', staffPay);
 app.use('/api/staff', staffIds);
 app.use('/api/help', help);
 app.use('/api/push', push);
+app.use('/api/devices', devices);
 app.use('/api/files', files);
 app.use('/api/hostel-chat', hostelChat);
 

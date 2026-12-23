@@ -7,6 +7,9 @@ import LegalBox from '../../components/LegalBox.jsx';
 import AppearanceBox from '../../components/AppearanceBox.jsx';
 import AppearanceCard from '../../components/AppearanceCard.jsx';
 import LegalCard from '../../components/LegalCard.jsx';
+import DropCard from '../../components/DropCard.jsx';
+import { DevicesCard } from '../../components/DevicesList.jsx';
+import NewDevice from '../../components/NewDevice.jsx';
 import SignOutAsk from '../../components/SignOutAsk.jsx';
 import PhoneAlerts from '../../components/PhoneAlerts.jsx';
 import { OtpBoxes } from '../staff/StaffSignIn.jsx';
@@ -74,7 +77,7 @@ export default function Partners() {
   const { dark } = useTheme();
   const [d, setD] = useState(null); // { me, pays } or false when signed out
   const [look, setLook] = useState(false); // the Appearance button while its pop-up is open
-  const [askOut, setAskOut] = useState(false); // asking before signing out ('all' = on all devices)
+  const [askOut, setAskOut] = useState(false); // asking before signing out
   useNoIndex(); // search engines leave the marketer page out
 
   const load = useCallback(
@@ -129,13 +132,13 @@ export default function Partners() {
         </div>
         {/* the sign-in shows at once; its button waits while we check who is signed in */}
         {!d && <Gate wait={d === null} onIn={() => load().then(() => say('Signed in.'))} />}
-        {d && <Pages d={d} tab={tab} go={(t) => nav(partnersPath(t))} reload={load} onAll={() => setAskOut('all')} />}
+        {d && <NewDevice as="marketer" />}
+        {d && <Pages d={d} tab={tab} go={(t) => nav(partnersPath(t))} reload={load} />}
       </div>
       {look && d && <AppearanceBox at={look} onClose={() => setLook(false)} />}
       {askOut && (
         <SignOutAsk
-          all
-          only={askOut === 'all'}
+          as="marketer"
           text="You will need your MoMo number, email or Google to sign back in. Your code and earnings stay safe."
           onCancel={() => setAskOut(false)}
           onOk={signOut}
@@ -296,7 +299,7 @@ function Kpi({ label, value, sub, icon, tone }) {
 }
 
 // the signed-in pages: Home, Landlords and hostels, Money, Tips
-function Pages({ d, tab, go, reload, onAll }) {
+function Pages({ d, tab, go, reload }) {
   const say = useToast();
   const [flt, setFlt] = useState('all');
   const popRef = useIconPop(tab, tab === 'home'); // page entry: every icon on Home, cards slide in on every page
@@ -385,8 +388,10 @@ function Pages({ d, tab, go, reload, onAll }) {
           </div>
           {/* MoMo number, email and Google: the ways this marketer signs in */}
           <section className="card mp2-card mp2-signin" aria-label="How you sign in">
-            <StudentSignIn me={d.ways} base="/partners/me" phoneLabel="MoMo number" onAll={onAll} onDone={(msg) => (say(msg), reload())} />
+            <StudentSignIn me={d.ways} base="/partners/me" phoneLabel="MoMo number" onDone={(msg) => (say(msg), reload())} />
           </section>
+          {/* where they are signed in */}
+          <DevicesCard as="marketer" className="card mp2-card" />
           {/* theme and text size on this device: drops down from its heading */}
           <AppearanceCard className="card mp2-card" />
           {/* the marketers' terms of use and privacy policy */}
@@ -496,16 +501,9 @@ function Pages({ d, tab, go, reload, onAll }) {
               {!pays.length && <p className="mp2-sub">No payments yet. You are paid every Monday once you have {money2(autoMin)} or more.</p>}
             </section>
           </div>
-          <section className="card mp2-card">
-            <h2 className="mp2-h2">
-              <span className="mp2-bub">
-                <Icon name="bell" />
-              </span>
-              Alerts
-            </h2>
-            <p className="mp2-sub">Know when your payout is sent to your MoMo, even when this page is closed.</p>
+          <DropCard icon="bell" title="Alerts" sub="Know when your payout is sent to your MoMo, even when this page is closed" className="card mp2-card">
             <PhoneAlerts as="marketer" url="/money" />
-          </section>
+          </DropCard>
           <p className="mp2-foot">You keep earning from each landlord or hostel while they pay AGENTX, for their first 12 months.</p>
         </div>
       )}

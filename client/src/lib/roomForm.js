@@ -32,8 +32,11 @@ export const REGIONS = {
   'Western North': [6.2058, -2.4894],
 };
 
-// "6 months", "1 year", "2 years"
-export const months = (m) => (m % 12 === 0 ? (m === 12 ? '1 year' : m / 12 + ' years') : m + ' months');
+// "1 month", "6 months", "1 year", "2 years"
+export const months = (m) => (m === 1 ? '1 month' : m % 12 === 0 ? (m === 12 ? '1 year' : m / 12 + ' years') : m + ' months');
+
+// the most months a landlord can type under Other (the server checks the same limits)
+export const MAX_MONTHS = { adv: 24, agr: 60 };
 
 // drop-down choices: v is saved, label is shown, short is shown on the closed button
 export const OPTIONS = {
@@ -115,6 +118,7 @@ export function stepProblems(step, f, uploading) {
     if (!(Number(f.price) > 0)) p.push('Enter the rent per month');
     if (!f.adv) p.push('Pick the advance');
     if (!f.agr) p.push('Pick the agreement length');
+    if (f.adv && f.agr && f.adv > f.agr) p.push("The advance can't be longer than the agreement");
   }
   if (step === 2 && ['water', 'meter', 'washroom', 'kitchen', 'onSite', 'road'].some((k) => f[k] === '')) p.push('Answer every question on this page');
   if (step === 3) {

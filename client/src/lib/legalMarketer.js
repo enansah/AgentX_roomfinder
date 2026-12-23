@@ -19,7 +19,7 @@ export const MARKETER_TERMS = [
 ];
 
 export const MARKETER_PRIVACY = [
-  ['file', 'What we keep', 'Your name, MoMo number, your code, the accounts you brought and the payments to you.'],
+  ['file', 'What we keep', 'Your name, MoMo number, your code, the accounts you brought and the payments to you. We also keep the type of device you sign in on (like Chrome on Android), so you can see and sign out your devices.'],
   ['users', 'Who sees it', 'The AGENTX team sees your details to pay you. The owners you bring see only your code.'],
   P_SERVICES,
   ['shield', 'Keeping it safe', 'We store your details securely, and only people who need them for their work at AGENTX can see them.'],

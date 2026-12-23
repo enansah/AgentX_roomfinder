@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import DropCard from '../../components/DropCard.jsx';
+import { DevicesCard } from '../../components/DevicesList.jsx';
 import PhoneAlerts from '../../components/PhoneAlerts.jsx';
 import Icon from '../../components/Icon.jsx';
 import CodeBoxes from '../../components/CodeBoxes.jsx';
@@ -21,7 +23,7 @@ export const MeAva = ({ me, cls = 'hs-ava' }) => (
 );
 
 // My profile: your card (photo, name, hostel), Edit my details, phone alerts and how AGENTX looks
-export function MeTab({ h, run, say, onEdit, onAll }) {
+export function MeTab({ h, run, say, onEdit }) {
   const [busy, setBusy] = useState(false);
   const me = h.me;
   const isMgr = h.role === 'manager';
@@ -144,17 +146,16 @@ export function MeTab({ h, run, say, onEdit, onAll }) {
 
       {/* how staff sign in: phone number (in Edit my details), email and Google */}
       <div className="hs-card hs-signin">
-        <SignInCard onPhone={onEdit} onAll={onAll} say={say} />
+        <SignInCard onPhone={onEdit} say={say} />
       </div>
 
+      {/* where they are signed in, with a Sign out button for each other device */}
+      <DevicesCard as="user" className="hs-card" />
+
       {/* phone alerts: new bed requests, fees paid in the app, plan reminders */}
-      <div className="hs-card np-hs">
-        <div className="np-h">
-          <b>Alerts</b>
-        </div>
-        <small className="np-sms">On your phone or computer, even when the app is closed.</small>
+      <DropCard icon="bell" title="Alerts" sub="On your phone or computer, even when the app is closed" className="hs-card">
         <PhoneAlerts as="user" url="/hostel" />
-      </div>
+      </DropCard>
 
       {/* theme and text size on this device: drops down from its heading (the porter's is beside their card) */}
       {isMgr && <AppearanceCard className="hs-card" />}

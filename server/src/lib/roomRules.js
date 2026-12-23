@@ -33,8 +33,13 @@ export function checkRoom(b, later = {}) {
   if (!ONE_OF.size.includes(b.size)) p.push('Pick the room size');
   const price = Number(b.price);
   if (!(Number.isInteger(price) && price > 0 && price < 1000000)) p.push('Enter the rent per month');
-  if (![3, 6, 12, 24].includes(Number(b.adv))) p.push('Pick the advance');
-  if (![6, 12, 24].includes(Number(b.agr))) p.push('Pick the agreement length');
+  // whole months, from the list or typed under Other
+  const adv = Number(b.adv), agr = Number(b.agr);
+  const advOk = Number.isInteger(adv) && adv >= 1 && adv <= 24;
+  const agrOk = Number.isInteger(agr) && agr >= 1 && agr <= 60;
+  if (!advOk) p.push('Pick the advance');
+  if (!agrOk) p.push('Pick the agreement length');
+  if (advOk && agrOk && adv > agr) p.push("The advance can't be longer than the agreement");
   const rooms = Number(b.rooms);
   if (!(Number.isInteger(rooms) && rooms >= 1 && rooms <= 20)) p.push('Pick how many rooms like this');
   for (const k of ['water', 'meter', 'washroom', 'kitchen', 'onSite', 'road']) if (!ONE_OF[k].includes(b[k])) p.push('Answer every question on this page');
@@ -44,7 +49,7 @@ export function checkRoom(b, later = {}) {
 
   return {
     problems: [...new Set(p)],
-    room: { lat, lng, region: b.region, gps: b.gps, type: b.type, size: b.size, price, adv: Number(b.adv), agr: Number(b.agr), rooms,
+    room: { lat, lng, region: b.region, gps: b.gps, type: b.type, size: b.size, price, adv, agr, rooms,
       water: b.water, meter: b.meter, washroom: b.washroom, kitchen: b.kitchen, onSite: b.onSite === 'yes', road: b.road,
       phone },
   };

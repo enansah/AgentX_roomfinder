@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { query } from '../db.js';
 import { hash, hoursFor } from './session.js';
+import { signInDevice, touchDevice } from './devices.js';
 
 // students have no AGENTX account, so they get their own cookie and sessions table
 const COOKIE = 'agx_stu';
@@ -19,12 +20,13 @@ const readCookie = (req) => {
 
 // sign a student in on this device; "keep me signed in" lasts 30 days from the last visit (90 at most),
 // otherwise 12 hours, also when the browser is closed and opened again
-export async function startStudent(res, studentId, keep) {
+export async function startStudent(req, res, studentId, keep) {
+  const dev = await signInDevice('student', studentId, req, res);
   const token = crypto.randomBytes(32).toString('base64url');
   await query(
-    `insert into hostel_student_sessions (token_hash, student_id, expires_at)
-     values ($1, $2, now() + make_interval(hours => $3))`,
-    [hash(token), studentId, hoursFor(keep)],
+    `insert into hostel_student_sessions (token_hash, student_id, expires_at, device, device_hash, seen_at)
+     values ($1, $2, now() + make_interval(hours => $3), $4, $5, now())`,
+    [hash(token), studentId, hoursFor(keep), dev.name, dev.hash],
   );
   res.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: isProd, path: '/', maxAge: hoursFor(keep) * 36e5 });
 }
@@ -48,7 +50,8 @@ export async function currentStudent(req, res = null) {
   const token = readCookie(req);
   if (!token) return null;
   const { rows } = await query(
-    `select st.*, (ss.expires_at > ss.created_at + interval '1 day' and ss.expires_at < ${ROLL} - interval '1 day') as roll_now
+    `select st.*, ss.device_hash, (ss.seen_at is null or ss.seen_at < now() - interval '10 minutes') as seen_old,
+            (ss.expires_at > ss.created_at + interval '1 day' and ss.expires_at < ${ROLL} - interval '1 day') as roll_now
        from hostel_student_sessions ss join hostel_students st on st.id = ss.student_id
       where ss.token_hash = $1 and ss.expires_at > now()`,
     [hash(token)],
@@ -62,7 +65,8 @@ export async function currentStudent(req, res = null) {
     if (res && up[0])
       res.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: isProd, path: '/', maxAge: Math.max(0, new Date(up[0].expires_at) - Date.now()) });
   }
-  delete s.roll_now;
+  touchDevice('student', s.id, hash(token), s, req, res);
+  for (const k of ['roll_now', 'device_hash', 'seen_old']) delete s[k];
   return s;
 }
 

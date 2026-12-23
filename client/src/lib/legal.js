@@ -62,7 +62,7 @@ export const LANDLORD_TERMS = [
 ];
 
 export const LANDLORD_PRIVACY = [
-  ['file', 'What we keep', 'Your name, phone number, email if you gave one, Ghana Card number, payout details and your listings. If you add a card to pay your plan, its type, last 4 digits and expiry date.'],
+  ['file', 'What we keep', 'Your name, phone number, email if you gave one, Ghana Card number, payout details and your listings. If you add a card to pay your plan, its type, last 4 digits and expiry date. We also keep the type of device you sign in on (like Chrome on Android), so you can see and sign out your devices.'],
   ['pin', 'Someone at the house', "If you ask someone at the house to add a room's location or photos, we use their name and number only to send them the link. The number is deleted when the link ends."],
   ['users', 'Who sees it', "Renters see your first name, that you're verified, and your listings. Your number is shared only when someone calls you."],
   ['users', "Your tenants' details", "You'll see the details of tenants you add. Keep them private and use them only for the tenancy."],
@@ -104,7 +104,7 @@ export const RENTER_TERMS = [
 ];
 
 export const RENTER_PRIVACY = [
-  ['file', 'What we keep', "Your name, phone number, email if you gave one, and Ghana Card number, to show you're a real person. Your face photo is used only for that one check."],
+  ['file', 'What we keep', "Your name, phone number, email if you gave one, and Ghana Card number, to show you're a real person. Your face photo is used only for that one check. We also keep the type of device you sign in on (like Chrome on Android), so you can see and sign out your devices."],
   ['users', 'Who sees it', "Landlords see your first name and that you're verified. Your phone number is shared only when you call someone. If you ask for a room, that landlord also sees your number, or your email if you gave no number."],
   ['search', 'Your searches', "We remember the rooms you save and the areas you search so the app can help you. We don't share them with anyone."],
   P_AREAS,
@@ -149,7 +149,7 @@ export const MANAGER_TERMS = [
 ];
 
 export const MANAGER_PRIVACY = [
-  ['file', 'What we keep about you', "Your name, phone number, email if you gave one, your hostel's details, your payout account, and your plan and payments."],
+  ['file', 'What we keep about you', "Your name, phone number, email if you gave one, your hostel's details, your payout account, and your plan and payments. We also keep the type of device you sign in on (like Chrome on Android), so you can see and sign out your devices."],
   [
     'users',
     "Your students' details",
@@ -196,7 +196,7 @@ export const STUDENT_TERMS = [
 ];
 
 export const STUDENT_PRIVACY = [
-  ['file', 'What we keep', "Your name, phone number, room and bed, the fees you've paid and the day you accepted the rules. A photo too, if you add one."],
+  ['file', 'What we keep', "Your name, phone number, room and bed, the fees you've paid and the day you accepted the rules. A photo too, if you add one. We also keep the type of device you sign in on (like Chrome on Android), so you can see and sign out your devices."],
   [
     'users',
     'Who sees it',

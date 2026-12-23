@@ -56,16 +56,16 @@ const noTable = (e) => {
 };
 
 // save this phone's alert address for its owner (the same address moves to whoever turns alerts on last)
-export async function savePush(kind, ownerId, sub, userAgent) {
+export async function savePush(kind, ownerId, sub, userAgent, device = null) {
   const endpoint = String(sub?.endpoint || '');
   const p256dh = String(sub?.keys?.p256dh || '');
   const auth = String(sub?.keys?.auth || '');
   if (!/^https:\/\//.test(endpoint) || endpoint.length > 1000 || !p256dh || !auth || p256dh.length > 200 || auth.length > 100) return false;
   await query(
-    `insert into push_subscriptions (kind, owner_id, endpoint, p256dh, auth, user_agent) values ($1, $2, $3, $4, $5, $6)
+    `insert into push_subscriptions (kind, owner_id, endpoint, p256dh, auth, user_agent, device_hash) values ($1, $2, $3, $4, $5, $6, $7)
      on conflict (endpoint) do update set kind = excluded.kind, owner_id = excluded.owner_id, p256dh = excluded.p256dh,
-       auth = excluded.auth, user_agent = excluded.user_agent`,
-    [kind, ownerId, endpoint, p256dh, auth, String(userAgent || '').slice(0, 300)],
+       auth = excluded.auth, user_agent = excluded.user_agent, device_hash = excluded.device_hash`,
+    [kind, ownerId, endpoint, p256dh, auth, String(userAgent || '').slice(0, 300), device],
   );
   return true;
 }
@@ -80,10 +80,11 @@ export async function dropPushOf(kind, ownerId) {
   await query('delete from push_subscriptions where kind = $1 and owner_id = $2', [kind, ownerId]).catch((e) => noTable(e) || Promise.reject(e));
 }
 
-// is alerts on for this phone, for this owner?
-export async function hasPush(kind, ownerId, endpoint) {
+// is alerts on for this phone, for this owner? (also notes which device the address is on)
+export async function hasPush(kind, ownerId, endpoint, device = null) {
   try {
-    const { rows } = await query('select 1 from push_subscriptions where kind = $1 and owner_id = $2 and endpoint = $3', [kind, ownerId, String(endpoint || '')]);
+    const { rows } = await query('select id, device_hash from push_subscriptions where kind = $1 and owner_id = $2 and endpoint = $3', [kind, ownerId, String(endpoint || '')]);
+    if (rows[0] && device && rows[0].device_hash !== device) await query('update push_subscriptions set device_hash = $2 where id = $1', [rows[0].id, device]);
     return rows.length > 0;
   } catch (e) {
     if (noTable(e)) return false;

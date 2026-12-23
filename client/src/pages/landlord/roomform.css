@@ -524,6 +524,79 @@
   border: 5px solid #0e6e8c;
 }
 
+/* "Other" in Advance and Agreement length: − number +, its limits and Done */
+.rg-mo {
+  max-height: 410px;
+  min-width: 200px;
+}
+/* the right-hand one grows to the left on a phone */
+[data-err='agr'] .rg-mo {
+  left: auto;
+  width: 100%;
+}
+.rg-ot {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 4px 4px;
+  scroll-margin-bottom: 16px;
+}
+.rg-on {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+}
+.rg-on button {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #e4f3f7;
+  color: #0e6e8c;
+  cursor: pointer;
+}
+.rg-on button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.rg-on input {
+  flex: 0 1 64px;
+  min-width: 0;
+  height: 40px;
+  padding: 0;
+  border: 1.5px solid #c4d0d6;
+  border-radius: 12px;
+  background: #fff;
+  color: #083f52;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  text-align: center;
+}
+.rg-on input[aria-invalid='true'] {
+  border-color: #c0392b;
+}
+.rg-ot small {
+  font-size: 12px;
+  color: #52626c;
+  text-align: center;
+}
+.rg-ot small.bad {
+  color: #b42318;
+  font-weight: 700;
+}
+.rg-ot .btn {
+  width: 100%;
+}
+
 /* two drop-downs per row (three per row for Facilities on wide screens) */
 .lr-dd2 {
   display: grid;

@@ -8,6 +8,7 @@ import { sendSms } from '../lib/sms.js';
 import { marketersNow } from '../lib/marketers.js';
 import { AUTO_MIN } from '../lib/staffPay.js';
 import { keepOf } from '../lib/session.js';
+import { forgetOthers } from '../lib/devices.js';
 import { dropPushOf } from '../lib/push.js';
 import { endAllMarketer, endMarketer, requireMarketer, startMarketer } from '../lib/marketerSession.js';
 
@@ -51,7 +52,7 @@ router.post('/verify', async (req, res) => {
   const bad = await checkCode(codeTarget(m, f.l, req.body.via).to, 'partner', req.body.code);
   if (bad) return res.status(400).json({ error: bad });
   if (!m.terms_at) await query('update marketers set terms_at = now() where id = $1', [m.id]);
-  await startMarketer(res, m.id, keepOf(req.body));
+  await startMarketer(req, res, m.id, keepOf(req.body));
   res.json({ ok: true });
 });
 
@@ -67,7 +68,7 @@ router.post('/google', async (req, res) => {
   if (!m || !m.terms_at)
     return res.status(404).json({ error: 'No marketer uses this Google account. Sign in with your MoMo number first, then add Google on Home.' });
   if (!m.google_id) await query('update marketers set google_id = $1 where id = $2', [g.id, m.id]);
-  await startMarketer(res, m.id, keepOf(req.body));
+  await startMarketer(req, res, m.id, keepOf(req.body));
   res.json({ ok: true });
 });
 
@@ -148,6 +149,7 @@ router.post('/sign-out', async (req, res) => {
 router.post('/sign-out-all', requireMarketer, async (req, res) => {
   await endAllMarketer(req.marketer.id, res);
   await dropPushOf('marketer', req.marketer.id);
+  await forgetOthers('marketer', req.marketer.id, req);
   res.json({ ok: true });
 });
 

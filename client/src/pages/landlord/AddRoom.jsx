@@ -14,7 +14,7 @@ import { money } from '../../lib/rooms.js';
 import { uploadFile } from '../../lib/upload.js';
 import { checkPhoto, isBlocked } from '../../lib/photoCheck.js';
 import PhotoWarn, { PhotoWarnDot } from '../../components/PhotoWarn.jsx';
-import { STEP_NAMES, STEP_HERO, REGIONS, OPTIONS, SIZE_LONG, FORM0, months, labelOf, typeGps, gpsOk, photoCount, stepProblems } from '../../lib/roomForm.js';
+import { STEP_NAMES, STEP_HERO, REGIONS, OPTIONS, SIZE_LONG, FORM0, MAX_MONTHS, months, labelOf, typeGps, gpsOk, photoCount, stepProblems } from '../../lib/roomForm.js';
 import { goToError } from '../../lib/goToError.js';
 import { useBack } from '../../lib/back.js';
 import { useIconPop } from '../../lib/iconPop.js';
@@ -45,7 +45,7 @@ const MAX_ROOM_PHOTOS = 3;
 // the field each step's first problem is about, in the same order as stepProblems, so Next can take them there
 const firstField = (step, f, uploading) => {
   if (step === 0) return f.helper ? (f.helper.name.trim().length < 2 ? 'hname' : !phoneOk(f.helper.phone) ? 'hphone' : 'gps') : !f.pin ? 'pin' : 'gps';
-  if (step === 1) return ['type', 'size', 'price', 'adv', 'agr'].find((k) => (k === 'price' ? !(Number(f.price) > 0) : !f[k]));
+  if (step === 1) return ['type', 'size', 'price', 'adv', 'agr'].find((k) => (k === 'price' ? !(Number(f.price) > 0) : !f[k])) || 'agr';
   if (step === 2) return FAC_GROUPS.map((g) => g[1]).find((k) => f[k] === '');
   if (step === 3 && f.helper && !uploading) return !f.helper.photos ? 'who' : f.helper.photos === 'me' && !f.photos.room.length ? 'photos' : 'phone';
   if (step === 3) return uploading || !f.photos.room.length ? 'photos' : 'phone';
@@ -306,12 +306,13 @@ export default function AddRoom() {
         </span>
         <Dropdown
           label={title}
-          text={cur ? cur.short || cur.label : 'Choose'}
+          text={cur ? cur.short || cur.label : MAX_MONTHS[key] && f[key] ? months(f[key]) : 'Choose'}
           open={open}
           onToggle={() => setOpenDd(open ? '' : key)}
           onClose={() => setOpenDd('')}
           options={OPTIONS[key]}
           value={f[key]}
+          other={MAX_MONTHS[key]}
           onPick={(v) => {
             setOpenDd('');
             set({ [key]: v });

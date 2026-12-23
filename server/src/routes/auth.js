@@ -3,9 +3,11 @@ import { query } from '../db.js';
 import { sendCode, checkCode } from '../lib/codes.js';
 import { loginOf, userByLogin, codeTarget, codeReply, BAD_LOGIN } from '../lib/login.js';
 import { checkGoogle, GOOGLE_CLIENT_ID, GOOGLE_DEV } from '../lib/google.js';
-import { startSession, endSession, endAllSessions, currentUser, keepOf, requireUser } from '../lib/session.js';
+import { startSession, endSession, endAllSessions, currentUser, hash, keepOf, readCookie, requireUser } from '../lib/session.js';
 import { BAD_CODE, marketerFor } from '../lib/marketers.js';
 import { dropPushOf } from '../lib/push.js';
+import { forgetOthers } from '../lib/devices.js';
+import { dropSockets } from '../lib/realtime.js';
 
 const router = Router();
 const BAD_JOIN = 'Enter your phone number or email. A Ghana number has 10 digits starting with 0.';
@@ -123,10 +125,13 @@ router.post('/logout', async (req, res) => {
   res.json({ ok: true });
 });
 
-// POST /api/auth/logout-all: sign out on every device (Account > Sign out on all devices); a lost phone gets no more alerts either
+// POST /api/auth/logout-all: sign out on every device (the tick box in the sign-out pop-up); a lost phone gets no more alerts either
 router.post('/logout-all', requireUser(), async (req, res) => {
+  const here = hash(readCookie(req, 'agx_sid'));
   await endAllSessions(req.user.id, res);
+  dropSockets(req.user.id, (h) => h !== here); // pages open on the others close at once
   await dropPushOf('user', req.user.id);
+  await forgetOthers('user', req.user.id, req);
   res.json({ ok: true });
 });
 

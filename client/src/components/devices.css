@@ -1,0 +1,104 @@
+/* Your devices: the list on the account pages (components/DevicesList.jsx) */
+.dv {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dv-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+}
+.dv-row + .dv-row {
+  border-top: 1px solid #eef2f4;
+}
+.dv-row:first-child {
+  padding-top: 0;
+}
+.dv-row:last-child {
+  padding-bottom: 0;
+}
+.dv-ic {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #e4f3f7;
+  color: #0e6e8c;
+}
+.dv-t {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.dv-t b {
+  display: block;
+  font-size: 14.5px;
+}
+.dv-t small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.dv-here {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: #e4f3f7;
+  color: #0e6e8c;
+  font-size: 12px;
+  font-weight: 700;
+}
+.dv .btn {
+  flex: 0 0 auto;
+}
+.dv-wait {
+  margin: 0;
+  font-size: 13.5px;
+}
+
+/* "New sign-in" (components/NewDevice.jsx): a card at the top, over the page */
+.dv-new {
+  position: fixed;
+  left: 50%;
+  top: max(14px, env(safe-area-inset-top));
+  z-index: 95;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  width: min(440px, calc(100vw - 32px));
+  padding: 12px 14px;
+  box-sizing: border-box;
+  border: 1px solid #f6cfa6;
+  border-radius: 16px;
+  background: #fff;
+  color: #14212a;
+  box-shadow: 0 16px 40px rgba(20, 33, 42, 0.22);
+  transform: translateX(-50%);
+  animation: dv-in 0.3s ease-out;
+}
+@keyframes dv-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -16px);
+  }
+}
+.dv-new .dv-t {
+  flex: 1 1 200px;
+}
+.dv-new-b {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dv-new {
+    animation: none;
+  }
+}

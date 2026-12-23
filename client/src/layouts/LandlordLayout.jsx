@@ -3,6 +3,7 @@ import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
 import Logo from '../components/Logo.jsx';
 import Icon from '../components/Icon.jsx';
 import AlertsAsk from '../components/AlertsAsk.jsx';
+import NewDevice from '../components/NewDevice.jsx';
 import SignOutAsk from '../components/SignOutAsk.jsx';
 import Sheet from '../components/Sheet.jsx';
 import { useAuth } from '../lib/auth.jsx';
@@ -162,6 +163,7 @@ export default function LandlordLayout() {
         <Outlet context={{ askSignOut: () => setAskOut(true) }} />
         {/* alerts on by default: turns them on, or asks once */}
         <AlertsAsk as="user" />
+        <NewDevice as="user" />
       </main>
 
       {/* chat button (drag it anywhere): opens Messages & help, with a dot for unread chats (hidden on the Add and Edit room forms,
@@ -201,7 +203,7 @@ export default function LandlordLayout() {
       )}
 
       {/* ask before signing out */}
-      {askOut && <SignOutAsk all onCancel={() => setAskOut(false)} onOk={out} />}
+      {askOut && <SignOutAsk as="user" onCancel={() => setAskOut(false)} onOk={out} />}
     </div>
   );
 }

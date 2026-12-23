@@ -11,6 +11,8 @@ import GoogleBtn from '../../components/GoogleBtn.jsx';
 import LegalBox from '../../components/LegalBox.jsx';
 import AppearanceCard from '../../components/AppearanceCard.jsx';
 import { AboutMeReviews } from '../../components/Reviews.jsx';
+import DropCard from '../../components/DropCard.jsx';
+import { DevicesCard } from '../../components/DevicesList.jsx';
 import { api } from '../../lib/api.js';
 import { useAuth, hasRole } from '../../lib/auth.jsx';
 import { savedIds } from '../../lib/find.js';
@@ -36,7 +38,6 @@ const TITLES = {
   phone: 'Phone number',
   email: 'Email',
   payout: 'Where rent is paid to',
-  notifs: 'Notifications',
   reports: 'My reports',
   terms: 'Terms & privacy',
   delete: 'Delete account',
@@ -216,7 +217,10 @@ export default function Account() {
             {isLandlord && <SetRow icon="cash" title="Where rent is paid to" sub={payoutLine(data.payout)} onClick={() => setSheet('payout')} />}
             {isLandlord && <SetRow icon="star" title="Reviews of you" sub="What tenants say, and your replies" onClick={() => setSheet('reviews')} />}
             <AppearanceCard row />
-            <SetRow icon="bell" title="Notifications" sub={notifText} onClick={() => setSheet('notifs')} />
+            <DropCard icon="bell" title="Notifications" sub={notifText} row>
+              <Notifs notifs={data.notifs} onSaved={(d) => setData(d)} onTest={testAlert} />
+            </DropCard>
+            <DevicesCard as="user" row />
             <SetRow icon="scale" title="Rent help" sub="Rent Control, the Rent Fund and staying safe" onClick={() => nav(helpPath)} />
             <SetRow
               icon="flag"
@@ -234,10 +238,6 @@ export default function Account() {
       <button className="btn ghost red acc-out" onClick={() => setAskOut(true)}>
         <Icon name="logout" /> Sign out
       </button>
-      {/* for a lost or stolen phone */}
-      <button className="btn ghost red sm sw-all" onClick={() => setAskOut('all')}>
-        <Icon name="logout" size={16} /> Sign out on all devices
-      </button>
 
       {/* settings pop-ups */}
       {sheet === 'profile' && (
@@ -247,7 +247,6 @@ export default function Account() {
       {sheet === 'phone' && <PhoneSheet u={u} onClose={() => setSheet('profile')} onSaved={saved} />}
       {sheet === 'email' && <PhoneSheet u={u} email onClose={() => setSheet('profile')} onSaved={saved} />}
       {sheet === 'payout' && <PayoutSheet u={u} payout={data.payout} onClose={() => setSheet('')} onSaved={saved} />}
-      {sheet === 'notifs' && <NotifsSheet notifs={data.notifs} onClose={() => setSheet('')} onSaved={(d) => setData(d)} onTest={testAlert} />}
       {sheet === 'reports' && (
         <Sheet title={TITLES.reports} onClose={() => setSheet('')}>
           <ReportsList />
@@ -295,7 +294,7 @@ export default function Account() {
       {legal && <LegalBox start={legal.start} who={legal.who} onClose={() => setLegal('')} />}
 
       {/* ask before signing out */}
-      {askOut && <SignOutAsk all only={askOut === 'all'} onCancel={() => setAskOut(false)} onOk={out} />}
+      {askOut && <SignOutAsk as="user" onCancel={() => setAskOut(false)} onOk={out} />}
 
       {/* test alert */}
       {push && (
@@ -469,7 +468,7 @@ function ProfileSheet({ u, onClose, onSaved, onPhone, onEmail }) {
 }
 
 // "How you sign in" on its own, for the hostel profile: the email pop-up opens here; onPhone opens the page's own number editor
-export function SignInCard({ onPhone, onAll, say }) {
+export function SignInCard({ onPhone, say }) {
   const { user, setUser } = useAuth();
   const [mail, setMail] = useState(false);
   const saved = (d, msg) => {
@@ -479,7 +478,7 @@ export function SignInCard({ onPhone, onAll, say }) {
   };
   return (
     <>
-      <SignInWays u={user} onSaved={saved} onAll={onAll} onPhone={onPhone} onEmail={() => setMail(true)} />
+      <SignInWays u={user} onSaved={saved} onPhone={onPhone} onEmail={() => setMail(true)} />
       {mail && <PhoneSheet u={user} email onClose={() => setMail(false)} onSaved={saved} />}
     </>
   );
@@ -488,13 +487,13 @@ export function SignInCard({ onPhone, onAll, say }) {
 // "How you sign in" for a hostel student: the number is changed in Edit my details (onPhone) and always stays;
 // email and Google use the student's own routes. onDone(message) reloads their dashboard.
 // Also the marketers' card on the Partners site (base '/partners/me', phoneLabel 'MoMo number', no onPhone: the team changes it).
-export function StudentSignIn({ me, onPhone, onAll, onDone, base = '/student/me', phoneLabel }) {
+export function StudentSignIn({ me, onPhone, onDone, base = '/student/me', phoneLabel }) {
   const [mail, setMail] = useState(false);
   const u = { phone: me.phone, email: me.email, google: me.google };
   const saved = (d, msg) => (setMail(false), onDone(msg));
   return (
     <>
-      <SignInWays u={u} base={base} phoneLabel={phoneLabel} onSaved={saved} onAll={onAll} onPhone={onPhone} onEmail={() => setMail(true)} />
+      <SignInWays u={u} base={base} phoneLabel={phoneLabel} onSaved={saved} onPhone={onPhone} onEmail={() => setMail(true)} />
       {mail && <PhoneSheet u={u} base={base} email onClose={() => setMail(false)} onSaved={saved} />}
     </>
   );
@@ -502,8 +501,7 @@ export function StudentSignIn({ me, onPhone, onAll, onDone, base = '/student/me'
 
 // How you sign in: phone number, email and Google. Number and email are changed or removed in their own pop-up.
 // base: where the routes are (an account's, a student's or a marketer's); with no onPhone the number has no Change button
-// onAll: "Sign out on all devices" at the bottom (the Account page has it under Sign out instead)
-function SignInWays({ u, onSaved, onPhone, onEmail, onAll, base = '/account', phoneLabel = 'Phone number' }) {
+function SignInWays({ u, onSaved, onPhone, onEmail, base = '/account', phoneLabel = 'Phone number' }) {
   const say = useToast();
   const [busy, setBusy] = useState('');
   // remove one way, or link or unlink Google
@@ -555,11 +553,6 @@ function SignInWays({ u, onSaved, onPhone, onEmail, onAll, base = '/account', ph
         )}
       </div>
       {!u.google && <GoogleBtn or={false} text="continue_with" waitText="Linking your Google account" busy={!!busy} onToken={(credential) => call('google', 'POST', { credential }, 'Google linked.')} />}
-      {onAll && (
-        <button type="button" className="btn ghost red sm sw-all" onClick={onAll}>
-          <Icon name="logout" size={16} /> Sign out on all devices
-        </button>
-      )}
     </div>
   );
 }
@@ -697,7 +690,7 @@ export function PayoutSheet({ u, payout, onClose, onSaved }) {
 }
 
 // Notifications: switches save straight away; a phone screen shows how alerts look
-function NotifsSheet({ notifs, onClose, onSaved, onTest }) {
+function Notifs({ notifs, onSaved, onTest }) {
   const [n, setN] = useState(notifs);
   const [paOn, setPaOn] = useState(true); // "Alerts on this device" is on
   const [error, setError] = useState('');
@@ -732,7 +725,7 @@ function NotifsSheet({ notifs, onClose, onSaved, onTest }) {
   // rent and room alerts need a way to arrive: alerts on this device, or SMS
 
   return (
-    <Sheet title={TITLES.notifs} onClose={onClose}>
+    <>
       <div className="card acc-set acc-pa">
         <PhoneAlerts as="user" url="/" onState={(s) => setPaOn(s === 'on')} />
       </div>
@@ -780,7 +773,7 @@ function NotifsSheet({ notifs, onClose, onSaved, onTest }) {
               </div>
             ))}
             {areas.length < 3 && (
-              <Link className="acc-area-add" to="/rooms" onClick={onClose}>
+              <Link className="acc-area-add" to="/rooms">
                 <Icon name="bell" size={16} /> {areas.length ? 'Save another area' : 'Save an area'} on Find a room
                 <small>Pick an area, then tap Notify me</small>
               </Link>
@@ -798,7 +791,7 @@ function NotifsSheet({ notifs, onClose, onSaved, onTest }) {
           <Icon name="bell" size={16} /> Send me a test alert
         </button>
       )}
-    </Sheet>
+    </>
   );
 }
 

@@ -58,7 +58,7 @@ async function roomMeta(id) {
   const r = rows[0];
   if (!r) return null;
   const facts = [
-    r.advance_months ? `${r.advance_months} months advance` : 'No advance',
+    r.advance_months ? `${r.advance_months} ${r.advance_months === 1 ? 'month' : 'months'} advance` : 'No advance',
     r.meter === 'own' ? 'Own meter' : r.meter === 'shared' ? 'Shared meter' : '',
     r.washroom === 'ensuite' ? 'Own washroom' : r.washroom === 'shared' ? 'Shared washroom' : '',
     r.water === 'inside' ? 'Water inside' : r.water === 'compound' ? 'Water in compound' : '',

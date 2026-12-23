@@ -1,6 +1,6 @@
 import { Server } from 'socket.io';
 import { query } from '../db.js';
-import { currentUser, onSide } from './session.js';
+import { currentUser, hash, onSide, readCookie } from './session.js';
 import { startHelp } from './helpLive.js';
 import { isPaused, READ_ONLY } from './plan.js';
 import { LIMITS, addLine, answerIds, callsLastHour, chatStaffIds, currentGuest, guestChat } from './hostelChat.js';
@@ -18,6 +18,15 @@ export const isOnline = (id) => (online.get(String(id)) || 0) > 0;
 export const isGuestOnline = (id) => (guestsOn.get(String(id)) || 0) > 0;
 export const isHostelOnline = (id) => (hostelOn.get(String(id)) || 0) > 0;
 export const emitTo = (userId, event, data) => io && io.to('u:' + userId).emit(event, data);
+// close a user's open pages on devices that were signed out; out(token hash) says which
+export const dropSockets = (userId, out) => {
+  for (const id of io?.sockets.adapter.rooms.get('u:' + userId) || []) {
+    const s = io.sockets.sockets.get(id);
+    if (!s || !out(s.token)) continue;
+    s.emit('signedout');
+    s.disconnect(true);
+  }
+};
 // hostel work (students' chats, their calls) goes only to pages on phones signed in on Hostels: room "h:<user id>"
 export const emitHostel = (userId, event, data) => io && io.to('h:' + userId).emit(event, data);
 // students chatting with a hostel as guests have their own socket space, "/hg"
@@ -191,6 +200,7 @@ export function startRealtime(httpServer, origin) {
       const user = await currentUser(socket.request);
       if (!user) return next(new Error('Please sign in first.'));
       socket.user = user;
+      socket.token = hash(readCookie(socket.request, 'agx_sid')); // which sign-in this page is on
       next();
     } catch (e) {
       next(e);

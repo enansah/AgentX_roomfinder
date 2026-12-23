@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { query } from '../db.js';
 import { hash, hoursFor } from './session.js';
+import { SEEN, signInDevice, touchDevice } from './devices.js';
 
 // marketers have their own cookie and sessions table, apart from app and staff accounts
 const COOKIE = 'agx_mk';
@@ -17,14 +18,15 @@ const readCookie = (req) => {
 };
 
 // sign a marketer in on this device: 30 days from the last visit, or 12 hours when "Keep me signed in" is not ticked
-export async function startMarketer(res, marketerId, keep) {
+export async function startMarketer(req, res, marketerId, keep) {
+  const dev = await signInDevice('marketer', marketerId, req, res);
   const hours = hoursFor(keep);
   const token = crypto.randomBytes(32).toString('base64url');
-  await query('insert into marketer_sessions (token_hash, marketer_id, expires_at) values ($1, $2, now() + make_interval(hours => $3))', [
-    hash(token),
-    marketerId,
-    hours,
-  ]);
+  await query(
+    `insert into marketer_sessions (token_hash, marketer_id, expires_at, device, device_hash, seen_at)
+     values ($1, $2, now() + make_interval(hours => $3), $4, $5, now())`,
+    [hash(token), marketerId, hours, dev.name, dev.hash],
+  );
   res.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: isProd, maxAge: hours * 36e5, path: '/' });
 }
 
@@ -58,7 +60,7 @@ export const requireMarketer = async (req, res, next) => {
     const token = readCookie(req);
     const { rows } = token
       ? await query(
-          `select m.*, (s.expires_at > s.created_at + interval '1 day' and s.expires_at < ${ROLL} - interval '1 day') as stale
+          `select m.*, ${SEEN}, (s.expires_at > s.created_at + interval '1 day' and s.expires_at < ${ROLL} - interval '1 day') as stale
              from marketer_sessions s join marketers m on m.id = s.marketer_id where s.token_hash = $1 and s.expires_at > now()`,
           [hash(token)],
         )
@@ -71,7 +73,8 @@ export const requireMarketer = async (req, res, next) => {
       );
       if (up[0]) res.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: isProd, maxAge: Math.max(0, new Date(up[0].expires_at) - Date.now()), path: '/' });
     }
-    delete rows[0].stale;
+    touchDevice('marketer', rows[0].id, hash(token), rows[0], req, res);
+    for (const k of ['stale', 'device_hash', 'seen_old']) delete rows[0][k];
     req.marketer = rows[0];
     next();
   } catch (e) {

@@ -1535,6 +1535,25 @@
 :root[data-theme='dark'] .rg-o.on::before {
   border: 5px solid #5cadc6;
 }
+:root[data-theme='dark'] .rg-on button {
+  border: 0;
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .rg-on input {
+  border: 1.5px solid #353f44;
+  background: #141414;
+  color: #99c7d7;
+}
+:root[data-theme='dark'] .rg-on input[aria-invalid='true'] {
+  border-color: #eb8c80;
+}
+:root[data-theme='dark'] .rg-ot small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .rg-ot small.bad {
+  color: #eb9b91;
+}
 :root[data-theme='dark'] .lr-ddc:hover {
   border-color: #213238;
 }
@@ -2786,6 +2805,26 @@
   border-color: transparent;
   background: transparent;
   color: #ccaa7f;
+}
+/* ---------- components/devices.css ---------- */
+:root[data-theme='dark'] .dv-row + .dv-row {
+  border-top: 1px solid #1d2122;
+}
+:root[data-theme='dark'] .dv-ic {
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .dv-t small {
+  color: #8f9da5;
+}
+:root[data-theme='dark'] .dv-here {
+  background: #172327;
+  color: #5cadc6;
+}
+:root[data-theme='dark'] .dv-new {
+  border: 1px solid #543414;
+  background: #141414;
+  color: #c8d2da;
 }
 /* ---------- pages/welcome.css ---------- */
 :root[data-theme='dark'] .welcome {

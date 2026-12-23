@@ -16,7 +16,7 @@ const CONNECT_SECS = 25; // a call that hasn't connected by then shows "Could no
 // ns: a second connection in its own socket space instead ("/hg": a student chatting with a hostel as a guest);
 // nobody: the heading when a call isn't answered; nobodyNote: the line under it (else the usual one)
 export function LiveProvider({ children, ns, nobody = 'Landlord unavailable', nobodyNote }) {
-  const { user } = useAuth();
+  const { user, setUser } = useAuth();
   const [socket, setSocket] = useState(null);
   const [unread, setUnread] = useState(0);
   const [call, setCall] = useState(null);
@@ -64,6 +64,14 @@ export function LiveProvider({ children, ns, nobody = 'Landlord unavailable', no
     socket.on('msg', onMsg);
     return () => socket.off('msg', onMsg);
   }, [socket, user, ns]);
+
+  // this device was signed out from another one (Your devices)
+  useEffect(() => {
+    if (!socket || ns) return;
+    const out = () => setUser(null);
+    socket.on('signedout', out);
+    return () => socket.off('signedout', out);
+  }, [socket, ns, setUser]);
 
   // stop the microphone, the voice link and the timers
   const hangUp = useCallback(() => {
