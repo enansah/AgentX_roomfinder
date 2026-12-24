@@ -186,6 +186,8 @@ function darkRule(r, ctx) {
         return flip(c);
       });
     }
+    // text and icons in the hostel's own colour use its lighter tint (--hi, set in dark-fixes.css), so dark colours stay readable
+    if (!keep && /^(color|fill)$/.test(d.prop)) v = v.replace(/^var\(--hc\b.*?\)(?=( !important)?$)/, (m) => `var(--hi, ${m})`);
     return `  ${d.prop}: ${v};`;
   });
   return `${prefix(r.sel)} {\n${out.join('\n')}\n}\n`;

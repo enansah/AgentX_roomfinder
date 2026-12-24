@@ -436,6 +436,826 @@ html[data-text='large'] body {
   animation-delay: calc(var(--ic-i, 0) * 60ms + 120ms);
 }
 
+/* icon movements: on page entry an icon moves like the thing it shows, instead of the bounce.
+   Only rotate, scale and translate are used, so an icon's own transform is left alone */
+/* a bell rings */
+@keyframes icRing {
+  0% {
+    opacity: 0;
+    rotate: 0deg;
+  }
+  12% {
+    opacity: 1;
+    rotate: 24deg;
+  }
+  28% {
+    rotate: -20deg;
+  }
+  44% {
+    rotate: 15deg;
+  }
+  60% {
+    rotate: -10deg;
+  }
+  76% {
+    rotate: 5deg;
+  }
+  90% {
+    rotate: -2deg;
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+.ic-ic.ic-ic[data-ic='bell'] {
+  animation-name: icRing;
+  animation-duration: 1.1s;
+  animation-timing-function: ease-in-out;
+  transform-origin: 50% 8%;
+}
+/* a phone buzzes */
+@keyframes icBuzz {
+  0% {
+    opacity: 0;
+    scale: 0.7;
+  }
+  20% {
+    opacity: 1;
+    scale: 1;
+    rotate: 0deg;
+  }
+  28%,
+  44%,
+  60%,
+  76% {
+    rotate: -13deg;
+  }
+  36%,
+  52%,
+  68%,
+  84% {
+    rotate: 13deg;
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+.ic-ic.ic-ic[data-ic='phone'],
+.ic-ic.ic-ic[data-ic='mobile'] {
+  animation-name: icBuzz;
+  animation-duration: 0.95s;
+  animation-timing-function: ease-in-out;
+}
+/* a door opens and closes */
+@keyframes icDoor {
+  0% {
+    opacity: 0;
+    rotate: y 0deg;
+  }
+  15% {
+    opacity: 1;
+  }
+  50% {
+    rotate: y 62deg;
+  }
+  85% {
+    rotate: y -8deg;
+  }
+  100% {
+    rotate: y 0deg;
+  }
+}
+.ic-ic.ic-ic[data-ic='door'] {
+  animation-name: icDoor;
+  animation-duration: 0.95s;
+  animation-timing-function: ease-in-out;
+  transform-origin: 20% 50%;
+}
+/* money turns over */
+@keyframes icCoin {
+  0% {
+    opacity: 0;
+    rotate: y 180deg;
+  }
+  30% {
+    opacity: 1;
+  }
+  75% {
+    rotate: y -18deg;
+  }
+  100% {
+    rotate: y 0deg;
+  }
+}
+.ic-ic.ic-ic[data-ic='cash'] {
+  animation-name: icCoin;
+  animation-duration: 0.85s;
+  animation-timing-function: ease-in-out;
+}
+/* buildings rise from the ground */
+@keyframes icGrow {
+  0% {
+    opacity: 0;
+    scale: 1 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  55% {
+    scale: 0.94 1.14;
+  }
+  78% {
+    scale: 1.04 0.95;
+  }
+  100% {
+    scale: 1 1;
+  }
+}
+.ic-ic.ic-ic[data-ic='home'],
+.ic-ic.ic-ic[data-ic='bank'],
+.ic-ic.ic-ic[data-ic='school'],
+.ic-ic.ic-ic[data-ic='hospital'] {
+  animation-name: icGrow;
+  animation-duration: 0.75s;
+  animation-timing-function: ease-in-out;
+  transform-origin: 50% 90%;
+}
+/* a pin or a drop of water falls into place */
+@keyframes icDrop {
+  0% {
+    opacity: 0;
+    translate: 0 -16px;
+  }
+  45% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1 1;
+  }
+  58% {
+    scale: 1.16 0.8;
+  }
+  74% {
+    translate: 0 -4px;
+    scale: 0.97 1.05;
+  }
+  88% {
+    translate: 0 0;
+    scale: 1.05 0.95;
+  }
+  100% {
+    translate: 0 0;
+    scale: 1 1;
+  }
+}
+.ic-ic.ic-ic[data-ic='pin'],
+.ic-ic.ic-ic[data-ic='water'] {
+  animation-name: icDrop;
+  animation-duration: 0.85s;
+  animation-timing-function: ease-in-out;
+  transform-origin: 50% 92%;
+}
+/* a calendar page or a map folds open */
+@keyframes icFlip {
+  0% {
+    opacity: 0;
+    rotate: x 90deg;
+  }
+  25% {
+    opacity: 1;
+  }
+  60% {
+    rotate: x -22deg;
+  }
+  82% {
+    rotate: x 9deg;
+  }
+  100% {
+    rotate: x 0deg;
+  }
+}
+.ic-ic.ic-ic[data-ic='calendar'],
+.ic-ic.ic-ic[data-ic='map'] {
+  animation-name: icFlip;
+  animation-duration: 0.8s;
+  animation-timing-function: ease-in-out;
+  transform-origin: 50% 10%;
+}
+/* clocks, suns and globes turn */
+@keyframes icTurn {
+  0% {
+    opacity: 0;
+    rotate: -220deg;
+    scale: 0.6;
+  }
+  35% {
+    opacity: 1;
+  }
+  78% {
+    rotate: 14deg;
+    scale: 1.05;
+  }
+  100% {
+    rotate: 0deg;
+    scale: 1;
+  }
+}
+.ic-ic.ic-ic[data-ic='clock'],
+.ic-ic.ic-ic[data-ic='sun'],
+.ic-ic.ic-ic[data-ic='globe'],
+.ic-ic.ic-ic[data-ic='locate'] {
+  animation-name: icTurn;
+  animation-duration: 0.95s;
+  animation-timing-function: ease-in-out;
+}
+/* stars and sparkles twinkle */
+@keyframes icTwinkle {
+  0% {
+    opacity: 0;
+    scale: 0.2;
+    rotate: -70deg;
+  }
+  40% {
+    opacity: 1;
+    scale: 1.25;
+    rotate: 12deg;
+  }
+  58% {
+    scale: 0.82;
+    opacity: 0.6;
+  }
+  76% {
+    scale: 1.12;
+    opacity: 1;
+  }
+  100% {
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+.ic-ic.ic-ic[data-ic='star'],
+.ic-ic.ic-ic[data-ic='sparkle'],
+.ic-ic.ic-ic[data-ic='ai'] {
+  animation-name: icTwinkle;
+  animation-duration: 0.95s;
+  animation-timing-function: ease-in-out;
+}
+/* a heart beats */
+@keyframes icBeat {
+  0% {
+    opacity: 0;
+    scale: 0.6;
+  }
+  20% {
+    opacity: 1;
+    scale: 1.28;
+  }
+  36% {
+    scale: 0.95;
+  }
+  52% {
+    scale: 1.22;
+  }
+  70% {
+    scale: 0.97;
+  }
+  100% {
+    scale: 1;
+  }
+}
+.ic-ic.ic-ic[data-ic='heart'] {
+  animation-name: icBeat;
+  animation-duration: 0.95s;
+  animation-timing-function: ease-in-out;
+}
+/* a message or an arrow flies in */
+@keyframes icFly {
+  0% {
+    opacity: 0;
+    translate: -12px 10px;
+    scale: 0.7;
+  }
+  55% {
+    opacity: 1;
+    translate: 3px -3px;
+    scale: 1.08;
+  }
+  100% {
+    translate: 0 0;
+    scale: 1;
+  }
+}
+.ic-ic.ic-ic[data-ic='send'],
+.ic-ic.ic-ic[data-ic='directions'] {
+  animation-name: icFly;
+  animation-duration: 0.7s;
+  animation-timing-function: ease-in-out;
+}
+/* a chat bubble talks */
+@keyframes icTalk {
+  0% {
+    opacity: 0;
+    scale: 0;
+  }
+  35% {
+    opacity: 1;
+    scale: 1.12;
+    rotate: -7deg;
+  }
+  52% {
+    scale: 0.96;
+    rotate: 5deg;
+  }
+  70% {
+    scale: 1.05;
+    rotate: -3deg;
+  }
+  100% {
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+.ic-ic.ic-ic[data-ic='chat'],
+.ic-ic.ic-ic[data-ic='chatPen'] {
+  animation-name: icTalk;
+  animation-duration: 0.85s;
+  animation-timing-function: ease-in-out;
+  transform-origin: 16% 88%;
+}
+/* a speaker or a microphone sounds */
+@keyframes icPulse {
+  0% {
+    opacity: 0;
+    scale: 0.7;
+  }
+  22% {
+    opacity: 1;
+    scale: 1.18;
+  }
+  38% {
+    scale: 0.96;
+  }
+  54% {
+    scale: 1.14;
+  }
+  70% {
+    scale: 0.98;
+  }
+  84% {
+    scale: 1.05;
+  }
+  100% {
+    scale: 1;
+  }
+}
+.ic-ic.ic-ic[data-ic='speaker'],
+.ic-ic.ic-ic[data-ic='mic'] {
+  animation-name: icPulse;
+  animation-duration: 0.95s;
+  animation-timing-function: ease-in-out;
+}
+/* a bus or a cart rolls in */
+@keyframes icDrive {
+  0% {
+    opacity: 0;
+    translate: -16px 0;
+    rotate: 0deg;
+  }
+  55% {
+    opacity: 1;
+    translate: 3px 0;
+    rotate: 5deg;
+  }
+  75% {
+    translate: -1px 0;
+    rotate: -3deg;
+  }
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+}
+.ic-ic.ic-ic[data-ic='bus'],
+.ic-ic.ic-ic[data-ic='market'] {
+  animation-name: icDrive;
+  animation-duration: 0.8s;
+  animation-timing-function: ease-in-out;
+  transform-origin: 50% 90%;
+}
+/* a spanner turns */
+@keyframes icTwist {
+  0% {
+    opacity: 0;
+    rotate: 0deg;
+  }
+  15% {
+    opacity: 1;
+  }
+  35% {
+    rotate: -34deg;
+  }
+  50% {
+    rotate: 6deg;
+  }
+  70% {
+    rotate: -26deg;
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+.ic-ic.ic-ic[data-ic='tool'] {
+  animation-name: icTwist;
+  animation-duration: 0.95s;
+  animation-timing-function: ease-in-out;
+  transform-origin: 76% 24%;
+}
+/* a pencil writes */
+@keyframes icWrite {
+  0% {
+    opacity: 0;
+    translate: -4px 3px;
+  }
+  15% {
+    opacity: 1;
+  }
+  30% {
+    translate: 3px -1px;
+    rotate: -6deg;
+  }
+  45% {
+    translate: -2px 2px;
+    rotate: 4deg;
+  }
+  60% {
+    translate: 3px 0;
+    rotate: -5deg;
+  }
+  80% {
+    translate: -1px 1px;
+    rotate: 2deg;
+  }
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+}
+.ic-ic.ic-ic[data-ic='edit'] {
+  animation-name: icWrite;
+  animation-duration: 0.95s;
+  animation-timing-function: ease-in-out;
+  transform-origin: 18% 84%;
+}
+/* a lock clicks shut, a shield lands */
+@keyframes icShut {
+  0% {
+    opacity: 0;
+    scale: 1.6;
+  }
+  40% {
+    opacity: 1;
+    scale: 0.88;
+  }
+  52% {
+    rotate: -8deg;
+  }
+  64% {
+    scale: 1.04;
+    rotate: 8deg;
+  }
+  78% {
+    rotate: -4deg;
+  }
+  100% {
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+.ic-ic.ic-ic[data-ic='lock'],
+.ic-ic.ic-ic[data-ic='shield'] {
+  animation-name: icShut;
+  animation-duration: 0.75s;
+  animation-timing-function: ease-in-out;
+}
+/* a flag waves */
+@keyframes icWave {
+  0% {
+    opacity: 0;
+    rotate: y 80deg;
+  }
+  20% {
+    opacity: 1;
+  }
+  35% {
+    rotate: y 0deg;
+  }
+  50% {
+    rotate: y 42deg;
+  }
+  68% {
+    rotate: y 0deg;
+  }
+  82% {
+    rotate: y 24deg;
+  }
+  100% {
+    rotate: y 0deg;
+  }
+}
+.ic-ic.ic-ic[data-ic='flag'] {
+  animation-name: icWave;
+  animation-duration: 1.05s;
+  animation-timing-function: ease-in-out;
+  transform-origin: 17% 50%;
+}
+/* a tag swings on its string, scales tip from side to side */
+@keyframes icSwing {
+  0% {
+    opacity: 0;
+    rotate: -32deg;
+  }
+  20% {
+    opacity: 1;
+  }
+  35% {
+    rotate: 22deg;
+  }
+  55% {
+    rotate: -14deg;
+  }
+  75% {
+    rotate: 8deg;
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+.ic-ic.ic-ic[data-ic='tag'],
+.ic-ic.ic-ic[data-ic='scale'] {
+  animation-name: icSwing;
+  animation-duration: 1s;
+  animation-timing-function: ease-in-out;
+  transform-origin: 50% 12%;
+}
+/* a camera takes a picture */
+@keyframes icSnap {
+  0% {
+    opacity: 0;
+    scale: 0.7;
+  }
+  30% {
+    opacity: 1;
+    scale: 1.1;
+  }
+  45% {
+    scale: 0.84;
+    opacity: 0.35;
+  }
+  58% {
+    scale: 1.08;
+    opacity: 1;
+  }
+  100% {
+    scale: 1;
+  }
+}
+.ic-ic.ic-ic[data-ic='camera'] {
+  animation-name: icSnap;
+  animation-duration: 0.75s;
+  animation-timing-function: ease-in-out;
+}
+/* an eye blinks */
+@keyframes icBlink {
+  0% {
+    opacity: 0;
+    scale: 1 0.1;
+  }
+  25%,
+  45% {
+    opacity: 1;
+    scale: 1 1;
+  }
+  55% {
+    scale: 1 0.1;
+  }
+  68%,
+  76% {
+    scale: 1 1;
+  }
+  84% {
+    scale: 1 0.1;
+  }
+  100% {
+    scale: 1 1;
+  }
+}
+.ic-ic.ic-ic[data-ic='eye'],
+.ic-ic.ic-ic[data-ic='eyeOff'] {
+  animation-name: icBlink;
+  animation-duration: 0.95s;
+  animation-timing-function: ease-in-out;
+}
+/* a magnifier looks around */
+@keyframes icLook {
+  0% {
+    opacity: 0;
+    translate: -6px 0;
+  }
+  20% {
+    opacity: 1;
+    translate: -4px -3px;
+  }
+  42% {
+    translate: 4px -4px;
+  }
+  64% {
+    translate: 4px 3px;
+  }
+  82% {
+    translate: -2px 2px;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+.ic-ic.ic-ic[data-ic='search'] {
+  animation-name: icLook;
+  animation-duration: 0.95s;
+  animation-timing-function: ease-in-out;
+}
+/* lightning strikes */
+@keyframes icFlash {
+  0% {
+    opacity: 0;
+    translate: 4px -12px;
+  }
+  25% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  38% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 1;
+    scale: 1.2;
+  }
+  62% {
+    opacity: 0.35;
+  }
+  76% {
+    opacity: 1;
+  }
+  100% {
+    scale: 1;
+  }
+}
+.ic-ic.ic-ic[data-ic='bolt'] {
+  animation-name: icFlash;
+  animation-duration: 0.8s;
+  animation-timing-function: ease-in-out;
+}
+/* people hop up */
+@keyframes icHop {
+  0% {
+    opacity: 0;
+    translate: 0 9px;
+  }
+  35% {
+    opacity: 1;
+    translate: 0 -5px;
+  }
+  55% {
+    translate: 0 0;
+  }
+  72% {
+    translate: 0 -2px;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+.ic-ic.ic-ic[data-ic='user'],
+.ic-ic.ic-ic[data-ic='users'] {
+  animation-name: icHop;
+  animation-duration: 0.75s;
+  animation-timing-function: ease-in-out;
+}
+/* papers and layers slide up into place */
+@keyframes icPaper {
+  0% {
+    opacity: 0;
+    translate: 0 12px;
+    rotate: -9deg;
+  }
+  50% {
+    opacity: 1;
+    translate: 0 -3px;
+    rotate: 4deg;
+  }
+  76% {
+    translate: 0 1px;
+    rotate: -1deg;
+  }
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+}
+.ic-ic.ic-ic[data-ic='file'],
+.ic-ic.ic-ic[data-ic='layers'],
+.ic-ic.ic-ic[data-ic='mail'],
+.ic-ic.ic-ic[data-ic='copy'],
+.ic-ic.ic-ic[data-ic='list'] {
+  animation-name: icPaper;
+  animation-duration: 0.75s;
+  animation-timing-function: ease-in-out;
+}
+/* a bin shakes, a pot simmers */
+@keyframes icSpill {
+  0% {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  20% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  32% {
+    rotate: -9deg;
+  }
+  46% {
+    rotate: 9deg;
+  }
+  60% {
+    rotate: -6deg;
+  }
+  74% {
+    rotate: 5deg;
+  }
+  88% {
+    rotate: -2deg;
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+.ic-ic.ic-ic[data-ic='trash'],
+.ic-ic.ic-ic[data-ic='kitchen'],
+.ic-ic.ic-ic[data-ic='bath'] {
+  animation-name: icSpill;
+  animation-duration: 0.9s;
+  animation-timing-function: ease-in-out;
+  transform-origin: 50% 90%;
+}
+/* a moon rocks */
+@keyframes icMoon {
+  0% {
+    opacity: 0;
+    rotate: -60deg;
+    translate: -6px 6px;
+  }
+  45% {
+    opacity: 1;
+    rotate: 16deg;
+    translate: 0 0;
+  }
+  72% {
+    rotate: -8deg;
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+.ic-ic.ic-ic[data-ic='moon'] {
+  animation-name: icMoon;
+  animation-duration: 0.95s;
+  animation-timing-function: ease-in-out;
+}
+/* an arrow goes the way it points */
+@keyframes icGo {
+  0% {
+    opacity: 0;
+    translate: -9px 0;
+  }
+  45% {
+    opacity: 1;
+    translate: 5px 0;
+  }
+  72% {
+    translate: -2px 0;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+.ic-ic.ic-ic[data-ic='login'],
+.ic-ic.ic-ic[data-ic='logout'],
+.ic-ic.ic-ic[data-ic='arrow'] {
+  animation-name: icGo;
+  animation-duration: 0.7s;
+  animation-timing-function: ease-in-out;
+}
+
 /* sign-out pop (components/SignOutAsk.jsx), BizFlow's layout: springs up, the red sign-out icon wiggles, big Yes and quiet Stay.
    Yes is orange on Homes, staff and partners; the hostel's own colour on the hostel side */
 .so-bg {

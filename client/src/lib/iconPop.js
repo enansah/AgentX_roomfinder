@@ -19,6 +19,7 @@ function frames(root) {
 
 // Page entry: when `key` changes (or the page area first shows), its cards slide up one after another and its icons
 // bounce in as their card arrives: every icon on a home page (`all`), only the heading icon elsewhere.
+// Icons with their own movement (a bell rings, a door opens) use that instead of the bounce.
 // Give the returned ref to the page area. The look is in styles.css.
 export function useIconPop(key, all) {
   const [el, setEl] = useState(null);

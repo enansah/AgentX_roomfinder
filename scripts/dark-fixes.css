@@ -302,3 +302,18 @@ html:root[data-theme='dark'] .hs-root .hs-stu .hs-compose .hs-ret.hs-ret-no.on {
 :root[data-theme='dark'] .has-msgm.msgm-held {
   filter: brightness(1.18);
 }
+
+/* a hostel's own colour as text or icons: a lighter tint of it, so dark colours like navy can be read on dark */
+:root[data-theme='dark'] [style*='--hc'] {
+  --hi: color-mix(in srgb, var(--hc) 55%, #fff);
+}
+/* a hostel not on AGENTX yet is always grey */
+:root[data-theme='dark'] .hs-gview {
+  --hi: #9aa6ad;
+}
+:root[data-theme='dark'] .lg-links {
+  --lgc: var(--hi, var(--hc, #5cadc6));
+}
+:root[data-theme='dark'] .hs-talk .btn {
+  color: var(--hi, var(--hc));
+}
