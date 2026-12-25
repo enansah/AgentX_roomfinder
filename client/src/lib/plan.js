@@ -42,7 +42,7 @@ export function planText(p) {
       title: 'GH₵49 a month',
       tag: 'Unpaid',
       head: 'Your account is read only',
-      sub: "You can't reply to messages, take calls or text your tenants until you pay. Your rooms may be removed from the map if it stays unpaid. Your tenants can still pay rent in the app.",
+      sub: "You can't answer room requests, reply to messages, take calls or text your tenants until you pay. Your rooms may be removed from the map if it stays unpaid. Your tenants can still pay rent in the app.",
     },
   }[p.state];
 }

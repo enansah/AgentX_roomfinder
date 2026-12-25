@@ -3782,6 +3782,15 @@
 :root[data-theme='dark'] .bq-head small {
   color: #8f9da5;
 }
+:root[data-theme='dark'] .bq-pay {
+  background: #251c14;
+}
+:root[data-theme='dark'] .bq-pay b {
+  color: #d5a76e;
+}
+:root[data-theme='dark'] .bq-pay small {
+  color: #be9561;
+}
 :root[data-theme='dark'] .bq-row {
   border-top: 1px solid #372919;
 }

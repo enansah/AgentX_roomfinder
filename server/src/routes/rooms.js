@@ -7,7 +7,8 @@ import { sendCode, checkCode } from '../lib/codes.js';
 import { currentUser } from '../lib/session.js';
 import { sendSms } from '../lib/sms.js';
 import { firstName } from '../lib/rent.js';
-import { isOnline } from '../lib/realtime.js';
+import { landlordOnline } from '../lib/realtime.js';
+import { isPaused } from '../lib/plan.js';
 import { pushAllStaff, sendPush } from '../lib/push.js';
 import { countsChanged } from '../lib/helpLive.js';
 import { ratingCol } from '../lib/reviews.js';
@@ -66,7 +67,7 @@ router.get('/:id', async (req, res) => {
   const rented = await query('select count(*)::int as n from tenants where room_id = $1 and left_at is null', [room.id]);
   const me = await currentUser(req);
   const watching = me ? (await query('select 1 from room_watches where room_id = $1 and user_id = $2', [room.id, me.id])).rows.length > 0 : false;
-  res.json({ room: { ...room, watching, mine: !!me && String(me.id) === String(landlord_id), landlord_online: isOnline(landlord_id), photos: photos.rows, agreement: agr || null, rented: rented.rows[0].n } });
+  res.json({ room: { ...room, watching, mine: !!me && String(me.id) === String(landlord_id), landlord_online: await landlordOnline(landlord_id), photos: photos.rows, agreement: agr || null, rented: rented.rows[0].n } });
 });
 
 // POST /api/rooms/:id/watch: "Tell me when it's free" on or off (signed-in users; the SMS goes to their phone)
@@ -147,7 +148,8 @@ router.post('/:id/request', async (req, res) => {
   ]);
   // tell the landlord (inline for now; goes on the pg-boss queue later)
   const what = c.kind === 'movein' ? 'says they moved into' : 'wants to book';
-  await sendSms(c.room.landlord_phone || c.room.landlord_email, `${c.name} ${what} your ${c.room.type} in ${c.room.area}. Open AGENTX to accept or decline.`);
+  const answer = (await isPaused(c.room.landlord_id)) ? 'Pay your plan on AGENTX to accept or decline.' : 'Open AGENTX to accept or decline.';
+  await sendSms(c.room.landlord_phone || c.room.landlord_email, `${c.name} ${what} your ${c.room.type} in ${c.room.area}. ${answer}`);
   sendPush('user', c.room.landlord_id, { title: c.kind === 'movein' ? 'Someone moved in' : 'New booking request', body: `${c.name} ${what} your ${c.room.type} in ${c.room.area}.`, url: '/landlord', tag: 'request' });
   res.status(201).json({ ok: true, first: firstName(c.name), landlord: c.room.landlord, phone: c.phone });
 });

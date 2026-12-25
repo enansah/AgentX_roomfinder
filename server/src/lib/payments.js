@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { query, pool } from '../db.js';
-import { PLAN_PRICE } from './plan.js';
+import { PLAN_PRICE, pausedSince } from './plan.js';
+import { landlordBack } from './realtime.js';
 import { cleanPhone } from './phone.js';
 import { newRef, cedis } from './rent.js';
 import { sendSms } from './sms.js';
@@ -172,6 +173,7 @@ export async function settle(ref) {
   let fee = null;
   let plan = null;
   let renewed = null;
+  let back = null; // a landlord whose plan was paused until this payment
   try {
     await db.query('begin');
     // money for a renewal that was already charged again: it gets its own key, so it is still recorded
@@ -195,6 +197,8 @@ export async function settle(ref) {
       fee = p;
     } else if (p && !p.applied_at && p.user_id) {
       if (p.purpose === 'plan') {
+        const since = await pausedSince(p.user_id).catch(() => null); // never stops the payment
+        if (since) back = { id: p.user_id, since };
         // new months start when the current paid time (or the free month) ends, or today if that has passed
         await db.query(
           `update users set plan_paid_until = greatest(coalesce(plan_paid_until, created_at + interval '30 days'), now()) + make_interval(days => 30 * $2)
@@ -257,6 +261,7 @@ export async function settle(ref) {
   } finally {
     db.release();
   }
+  if (back) await landlordBack(back.id, back.since).catch((e) => console.error(e));
   if (tell) await tellLandlord(tell).catch((e) => console.error(e));
   if (fee) await feeReceipt(fee).catch((e) => console.error(e));
   if (plan) await planReceipt(plan).catch((e) => console.error(e));

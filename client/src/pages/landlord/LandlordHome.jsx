@@ -29,7 +29,7 @@ export default function LandlordHome() {
       api('/landlord/requests'),
       api('/repairs/landlord').catch(() => ({ fresh: 0, open: 0 })), // repairs never stop Home loading
     ])
-      .then(([t, r, p, q, fix]) => (setD({ ...t, rooms: r.rooms, plan: p.plan, card: p.card, askCard: p.askCard, requests: q.requests, fix }), setError('')))
+      .then(([t, r, p, q, fix]) => (setD({ ...t, rooms: r.rooms, plan: p.plan, card: p.card, askCard: p.askCard, requests: q.requests, readOnly: q.readOnly, fix }), setError('')))
       .catch((e) => setError(e.message));
   useEffect(() => {
     load();
@@ -58,7 +58,7 @@ export default function LandlordHome() {
   return (
     <div className="page-in">
       {/* people who booked a room or said they moved in */}
-      <RoomRequests list={d.requests} onChange={load} />
+      <RoomRequests list={d.requests} readOnly={d.readOnly} onChange={load} />
 
       {/* plan due or unpaid: the banner is in the frame, on every landlord page (LandlordLayout) */}
 

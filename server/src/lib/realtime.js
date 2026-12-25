@@ -52,12 +52,33 @@ export async function chatFor(chatId, userId) {
 }
 export const otherIn = (chat, userId) => (String(chat.renter_id) === String(userId) ? chat.landlord_id : chat.renter_id);
 
-// tell people who chat with this user that they came online or went offline
+// a landlord with an unpaid plan looks offline to renters, and their messages stay on one tick until the landlord pays
+export const landlordOnline = async (id) => isOnline(id) && !(await isPaused(id));
+// a renter's message as the renter sees it: ticks from after the plan was paused are left out
+export const hideTicks = (m, since) => {
+  if (!since || !m) return m;
+  const late = (at) => at && new Date(at) >= since;
+  return { ...m, delivered_at: late(m.delivered_at) ? null : m.delivered_at, read_at: late(m.read_at) ? null : m.read_at };
+};
+// they paid: renters see them online again, with the ticks that were held back
+export async function landlordBack(userId, since) {
+  await sayPresence(userId, isOnline(userId));
+  const { rows } = await query(
+    `select m.id, m.chat_id, m.sender_id, m.read_at from messages m join chats c on c.id = m.chat_id
+      where c.landlord_id = $1 and m.sender_id <> $1 and (m.delivered_at >= $2 or m.read_at >= $2)`,
+    [userId, since],
+  );
+  for (const m of rows) emitTo(m.sender_id, 'ticks', { chatId: String(m.chat_id), ids: [String(m.id)], state: m.read_at ? 'read' : 'got' });
+}
+
+// tell people who chat with this user that they came online or went offline (not a paused landlord's renters)
 async function sayPresence(userId, on) {
   const { rows } = await query('select renter_id, landlord_id, last_seen from chats c join users u on u.id = $1 where c.renter_id = $1 or c.landlord_id = $1', [userId]);
   const seen = rows[0]?.last_seen || null;
   const sent = new Set();
+  const paused = rows.some((c) => String(c.landlord_id) === String(userId)) && (await isPaused(userId));
   for (const c of rows) {
+    if (paused && String(c.landlord_id) === String(userId)) continue;
     const other = String(c.renter_id) === String(userId) ? c.landlord_id : c.renter_id;
     if (sent.has(String(other))) continue;
     sent.add(String(other));
@@ -65,15 +86,17 @@ async function sayPresence(userId, on) {
   }
 }
 
-// messages waiting for this user are now delivered: mark them and tell the senders (two grey ticks)
+// messages waiting for this user are now delivered: mark them and tell the senders (two grey ticks; a paused landlord's renters later)
 async function deliverWaiting(userId) {
   const { rows } = await query(
     `update messages m set delivered_at = now() from chats c
       where m.chat_id = c.id and m.delivered_at is null and m.sender_id <> $1 and (c.renter_id = $1 or c.landlord_id = $1)
-      returning m.id, m.chat_id, m.sender_id`,
+      returning m.id, m.chat_id, m.sender_id, c.landlord_id`,
     [userId],
   );
-  for (const m of rows) emitTo(m.sender_id, 'ticks', { chatId: String(m.chat_id), ids: [String(m.id)], state: 'got' });
+  const mine = (m) => String(m.landlord_id) === String(userId);
+  const paused = rows.some(mine) && (await isPaused(userId));
+  for (const m of rows) if (!(paused && mine(m))) emitTo(m.sender_id, 'ticks', { chatId: String(m.chat_id), ids: [String(m.id)], state: 'got' });
 }
 
 // calls in progress: call id -> { chatId, caller, callee, ring, hostel, at, answeredAt, timer }

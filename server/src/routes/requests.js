@@ -4,7 +4,7 @@ import { pool, query } from '../db.js';
 import { requireUser } from '../lib/session.js';
 import { sendSms } from '../lib/sms.js';
 import { pushToPhone } from '../lib/push.js';
-import { pausedStop } from '../lib/plan.js';
+import { isPaused, pausedStop } from '../lib/plan.js';
 import { APP_URL, LINK_DAYS, monthStart, ymd, newRef, dayText, firstName } from '../lib/rent.js';
 
 // Room requests: people who booked a landlord's room or said they moved in
@@ -18,10 +18,10 @@ const OPEN = `select q.id, q.name, q.phone, q.kind, q.created_at, q.tenant_id, r
   from room_requests q join rooms r on r.id = q.room_id left join tenants t on t.id = q.tenant_id
  where q.landlord_id = $1 and (q.tenant_id is null or (t.user_id is null and t.left_at is null))`;
 
-// GET /api/landlord/requests: newest first
+// GET /api/landlord/requests: newest first. readOnly: the plan is unpaid, so they can see them but not answer
 router.get('/', async (req, res) => {
   const { rows } = await query(OPEN + ' order by q.created_at desc', [req.user.id]);
-  res.json({ requests: rows });
+  res.json({ requests: rows, readOnly: await isPaused(req.user.id) });
 });
 
 // one open request of this landlord's
@@ -92,6 +92,7 @@ router.post('/:id/accept', async (req, res) => {
 
 // POST /api/landlord/requests/:id/decline: remove the request and tell them
 router.post('/:id/decline', async (req, res) => {
+  if (await pausedStop(req, res)) return;
   const q = await requestOf(req);
   if (!q || q.tenant_id) return res.status(404).json({ error: 'This request was already answered.' });
   await query('delete from room_requests where id = $1', [q.id]);
@@ -101,6 +102,7 @@ router.post('/:id/decline', async (req, res) => {
 
 // POST /api/landlord/requests/:id/resend: a new link that works for another 30 days
 router.post('/:id/resend', async (req, res) => {
+  if (await pausedStop(req, res)) return;
   const q = await requestOf(req);
   if (!q || !q.tenant_id) return res.status(404).json({ error: 'Accept this request first.' });
   const until = new Date(Date.now() + LINK_DAYS * 864e5);

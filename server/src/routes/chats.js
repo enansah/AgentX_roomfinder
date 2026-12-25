@@ -2,8 +2,8 @@ import { Router } from 'express';
 import { checkIds } from '../lib/ids.js';
 import { query } from '../db.js';
 import { requireUser } from '../lib/session.js';
-import { chatFor, emitTo, isOnline, otherIn } from '../lib/realtime.js';
-import { isPaused, READ_ONLY } from '../lib/plan.js';
+import { chatFor, emitTo, hideTicks, isOnline, otherIn } from '../lib/realtime.js';
+import { isPaused, pausedSince, planOf, READ_ONLY } from '../lib/plan.js';
 import { sendPush } from '../lib/push.js';
 import { VOICE_COLS, readVoice, sendVoice, storeVoice } from '../lib/voice.js';
 import { EDIT_COLS, PREVIEW, changeMsg, newText } from '../lib/msgEdit.js';
@@ -21,7 +21,7 @@ router.get('/', async (req, res) => {
   const me = req.user.id;
   const { rows } = await query(
     `select c.id, c.room_id, c.renter_id, c.landlord_id, c.last_at, r.type, r.area,
-            o.id as other_id, o.name as other_name, o.last_seen,
+            o.id as other_id, o.name as other_name, o.last_seen, o.created_at as other_joined, o.plan_paid_until as other_paid,
             (c.landlord_id = $1) as about_my_room,
             lm.preview as last_body, lm.kind as last_kind, lm.call_secs as last_secs, (lm.sender_id = $1) as last_mine,
             (select count(*)::int from messages m where m.chat_id = c.id and m.sender_id <> $1 and m.read_at is null) as unread
@@ -33,7 +33,13 @@ router.get('/', async (req, res) => {
       order by c.last_at desc limit 100`,
     [me],
   );
-  res.json({ chats: rows.map((c) => ({ ...c, online: isOnline(c.other_id) })) });
+  // a landlord with an unpaid plan shows offline
+  res.json({
+    chats: rows.map(({ other_joined, other_paid, ...c }) => ({
+      ...c,
+      online: isOnline(c.other_id) && (c.about_my_room || planOf(other_joined, other_paid).state !== 'paused'),
+    })),
+  });
 });
 
 // POST /api/chats/start { roomId }: open (or reopen) my chat with this room's landlord
@@ -65,19 +71,20 @@ router.get('/:id', async (req, res) => {
       where chat_id = $1 and sender_id <> $2 and read_at is null returning id`,
     [chat.id, me],
   );
-  if (read.length) emitTo(otherId, 'ticks', { chatId: String(chat.id), ids: read.map((m) => String(m.id)), state: 'read' });
-  // the landlord of the room, with an unpaid plan: can read but not reply or call
+  // the landlord of the room, with an unpaid plan: can read (the renter isn't told) but not reply or call
   const mine = String(chat.landlord_id) === String(me);
-  const readOnly = mine && (await isPaused(me));
+  const since = await pausedSince(chat.landlord_id);
+  const readOnly = mine && !!since;
+  if (read.length && !readOnly) emitTo(otherId, 'ticks', { chatId: String(chat.id), ids: read.map((m) => String(m.id)), state: 'read' });
   const { rows: msgs } = await query(`select ${MSG} from messages where chat_id = $1 order by id desc limit 200`, [chat.id]);
   res.json({
     chat: {
       id: String(chat.id), room_id: chat.room_id, type: chat.type, area: chat.area, price: chat.price, cover: cover[0]?.url || null,
       mine,
       readOnly,
-      other: { id: String(otherId), name: o[0]?.name || 'AGENTX user', online: isOnline(otherId), last_seen: o[0]?.last_seen || null },
+      other: { id: String(otherId), name: o[0]?.name || 'AGENTX user', online: isOnline(otherId) && (mine || !since), last_seen: o[0]?.last_seen || null },
     },
-    messages: msgs.reverse(),
+    messages: msgs.reverse().map((m) => (mine ? m : hideTicks(m, since))),
   });
 });
 
@@ -101,13 +108,15 @@ async function post(req, res, chat, text, voice) {
     [chat.id, me, voice ? 'voice' : 'text', text, voice?.id || null, voice?.secs || null, isOnline(other)],
   );
   await query('update chats set last_at = now() where id = $1', [chat.id]);
+  // a renter writing to a landlord with an unpaid plan sees one tick, as when the landlord is offline
+  const seen = String(chat.renter_id) === String(me) ? hideTicks(rows[0], await pausedSince(chat.landlord_id)) : rows[0];
   emitTo(other, 'msg', rows[0]);
-  emitTo(me, 'msg', rows[0]);
+  emitTo(me, 'msg', seen);
   // not in the app now: a phone alert
   if (!isOnline(other)) sendPush('user', other, { title: req.user.name, body: voice ? '🎤 Voice note' : text.slice(0, 140), url: '/chats/' + chat.id, tag: 'chat-' + chat.id });
   // they asked to be emailed when this person replies (once)
   notifyReply('chat', chat.id, { col: 'user_id', id: other }, { on: isOnline(other), from: req.user.name, text, voice, path: '/chats/' + chat.id });
-  res.status(201).json({ message: rows[0] });
+  res.status(201).json({ message: seen });
 }
 
 // POST /api/chats/:id/messages { text }: send a message
@@ -144,9 +153,10 @@ async function change(req, res, text) {
   const kinds = text == null ? "('text', 'voice')" : "('text')";
   if (!(await changeMsg(res, 'messages', req.params.mid, `t.chat_id = $2 and t.sender_id = $3 and t.kind in ${kinds}`, [chat.id, req.user.id], text))) return;
   const { rows } = await query(`select ${MSG} from messages where id = $1`, [req.params.mid]);
+  const seen = String(chat.renter_id) === String(req.user.id) ? hideTicks(rows[0], await pausedSince(chat.landlord_id)) : rows[0];
   emitTo(otherIn(chat, req.user.id), 'msg:edit', rows[0]);
-  emitTo(req.user.id, 'msg:edit', rows[0]);
-  res.json({ message: rows[0] });
+  emitTo(req.user.id, 'msg:edit', seen);
+  res.json({ message: seen });
 }
 // PATCH /api/chats/:id/messages/:mid { text }: change my words (within 15 minutes)
 router.patch('/:id/messages/:mid', async (req, res) => {
@@ -191,7 +201,8 @@ router.post('/:id/read', async (req, res) => {
   const chat = await chatFor(req.params.id, me);
   if (!chat) return res.status(404).json({ error: 'This chat is not on AGENTX.' });
   const { rows } = await query('update messages set read_at = now() where chat_id = $1 and sender_id <> $2 and read_at is null returning id', [chat.id, me]);
-  if (rows.length) emitTo(otherIn(chat, me), 'ticks', { chatId: String(chat.id), ids: rows.map((m) => String(m.id)), state: 'read' });
+  const hidden = String(chat.landlord_id) === String(me) && (await isPaused(me)); // unpaid plan: the renter isn't told
+  if (rows.length && !hidden) emitTo(otherIn(chat, me), 'ticks', { chatId: String(chat.id), ids: rows.map((m) => String(m.id)), state: 'read' });
   res.json({ ok: true });
 });
 

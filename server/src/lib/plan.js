@@ -35,6 +35,11 @@ export const READ_ONLY = `Your plan is unpaid, so your account is read only. Pay
 
 // is this landlord's plan paused (unpaid 7 days after the due date)?
 export const isPaused = async (userId) => (await planFor(userId)).state === 'paused';
+// since when it is paused (a Date), or null. Renters see the landlord as offline from then on (lib/realtime.js)
+export const pausedSince = async (userId) => {
+  const p = await planFor(userId);
+  return p.state === 'paused' ? new Date(p.graceEnd) : null;
+};
 
 // stop a paused landlord from changing tenants or texting them; returns true when it answered
 export async function pausedStop(req, res) {

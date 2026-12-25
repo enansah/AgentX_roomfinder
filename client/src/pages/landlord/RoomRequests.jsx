@@ -12,7 +12,8 @@ const ago = (t) => {
 };
 
 // Landlord Home card: people who booked a room or said they moved in. Accept texts them a link to join.
-export default function RoomRequests({ list, onChange }) {
+// readOnly: the plan is unpaid, so they see who asked, with Pay in place of the buttons
+export default function RoomRequests({ list, readOnly, onChange }) {
   const nav = useNavigate();
   const say = useToast();
   const [busy, setBusy] = useState(0);
@@ -39,8 +40,19 @@ export default function RoomRequests({ list, onChange }) {
     <div className="card bq-card">
       <div className="bq-head">
         <b>Room requests</b>
-        <small>People who booked a room. Accept to send them a link to join.</small>
+        <small>People who booked a room. {readOnly ? 'Pay your plan to answer them.' : 'Accept to send them a link to join.'}</small>
       </div>
+      {readOnly && (
+        <div className="bq-pay">
+          <span>
+            <b>Pay your plan to answer</b>
+            <small>Your account is read only until you pay.</small>
+          </span>
+          <button className="btn pri sm" onClick={() => nav('/landlord/plan', { state: { pay: 'plan' } })}>
+            Pay GH₵49
+          </button>
+        </div>
+      )}
       {list.map((q) => {
         const waiting = !q.tenant_id;
         const status = waiting
@@ -58,7 +70,7 @@ export default function RoomRequests({ list, onChange }) {
               </small>
               <small className={'bq-st' + (waiting ? '' : q.expired ? ' off' : ' ok')}>{status}</small>
             </span>
-            <span className="bq-acts">
+            {!readOnly && <span className="bq-acts">
               {waiting && (
                 <>
                   <button className="btn ghost sm" onClick={() => act(q, 'decline')} disabled={busy === q.id}>
@@ -74,7 +86,7 @@ export default function RoomRequests({ list, onChange }) {
                   Send a new link
                 </button>
               )}
-            </span>
+            </span>}
           </div>
         );
       })}
