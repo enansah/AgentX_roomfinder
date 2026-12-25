@@ -23,8 +23,9 @@ describe('the room form', () => {
     expect(bad({ lat: null, lng: null })[0]).toMatch(/Stand at the house/);
   });
   it('takes the months typed under Other, within the limits', () => {
-    for (const x of [{ adv: 9 }, { adv: 1, agr: 1 }, { adv: 24, agr: 60 }, { adv: 18, agr: 18 }]) expect(bad(x)).toEqual([]);
-    for (const adv of [0, 25, 1.5, -3, '', null, 'x']) expect(bad({ adv, agr: 60 })).toEqual(['Pick the advance']);
+    for (const x of [{ adv: 9 }, { adv: 1, agr: 1 }, { adv: 12, agr: 60 }, { adv: 12, agr: 12 }]) expect(bad(x)).toEqual([]);
+    for (const adv of [0, 1.5, -3, '', null, 'x']) expect(bad({ adv, agr: 60 })).toEqual(['Pick the advance']);
+    for (const adv of [13, 24]) expect(bad({ adv, agr: 60 })).toEqual(["The advance can't be more than 1 year"]);
     for (const agr of [0, 61, 6.5, '', undefined]) expect(bad({ adv: 1, agr })).toEqual(['Pick the agreement length']);
   });
   it('does not take an advance longer than the agreement', () => {

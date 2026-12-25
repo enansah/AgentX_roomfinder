@@ -36,7 +36,7 @@ export const REGIONS = {
 export const months = (m) => (m === 1 ? '1 month' : m % 12 === 0 ? (m === 12 ? '1 year' : m / 12 + ' years') : m + ' months');
 
 // the most months a landlord can type under Other (the server checks the same limits)
-export const MAX_MONTHS = { adv: 24, agr: 60 };
+export const MAX_MONTHS = { adv: 12, agr: 60 };
 
 // drop-down choices: v is saved, label is shown, short is shown on the closed button
 export const OPTIONS = {
@@ -46,7 +46,7 @@ export const OPTIONS = {
     { v: 'medium', label: 'Medium · 12 × 12 ft', short: 'Medium' },
     { v: 'large', label: 'Large · 14 × 14 ft+', short: 'Large' },
   ],
-  adv: [3, 6, 12, 24].map((m) => ({ v: m, label: months(m) })),
+  adv: [3, 6, 12].map((m) => ({ v: m, label: months(m) })),
   agr: [6, 12, 24].map((m) => ({ v: m, label: months(m) })),
   water: [
     { v: 'inside', label: 'Tap in the room' },
@@ -117,6 +117,7 @@ export function stepProblems(step, f, uploading) {
     if (!f.size) p.push('Pick the room size');
     if (!(Number(f.price) > 0)) p.push('Enter the rent per month');
     if (!f.adv) p.push('Pick the advance');
+    else if (f.adv > MAX_MONTHS.adv) p.push("The advance can't be more than 1 year");
     if (!f.agr) p.push('Pick the agreement length');
     if (f.adv && f.agr && f.adv > f.agr) p.push("The advance can't be longer than the agreement");
   }

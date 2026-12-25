@@ -35,9 +35,9 @@ export function checkRoom(b, later = {}) {
   if (!(Number.isInteger(price) && price > 0 && price < 1000000)) p.push('Enter the rent per month');
   // whole months, from the list or typed under Other
   const adv = Number(b.adv), agr = Number(b.agr);
-  const advOk = Number.isInteger(adv) && adv >= 1 && adv <= 24;
+  const advOk = Number.isInteger(adv) && adv >= 1 && adv <= 12; // 1 year at most
   const agrOk = Number.isInteger(agr) && agr >= 1 && agr <= 60;
-  if (!advOk) p.push('Pick the advance');
+  if (!advOk) p.push(adv > 12 ? "The advance can't be more than 1 year" : 'Pick the advance');
   if (!agrOk) p.push('Pick the agreement length');
   if (advOk && agrOk && adv > agr) p.push("The advance can't be longer than the agreement");
   const rooms = Number(b.rooms);

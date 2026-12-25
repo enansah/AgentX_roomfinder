@@ -45,7 +45,7 @@ const MAX_ROOM_PHOTOS = 3;
 // the field each step's first problem is about, in the same order as stepProblems, so Next can take them there
 const firstField = (step, f, uploading) => {
   if (step === 0) return f.helper ? (f.helper.name.trim().length < 2 ? 'hname' : !phoneOk(f.helper.phone) ? 'hphone' : 'gps') : !f.pin ? 'pin' : 'gps';
-  if (step === 1) return ['type', 'size', 'price', 'adv', 'agr'].find((k) => (k === 'price' ? !(Number(f.price) > 0) : !f[k])) || 'agr';
+  if (step === 1) return ['type', 'size', 'price', 'adv', 'agr'].find((k) => (k === 'price' ? !(Number(f.price) > 0) : !f[k] || (k === 'adv' && f.adv > MAX_MONTHS.adv))) || 'agr';
   if (step === 2) return FAC_GROUPS.map((g) => g[1]).find((k) => f[k] === '');
   if (step === 3 && f.helper && !uploading) return !f.helper.photos ? 'who' : f.helper.photos === 'me' && !f.photos.room.length ? 'photos' : 'phone';
   if (step === 3) return uploading || !f.photos.room.length ? 'photos' : 'phone';
